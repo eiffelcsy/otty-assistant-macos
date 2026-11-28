@@ -194,7 +194,7 @@ test('connected Apple calendar beside Otty’s: read-only, with no Save', { tag:
   await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0)
 })
 
-test('a slow connected calendar shows a skeleton until it answers, then its events', { tag: ['@step-213'] }, async ({ otty }) => {
+test('a slow connected calendar shows a skeleton until it answers, then its events', { tag: ['@step-214'] }, async ({ otty }) => {
   await otty.mac({ calendar: { allowed: true, delayMs: 4000, events: [{ title: 'Club swim', start: at(1, 9), end: at(1, 10), allDay: false, calendar: 'Home' }], reminders: [] } })
   const panel = await otty.openPanel()
   await otty.settings(panel, 'Connections')
