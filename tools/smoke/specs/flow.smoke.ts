@@ -109,11 +109,12 @@ test('Home to the empty chat: nothing fades, Otty stays, and the chat list opens
     }
     return out
   })
-  expect(Math.min(...seen.map((s) => s.body))).toBe(1)
-  expect(Math.min(...seen.map((s) => s.otty))).toBe(1)
+  const all = JSON.stringify(seen.slice(0, 15))
+  expect(Math.min(...seen.map((s) => s.body)), all).toBe(1)
+  expect(Math.min(...seen.map((s) => s.otty)), all).toBe(1)
   // The greeting and the box ride over without fading; the card glides from Home's place; only the new words surface.
-  expect(Math.min(...seen.map((s) => s.words))).toBe(1)
-  expect(Math.min(...seen.map((s) => s.box))).toBe(1)
+  expect(Math.min(...seen.map((s) => s.words)), all).toBe(1)
+  expect(Math.min(...seen.map((s) => s.box)), all).toBe(1)
   // The glides themselves can only be seen if a frame lands while they run: CI's Mac can draw the click's first frame
   // after the 280 ms the new words take, and then there's nothing early to judge.
   const early = seen.filter((s) => s.t < 200)
