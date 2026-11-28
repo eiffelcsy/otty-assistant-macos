@@ -318,8 +318,9 @@ test('Pause for an hour says when Otty carries on, and after the hour, or a slee
   await openLogbook(panel)
   await panel.getByRole('button', { name: 'Pause everything' }).click()
   await panel.getByRole('menuitem', { name: 'For an hour' }).click()
-  await expect(panel.getByRole('status')).toContainText(/Otty is paused until today at .+\. Nothing runs on its own\./)
-  expect((await otty.control((c) => c.tray())).some((l) => l.startsWith('Otty is paused until today at '))).toBe(true)
+  // An hour from 23:00 on is tomorrow (CI runs in UTC, at any hour).
+  await expect(panel.getByRole('status')).toContainText(/Otty is paused until (today|tomorrow) at .+\. Nothing runs on its own\./)
+  expect((await otty.control((c) => c.tray())).some((l) => /^Otty is paused until (today|tomorrow) at /.test(l))).toBe(true)
 
   // The Mac slept through the hour: on waking, the pause has ended by itself, as if Let Otty carry on was pressed.
   await otty.control((c) => c.power('suspend'))

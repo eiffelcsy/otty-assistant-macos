@@ -221,7 +221,12 @@ test('an event added today shows as the current tick in Home’s Today', { tag: 
   await wide(otty, panel)
   await openCalendar(panel)
   const now = Date.now()
-  await addEvent(panel, { title: 'Standup', day: ymd(0), from: hhmm(now - 10 * 60_000), to: hhmm(now + 50 * 60_000) })
+  // Kept inside today, so it saves at any hour (CI runs in UTC, and 23:15 + 50 min is tomorrow).
+  // shortcut: in the last minute of the day `now` is past 23:59 and the tick isn't current; rare enough to leave.
+  const day = new Date(now).setHours(0, 0, 0, 0)
+  const from = hhmm(Math.max(day, now - 10 * 60_000))
+  const to = now + 50 * 60_000 < day + 24 * 3600_000 ? hhmm(now + 50 * 60_000) : '23:59'
+  await addEvent(panel, { title: 'Standup', day: ymd(0), from, to })
 
   await panel.keyboard.press('Meta+1')
   const home = panel.getByRole('main', { name: 'Home' })
