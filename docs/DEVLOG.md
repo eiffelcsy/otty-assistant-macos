@@ -25,10 +25,20 @@ The working plan: what's next, how we'll build it, and how to check it works.
 │ notify.ts      chat events, otter face, notifications  │
 │ update.ts      self-update from GitHub (Squirrel.Mac)  │
 │ windows.ts     bubble · quick view · panel · pickup    │
+│ roomy.ts       floating or roomy, in one window        │
+│ trayIcon.ts    the menu bar's otter, drawn in code     │
 │ capture.ts     selection (⌘C trick), snip, frontmost   │
 │ llm.ts         ChatSession: turns, background work     │
 │ loop.ts        the tool loop, shared by chats and jobs │
+│ prompts.ts     system prompt: settings only            │
+│ sessionDeps.ts what ChatSession reaches, for real      │
+│ toolSafety.ts  what each tool reads, sends and changes │
+│ compact.ts     makes room in a long chat, in code      │
+│ pause.ts       ToolPause: a job waiting for an answer  │
 │ jobs/          background work: store, runner, limits  │
+│ logbook/       the Logbook: one read-only query        │
+│ home/          Home: one read-only query, the widgets  │
+│ pebbles.ts     the Pouch: kept charts and drawings     │
 │ connections/   calendars, Canvas, Notion, own MCP      │
 │ calendar/      Otty's own events, the week's range     │
 │ act/           what step cards do: paste, menu, keys   │
@@ -40,6 +50,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 │ sent.ts        what left the Mac: one row per request  │
 │ net.ts         the one door out; local-only enforced   │
 │ log.ts         otty.log: warnings and errors, masked   │
+│ hiddenLines.ts where hidden keys were, in memory only  │
 │ diagnostics.ts Copy diagnostics' report                │
 │ install.ts     offers to move into Applications        │
 │ ledger.ts      what Otty changed, and how to undo it   │
@@ -70,7 +81,8 @@ The working plan: what's next, how we'll build it, and how to check it works.
 │ renderer (React), one bundle, five views               │
 │  ?view=bubble → <Bubble/>  otter button + badge        │
 │  ?view=quick  → <Quick/>   ask-at-cursor card          │
-│  ?view=panel  → <Panel/>   chat, Recent chats, settings│
+│  ?view=panel  → <Panel/>   Home, chats, Calendar,      │
+│                            Pouch, Logbook, settings    │
 │  ?view=pickup → <Pickup/>  a snip with selectable text │
 │  ?view=viewer → <Viewer/>  a drawing big, or slides    │
 └────────────────────────────────────────────────────────┘
@@ -91,8 +103,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
-| D-85 | Quiet chrome: icon buttons with tooltips and keys instead of word buttons, hover actions on rows, Otty's own glyphs and connectors' logos | 🔨 building on `feat/quiet-chrome-home-widgets` | — | M |
-| D-86 | Home widgets: Calendar (on by default), Today, Looking after and My tiles, chosen from a Customise menu; room for D-55's own widgets | 🔨 building on `feat/quiet-chrome-home-widgets` | D-73 (done), D-56 (done) | M |
+| D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. Must finish before the iOS app starts | ⏳ rules apply now; stages ride along | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-87 | Long work stays in its chat: work card and strip, questions on the card and from a speech box over the pool, the report as a doc Pebble in the same chat (Spec 14) | 📐 spec | D-63 (done), D-77 (done), D-82 (done) | L |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
 | D-55 | Your features: a non-coder asks and Otty builds a feature on a separate, sandboxed feature host (Cordis-shaped: declared services, revertible), to keep, change, turn off or remove with no effect on core; the builder takes a "world", so Otty Code can be added later | ⏳ after the core services (moved down 2026-11-24) | D-56 (done); services from D-54, D-73 and D-77 | L (step 0: S) |
@@ -222,33 +233,62 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
 
 **Done when.** Spec 14's "Done when".
 
-## D-85 · Quiet chrome: icons, not fine print 🔨
+## D-90 · One brain, many faces: the runtime apart from the UI ⏳
 
-**Goal.** Chrome says less. Secondary actions are 28 px icon buttons whose tooltip names the action and its key; only primary actions and segmented controls keep a visible label of one or two words; list rows show their actions on hover or focus. Spec 03's action row already said this, and the code had drifted to a row of words under every answer.
+**Goal.** Otty's brain (the loop, providers, tools, jobs, memory, the ledger, `otty.db` and the secrets) runs as a headless Node process that doesn't care where it lives: inside the Mac app today, on an always-on household box (a Pi CM5 or similar, Linux) later, and serving the iPhone app. The Mac app becomes a face (the UI) and a pair of hands (capture, OCR, step cards, EventKit), offered to the brain while the Mac is awake. This must be done before the iOS app starts, because the iPhone is only a face.
 
-**Build (M).**
-- Tooltips show a keycap: any `title` element with `data-keys` gets the keys after its name (`lib/tooltips.ts`).
-- Answer action row: Copy (⇧⌘C), Try again (⌘R), Another way (a menu: Shorter, Simpler, More detail), Edit question, Explain the working, the language switch and the used marker, as icon buttons. The keys act on the latest answer. Older answers show the row on hover or focus (Spec 03).
-- Drawing cards: Show big, Present, Copy as picture, Save PNG, Save PDF and See the text become icon buttons; Keep keeps its word because it is the card's one primary.
-- Fine print: a sent picture's Pick up text is an icon on the picture; "Otty hid 1 key before sending" becomes "1 key hidden" (the tooltip keeps the long words); the Noted line's Edit becomes an icon, Undo stays a word (Spec 01, it is the control).
-- Chats' selection bar: Select all and Forget become icon buttons next to the clear button, and the count stays on one line, so the bar fits the narrowest side column (it overflowed before).
-- Logbook rows: Undo is a hover-revealed icon; waiting rows keep their word (Decide), because it needs you.
-- Otty's own glyphs (`components/glyphs.tsx`): inline SVG for what Flaticon has no good picture of, drawn on a 24 grid with 2 px round strokes so they sit with UIcons. `lookup` (a page under a magnifier) replaces the binoculars for looking into something, and `pouch` (a tied pouch) replaces the gem. `Icon` draws them by name, so glyph names from main need no new path.
+**Why stages, not a project.** Most of the design already holds: D-45 keeps electron out of the loop, tools and `JobRunner`; settings sit on `SettingsBackend`, secrets on one `keychain` interface, the Mac on `ToolContext.mac`; windows send ids and get `ChatEvent`s. What's left is a short list of seams, and each one lands best with the next feature that touches its area. Assessed 2026-11-27 by reading every main-process import.
 
-**Done when.** The `chat`, `drawing`, `chart` and `logbook` scenes show no word buttons in the action rows, every icon button has a tooltip and an accessible name, ⇧⌘C and ⌘R work on the latest answer, and the renderer rules and unit tests pass.
+**Decisions.**
+- **One writer.** The brain owns `otty.db`; faces never keep their own copy of chats, only window state, drafts and a read-only cache for when they're away. No two-database sync, so D-81 stays parked.
+- **Keys live with the brain.** Whoever calls the model holds the key; faces never get one (the rule today already says the renderer never sees a key).
+- **The Mac's hands are optional.** Every Mac ability is a capability that can be absent and fails politely, which jobs already assume (they get no `ToolContext.mac`).
+- **Where the brain runs is a shell's choice,** not the core's: the Mac shell runs it in-process until stage 6 proves the socket.
 
-## D-86 · Home widgets 🔨
+**Rules from now on (every feature, no extra work).** These keep the debt from growing while the stages wait:
+1. No new `electron` import outside the shell files (`index.ts`, `core.ts`, `windows.ts`, `roomy.ts`, `ipc/`, `captureRoute.ts`, `controls.ts`, `notify.ts`, `trayIcon.ts`, `capture.ts`, `permissions.ts`, `install.ts`, `draw.ts`, `macHands.ts`, `settingsOnMac.ts`). Anything new that needs the Mac goes through `MacHands` or another interface the shell plugs in.
+2. A new channel's arguments, replies and events are plain JSON: ids, strings, numbers, no `Buffer`, `NativeImage` or file paths, and nothing keyed off `e.sender` beyond which view it is.
+3. A new store or file takes its folder from whoever builds it, never `app.getPath`.
+4. A new Mac-only ability says what happens when it's missing (a `darwin` guard or an absent `MacHands` method), and is never assumed by a job.
 
-**Goal.** Home is never just a greeting over water. It is a set of widgets the user picks, with Today's calendar on by default, and room for a user's own features (D-55) to bring a widget later.
+**Stages.** Each says which kind of feature it rides along with. Do the stage in that feature's branch, as its own commit.
 
-**Build (M).**
-- `homeWidgets` setting (`SETTABLE`, a list of known ids, no repeats): `calendar`, `today`, `after`, `tiles`. Default: all four. Needs you and the What left your Mac line aren't in the list: they are the safety surface and always show when they have something.
-- **Calendar** (new): today's remaining events from `calendarRange`, Otty's own and connected, at most five, with a now line between past and next; a clear day says so with a 28 px add button. The header opens the Calendar (⌘5).
-- **My tiles** (new): the user's `any` tiles as one-tap rows that start a new chat with the tile's question, as typed. Empty, it offers to make one (opens Settings at My tiles).
-- **Customise:** a 28 px icon button at the end of the column opens a menu of checkable widgets. Order is fixed for now.
-- Later: a feature from D-55 adds a widget id `feature:<id>` drawn by the feature host; the setting's guard is the one place to widen.
+1. **Electron out of `ChatSession` (S).** Ride along with: the next change to attachments or step cards.
+   - `llm.ts`: replace `nativeImage` in `canSeeImages` with a fixed 32×32 PNG constant.
+   - `files/index.ts`: split the pure registry (`takeFiles`, `registerFiles`, `pendingFiles`) from the shell parts (`dialog`, `utilityProcess`, `nativeImage` thumbnails), which become a `FileHost` the shell plugs in.
+   - `act/index.ts`: `clipboard` and `shell` move behind `MacHands`.
+   - Done when: `noElectron.test.ts` also imports `llm.ts`.
+2. **Folders handed in (S).** Ride along with: the next migration or new store.
+   - `store/index.ts`, `settingsOnMac.ts`, `log.ts`'s start, `metrics.ts` and the helper paths in `ocr.ts` and `core.ts` take a data, logs or helper folder from the shell.
+   - Done when: `noElectron.test.ts` also imports `store/` and opens a database in a temp folder.
+3. **Typed API from one table (M).** BRAINSTORM's iOS step 1. Ride along with: the next feature that adds channels (D-87's `say:*` is the first candidate).
+   - `CHANNELS`, the preload and `api.d.ts` come from one schema that names each channel's views, argument guards, reply and events, so it can be served over IPC now and a socket later.
+   - Done when: `rules/ipc.test.ts` checks the preload and types against the table, and a test fails on a non-JSON argument or reply.
+4. **The core boundary (M).** BRAINSTORM's iOS step 2. Ride along with: any feature, a few modules at a time.
+   - `src/core/` holds everything that isn't the shell; move a module there when a feature touches it, starting with the ones already free of electron.
+   - A lint rule refuses `electron` inside `src/core/`. Later, an iOS-in-app core would also need `node:` behind interfaces; until (a) below is chosen, `node:sqlite` and `node:fs` may stay.
+   - Done when: every module outside the shell list in rule 1 is in `src/core/`.
+5. **A Node shell (M).** BRAINSTORM's iOS step 3. Ride along with: the next eval or smoke-harness change.
+   - `src/node/`: an entry that builds the core with `settingsOnNode.ts` (a data folder from `OTTY_HOME`, secrets locked by a key the box keeps: libsecret where there is one, else a file readable only by Otty's user), the providers, the stores and `JobRunner`, and no `MacHands`.
+   - The eval runs through it instead of its stubs; CI runs its tests on Linux (`ubuntu-latest`) as well as the Mac.
+   - Rule D-51 (keys only from the Keychain) is reread for the box: the box's locked file is its Keychain, and still no plain-text fallback.
+   - Done when: `node out/node/index.js` answers a question on Linux and a scheduled job runs there.
+6. **The socket (L).** Ride along with: nothing; this is its own branch once stages 1–5 are in. It's the new reach, so it ships with its attack tests (AUTONOMY).
+   - The table from stage 3 served over a WebSocket by the Node shell, plus a `window.otty` client for it, so the same renderer talks to a local or a remote brain.
+   - **Pairing:** a face pairs once, by a code shown on the brain, and gets its own device key. Every message says which device and which view; `CHANNELS`' view check runs against that instead of `webContents`. Unpair from any face.
+   - Local network only to start, over TLS with the brain's pinned certificate.
+   - The Mac shell proves it first by running its own brain in a child process and talking to it over the socket, with no box.
+   - Attack tests: an unpaired client, a replayed message, a view calling a channel it isn't allowed, a face sending a path.
+   - Done when: the Mac app works with its brain in a separate process, and smoke passes that way.
+7. **The Mac as hands (M–L).** Ride along with: the next Mac ability (the Swift helper in BRAINSTORM is the natural one).
+   - `MacHands` becomes a set of capabilities a face offers the brain over the socket while it's awake: capture, OCR, step cards, EventKit, `textutil`. The brain lists what's offered now, and a chat turn uses only those.
+   - A job that needs a missing hand waits, and asks on the Mac's next wake (a Needs you entry).
+   - Done when: with the brain on another machine, a highlight from the Mac is answered, and a step card runs on the Mac.
+8. **Choose where the iPhone's brain lives, then build iOS (L).** BRAINSTORM's iOS step 4 gains a third option: (a) a core in JavaScriptCore inside the app, (b) the hosted service, (c) the household box over stage 6's socket, with (b) as the relay when away from home. Decide with the owner.
 
-**Done when.** `home-quiet` shows the calendar widget, the menu turns widgets off and on and it sticks, `home-first` still shows Try asking, and the rules and unit tests pass.
+**Gate for iOS.** Stages 1–6 done; stage 7 only if the iPhone needs the Mac's hands.
+
+**Not now.** The box's hardware and OS image, a relay for faces away from home, a local model on the box (it can already be any `Profile` address), and moving off Electron on the Mac.
 
 ## D-59 · Foundations: tokens and core components 🔨
 

@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/eiffelcsy/otty-assistant-macos/actions/workflows/ci.yml/badge.svg)](https://github.com/eiffelcsy/otty-assistant-macos/actions/workflows/ci.yml)
 
-A cute otter AI assistant for macOS. It lives in a floating bubble and at your cursor. You can highlight text or snap part of your screen, and Otty explains it in plain words, with tap-to-learn pop-ups for tricky terms.
+A cute otter AI companion for macOS. It floats in a little pool on your screen and appears at your cursor. Highlight text or snap part of your screen and Otty explains it in plain words, with tap-to-learn pop-ups for tricky terms. Open it wide and it's a place of its own: a cove that changes with the hour, a Home that looks after your day, a calendar, and a Pouch for what you keep.
 
 - **Click the otter** or press **⌥ Space** to ask about highlighted text
 - **⌥ ⇧ Space** to snap part of your screen and ask about it
@@ -18,15 +18,21 @@ A cute otter AI assistant for macOS. It lives in a floating bubble and at your c
 - **Math that's right:** a typed sum is answered instantly on your Mac, and equations render properly
 - **Do it with me:** steps become a checklist whose buttons paste, click menus and press shortcuts, only when you press them
 - **Keeps going:** answers carry on while you do something else, and big questions run in the background with a report waiting for you, now or later, once or every Monday
-- **Nothing hidden:** Activity lists everything that left your Mac, and where to, and a monthly limit makes Otty ask before starting anything by itself
-- **Help when something's wrong:** Settings › Help › Copy diagnostics shows what it would share (never your chats or keys) before copying it
+- **Home** (⌘1) says how things stand in one sentence, shows what needs you, and has widgets you pick: today's calendar, Today, Looking after and your own tiles
+- **A calendar of Otty's own** (⌘5), with your Apple or Google calendars beside it. "Block two hours on Thursday" asks first, and Undo takes it back
+- **Connections:** Apple Calendar and Reminders, Google Calendar, Canvas, Notion, or any app with an MCP address, read-only first and each turned on by you
+- **The Pouch** (⌘6) keeps the charts, diagrams and slides you liked, on shelves, even after their chat is gone
+- **My tiles:** your own one-tap questions
+- **Nothing hidden:** the Logbook lists what Otty did, what it changed (with Undo) and everything that left your Mac, and a monthly limit makes Otty ask before starting anything by itself
+- **Help when something's wrong:** Settings › Help has How do I…, Send feedback and Copy diagnostics, each shown in full (never your chats or keys) before anything is copied
+- **Updates itself** from GitHub releases, quietly, and never while nothing may leave your Mac
 - Copied tables paste as real tables in Word, Pages and spreadsheets
 - Saved chats with search (⇧⌘F) and find in a chat (⌘F)
 - Help in English, or in 繁體中文（香港） when you want it
 - Works with DeepSeek, Claude, OpenAI or any OpenAI-style or Anthropic-style server. Models on your Mac are experimental
-- Tools: search the web, read a web page, open links, copy text, add Apple Reminders (side effects always ask first)
+- Tools: search the web, read a web page, open links, copy text, add Apple Reminders, plan calendar events (side effects always ask first)
 
-Docs: [Functional requirements](docs/REQUIREMENTS.md) · [Dev log](docs/DEVLOG.md) · [Changelog](docs/CHANGELOG.md) · [Brainstorm](docs/BRAINSTORM.md) · [Autonomy direction](docs/AUTONOMY.md) · [Launch readiness](docs/LAUNCH_READINESS.md) · [Design](docs/DESIGN.md) · [UX review](docs/UX_REVIEW.md) · [Rules and their checks](docs/RULES.md)
+Docs: [Functional requirements](docs/REQUIREMENTS.md) · [Dev log](docs/DEVLOG.md) · [Changelog](docs/CHANGELOG.md) · [Brainstorm](docs/BRAINSTORM.md) · [Autonomy direction](docs/AUTONOMY.md) · [Launch readiness](docs/LAUNCH_READINESS.md) · [First run](docs/FIRST_RUN.md) · [Efficiency](docs/EFFICIENCY.md) · [Design](docs/DESIGN.md) · [UX review](docs/UX_REVIEW.md) · [Rules and their checks](docs/RULES.md)
 
 ## Run it (on a Mac)
 
@@ -45,9 +51,9 @@ On first launch, Otty walks you through choosing a service, pasting its API key 
 npm run build:mac
 ```
 
-The build is unsigned for now. To open it the first time, right-click the app and choose **Open**. Otty needs macOS 13 or later.
+Releases are signed with Otty's own self-signed certificate (not yet notarized), so the first open needs **System Settings › Privacy & Security › Open Anyway**. After that, Otty updates itself. Otty needs macOS 13 or later.
 
-The `dmg` workflow on GitHub Actions builds the same thing, and attaches it to a draft release on every `v*` tag.
+The `dmg` workflow on GitHub Actions builds and signs the same thing on every `v*` tag, with the update feed installed copies read.
 
 ## Check it
 
@@ -82,6 +88,6 @@ src/
   main/files/          attachments, read in a utility process
   main/net.ts          the one door out: every request, and "nothing leaves" with a local model
   preload/             window.otty bridge (contextIsolation, sandboxed)
-  renderer/src/        React UI: bubble/, quick/ (ask at the cursor), frame/ (the window's layout), home/, panel/ (chat, onboarding, settings), pickup/, viewer/, draw/
-tools/                 ui-preview (renderer in a browser), otty-art (painted frames), otty-ocr (text reader)
+  renderer/src/        React UI: bubble/ (the pool), quick/ (ask at the cursor), frame/ (the window's layout), home/, calendar/, pouch/, panel/ (chat, Logbook, onboarding, settings), pickup/, viewer/, draw/
+tools/                 ui-preview (renderer in a browser), smoke and eval (test harnesses), otty-art (painted frames), otty-ocr and otty-calendar (Swift helpers)
 ```

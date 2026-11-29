@@ -30,7 +30,7 @@ Otty is a cute otter assistant for macOS. It floats on screen as a small button,
 | Web | DeepSeek Search & Fetch with DeepSeek; Claude's web search with Claude; Wikipedia + DuckDuckGo otherwise. Pages are read from the Mac without DeepSeek | Each service says where lookups go |
 | Files | `pdfjs-dist` and `mammoth`, in a utility process | Big documents never freeze the app |
 | Tests | Vitest, run by CI on every PR | No Electron needed for most of it |
-| Packaging | electron-builder → `.dmg`, Apple Silicon and Intel | Unsigned for now; signing and notarization come later |
+| Packaging | electron-builder → `.dmg` and update zips, Apple Silicon and Intel | Self-signed with one certificate so updates install and permissions survive (D-88); a Developer ID and notarization come later |
 
 ## 3. Functional requirements
 
@@ -188,16 +188,16 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-19.2 A background job only starts from a card showing its whole brief. It sees only that brief, can only search and read public pages, and never runs on a service where nothing may leave the Mac.
 - FR-19.3 Jobs run one at a time, up to five waiting, and survive quitting and sleep. An unfamiliar address waits for the user's answer. A job left over 24 hours asks before going on.
 - FR-19.4 Limits in code end a job with a partial report that says so: 24 rounds, 30 lookups, 15 minutes, or the same call three times.
-- FR-19.6 *Ask me later.* "Check this tomorrow at 9" shows a card ("Tomorrow at 9:00 AM, Otty will look this up and leave a note. It won't send or change anything. Otty has to be running then.") and, on a yes, runs a normal read-only job at that time. One timer is set for the next due job, with no polling. If the Mac was asleep or Otty was quit, it runs once on wake or launch and says it ran late; more than a day late, it asks first. A scheduled row in Activity has Cancel, under **Coming up**. **Open Otty when I log in** (off by default, installed app only) keeps it working after a restart.
+- FR-19.6 *Ask me later.* "Check this tomorrow at 9" shows a card ("Tomorrow at 9:00 AM, Otty will look this up and leave a note. It won't send or change anything. Otty has to be running then.") and, on a yes, runs a normal read-only job at that time. One timer is set for the next due job, with no polling. If the Mac was asleep or Otty was quit, it runs once on wake or launch and says it ran late; more than a day late, it asks first. A scheduled row in the Logbook has Cancel, under **Coming up**. **Open Otty when I log in** (off by default, installed app only) keeps it working after a restart.
 - FR-19.7 *Pause everything Otty is doing,* in the otter's menu and the menu bar: running answers stop, a running job stops where it is with every step saved, and nothing scheduled starts until *Let Otty carry on*. It stays paused across restarts.
 - FR-19.8 Under an answer, a quiet line says **Used: …** (at most two) for saved memories that matched the question or the app, stays with the saved chat, and opens the list when tapped. It follows "Let Otty learn about me".
 - FR-19.9 *Tell me when something is ready* (off by default): a macOS notification when a job finishes, fails or waits for an OK, only while the panel is closed. The otter shows the same at a glance: busy, waiting for you, or paused.
 - FR-19.10 *What Otty has used:* Settings shows the last 30 days' questions, background look-ups, searches, pages and a rough token count, counted on the Mac, with a link to the service's usage page. A job's card says where it stops and, once known, how it compares with a question.
 - FR-19.11 The panel says plainly when a shortcut can't work (a missing permission, or a shortcut another app owns) and offers the fix. An empty chat suggests things to ask, for the app the user came from and for abilities found only by asking.
-- FR-19.12 *What left your Mac* (Activity's second tab): every request to the AI service, search and page read, newest first, saying where it went and why in plain words, built from names and counts and never the text sent. Each opens its chat. It's kept and forgotten with chats, and a model on this Mac says nothing left.
+- FR-19.12 *What left your Mac* (a view in the Logbook): every request to the AI service, search and page read, newest first, saying where it went and why in plain words, built from names and counts and never the text sent. Each opens its chat. It's kept and forgotten with chats, and a model on this Mac says nothing left.
 - FR-19.13 *A monthly limit* (Settings, off by default), in questions or tokens, never money. Past it, nothing Otty would start by itself runs without a **Run it anyway**, and explanations aren't fetched ahead. The user's own questions still go through, with one line saying so. Enforced in code.
 - FR-19.14 *Repeating looks:* "every Monday at 9" shows the repeat in words and how many looks a month on the card. Daily, weekdays or weekly only; at most three series; never two runs of one at once; missed runs become one late run. **Stop repeating** in Coming up ends it and keeps every note.
-- FR-19.5 A report is a normal chat. **Activity** shows every job and running answer, with Stop, Allow, Keep going and Open.
+- FR-19.5 A report is a normal chat. **The Logbook** (FR-26) shows every job and running answer, with Stop, Allow, Keep going and Open.
 - FR-19.6 With **Remember my chats** off, nothing about a job is written to disk. Forgetting a chat removes its jobs.
 
 ### FR-21 Drawings: diagrams and slides (P1)
@@ -215,17 +215,36 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-20.3 How often Otty looks and speaks is limited in code, and local checks come first, so it stays quiet when the user is away, on a call or in Focus mode.
 - FR-20.4 Tasks and calendars come from read-only connections to other apps and services. Their content is treated as data, never as instructions.
 
-### FR-22 Connections (P2, *Planned*, D-54)
-- FR-22.1 The user can connect other apps and services one at a time, starting with Google Calendar, then Canvas and Notion, each opted into separately, read-only first, and disconnected in one tap (which revokes the sign-in).
+### FR-22 Connections (P2, D-54)
+- FR-22.1 The user can connect other apps and services one at a time: Apple Calendar and Reminders (on the Mac), Google Calendar (browser sign-in), Canvas and Notion (a pasted token), and any app that offers an MCP address. Each is opted into separately, read-only first, and disconnected with a hold (which revokes the sign-in). A connection can also be offered from a chat as a card with the form filled in; keys never go through the chat.
+- FR-22.4 An MCP app's tools arrive off and are turned on one at a time. Turning one on locks in what it does; if the app changes it, Otty turns it off until the user looks. A tool that changes something always asks first.
 - FR-22.2 What a connection returns is treated as data, never instructions. A run that has read it can't search silently or use tools that send or change anything without a card.
 - FR-22.3 What Otty read from a connection, and where it sent it, shows in What left your Mac. Sign-in tokens stay in the Keychain and never reach the panel.
 
-### FR-23 Your own tiles (P2, *Planned*, D-56)
+### FR-23 Your own tiles (P2, D-56)
 - FR-23.1 The user can add up to 12 tiles of their own (a name, an icon, a question, and which captures it's for), or ask Otty to draft one, which is saved only from its card.
 - FR-23.2 A tile does exactly what typing its question would: no new tools and no new reach.
 
+### FR-24 Otty's calendar (P1, D-73)
+- FR-24.1 A calendar of Otty's own (⌘5): a week grid, a month, or the next seven days as a list in a narrow window. Events are added, changed, dragged and deleted with an Undo, and kept on the Mac whatever "Remember my chats" says.
+- FR-24.2 Connected calendars show beside it, read-only, with "Change it there". While they're still being read, the calendar says so and shows placeholders (D-89).
+- FR-24.3 "Block two hours on Thursday" shows an event card first; events Otty adds carry a paw and are undone from the Logbook. Questions about free time read Otty's own calendar even with nothing connected.
+
+### FR-25 The Pouch (P1, D-77)
+- FR-25.1 Charts, diagrams and slides kept from answers live in the Pouch (⌘6), each shown as itself, with shelves, search, and a way back to their chat.
+- FR-25.2 Kept means kept: a kept thing outlives its chat, retention and Forget all chats, and goes only by Put back (with Undo) or Forget my Pouch.
+
+### FR-26 Home and the Logbook (P1, D-63, D-66, D-86)
+- FR-26.1 Home (⌘1) is where Otty looks after the user: the otter, a greeting, one sentence on how things stand, Needs you, and widgets the user picks (Calendar, Today, Looking after, My tiles). Needs you and What left your Mac always show when they have something.
+- FR-26.2 The Logbook is one screen for what Otty did, is doing and will do, what left the Mac, what Otty changed and what it noted, by day, each entry with at most one action (Undo, Decide, Cancel or Stop). A running look-up takes a note in the user's own words, which can only narrow it.
+
+### FR-27 Staying healthy (P1, D-78, D-79, D-80, D-88)
+- FR-27.1 A chat that grows too long makes room in code and tries once more, instead of failing.
+- FR-27.2 Settings › Help has How do I…, Send feedback (the note shown in full, the log attached only if chosen) and Open the log folder. A taken shortcut gets a free one offered.
+- FR-27.3 The installed app updates itself from GitHub releases signed like the running copy, and never checks while nothing may leave the Mac.
+
 ### FR-11 Later (P2)
-See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice input · choosing an answer language (shipped, D-2) · inserting text back into the source app (shipped, D-11) · launch at login (shipped, D-28) · auto-update · signed and notarized builds · a custom app icon · a cursor-following mini otter · local OCR fallback for non-vision models · full computer-use actions.
+See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice input · choosing an answer language (shipped, D-2) · inserting text back into the source app (shipped, D-11) · launch at login (shipped, D-28) · auto-update (shipped, D-88) · signed and notarized builds (self-signed so far, D-88) · a custom app icon (shipped, D-71) · a cursor-following mini otter · local OCR fallback for non-vision models · full computer-use actions.
 
 ## 4. Non-functional requirements
 
@@ -256,6 +275,6 @@ See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice
 | Risk | Mitigation |
 | --- | --- |
 | The modifier from ⌥Space is still held when ⌘C is simulated (it becomes ⌘⌥C) | Wait ~220 ms before copying; clicking the otter avoids it entirely |
-| Unsigned builds lose permissions after each rebuild | Test in dev mode; sign the app before sharing builds |
+| A new signing certificate loses permissions and strands updates | Every release is signed with the same self-signed certificate (D-88); moving to a Developer ID needs one manual download |
 | Model behavior in DeepSeek thinking mode + tools (`reasoning_content`) | Thinking is off by default. `reasoning_content` is echoed back within a turn and stripped between turns |
 | Large images cost many tokens | Downscale to 1600 px and use JPEG quality 85 |
