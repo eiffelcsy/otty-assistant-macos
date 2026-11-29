@@ -282,7 +282,7 @@ Each action climbs separately, and only as its record earns it. **Prepare is the
 - **A roomy Otty window, in the long term.** The panel and the full app are one window: compact beside your work, or expanded into a normal window that's a control hub. It's a place regular users want to spend time, where connections, limits, goals and the action ledger have room to live. It complements the floating otter and overlays in function and look, and the otter stays the most important thing in it. See [Quick view and the Otty window](BRAINSTORM.md#quick-view-and-the-otty-window).
 - **Features you make yourself.** Your own tiles first (a saved question, D-56), then recipes: a trigger and a fixed set of tools, checked by code and agreed on a card. The model drafts a feature; code decides what it may touch, and a user's feature never runs code in main. They live on their own host, apart from core: each is a component that reaches only the services it declared, runs sandboxed, and unloads leaving Otty as it was. Otty builds them when you ask (D-55); core features offer services to the host and don't move onto it. See [Build your own feature](BRAINSTORM.md#build-your-own-feature-otty-made-to-measure).
 - **Otty's own calendar, and Otties that meet.** A calendar Otty owns is the safest place for "do, with undo", because every change is its own and reversible. Shared later, then multi-person, then your Otty and a friend's find a time together, exchanging free and busy times only, through typed messages. Another Otty is a stranger's words: nothing it sends can widen what yours may do. See [Otty's own calendar](BRAINSTORM.md#ottys-own-calendar-shared-and-multi-person).
-- **A phone app, in the long term.** Otty goes with you, so one relationship spans your devices. It reopens the cloud decision below, because something has to run and sync while the Mac sleeps, and it can't weaken the privacy promises to do so.
+- **A phone app, in the long term.** Otty goes with you, so one relationship spans your devices. It reopens the cloud decision below, because something has to run and sync while the Mac sleeps, and it can't weaken the privacy promises to do so. One answer that keeps it local: an always-on household box runs Otty's brain, and the Mac and the phone are its faces (D-90).
 
 ## The trust ceiling
 
@@ -338,14 +338,15 @@ Not every feature needs all of this now, but none should make the direction hard
 9. **Does a better model make it better?** Or is it a scaffold to remove later?
 10. **Does it strengthen the relationship?** Does it feel like *your* otter did this, or a generic agent?
 11. **Could it be misused?** What would an attacker do with it, and is that in the red-team set?
+12. **Does it keep the brain apart from the face?** No new electron import outside the shell, plain JSON over channels, folders handed in, and a Mac-only ability that can be missing (D-90).
 
 ## Open decisions
 
 - **NFR-5 is reworded (D-27).** It said nothing is sent until the user asks a question, and a standing recipe sends later. Something like "until the user asks, or has agreed to something that says so" would keep its spirit, and it also covers Look after me. It's the one place this direction changes a promise made to users.
 - **What exactly does Look after me send, and how often?** Decided: one permission, asked for at onboarding, for suggestions only. Still open: the wording of that screen, whether it starts on or off, and how existing users get asked.
-- **Does a phone app need the cloud?** Something has to run and sync while the Mac sleeps. That reopens "Cloud compute" below, and it has to work without weakening privacy or bring-your-own-key. Long-term.
+- **Does a phone app need the cloud?** Something has to run and sync while the Mac sleeps. That reopens "Cloud compute" below, and it has to work without weakening privacy or bring-your-own-key. Long-term. A third way (2026-11-29): the brain on a household box at home, with the hosted service only as a relay when away. D-90 keeps the core ready for any of the three.
 - **How small should the attention budget start?** It should probably begin at one unprompted thing a day, and grow only if people engage.
 - **Where do jobs run?** Most of a job is waiting on the network, so main is fine to start, but a utility process (like `fileWorker.js`) gives stronger isolation. Measure before deciding.
 - **What does "private" cover for cloud models?** Already open in Otty's chores, and it decides how far Stage 4 can go.
-- **Which connections ship first, and who holds their tokens?** Google Calendar first (D-54). Tokens stay on the Mac; a hosted service holding them would be a new promise to users.
+- ~~**Which connections ship first, and who holds their tokens?**~~ Decided and shipped (D-54): Apple Calendar and Reminders, Google Calendar, Canvas, Notion and the user's own MCP apps. Tokens are locked by the Keychain on the Mac; on a household box they'd stay on the box (D-90).
 - **How do Otties talk to each other?** A typed protocol with fixed fields (propose, counter, accept, free and busy times), through the hosted service, with both people confirming. Long-term.

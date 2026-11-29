@@ -14,12 +14,12 @@ Sizes use the DEVLOG's effort scale (S, M, L, defined under "How to use this doc
 
 **The biggest issue isn't technical: the business model and the main user don't fit together.** Otty is built for "someone who has never heard of an API" (REQUIREMENTS §1), but today the first thing it asks for is an API key from DeepSeek, Anthropic or OpenAI. That works for you and for technical friends. It will lose most of the people Otty is designed for in the first minute. It also leaves you nothing to charge for: users pay the AI company, not you. **Decide how Otty makes money (§2) before anything else**, because the answer decides whether you need a server, accounts and billing, which together are most of the work.
 
-**The five things blocking even a closed beta:**
+**The five things blocking even a closed beta** (status as of 2026-11-29: 2, 3 and 4 are done or nearly; signing and the privacy notice remain):
 
 1. **Signing and notarization** (§5). Without them macOS warns that the app is from an unidentified developer and may be harmful, and Accessibility and Screen Recording grants are lost on every update. Testers will think Otty is broken.
-2. **Auto-update** (§6). Without it, every fix means asking each tester to download a new DMG, and a security fix in Electron can't reach anyone.
-3. **A way to find out what went wrong** (§14). There are no log files, no crash reports and no "send diagnostics" button. With a tester in another city, you would be blind.
-4. **The unshipped stack** (§13). PRs 51, 52 and 53 (D-29 to D-36) are stacked and unmerged, and D-31 to D-36 haven't been run in the real app. Merge, run the smoke test and freeze features for the beta.
+2. **Auto-update** (§6). Without it, every fix means asking each tester to download a new DMG, and a security fix in Electron can't reach anyone. ✅ Built (D-88): self-signed releases update themselves from GitHub.
+3. **A way to find out what went wrong** (§14). There are no log files, no crash reports and no "send diagnostics" button. With a tester in another city, you would be blind. ✅ Mostly built: log files and Copy diagnostics (D-50), Send feedback and How do I… (D-79). Crash reports are still missing.
+4. **The unshipped stack** (§13). PRs 51, 52 and 53 (D-29 to D-36) are stacked and unmerged, and D-31 to D-36 haven't been run in the real app. Merge, run the smoke test and freeze features for the beta. ✅ Merged and smoke-tested.
 5. **A privacy policy and terms** (§12). Otty reads people's screens, highlights and files, and remembers things about them. Testers deserve to know in writing what happens to that, and you need the terms to limit your own liability.
 
 **Add these before taking money:** the hosted AI service, accounts, payments through a merchant of record, a website and a support channel. The pool model, prices, onboarding, moat and order are in **§22, Monetisation roadmap**.
@@ -210,7 +210,7 @@ Today: `identity: null` in `electron-builder.yml`, `CSC_IDENTITY_AUTO_DISCOVERY:
 | # | Item | Size | Notes |
 | --- | --- | --- | --- |
 | 6.1 | Auto-update ✅ built (D-88, 2026-11-28) with Electron's own `autoUpdater` (Squirrel.Mac) and a per-arch JSON feed on GitHub Releases, signed with a self-signed certificate so every version has the same identity (Squirrel's check and TCC both key on it); tested end to end on a Mac, a forged ad-hoc update refused. Moving to the Developer ID changes the identity once: that one update must be downloaded by hand. Earlier notes: | M | On macOS it needs a signed app and a **`zip` target** next to the DMG (Squirrel.Mac installs from the zip). The feed can be GitHub Releases (the repo is public) or your own storage (S3, Cloudflare R2) if you go private |
-| 6.2 | Update UX | S–M | Download quietly, then a friendly "Otty has a new version — restart when you're ready" from the otter, never a forced restart mid-answer. A "What's new" card after an update, from CHANGELOG. Never update while a job is running (`JobRunner` knows) |
+| 6.2 | Update UX | S–M | Partly built (D-88): a notification and **Restart to update Otty**, installed on quit; "What's new" is still to do. Download quietly, then a friendly "Otty has a new version — restart when you're ready" from the otter, never a forced restart mid-answer. A "What's new" card after an update, from CHANGELOG. Never update while a job is running (`JobRunner` knows) |
 | 6.3 | Channels | S | `beta` and `stable`. Testers on beta. electron-updater supports channels through the version's pre-release tag (**verify**) |
 | 6.4 | Staged rollout and pulling a release | S | Ship to a share of users first, and be able to stop a bad release quickly. With GitHub Releases, unpublishing the release is the stop button |
 | 6.5 | Downgrades | S | `db.ts` already throws when `otty.db` is from a newer schema. Check that the user then sees a friendly message ("This chat history is from a newer Otty — please update") rather than a crash, and add a smoke step |
@@ -347,7 +347,7 @@ You can't see what happens on a tester's Mac today. Errors go to `console.error`
 | 14.2 | "Copy diagnostics" / "Send to Otty's team" | S–M | ✅ Copy diagnostics done (D-50): Settings › Help, shown in full before copying. "Send to Otty's team" waits for a support address (14.6). Planned: In Settings → Help: version, macOS, architecture, permissions state (`permissions.ts`), provider kind (not the key), the last log lines. The user sees exactly what's sent before sending — consistent with "What left the Mac", and it should appear there |
 | 14.3 | Crash reports | M | Electron's `crashReporter` (not used today) or the Sentry Electron SDK, **opt-in**, with breadcrumbs stripped of content. Main process and renderer crashes, and the OCR helper's failures |
 | 14.4 | Product analytics (opt-in, counts only) | M | You'll need to know whether people get through onboarding, whether they come back, and which features they use. The usage meter's per-day counters are already the right shape (counts, no content). Send an aggregated daily summary only with consent, and show it in Activity. Avoid general-purpose analytics SDKs that collect more than you'd want to explain |
-| 14.5 | In-app feedback | S | "Tell us what you think" from the otter menu, optionally attaching diagnostics. In a beta this is the most valuable channel you have |
+| 14.5 | In-app feedback | S | ✅ Done (D-79): Send feedback in Settings › Help. "Tell us what you think" from the otter menu, optionally attaching diagnostics. In a beta this is the most valuable channel you have |
 | 14.6 | A support inbox and help pages | S | A support address on your domain, an FAQ (permissions, keys, hotkeys, privacy, uninstall), and a promised response time for testers |
 | 14.7 | A beta community | S | A Discord, a mailing list or a simple forum, so testers can see known problems and you can announce builds |
 
@@ -361,7 +361,7 @@ You can't see what happens on a tester's Mac today. Errors go to `console.error`
 | 15.2 | Finding Otty again | S | `LSUIElement: true` means no Dock icon. If someone hides the bubble, Otty lives only in the menu bar, and new Mac users may think it quit. Make sure reopening the app from Applications brings Otty back visibly, and onboarding shows where the menu bar icon is |
 | 15.3 | Plan and limit messages | S | Allowance used up, trial ended, payment failed, signed out: each a friendly otter message with one clear button, never an error code |
 | 15.4 | What's new | S | After an update, a short card on what changed (6.2) |
-| 15.5 | Help inside the app | S | A "How do I…" page reachable from the otter menu: the three hotkeys, how to snip, how to stop Otty, how to see what was sent |
+| 15.5 | Help inside the app | S | ✅ Done (D-79): How do I… in Settings › Help. A "How do I…" page reachable from the otter menu: the three hotkeys, how to snip, how to stop Otty, how to see what was sent |
 | 15.6 | Interface language | M | Help answers can be in zh-HK, but is the interface itself? If the beta targets Cantonese speakers, the onboarding, Settings and error messages need translating too, with a way to keep strings in one place |
 | 15.7 | Feature count | — | The README lists twenty capabilities. For the persona, that's a lot. Consider surfacing them gradually (try-asking chips already help; BRAINSTORM's feature-teaching idea fits here) |
 | 15.8 | Accessibility audit | S–M | VoiceOver through onboarding, the panel and confirm cards; keyboard-only use; reduced motion; text size |
@@ -420,7 +420,7 @@ Goal: find out whether people get through onboarding, come back, and what breaks
 | P0 | Change the bundle id to a domain you own | 5.8 | S |
 | P0 | Apple Developer account, Developer ID, notarization, sign the OCR helper | 5.1–5.5 | M |
 | ✅ | Electron fuses (D-49) | 5.7 | S |
-| P0 | Auto-update with a beta channel | 6.1–6.3 | M |
+| ✅ | Auto-update (D-88); a beta channel still to add | 6.1–6.3 | M |
 | ✅ | Log files and "Copy diagnostics" (D-50) | 14.1, 14.2 | S–M |
 | P0 | A short privacy notice and beta terms (18+, "answers can be wrong", it's a beta) | 11.1, 12.2 | S |
 | P0 | A `LICENSE` stating all rights reserved | 2.6 | S |
@@ -478,14 +478,14 @@ Goal: prove people will pay, and what it costs to serve them.
 
 ---
 
-## 20. A suggested first month
+## 20. A suggested order
 
-1. **Week 1 — land and go private.** Merge the stack, run the smoke test, pick a domain and change the bundle id, enrol in the Apple Developer Program as an individual, add a licence, split CI onto Linux, then make the repo private.
-2. **Week 2 — a build strangers can install.** Signing, notarization, fuses, the OCR helper, the zip target and auto-update with a beta channel, then the release workflow.
-3. **Week 3 — seeing and supporting.** Logs, Copy diagnostics, opt-in crash reports and counts, in-app feedback, a support address, the beta privacy notice and terms, hide local models.
-4. **Week 4 — invite the first testers.** Ten people, including at least three who match the persona and have never made an API key. Watch the first minute with a few of them in person. Measure, fix, then widen.
+1. **Stage 1 — land and go private.** Merge the stack, run the smoke test, pick a domain and change the bundle id, enrol in the Apple Developer Program as an individual, add a licence, split CI onto Linux, then make the repo private.
+2. **Stage 2 — a build strangers can install.** Signing, notarization, fuses, the OCR helper, the zip target and auto-update with a beta channel, then the release workflow.
+3. **Stage 3 — seeing and supporting.** Logs, Copy diagnostics, opt-in crash reports and counts, in-app feedback, a support address, the beta privacy notice and terms, hide local models.
+4. **Stage 4 — invite the first testers.** Ten people, including at least three who match the persona and have never made an API key. Watch the first minute with a few of them in person. Measure, fix, then widen.
 
-Run the docs pass at the end of each week, as usual.
+Run the docs pass at the end of each stage, as usual. Done so far: the stack is merged, fuses, logs, Copy diagnostics, feedback and auto-update.
 
 ---
 
