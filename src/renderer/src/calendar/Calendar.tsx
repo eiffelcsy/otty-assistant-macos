@@ -81,12 +81,14 @@ export function Calendar({ band }: { band: Band }) {
 
   // Behind: what's held is another range (or nothing yet). A reload of the same range (after a save) keeps its events.
   const behind = held !== want
-  const [waiting, setWaiting] = useState(false)
+  // The range that has been slow for WAIT_MS; it shows its skeleton only while it's still the one being read.
+  const [slow, setSlow] = useState<string | null>(null)
   useEffect(() => {
-    if (!behind) return setWaiting(false)
-    const t = setTimeout(() => setWaiting(true), WAIT_MS)
+    if (!behind) return
+    const t = setTimeout(() => setSlow(want), WAIT_MS)
     return () => clearTimeout(t)
-  }, [behind])
+  }, [behind, want])
+  const waiting = behind && slow === want
 
   useEffect(() => {
     load()
