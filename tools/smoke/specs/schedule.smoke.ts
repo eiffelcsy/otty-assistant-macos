@@ -155,7 +155,7 @@ test('a Mac asleep past the time runs the look once on waking, and says it was l
 })
 
 test('quit past the time and relaunch: the look runs once, late', { tag: ['@step-95'] }, async ({ otty, world }) => {
-  await clearOfMidnight(otty)
+  // No clearOfMidnight: the relaunch brings real time back, and "a little late" holds across midnight.
   // Back ten minutes, so a look three minutes ahead is seven minutes past when the relaunch brings real time back.
   await otty.control((c) => c.shiftClock(-10 * 60_000))
   const look: Later = { ...RAIL, question: 'Check the rail pass price in 3 minutes', at: (await appNow(otty)) + 3 * MIN }
