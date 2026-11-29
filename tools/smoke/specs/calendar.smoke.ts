@@ -150,8 +150,9 @@ test('a plan from a chat: the card adds it, the calendar shows Otty’s paw, and
   }).toPass({ timeout: 15_000 })
   await expect(panel.locator('.msg--otty').last()).toContainText('Blocked it for you.')
 
-  await openCalendar(panel)
+  // Wide first: a band change goes back to the band's first day, undoing openCalendar's Sunday step to next week.
   await wide(otty, panel)
+  await openCalendar(panel)
   const essay = panel.getByRole('button', { name: /^Essay,/ })
   await expect(essay).toHaveAttribute('title', 'Otty added this')
 

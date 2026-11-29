@@ -47,6 +47,13 @@ const nineTomorrow = (offset = 0) => {
 /** The app's now: real time plus however far the spec moved the clock. */
 const appNow = async (otty: Otty) => Date.now() + (await otty.snapshot()).clockOffset
 
+/** Moves the app's clock an hour on within 30 minutes of midnight, so "today" can't become another day mid-test (CI runs in UTC). */
+async function clearOfMidnight(otty: Otty): Promise<void> {
+  const d = new Date(await appNow(otty))
+  const m = d.getHours() * 60 + d.getMinutes()
+  if (m < 30 || m >= 23 * 60 + 30) await otty.control((c) => c.shiftClock(60 * 60_000))
+}
+
 /** The chat asks to schedule a look, and its card appears. */
 async function offerLater(otty: Otty, world: World, panel: Page, later: Later, answer = 'Okay.'): Promise<void> {
   const args = { title: later.title, brief: later.brief, at: localIso(later.at), ...(later.repeat ? { repeat: later.repeat } : {}) }
@@ -132,6 +139,7 @@ test('left running, the runner’s own timer starts a due look; it finishes as a
 })
 
 test('a Mac asleep past the time runs the look once on waking, and says it was late', { tag: ['@step-95'] }, async ({ otty, world }) => {
+  await clearOfMidnight(otty)
   const look: Later = { ...RAIL, question: 'Check the rail pass price in 3 minutes', at: (await appNow(otty)) + 3 * MIN }
   world.reply(look.brief, { say: 'Note: 1,500 yen.' })
   const panel = await otty.openPanel()
@@ -147,6 +155,7 @@ test('a Mac asleep past the time runs the look once on waking, and says it was l
 })
 
 test('quit past the time and relaunch: the look runs once, late', { tag: ['@step-95'] }, async ({ otty, world }) => {
+  // No clearOfMidnight: the relaunch brings real time back, and "a little late" holds across midnight.
   // Back ten minutes, so a look three minutes ahead is seven minutes past when the relaunch brings real time back.
   await otty.control((c) => c.shiftClock(-10 * 60_000))
   const look: Later = { ...RAIL, question: 'Check the rail pass price in 3 minutes', at: (await appNow(otty)) + 3 * MIN }
@@ -267,6 +276,7 @@ test('every Monday at 9: the card says so and about 4 looks a month; Coming up s
 })
 
 test('a daily look runs and moves to tomorrow; asleep across two times it runs once; Stop repeating keeps the notes', { tag: ['@step-121'] }, async ({ otty, world }) => {
+  await clearOfMidnight(otty)
   const look: Later = { ...RAIL, question: 'Check the rail pass price every day, starting in two minutes', at: (await appNow(otty)) + 2 * MIN, repeat: 'daily', after: 'I’ll check it every day.' }
   world.reply(look.brief, { say: 'Note: 1,500 yen today.' }, { say: 'Note: 1,600 yen two days on.' })
   const panel = await otty.openPanel()
