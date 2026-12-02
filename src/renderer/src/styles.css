@@ -3162,6 +3162,29 @@ html[data-view='bubble'] body {
   color: var(--text);
   animation: surface var(--t-settle) var(--glide) both;
 }
+.chat-end {
+  position: absolute;
+  bottom: 76px;
+  left: 50%;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--glass-lift-float);
+  color: var(--text);
+  font-size: var(--i-md);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translate(-50%, var(--s-1));
+  transition: opacity var(--t-settle) var(--glide), transform var(--t-settle) var(--glide);
+}
+.chat-end[data-shown] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
 .thinking__words {
   display: flex;
   flex-direction: column;

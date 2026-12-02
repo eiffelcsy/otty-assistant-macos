@@ -418,6 +418,13 @@ export function Panel() {
   // always follows.
   const following = useRef(true)
   const [away, setAway] = useState(false)
+  // The end button: shown while the person scrolls down by hand far from the end, gone once they stop or scroll up.
+  const [down, setDown] = useState(false)
+  const downRest = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const restDown = () => {
+    clearTimeout(downRest.current)
+    downRest.current = setTimeout(() => setDown(false), 1500)
+  }
   const askedCount = useRef(0)
   useEffect(() => {
     if (findingRef.current !== null) return
@@ -438,6 +445,8 @@ export function Panel() {
   const catchUp = () => {
     following.current = true
     setAway(false)
+    clearTimeout(downRest.current)
+    setDown(false)
     scrollRef.current?.scrollTo({
       top: scrollRef.current.scrollHeight,
       behavior: 'smooth'
@@ -469,12 +478,22 @@ export function Panel() {
       if (byHand) setAway(!following.current)
       byHand = false
     }
+    let top = chat.scrollTop
+    const scrolled = () => {
+      const by = chat.scrollTop - top
+      top = chat.scrollTop
+      if (!byHand || by === 0) return
+      setDown(by > 0 && chat.scrollHeight - chat.scrollTop - chat.clientHeight > chat.clientHeight / 4)
+      restDown()
+    }
     const events = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const
     for (const e of events) chat.addEventListener(e, hand, { passive: true })
+    chat.addEventListener('scroll', scrolled, { passive: true })
     chat.addEventListener('scrollend', settled)
     return () => {
       grew.disconnect()
       for (const e of events) chat.removeEventListener(e, hand)
+      chat.removeEventListener('scroll', scrolled)
       chat.removeEventListener('scrollend', settled)
     }
   }, [messages, view])
@@ -729,9 +748,22 @@ export function Panel() {
               )}
               {waitingFirstToken && <Thinking messages={messages} service={serviceById(serviceAt(settings.baseUrl)).label} />}
             </div>
-            {away && busy && (
+            {away && busy ? (
               <button className="new-text" onClick={catchUp}>
                 <Icon name="arrow-small-down" /> New text
+              </button>
+            ) : (
+              <button
+                className="chat-end"
+                data-shown={down || undefined}
+                inert={!down || undefined}
+                title="Go to the end"
+                aria-label="Go to the end"
+                onClick={catchUp}
+                onPointerEnter={() => clearTimeout(downRest.current)}
+                onPointerLeave={restDown}
+              >
+                <Icon name="arrow-small-down" />
               </button>
             )}
 
