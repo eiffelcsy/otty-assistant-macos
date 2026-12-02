@@ -1,4 +1,5 @@
 import type {
+  ActivityItem,
   AnswerLanguage,
   AttachResult,
   CalendarItem,
@@ -29,11 +30,12 @@ import { home } from '../../src/main/home'
 import type { Job } from '../../src/main/jobs/types'
 import type { ActionRow } from '../../src/main/ledger'
 
-// ?view=panel|quick|pickup|viewer  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near (pickup: reading|nowords|failed; viewer: picture|slides)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool)
 
 const q = new URLSearchParams(location.search)
 const scene = q.get('scene') ?? 'chat'
+const view = q.get('view') ?? 'panel'
 /** Clicks the first element matching `sel` once it has rendered (the Calendar draws after its first read). */
 const clickWhenThere = (sel: string, tries = 40): void => {
   const el = document.querySelector<HTMLElement>(sel)
@@ -466,6 +468,27 @@ const receiptsSample: ChatMessage[] = [
   { id: 'a2', role: 'assistant', language: 'en', tools: [], text: 'Sure, what would you like instead?', receipts: [{ allowed: false, verb: 'Skipped', what: 'jreast.co.jp', why: 'you asked something else' }] }
 ]
 
+/** D-87, Spec 14: a look-up in the chat that started it. `work-*` scenes set its state; `doc-card` has its report. */
+const DOC_REPORT =
+  'The fastest is the **8:36 Hayabusa**, and the cheapest is the 9:12 Yamabiko.\n\n```doc\n# Trains from Tokyo to Sendai on Saturday\n\n## The short answer\nTake the **8:36 Hayabusa 5** if speed matters: it reaches Sendai at 10:07. The **9:12 Yamabiko 127** is ¥1,200 cheaper but takes 40 minutes longer.\n\n## All the morning trains\n\n| Train | Leaves | Arrives | Fare |\n|---|---|---|---|\n| Hayabusa 5 | 8:36 | 10:07 | ¥11,410 |\n| Yamabiko 127 | 9:12 | 11:20 | ¥10,210 |\n| Hayabusa 9 | 9:36 | 11:07 | ¥11,410 |\n\n## Worth knowing\n- Reserved seats on Saturday mornings sell out by Thursday.\n- A JR East Pass covers all three.\n\nSources: [JR East timetable](https://www.jreast.co.jp/en/timetable/), [Eki-net fares](https://www.eki-net.com/en/)\n```'
+const workChat = (report: boolean): ChatMessage[] => [
+  { id: 'u1', role: 'user', text: 'Can you look into trains from Tokyo to Sendai on Saturday morning? Fastest and cheapest.', captures: [], app: null },
+  { id: 'a1', role: 'assistant', language: 'en', tools: [], text: 'I’ll look into it in the background, so we can keep talking. Its card below shows how it’s going.', jobs: [{ id: 'w1', title: 'Trains to Sendai on Saturday' }] },
+  ...(report ? [{ id: 'a2', role: 'assistant' as const, language: 'en', tools: [], text: DOC_REPORT, report: { jobId: 'w1' } }] : []),
+  // The strip scenes keep talking past the card, so it scrolls out of view.
+  ...(scene.startsWith('work-strip') ? sample.slice(0, 6) : [])
+]
+const READ_CARD: ConfirmCard = { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'eki-net.com', rest: '/en/jreast-train-reservation/Top/Index' }
+const workItem = (): ActivityItem | null => {
+  const base: ActivityItem = { id: 'w1', kind: 'job', title: 'Trains to Sendai on Saturday', state: 'working', pages: 3, unseen: false, chatId: '1', work: { chatId: '1', line: 'Page 3 of about 6', done: 3, expected: 6, receipts: [{ allowed: true, verb: 'Read', what: 'jreast.co.jp' }] } }
+  if (scene === 'work-running' || scene === 'work-strip') return base
+  if (scene === 'work-waiting' || scene === 'work-strip-waiting')
+    return { ...base, state: 'waiting', waitUrl: 'https://eki-net.com/en/jreast-train-reservation/Top/Index', work: { ...base.work!, line: 'Needs your OK', asking: READ_CARD } }
+  if (scene === 'work-done' || scene === 'doc-card')
+    return { ...base, state: 'done', pages: 6, work: { ...base.work!, done: 6, ended: { tone: 'done', line: 'Looked into it · 6 pages · the report is below', reportHere: true } } }
+  return null
+}
+
 const connectSample: ChatMessage[] = [
   { id: 'u1', role: 'user', text: 'Add Linear so you can see my issues', captures: [], app: null },
   {
@@ -752,12 +775,13 @@ const api: OttyApi = {
   },
   checkStep: noop,
   stuckOnStep: noop,
-  listActivity: async () => [],
+  listActivity: async () => { const w = workItem(); return w ? [w] : [] },
   stopActivity: noop,
   answerActivity: noop,
   resumeActivity: noop,
   retryActivity: noop,
   openActivity: noop,
+  openWork: noop,
   seenActivity: noop,
   logbook: async (v, search) => logbook(logSources(), v, search),
   logbookEntry: async (id) => entryDetails(logSources(), id),
@@ -873,6 +897,7 @@ const api: OttyApi = {
     ;(window as any).__shown = v
   },
   viewerContent: async (): Promise<DrawingView | null> => {
+    if (scene === 'doc') return { kind: 'doc', title: 'Trains from Tokyo to Sendai on Saturday', text: DOC_REPORT.slice(DOC_REPORT.indexOf('```doc\n') + 7, -3) }
     const d = await draw(scene === 'picture' ? 'mermaid' : 'slides', scene === 'picture' ? FLOW : DECK)
     if (d.kind === 'picture') return { kind: 'picture', dataUrl: d.dataUrl, width: d.width, height: d.height }
     if (d.kind === 'slides') return { kind: 'slides', pages: d.pages, notes: d.deck.slides.map((s) => s.notes) }
@@ -901,6 +926,7 @@ const api: OttyApi = {
     if (scene === 'memory') setTimeout(() => cb({ type: 'load', messages: memorySample }), 50)
     if (scene === 'noted') setTimeout(() => cb({ type: 'load', messages: notedSample }), 50)
     if (scene === 'receipts') setTimeout(() => cb({ type: 'load', messages: receiptsSample }), 50)
+    if (scene.startsWith('work-') || scene === 'doc-card') setTimeout(() => cb({ type: 'load', messages: workChat(scene === 'work-done' || scene === 'doc-card') }), 50)
     if (cards[scene]) setTimeout(() => playCard(cb, cards[scene]), 50)
     // D-73: `calendar-edit` opens the card on Otty's first event once the week has loaded.
     if (scene === 'calendar-edit') setTimeout(() => clickWhenThere('.cal-block:not(.cal-block--ext)'), 400)
@@ -1019,6 +1045,19 @@ const api: OttyApi = {
     trayed.quick = true
     return () => {}
   },
+  // D-87, Spec 14 Part 4: the pool's speech box. `say-unusual` asks about a look-alike address; `say-several` has three waiting.
+  onSay: (cb) => {
+    if (view !== 'say') return () => {}
+    const card = scene === 'say-unusual' ? cards['confirm-unusual'] : { ...READ_CARD, title: 'Can I read this page?' }
+    const items = [{ id: 'w1', title: 'Trains to Sendai on Saturday', card }]
+    if (scene === 'say-several') items.push({ id: 'w2', title: 'Compare three laptops', card }, { id: 'w3', title: 'Hotels near Ueno', card })
+    setTimeout(() => cb({ items, tailX: 150, below: false }), 50)
+    return () => {}
+  },
+  sayDecide: noop,
+  sayDismiss: noop,
+  sayOpen: noop,
+  sayHeight: () => {},
   onBubbleState: () => () => {},
   // Spec 13, Part 5: the pool's scenes set its mood or badge once it has rendered.
   onBubbleMood: (cb: (mood: BubbleMood) => void) => {

@@ -22,7 +22,7 @@ import { calendarRange } from './calendar/range'
 import { setOttyCalendar } from './connections/tools'
 import { capStatus } from '../shared/cap'
 import { retentionCutoff } from './store/retention'
-import { forward, tellActivity, tellLogbook, tellSettings } from './notify'
+import { forward, setShownChat, tellActivity, tellLogbook, tellSettings } from './notify'
 import type { LogSources } from './logbook'
 import type { HomeSources } from './home'
 import type { CalendarItem } from '../shared/types'
@@ -205,7 +205,12 @@ export const chat = new ChatSession(forward, {
     tellSettings(settings.getPublic())
   }
 })
-export const jobs = createRunner((news) => void activityChanged(news), overCap)
+export const jobs = createRunner((news) => void activityChanged(news), overCap, (job, report) =>
+  chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
+)
+
+// The pool's speech box steps aside for the chat on show, whose card asks the same question (D-87).
+setShownChat(() => chat.threadId)
 
 export function resetChat(): void {
   chat.reset()

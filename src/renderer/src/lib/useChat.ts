@@ -34,6 +34,10 @@ export type UiMessage =
       calc?: { expression: string; result: string }
       steps?: StepCard
       charts?: ChartCard[]
+      /** Look-ups it started, drawn as work cards (D-87). */
+      jobs?: { id: string; title: string }[]
+      /** A look-up's report (D-87). */
+      report?: { jobId: string }
     }
 
 export type Assistant = Extract<UiMessage, { role: 'assistant' }>
@@ -87,6 +91,7 @@ export function useChat(onReset?: () => void) {
           return
         }
 
+        if (e.type === 'append') return setMessages((ms) => [...ms, e.message.role === 'assistant' ? { ...e.message, streaming: false } : e.message])
         if (e.type === 'learn') return setLearn(e.on)
         if (e.type === 'draft') return setDraft((d) => ({ text: e.text, n: d.n + 1 }))
 
@@ -106,6 +111,9 @@ export function useChat(onReset?: () => void) {
             break
           case 'steps':
             patch((m) => ({ ...m, steps: e.card }))
+            break
+          case 'job':
+            patch((m) => ({ ...m, jobs: [...(m.jobs ?? []).filter((j) => j.id !== e.job.id), e.job] }))
             break
           case 'chart':
             patch((m) => ({ ...m, charts: [...(m.charts ?? []), e.chart] }))

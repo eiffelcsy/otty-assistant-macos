@@ -53,12 +53,16 @@ export function validExport(d: unknown): DrawingExport | null {
     if (!(width > 0 && height > 0)) return null
     return { kind: 'picture', svg: x.svg, width, height, background: typeof x.background === 'string' ? x.background : '#ffffff', name }
   }
-  if (x.kind === 'slides') {
+  if (x.kind === 'slides' || x.kind === 'doc') {
     if (typeof x.html !== 'string' || x.html.length > MAX_HTML) return null
-    return { kind: 'slides', html: x.html, name }
+    return { kind: x.kind, html: x.html, name }
   }
   return null
 }
+
+/** A doc on A4 pages (D-87): the window's HTML in plain print type. Printed with no scripts and nothing fetched. */
+const docPage = (html: string): string =>
+  `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm 20mm}body{font:11pt/1.55 -apple-system,"Helvetica Neue","PingFang HK",sans-serif;color:#221f20}h1{font-size:20pt;line-height:1.25;margin:0 0 10pt}h2{font-size:14pt;margin:16pt 0 6pt}h3{font-size:12pt;margin:12pt 0 4pt}p,ul,ol,table{margin:0 0 8pt}a{color:#2f5d3a;text-decoration:none}table{border-collapse:collapse}td,th{border:0.5pt solid #ccc;padding:3pt 6pt}img{display:none}button{all:unset}</style></head><body>${html}</body></html>`
 
 async function render<T>(html: string, w: number, h: number, work: (win: BrowserWindow) => Promise<T>): Promise<T> {
   const win = new BrowserWindow({
@@ -92,6 +96,7 @@ async function pdf(d: DrawingExport): Promise<Buffer> {
     const { w, h } = size(d)
     return render(pictureHtml(d, w, h), w, h, (win) => win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } }))
   }
+  if (d.kind === 'doc') return render(docPage(d.html), 794, 1123, (win) => win.webContents.printToPDF({ pageSize: 'A4', printBackground: true, preferCSSPageSize: true }))
   return render(d.html, SLIDE_W, SLIDE_H, (win) => win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } }))
 }
 
@@ -142,6 +147,9 @@ export function validView(v: unknown): DrawingView | null {
     const notes = Array.isArray(x.notes) ? x.notes.map((n) => (Array.isArray(n) ? n.filter((s): s is string => typeof s === 'string') : [])) : []
     return { kind: 'slides', pages: x.pages as string[], notes, present: x.present === true }
   }
+  if (x.kind === 'doc' && typeof x.text === 'string' && x.text.length <= MAX_HTML) {
+    return { kind: 'doc', title: typeof x.title === 'string' ? x.title.slice(0, 80) : 'Report', text: x.text }
+  }
   return null
 }
 
@@ -157,7 +165,7 @@ export function showDrawing(raw: unknown, load: (win: BrowserWindow) => void, we
     ...(present
       ? { x: display.bounds.x, y: display.bounds.y, width: display.bounds.width, height: display.bounds.height, simpleFullscreen: true }
       : { width: Math.round(wa.width * 0.8), height: Math.round(wa.height * 0.8), center: true }),
-    title: v.kind === 'slides' ? 'Otty slides' : v.screenshot ? 'Otty screenshot' : 'Otty drawing',
+    title: v.kind === 'slides' ? 'Otty slides' : v.kind === 'doc' ? v.title : v.screenshot ? 'Otty screenshot' : 'Otty drawing',
     backgroundColor: '#1f1c1d',
     show: false,
     webPreferences

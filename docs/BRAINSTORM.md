@@ -648,7 +648,7 @@ What makes Otty feel expensive and unlike a chat app with an avatar. The design 
 | **The liquid capsule:** the message box as a drop of water. Its outline is an SVG path whose control points ease towards a resting shape; each key press nudges them (a few px, on touch only), and it settles in `--t-settle`. On send, a drop separates and travels up to the chat. Nothing moves while idle | M | S–M | shipped (2026-11-20); a ✋ check of idle with `OTTY_METRICS=1` still to do |
 | **The rippling message box:** a regular rounded glass box whose outline is an SVG path of springs coupled to their neighbours. Each key press pushes the edge near the caret and the ripple runs round the outline, with the rim lit while it moves, then settles and stops. On send, a drop separates and travels up to the chat. Nothing moves while idle | M | S–M | considering; working concept in the design draft (v0.7); measure with `OTTY_METRICS=1` |
 | **The pool:** the floating bubble reworked for the cove. A small lens of Liquid Glass lying on the desktop, holding the cove's water at the true hour, with Otty floating on its back in it; clicking grows the window out of the water and closing pours it back. State lives in Otty and the water (paddling, holding up sea glass, a Pebble bobbing beside it, still grey water, dozing), never in badges. Concept note: [The pool](#the-pool) | H | M | step 1 shipped (D-82, Spec 13: the states, no new art); step 2 (carried, fed, edge tuck) and step 3 (the window growing out of the pool) are ideas |
-| **Long work stays in its chat:** a look-up's progress and questions in the chat that started it (a work card and a strip over the message box), each question asked once from a speech box over the pool, and the report back in that chat as a doc Pebble. The Logbook and Home become the index that opens the chat | H | L | planned (D-87, Spec 14) |
+| **Long work stays in its chat:** a look-up's progress and questions in the chat that started it (a work card and a strip over the message box), each question asked once from a speech box over the pool, and the report back in that chat as a doc Pebble. The Logbook and Home become the index that opens the chat | H | L | shipped (D-87, CHANGELOG) |
 | **Otty as a cut-out rig:** split the painted float Otty into layers (body, head, tail, hind feet, front paws, and small face patches for eyes and mouth) cut by `prepare.py`, with the hidden parts painted in, and move them with CSS transforms: a tail that sways from its base, feet that kick, a chest that breathes, a head that tilts. Smooth, composited motion with in-betweens that two whole paintings can't give, and new expressions become face patches instead of whole repaints. Rive (mesh deformation of the same paintings, with a state machine) is the step beyond. Pairs with baking the underwater refraction into the art, so nothing moving sits under a live SVG filter | H | M–L | idea (2026-11-27) |
 | Otty in the water: a waterline, painted foam and ripples, glints, an idle dip | H | M | shipped (D-83) |
 | **The living cove, step 1:** a painted cove behind Home and the empty chat, one picture per time of day (dawn, day, golden hour, night), cross-faded on the hour, with the otter floating in an unobstructed hero header above the headline. Painted through `tools/otty-art/`, never generated in CSS | H | M | shipped (D-72), full bleed (D-74) |
@@ -1274,6 +1274,16 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 | A feature's own Home widget (`feature:<id>`), drawn by the feature host | H | M | idea, with D-55 |
 | A now line that moves in the Calendar widget, on the Calendar's one 60 s timer, only while Home shows | L | S | idea |
 | Keys for the other answer actions: Edit question (↑ in an empty box) and Try another way | L | S | idea |
+
+## Ideas from building work in its chat (2026-12-02)
+
+| Idea | Impact | Effort | Status |
+| --- | --- | --- | --- |
+| "Back by 4:10" on the work card's second line, from the look-up's pace so far (Spec 14 drew it; D-87 shows pages only) | M | S | idea |
+| A doc's sources as real links in the viewer, through the same known-address check `read_page` uses, with each page's title | M | S | idea, from D-87 |
+| The speech box steps through several waiting questions in place ("1 of 3" becomes ‹ ›), instead of one after another | M | S | idea |
+| A doc Pebble opened from the Pouch can be asked about: "Ask about this" starts a chat with the doc attached as text | M | S | idea, after D-87 |
+| A look-up's card offers **Add a note** while it waits too, so the user can steer it before answering ("skip blogs") | L | S | idea |
 
 ## Ideas from research: what people want and pay for (2026-11-29)
 

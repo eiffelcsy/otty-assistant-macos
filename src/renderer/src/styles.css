@@ -7417,3 +7417,296 @@ button.cal-mday {
 .pouch-card__spacer {
   flex: 1;
 }
+
+/* D-87, Spec 14: a look-up's card in the chat that started it, the Now card's parts in a card the width of a confirm
+   card. Waiting gives it the unusual card's straw edge, with Spec 01's card nested one step in. */
+.work-card {
+  max-width: 520px;
+  margin-top: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--mist-card);
+  box-shadow: var(--glass-lift);
+  display: flex;
+  flex-direction: column;
+}
+.work-card--waiting {
+  box-shadow: var(--glass-lift), inset 0 0 0 1px var(--straw);
+}
+.work-card--waiting .log-now__dot {
+  background: var(--straw);
+  animation: none;
+}
+.work-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 28px;
+}
+.work-card__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  font-weight: 700;
+  color: var(--text);
+}
+.work-card__receipts {
+  margin-top: var(--s-2);
+}
+.work-card__more {
+  align-self: flex-start;
+  min-height: 28px;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.work-card__more:hover {
+  color: var(--text);
+}
+.work-card .ask {
+  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-3);
+  border-radius: var(--r-sm);
+  /* One step in from the work card's glass: the same tint again, so it reads on the cove as well as on paper. */
+  background: var(--mist-card);
+  box-shadow: none;
+}
+.work-card .ask--unusual {
+  box-shadow: inset 0 0 0 1px var(--straw);
+}
+/* Over: one receipt-sized line. */
+.work-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1h);
+  max-width: 520px;
+  min-height: 28px;
+  margin-top: var(--s-1);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.work-line > .icon {
+  flex: none;
+}
+.work-line--done > .icon {
+  color: var(--brand);
+}
+.work-line__text {
+  min-width: 0;
+}
+/* The strip over the message box (Spec 14 Part 3), gone while its card is on screen. */
+.work-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 32px;
+  padding: 0 var(--s-1) 0 var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--fill-strong);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  transition: opacity var(--t-quick) var(--glide), display var(--t-quick) allow-discrete;
+}
+.work-strip[data-hidden] {
+  display: none;
+  opacity: 0;
+}
+@starting-style {
+  .work-strip {
+    opacity: 0;
+  }
+}
+.work-strip--waiting {
+  padding: 0;
+}
+.work-strip--waiting .log-now__dot {
+  background: var(--straw);
+  animation: none;
+}
+.work-strip__whole {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--s-3);
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+.work-strip__title {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text);
+}
+.work-strip__line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+/* D-87, Spec 14 Part 4: the pool's speech box. Solid like a menu, because it floats over anything; its tail points at
+   Otty's head. The window fits the box (Say.tsx reports its height), so the page itself is transparent. */
+html[data-view='say'] body {
+  overflow: hidden;
+}
+.say {
+  padding: 0 0 var(--s-2);
+}
+.say--below {
+  padding: var(--s-2) 0 0;
+}
+.say__box {
+  position: relative;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--elev-2);
+  transform-origin: var(--tail-x) 100%;
+  animation: say-open var(--t-settle) var(--glide) both;
+}
+.say--below .say__box {
+  transform-origin: var(--tail-x) 0;
+}
+/* The tail: 12 × 8, from the box's edge to Otty's head. */
+.say__box::after {
+  content: '';
+  position: absolute;
+  left: var(--tail-x);
+  top: 100%;
+  border: 6px solid transparent;
+  border-top: 8px solid var(--surface);
+  border-bottom: 0;
+}
+.say--below .say__box::after {
+  top: auto;
+  bottom: 100%;
+  border-top: 0;
+  border-bottom: 8px solid var(--surface);
+}
+@keyframes say-open {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+.say__close {
+  position: absolute;
+  top: var(--s-1h);
+  right: var(--s-1h);
+}
+.say .ask {
+  max-width: none;
+  padding: 0;
+  padding-right: var(--s-6);
+  background: none;
+  box-shadow: none;
+}
+.say .ask--unusual {
+  box-shadow: none;
+}
+.say__count {
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--text-2);
+}
+.say__for {
+  margin-top: var(--s-1);
+}
+.say__open {
+  margin-left: auto;
+}
+
+/* D-87, Spec 14 Part 5: a look-up's report as a doc card, in the drawing card's frame. The preview is its first five
+   lines, fading out over the last 24 px; the viewer reads it in a 680 px column. */
+.doc-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) 0;
+}
+.doc-card__glyph {
+  flex: none;
+  margin-top: var(--s-0);
+  font-size: var(--i-md);
+  color: var(--text-2);
+}
+.doc-card__title {
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  font-weight: 700;
+  color: var(--text);
+}
+.doc-card__meta {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.doc-card__preview {
+  display: block;
+  width: 100%;
+  max-height: calc(var(--lh-small) * 5);
+  margin: var(--s-2) 0 0;
+  padding: 0 var(--s-4);
+  overflow: hidden;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+  cursor: pointer;
+  mask-image: linear-gradient(180deg, black calc(100% - 24px), transparent);
+}
+.doc-card__preview .md,
+.doc-card__preview .md * {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.doc-card__preview h1 {
+  display: none;
+}
+.viewer--doc {
+  overflow-y: auto;
+}
+.viewer__doc {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: var(--s-12) var(--s-6);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+}
+.viewer__sources {
+  margin-top: var(--s-8);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.viewer__sources h2 {
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+.stone__doc {
+  align-self: stretch;
+  overflow: hidden;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+  mask-image: linear-gradient(180deg, black calc(100% - 24px), transparent);
+}

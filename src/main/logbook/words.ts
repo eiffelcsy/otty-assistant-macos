@@ -200,11 +200,16 @@ export function jobWhy(job: Job, chat: string | undefined, now: number): string 
   return `You asked for this on a card${chat ? ` in “${chat}”` : ''}. It reads public pages and changes nothing.`
 }
 
+/** A look-up with a card in the chat that started it (D-87): its question is answered there, so this opens that chat. */
+export const inChat = (job: Job): boolean => Boolean(job.sourceThread && !job.seriesId && !job.repeat)
+
+const OPEN_WORK: LogControl = { kind: 'open-work', label: 'Open chat', primary: true }
+
 /** The buttons a look-up's state allows, the primary one being what the state calls for. */
 export function jobControls(job: Job, held: boolean, overCap: boolean): LogControl[] {
   const out: LogControl[] = []
   const live = job.status === 'scheduled' || job.status === 'queued' || job.status === 'working' || job.status === 'waiting' || job.status === 'paused'
-  if (job.status === 'waiting') out.push({ kind: 'allow', label: 'Allow', primary: true }, { kind: 'deny', label: 'Don’t allow' })
+  if (job.status === 'waiting') out.push(...(inChat(job) ? [OPEN_WORK] : [{ kind: 'allow', label: 'Allow', primary: true } as const, { kind: 'deny', label: 'Don’t allow' } as const]))
   if (held && (job.status === 'working' || job.status === 'queued')) out.push({ kind: 'carry-on', label: 'Carry on', primary: true })
   else if (job.status === 'paused') out.push({ kind: 'resume', label: overCap ? 'Run it anyway' : 'Keep going', primary: true })
   if (job.status === 'failed') out.push({ kind: 'retry', label: 'Try again', primary: true })
@@ -215,6 +220,7 @@ export function jobControls(job: Job, held: boolean, overCap: boolean): LogContr
 
 /** The one action a look-up's line carries, if any. */
 export function jobAction(job: Job, held: boolean): LogControl | undefined {
+  if (job.status === 'waiting' && inChat(job)) return OPEN_WORK
   if (job.status === 'waiting' || job.status === 'paused') return { kind: 'decide', label: 'Decide' }
   if (held && (job.status === 'working' || job.status === 'queued')) return undefined
   if (job.status === 'scheduled') return { kind: 'stop', label: job.repeat ? 'Stop' : 'Cancel' }

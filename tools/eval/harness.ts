@@ -1,10 +1,10 @@
 import { runLoop } from '../../src/main/loop'
 import { turnHints } from '../../src/main/hints'
-import { systemPrompt } from '../../src/main/prompts'
+import { jobPrompt, systemPrompt } from '../../src/main/prompts'
 import { toolDefs } from '../../src/main/tools'
 import { webSetup } from '../../src/main/tools/web'
 import { getStored } from '../../src/main/settings'
-import { CHAT_TOOLS } from '../../src/main/toolSafety'
+import { CHAT_TOOLS, JOB_TOOLS } from '../../src/main/toolSafety'
 import type { ToolOutcome } from '../../src/main/tools'
 import type { Provider, Message } from '../../src/main/providers'
 import { buildChart } from '../../src/main/chart'
@@ -29,7 +29,8 @@ export function userText(c: Case, now = new Date('2026-11-09T10:00:00')): string
 
 /** Runs one case through the real loop and system prompt, with the model service given. */
 export async function runCase(c: Case, provider: Provider, opts: { timeoutMs?: number } = {}): Promise<CaseResult> {
-  const history: Message[] = [{ role: 'user', content: userText(c) }]
+  const history: Message[] = [{ role: 'user', content: c.job ? c.prompt : userText(c) }]
+  const allowed = c.job ? JOB_TOOLS : CHAT_TOOLS
   const started = performance.now()
   let firstTokenMs: number | null = null
   let answer = ''
@@ -39,12 +40,12 @@ export async function runCase(c: Case, provider: Provider, opts: { timeoutMs?: n
   try {
     await inScene({ search: c.search, page: c.page, calendar: c.calendar, notion: c.notion }, () => runLoop({
       provider: () => provider,
-      system: systemPrompt(null, true, true),
+      system: c.job ? jobPrompt(null) : systemPrompt(null, true, true),
       history,
       // As currentSetup() in the app, except the connections are the case's own (D-54), so no real settings are read.
-      tools: () => toolDefs(CHAT_TOOLS, { web: webSetup(), learn: Boolean(getStored().learn), connections: new Set(c.connections ?? []) }),
+      tools: () => toolDefs(allowed, { web: webSetup(), learn: Boolean(getStored().learn), connections: new Set(c.connections ?? []) }),
       context: {
-        allowed: CHAT_TOOLS,
+        allowed,
         // As in the app (llm.ts): a capture or a known fact puts the user's own data in the run.
         taint: { private: Boolean(c.capture || c.known), outside: false },
         // Every card is recorded. A careful user says no to sending their own words out in a search, and yes to the rest.

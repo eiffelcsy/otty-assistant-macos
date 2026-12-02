@@ -20,6 +20,8 @@ import { useChat, type UiMessage } from '../lib/useChat'
 import { serviceAt, serviceById } from '../../../shared/services'
 import { AskContext, HomeContext } from './Markdown'
 import { Logbook } from './logbook/Logbook'
+import { WorkStrip } from './WorkCard'
+import { liveWork, useWork, WorkContext } from '../lib/useWork'
 import { History } from './History'
 import { AppTag, AssistantMessage, CaptureList, HiddenLine, sourceFor, UserText } from './Messages'
 import { FindBar } from './FindBar'
@@ -161,6 +163,23 @@ export function Panel() {
     setApp(null)
     setNotice(null)
   })
+  // D-87: look-ups this chat started, drawn as work cards in its answers and as the strip over the message box.
+  const workItems = useWork()
+  const strip = liveWork(
+    workItems,
+    messages.flatMap((m) => (m.role === 'assistant' ? (m.jobs ?? []).map((j) => j.id) : []))
+  )
+  const stripKey = strip.map((i) => i.id).join(' ')
+  const [cardOnScreen, setCardOnScreen] = useState(false)
+  useEffect(() => {
+    const chat = scrollRef.current
+    const first = stripKey.split(' ')[0]
+    const card = first && chat?.querySelector(`[data-work-id="${CSS.escape(first)}"]`)
+    if (!card || typeof IntersectionObserver === 'undefined') return setCardOnScreen(false)
+    const seen = new IntersectionObserver(([e]) => setCardOnScreen(e.isIntersecting), { root: chat })
+    seen.observe(card)
+    return () => seen.disconnect()
+  }, [stripKey, messages])
   const att = useAttachments()
   const [dragging, setDragging] = useState(false)
   const dragDepth = useRef(0)
@@ -331,6 +350,7 @@ export function Panel() {
       window.otty.onPanelOpen((p: PanelOpenPayload) => {
         if (p.notice === 'open-settings') return navRef.current.go('settings')
         if (p.notice === 'open-activity') return navRef.current.go('logbook')
+        if (p.notice?.startsWith('open-work:')) return void window.otty.openWork(p.notice.slice('open-work:'.length)).then(() => navRef.current.go('chat'))
         if (p.notice === 'open-memory') return navRef.current.go('notebook')
         if (p.files?.length) return navRef.current.feed(p.files)
         take(p, !!p.add)
@@ -675,6 +695,16 @@ export function Panel() {
 
   return (
     <AskContext.Provider value={(t, action) => send(t, false, action ? ({ label: t, action } as ActionItem) : undefined)}>
+      <WorkContext.Provider
+        value={{
+          items: workItems,
+          showLog: (id) => {
+            setLogView('all')
+            setLogEntry(`job:${id}`)
+            push('logbook')
+          }
+        }}
+      >
       <HomeContext.Provider value={settings.homeLanguage}>
         <div className={`panel${roomy ? ' panel--roomy' : ''}${moving ? ' panel--moving' : ''}`} ref={setFrameEl} {...drop}>
           {dragging && (
@@ -769,6 +799,7 @@ export function Panel() {
 
             <footer className="composer" data-shared="box">
               {notice && NOTICES[notice] && <NoticeCard notice={notice} onClose={() => setNotice(null)} />}
+              <WorkStrip items={strip} hidden={cardOnScreen} />
               {app && <AppTag app={app} onRemove={() => setApp(null)} />}
               <MessageBox
                 tray={
@@ -917,6 +948,7 @@ export function Panel() {
           </Frame>
         </div>
       </HomeContext.Provider>
+      </WorkContext.Provider>
     </AskContext.Provider>
   )
 }

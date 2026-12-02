@@ -3,7 +3,7 @@ import type { PouchItem } from '../../../shared/types'
 import type { Drawn } from '../draw/render'
 import { SlideView } from '../draw/SlideView'
 import { ChoiceRow } from '../panel/settings/rows'
-import { drawOne, fromLine } from './Stone'
+import { docLines, drawOne, fromLine } from './Stone'
 
 // A stone's card (D-77, Spec 12 Part 4): the picture big, its shelf, and what to do with it. Esc closes it.
 
@@ -49,7 +49,8 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
     onShelf(shelf.slice(0, SHELF_MAX))
   }
   const bigView = () => {
-    if (picture?.kind === 'picture') void window.otty.showDrawing({ kind: 'picture', dataUrl: picture.dataUrl, width: picture.width, height: picture.height })
+    if (item.drawing === 'doc') void window.otty.showDrawing({ kind: 'doc', title: item.title, text: item.code })
+    else if (picture?.kind === 'picture') void window.otty.showDrawing({ kind: 'picture', dataUrl: picture.dataUrl, width: picture.width, height: picture.height })
     else if (picture?.kind === 'slides') void window.otty.showDrawing({ kind: 'slides', pages: picture.pages, notes: picture.deck.slides.map((s) => s.notes) })
   }
 
@@ -63,7 +64,9 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
   return (
     <div className="pouch-card" role="dialog" aria-label={item.title} tabIndex={-1} ref={card} onKeyDown={onKey}>
       <div className="pouch-card__pic">
-        {picture?.kind === 'picture' ? (
+        {item.drawing === 'doc' ? (
+          <span className="stone__doc">{docLines(item.code)}</span>
+        ) : picture?.kind === 'picture' ? (
           <img src={picture.dataUrl} alt="" draggable={false} />
         ) : picture?.kind === 'slides' ? (
           <SlideView page={picture.pages[0]} className="pouch-card__slide" />
@@ -112,7 +115,7 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
             Go to the chat
           </button>
         )}
-        <button className="btn btn--primary" onClick={bigView} disabled={!picture || picture.kind === 'error'}>
+        <button className="btn btn--primary" onClick={bigView} disabled={item.drawing !== 'doc' && (!picture || picture.kind === 'error')}>
           Open big
         </button>
       </div>

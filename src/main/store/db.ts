@@ -280,6 +280,11 @@ const MIGRATIONS: string[] = [
   alter table pebbles add column chat_at integer;
   alter table pebbles add column shelf text;
   alter table pebbles add column chat_gone integer not null default 0;
+  `,
+  // v14. D-87: what the user said to each page a look-up asked about, in order, so its card in the chat can show the
+  // receipts whichever window the question was answered from.
+  `
+  alter table jobs add column decisions text not null default '[]';
   `
 ]
 

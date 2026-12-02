@@ -1,17 +1,21 @@
 import { drawingKind, type DrawingKind } from './drawing'
+import { docFacts } from './doc'
 import type { ChartCard } from './types'
 
 // Pebbles, step 1 (BRAINSTORM, "Pebbles and the Pouch"): what Otty made in an answer, as a thing you can keep. Today
 // that's its charts and drawings, wrapped, not rewritten. A Pebble is data Otty draws, never code that runs.
 
-export type PebbleKind = 'chart' | 'deck' | 'diagram' | 'picture'
+export type PebbleKind = 'chart' | 'deck' | 'diagram' | 'picture' | 'doc'
+
+/** A drawing's fence language, or `doc` for a report (D-87), which is shown as text rather than drawn. */
+export type PebbleSource = DrawingKind | 'doc'
 
 export interface Pebble {
   kind: PebbleKind
   /** Plain text, shown as text. */
   title: string
   /** What's drawn: a drawing's fence language and its source. */
-  drawing: DrawingKind
+  drawing: PebbleSource
   code: string
 }
 
@@ -29,7 +33,7 @@ export interface KeptPebble extends Pebble {
   chatGone?: boolean
 }
 
-export const KIND_LABELS: Record<PebbleKind, string> = { chart: 'Chart', deck: 'Slides', diagram: 'Diagram', picture: 'Picture' }
+export const KIND_LABELS: Record<PebbleKind, string> = { chart: 'Chart', deck: 'Slides', diagram: 'Diagram', picture: 'Picture', doc: 'Doc' }
 
 const TITLE_MAX = 80
 
@@ -52,13 +56,22 @@ function titleBefore(text: string, kind: PebbleKind): string {
   return sentence ? sentence.slice(0, TITLE_MAX) : KIND_LABELS[kind]
 }
 
-/** Every Pebble in an answer, in a fixed order: its charts, then the drawings in its text. Main and the window agree on it. */
+/**
+ * Every Pebble in an answer, in a fixed order: its charts, then the drawings in its text, then its docs (D-87, after
+ * the drawings so a kept drawing keeps its number). Main and the window agree on it.
+ */
 export function pebblesOf(answer: { text: string; charts?: ChartCard[] }): Pebble[] {
   const charts = (answer.charts ?? []).map((c): Pebble => ({ kind: 'chart', title: c.title.slice(0, TITLE_MAX) || 'Chart', drawing: 'mermaid', code: c.code }))
   const drawn: Pebble[] = []
+  const docs: Pebble[] = []
   const fence = /^(```|~~~)([\w-]*)[^\n]*\n([\s\S]*?)^\1\s*$/gm
   let last = 0
   for (const m of answer.text.matchAll(fence)) {
+    if (m[2].toLowerCase() === 'doc') {
+      const code = m[3].replace(/\n$/, '')
+      docs.push({ kind: 'doc', title: docFacts(code).title, drawing: 'doc', code })
+      continue
+    }
     const drawing = drawingKind(m[2])
     if (!drawing) continue
     const code = m[3].replace(/\n$/, '')
@@ -66,7 +79,7 @@ export function pebblesOf(answer: { text: string; charts?: ChartCard[] }): Pebbl
     drawn.push({ kind, title: titleBefore(answer.text.slice(last, m.index), kind), drawing, code })
     last = m.index + m[0].length
   }
-  return [...charts, ...drawn]
+  return [...charts, ...drawn, ...docs]
 }
 
 /** Which Pebble a drawing card is, by its source. -1 for one that isn't there. */

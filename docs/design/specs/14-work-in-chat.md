@@ -1,6 +1,6 @@
 # Spec 14 · Long work stays in its chat: the work card, the pool's speech box, and the report as a doc
 
-**Status:** spec for D-87 (2026-11-27). Builds on Spec 01 (confirm cards, receipts, arming), Spec 04 (the Logbook's Now card), Spec 12 (Pebbles and the Pouch), Spec 13 (the pool) and DESIGN.md's Foundations. Every value is a token in `styles.css` unless it's listed under New values.
+**Status:** spec for D-87 (2026-11-27), built 2026-12-02 (CHANGELOG). Two places differ from the spec: the nested question card is the work card's own glass tint again rather than `--surface-2`, so it reads over the cove; and the viewer lists a doc's sources as plain host names, not links, because a known-address check for them doesn't exist yet. Builds on Spec 01 (confirm cards, receipts, arming), Spec 04 (the Logbook's Now card), Spec 12 (Pebbles and the Pouch), Spec 13 (the pool) and DESIGN.md's Foundations. Every value is a token in `styles.css` unless it's listed under New values.
 
 **Why.** Today a look-up started in a chat leaves it: its questions wait in the Logbook, the pool only lights straw and says "open the Logbook", and the report lands in a new chat. The user has to go find their own work three times. The work should stay where it was asked for, like a coding agent's run stays in its session: progress and questions in the chat that started it, a question asked once from Otty itself when the user is elsewhere, and the result as a thing to keep.
 

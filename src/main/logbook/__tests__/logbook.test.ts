@@ -139,7 +139,7 @@ describe('search', () => {
 })
 
 describe('entry details', () => {
-  it('a waiting look-up: why, what it sent, part of, and Allow as the primary control', () => {
+  it('a waiting look-up from a chat: why, what it sent, part of, and Open chat, where its card asks (D-87)', () => {
     const s = sources({
       jobs: [job({ id: 'w', status: 'waiting', waitUrl: 'https://jreast.co.jp/en', sourceThread: 'c1' })],
       sent: [sent({ id: 4, group: 'w' })]
@@ -148,13 +148,21 @@ describe('entry details', () => {
     expect(d.why).toBe('Your look-up “Train times to Sendai” found this page and needs your OK to read it.')
     expect(d.sent).toHaveLength(1)
     expect(d.partOf).toEqual({ label: 'Trip plans', chatId: 'c1' })
-    expect(d.controls.map((c) => [c.kind, c.primary ?? false])).toEqual([
+    expect(d.controls.map((c) => [c.kind, c.label, c.primary ?? false])).toEqual([
+      ['open-work', 'Open chat', true],
+      ['stop', 'Stop', false]
+    ])
+    expect(d.waitUrl).toBe('https://jreast.co.jp/en')
+    expect(JSON.stringify(d)).not.toContain('secret brief words')
+  })
+
+  it('a waiting run of a regular check has no card in a chat, so Allow stays the primary control', () => {
+    const s = sources({ jobs: [job({ id: 'r', status: 'waiting', waitUrl: 'https://jreast.co.jp/en', sourceThread: 'c1', seriesId: 's1' })] })
+    expect(entryDetails(s, 'job:r')!.controls.map((c) => [c.kind, c.primary ?? false])).toEqual([
       ['allow', true],
       ['deny', false],
       ['stop', false]
     ])
-    expect(d.waitUrl).toBe('https://jreast.co.jp/en')
-    expect(JSON.stringify(d)).not.toContain('secret brief words')
   })
 
   it('a change: why, and Undo only while it can be undone', () => {
