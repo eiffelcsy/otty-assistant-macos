@@ -14,6 +14,8 @@ Sizes use the DEVLOG's effort scale (S, M, L, defined under "How to use this doc
 
 **The biggest issue isn't technical: the business model and the main user don't fit together.** Otty is built for "someone who has never heard of an API" (REQUIREMENTS §1), but today the first thing it asks for is an API key from DeepSeek, Anthropic or OpenAI. That works for you and for technical friends. It will lose most of the people Otty is designed for in the first minute. It also leaves you nothing to charge for: users pay the AI company, not you. **Decide how Otty makes money (§2) before anything else**, because the answer decides whether you need a server, accounts and billing, which together are most of the work.
 
+**The closed beta is postponed (2026-12-02),** by the owner's choice, to refine the product first (DEVLOG, Priority 2026-12-02). The list below stands for when it returns.
+
 **The five things blocking even a closed beta** (status as of 2026-11-29: 2, 3 and 4 are done or nearly; signing and the privacy notice remain):
 
 1. **Signing and notarization** (§5). Without them macOS warns that the app is from an unidentified developer and may be harmful, and Accessibility and Screen Recording grants are lost on every update. Testers will think Otty is broken.

@@ -114,6 +114,20 @@ The working plan: what's next, how we'll build it, and how to check it works.
 | D-14 | Otty's own snip: a cute paw cursor on a frozen screen and instant crop | ⏸ skipped for now, by choice | — | M |
 | D-25 | Fast and Best: two model slots | ⏸ much later, by choice | — | S |
 
+**Priority (2026-12-02): refine the product; the closed beta waits.** The owner postponed the closed beta to make Otty better first, so launch work (signing, notarization, the privacy notice, accounts) steps back and the next work is product. D-87 shipped (CHANGELOG), so long work now lives in its chat. Chosen from BRAINSTORM's scores, the first-run review (FIRST_RUN.md), the 2026-11-29 research, and a read of the code. The code is healthy (1,440 unit tests, 204 smoke tests, two `shortcut:` notes), but `llm.ts` (1,239 lines) and `Panel.tsx` (1,040) keep growing, and D-90's stage 3 is owed. Each item gets its D number and entry when it starts:
+1. **Typed API from one table** (D-90 stage 3; H, M). Owed by D-87, which added five channels without it. Every later channel rides on it, and it gates the iOS work. Its own branch.
+2. **The first minute** (H, S–M). FIRST_RUN's top picks together: a practice card in onboarding (highlight a line on Otty's own page, press the hotkey, get a real answer), and Screen Recording asked at the first snip instead of in onboarding. The time to "oh wow" is what a refined product is judged on.
+3. **Otty speaks** (M, S). Short words in D-87's speech box over the pool ("Copied", "Reminder set for 5 PM", a habit noticed, BRAINSTORM's micro-replies), never with buttons unless it asks. The window exists now, and Look after me needs Otty to speak.
+4. **Morning note** (H, M). The research's best next proactive step: an opt-in daily note from the calendar, reminders, deadlines and memories, as a scheduled look-up that ends in a doc on Home. Every part exists (D-34 repeats, D-73, D-86, doc Pebbles).
+5. **Tiny first step** (H, S–M). "I can't start the essay" becomes three to seven small steps, the first under five minutes, and **Start the first one** puts it on Otty's calendar. Students are the first persona, and they need help starting.
+6. **Split `ChatSession`, and electron out of it** (D-90 stage 1; M, S–M). Turns, reports, rewind and drafts become their own modules behind `ChatSession`, and `noElectron.test.ts` covers `llm.ts`. Done before the next feature lands there, not after.
+7. **Work beside me** (H, S–M). A body-doubling session: Otty paddles beside the work for 25 minutes, then asks how it went, and the answer goes in Today. Local, no model call while it runs; measure the paddling loop's idle cost first.
+8. **Accessibility pass** (M, S–M; LAUNCH_READINESS 15.8). VoiceOver through onboarding, the chat, the work card and the speech box; keyboard-only use; Reduce motion; larger text. A refined product is one everyone can use.
+9. **A look-up that ends in slides or a diagram** (M, S). Doc Pebbles made the report a thing to keep; the same path can end in a deck or a diagram when the brief asks for one.
+10. **Deadline nudge** (H, M). Canvas deadlines (D-54) and Otty's calendar meet in a gentle nudge a set time before, each with its undo. The research's students-first case.
+
+Kept back: D-55 Your features (still after the core services), Otty's den and Little promises (need painted art), the Brain dump (needs the multi-change card), and every LAUNCH_READINESS P0, which return when the beta does.
+
 **Priority (2026-11-24): core first, then the closed beta, then Your features.** The owner moved D-55 down: a person's features need something in Otty to connect to, and BRAINSTORM's own rule is that core features *offer* services and never move onto the host. So the order is:
 1. **D-54 Connections**, steps 1–3 (the layer, Canvas, Notion, Settings › Connections), then **Apple Calendar and Reminders through EventKit**, which is new to the plan. EventKit needs no OAuth client and no Google verification, and it also reads any Google calendar the person has already added to macOS Calendar. For most beta testers, that makes Google Calendar's OAuth step optional.
 2. **D-73 Otty's calendar, step 1**, local.
