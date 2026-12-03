@@ -1,0 +1,279 @@
+import type { OttyApi, SettableKey, SettingsUpdate } from './types'
+import { validTiles } from './tiles'
+import { validWidgets } from './homeWidgets'
+import { cleanShelf } from './pebbles'
+
+// D-90 stage 3: the one table of what a window may ask of main. Each channel names its method on `window.otty`, the
+// views that may use it and a guard per argument; each event names its method too. Main checks against it
+// (`ipc/check.ts`), the preload is built from it, and `OttyApi` must match it method for method (below), so the
+// same table can be served over a socket later. Everything that crosses is plain JSON (`plain`).
+
+export type View = 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say'
+export type Guard = (x: unknown) => boolean
+
+export const id: Guard = (x) => typeof x === 'string' && x.length > 0 && x.length <= 200
+export const text =
+  (max: number): Guard =>
+  (x) =>
+    typeof x === 'string' && x.length <= max
+export const bool: Guard = (x) => typeof x === 'boolean'
+export const num =
+  (min: number, max: number): Guard =>
+  (x) =>
+    typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max
+export const int =
+  (min: number, max: number): Guard =>
+  (x) =>
+    Number.isInteger(x) && num(min, max)(x)
+export const oneOf =
+  (...values: unknown[]): Guard =>
+  (x) =>
+    values.includes(x)
+export const optional =
+  (g: Guard): Guard =>
+  (x) =>
+    x === undefined || x === null || g(x)
+export const record: Guard = (x) => typeof x === 'object' && x !== null && !Array.isArray(x)
+export const list =
+  (g: Guard, max: number): Guard =>
+  (x) =>
+    Array.isArray(x) && x.length <= max && x.every(g)
+/** For an argument main checks properly further on (`cleanCap`, `validExport`, `registerFiles`). */
+export const checkedLater: Guard = () => true
+
+/** An Electron accelerator as the shortcut recorder writes it: "Alt+Shift+Space". */
+const hotkey: Guard = (x) => typeof x === 'string' && /^[A-Za-z0-9+]{1,60}$/.test(x)
+
+/**
+ * What Settings may change one at a time (D-61), each with its check. The connection isn't here: it goes through
+ * `settings:save`, which tests it. `monthlyCap` is cleaned by `cleanCap` as it's saved.
+ */
+export const SETTABLE = {
+  showBubble: bool,
+  notifyDone: bool,
+  openAtLogin: bool,
+  thinking: bool,
+  shareAppContext: bool,
+  rememberChats: bool,
+  learn: bool,
+  keepChats: oneOf('30d', '1y', 'forever'),
+  homeLanguage: oneOf(null, 'zh-HK'),
+  languageSwitch: oneOf(null, true, false),
+  askHotkey: hotkey,
+  snapHotkey: hotkey,
+  screenHotkey: hotkey,
+  monthlyCap: checkedLater,
+  capNoticed: (x) => typeof x === 'string' && /^\d{4}-\d{2}$/.test(x),
+  myTiles: validTiles,
+  homeWidgets: validWidgets
+} as const satisfies Record<SettableKey, Guard>
+
+/**
+ * What `settings:save` may change: the SETTABLE keys, the connection (main tests it), onboarding and Pause. Any other
+ * key is refused, so a window can't write main's own fields (`apiKeys`, `windowBounds`).
+ */
+const SAVABLE: Partial<Record<keyof SettingsUpdate, Guard>> = {
+  ...SETTABLE,
+  apiFormat: oneOf('auto', 'openai', 'anthropic'),
+  baseUrl: text(2000),
+  model: text(200),
+  apiKey: text(2000),
+  onboarded: bool,
+  workPaused: bool,
+  workPausedUntil: checkedLater // cleaned by `cleanPauseEnd` as it's saved
+}
+
+const savable: Guard = (x) => record(x) && Object.entries(x as object).every(([k, v]) => Object.hasOwn(SAVABLE, k) && SAVABLE[k as keyof SettingsUpdate]!(v))
+
+/** What `connections:connect` may send (D-54): a built-in's fields, or one of the user's own. Unknown keys are refused. */
+export const connectRequest: Guard = (x) => {
+  if (!record(x)) return false
+  const r = x as Record<string, unknown>
+  const only = (allowed: string[]) => Object.keys(r).every((k) => allowed.includes(k))
+  const str = (max: number) => (v: unknown) => typeof v === 'string' && v.length <= max
+  switch (r.kind) {
+    case 'apple':
+    case 'google':
+      return only(['kind'])
+    case 'canvas':
+      return only(['kind', 'url', 'token']) && str(2000)(r.url) && str(2000)(r.token)
+    case 'notion':
+      return only(['kind', 'token']) && str(2000)(r.token)
+    case 'mcp':
+      return only(['kind', 'name', 'url', 'auth', 'token']) && str(100)(r.name) && str(2000)(r.url) && oneOf('none', 'token', 'oauth')(r.auth) && optional(str(2000))(r.token)
+    default:
+      return false
+  }
+}
+
+const CHAT: View[] = ['panel', 'quick']
+const PANEL: View[] = ['panel']
+const LANGUAGE = oneOf('en', 'zh-HK')
+
+/** Every channel a window may use. The preload's channels must all be here (a rule test checks). */
+export const CHANNELS = {
+  'settings:get': { method: 'getSettings', views: CHAT, args: [] },
+  'settings:save': { method: 'saveSettings', views: CHAT, args: [savable] },
+  'settings:set': { method: 'setSetting', views: PANEL, args: [oneOf(...Object.keys(SETTABLE)), (x) => x !== undefined] },
+  'settings:counts': { method: 'settingsCounts', views: PANEL, args: [] },
+  'settings:test': { method: 'testConnection', views: PANEL, args: [] },
+  'permissions:get': { method: 'getPermissions', views: PANEL, args: [] },
+  'permissions:open': { method: 'openPermissionSettings', views: CHAT, args: [oneOf('accessibility', 'screen', 'calendars')] },
+  'app:relaunch': { method: 'relaunch', views: PANEL, args: [] },
+  'usage:get': { method: 'getUsage', views: PANEL, args: [] },
+  'diagnostics:get': { method: 'getDiagnostics', views: PANEL, args: [] },
+  // D-79: Send feedback and the log folder. D-80: a free shortcut for one that's taken.
+  'help:feedback': { method: 'feedbackPreview', views: PANEL, args: [text(4000), bool] },
+  'help:send': { method: 'sendFeedback', views: PANEL, args: [text(4000), bool] },
+  'help:logs': { method: 'openLogFolder', views: PANEL, args: [] },
+  'hotkeys:suggest': { method: 'suggestHotkey', views: PANEL, args: [oneOf('askHotkey', 'snapHotkey', 'screenHotkey')] },
+  'connections:list': { method: 'connections', views: CHAT, args: [] },
+  'connections:connect': { method: 'connect', views: CHAT, args: [connectRequest] },
+  'connections:cancel': { method: 'cancelConnect', views: CHAT, args: [] },
+  'connections:tool': { method: 'setConnectionTool', views: PANEL, args: [id, text(200), bool] },
+  'connections:recheck': { method: 'recheckConnection', views: PANEL, args: [id] },
+  'connections:sign-in': { method: 'signInAgain', views: PANEL, args: [id] },
+  'connections:remove': { method: 'removeConnection', views: PANEL, args: [id] },
+  // D-73: Otty's own calendar. Main checks each field and the ranges (`ipc/calendar.ts`).
+  'calendar:range': { method: 'calendarRange', views: PANEL, args: [num(0, 8.64e15), num(0, 8.64e15)] },
+  'calendar:save': { method: 'saveEvent', views: PANEL, args: [checkedLater] },
+  'calendar:remove': { method: 'removeEvent', views: PANEL, args: [id] },
+  // D-77: the Pouch (`ipc/pouch.ts`). Main looks each Pebble up by its answer and place; a shelf name is checked here.
+  'pouch:list': { method: 'pouch', views: PANEL, args: [] },
+  'pouch:shelf': { method: 'setShelf', views: PANEL, args: [id, int(0, 100), (x) => cleanShelf(x) !== undefined] },
+  'pouch:drop': { method: 'putBack', views: PANEL, args: [id, int(0, 100)] },
+  'pouch:undo-drop': { method: 'undoPutBack', views: PANEL, args: [id, int(0, 100)] },
+  'pouch:forget': { method: 'forgetPouch', views: PANEL, args: [] },
+  'chat:send': { method: 'sendMessage', views: CHAT, args: [text(200_000), list(record, 50), optional(record)] },
+  'chat:stop': { method: 'stop', views: CHAT, args: [] },
+  'chat:reset': { method: 'resetChat', views: CHAT, args: [] },
+  'chats:list': { method: 'listChats', views: PANEL, args: [] },
+  'chats:open': { method: 'openChat', views: PANEL, args: [id, optional(id)] },
+  'chats:search': { method: 'searchChats', views: PANEL, args: [text(2_000)] },
+  'chats:delete': { method: 'deleteChat', views: PANEL, args: [id] },
+  'chats:clear': { method: 'clearChats', views: PANEL, args: [] },
+  'chat:confirm': { method: 'respondConfirm', views: CHAT, args: [id, bool] },
+  'chat:rewind-plan': { method: 'rewindPlan', views: CHAT, args: [id] },
+  'chat:rewind': { method: 'rewind', views: CHAT, args: [id, list(id, 50), oneOf('retry', 'edit'), optional(oneOf('shorter', 'simpler', 'detail'))] },
+  'chat:learn': { method: 'setChatLearn', views: CHAT, args: [bool] },
+  'chat:explain': { method: 'explain', views: CHAT, args: [text(500), text(50_000), optional(LANGUAGE)] },
+  'steps:run': { method: 'runStep', views: CHAT, args: [id, int(0, 100), optional(bool)] },
+  'steps:tick': { method: 'tickStep', views: CHAT, args: [id, int(0, 100), bool] },
+  'steps:check': { method: 'checkStep', views: CHAT, args: [id, int(0, 100)] },
+  'steps:stuck': { method: 'stuckOnStep', views: CHAT, args: [id, int(0, 100)] },
+  'pebbles:keep': { method: 'keepPebble', views: CHAT, args: [id, int(0, 100), bool] },
+  'pebbles:kept': { method: 'keptPebbles', views: CHAT, args: [id] },
+  'activity:list': { method: 'listActivity', views: PANEL, args: [] },
+  'activity:stop': { method: 'stopActivity', views: PANEL, args: [id] },
+  'activity:answer': { method: 'answerActivity', views: PANEL, args: [id, bool] },
+  'activity:retry': { method: 'retryActivity', views: PANEL, args: [id] },
+  'activity:resume': { method: 'resumeActivity', views: PANEL, args: [id] },
+  'activity:open': { method: 'openActivity', views: PANEL, args: [id] },
+  'activity:open-work': { method: 'openWork', views: PANEL, args: [id] },
+  'activity:seen': { method: 'seenActivity', views: PANEL, args: [] },
+  'logbook:get': { method: 'logbook', views: PANEL, args: [oneOf('wait', 'next', 'all', 'sent', 'changed', 'noted'), text(200)] },
+  'logbook:entry': { method: 'logbookEntry', views: PANEL, args: [id] },
+  'logbook:undo': { method: 'undoChange', views: PANEL, args: [id] },
+  'logbook:note': { method: 'noteJob', views: PANEL, args: [id, text(500)] },
+  'home:get': { method: 'home', views: PANEL, args: [] },
+  'memory:list': { method: 'listMemories', views: PANEL, args: [] },
+  'memory:add': { method: 'addMemory', views: PANEL, args: [text(2_000)] },
+  'memory:update': { method: 'updateMemory', views: PANEL, args: [int(0, Number.MAX_SAFE_INTEGER), record] },
+  'memory:remove': { method: 'removeMemory', views: PANEL, args: [int(0, Number.MAX_SAFE_INTEGER)] },
+  'memory:clear': { method: 'clearMemories', views: PANEL, args: [] },
+  'chat:undo-receipt': { method: 'undoReceipt', views: CHAT, args: [id, int(0, 100)] },
+  'chat:draft': { method: 'setDraft', send: true, views: CHAT, args: [text(20_000), text(40)] },
+  'memory:undo': { method: 'undoMemory', views: CHAT, args: [id, int(0, Number.MAX_SAFE_INTEGER)] },
+  'memory:open': { method: 'openMemories', views: CHAT, args: [] },
+  'files:pick': { method: 'pickFiles', views: CHAT, args: [] },
+  // The bubble too: files dropped on the otter (D-37).
+  'files:register': { method: 'dropFiles', views: [...CHAT, 'bubble'], args: [checkedLater] },
+  'files:read': { method: 'readFile', views: CHAT, args: [id] },
+  'files:discard': { method: 'discardFile', views: CHAT, args: [id] },
+  'hidden:show': { method: 'hiddenLines', views: CHAT, args: [id] },
+  'capture:selection': { method: 'captureSelection', views: PANEL, args: [] },
+  'capture:screenshot': { method: 'captureScreenshot', views: PANEL, args: [] },
+  'panel:close': { method: 'closePanel', views: PANEL, args: [] },
+  'window:state': { method: 'setWindowState', views: PANEL, args: [oneOf('expand', 'shrink')] },
+  'window:glide-ready': { method: 'windowGlideReady', send: true, views: PANEL, args: [] },
+  'shell:open': { method: 'openExternal', views: CHAT, args: [text(8_000)] },
+  'clipboard:write': { method: 'copyText', views: [...CHAT, 'pickup'], args: [text(1_000_000)] },
+  'pickup:open': { method: 'pickUpText', views: CHAT, args: [text(50_000_000)] },
+  'pickup:picture': { method: 'pickupPicture', views: ['pickup'], args: [] },
+  'pickup:read': { method: 'pickupRead', views: ['pickup'], args: [] },
+  'pickup:close': { method: 'closePickup', views: ['pickup'], args: [] },
+  'drawing:export': { method: 'exportDrawing', views: CHAT, args: [checkedLater, oneOf('copy', 'png', 'pdf')] },
+  'drawing:show': { method: 'showDrawing', views: CHAT, args: [checkedLater] },
+  'viewer:content': { method: 'viewerContent', views: ['viewer'], args: [] },
+  'viewer:close': { method: 'closeViewer', views: ['viewer'], args: [] },
+  // D-87: the pool's speech box sends back only a look-up's id and the answer; main finds the question it was shown.
+  'say:decide': { method: 'sayDecide', views: ['say'], args: [id, bool] },
+  'say:dismiss': { method: 'sayDismiss', views: ['say'], args: [id] },
+  'say:open': { method: 'sayOpen', views: ['say'], args: [id] },
+  'say:height': { method: 'sayHeight', send: true, views: ['say'], args: [num(0, 2000)] },
+  'quick:close': { method: 'closeQuick', views: ['quick'], args: [] },
+  'quick:expand': { method: 'expandQuick', views: ['quick'], args: [] },
+  'quick:resize': { method: 'quickResize', send: true, views: ['quick'], args: [num(0, 10_000)] },
+  'quick:state': { method: 'quickState', send: true, views: ['quick'], args: [record] },
+  'bubble:menu': { method: 'bubbleMenu', send: true, views: ['bubble'], args: [] },
+  'bubble:drag': { method: 'bubbleDrag', send: true, views: ['bubble'], args: [oneOf('start', 'end')] },
+  'bubble:feed': { method: 'feedOtty', views: ['bubble'], args: [list(id, 5)] },
+  'bubble:feed-text': { method: 'feedOttyText', views: ['bubble'], args: [text(200_000)] }
+} as const satisfies Record<string, ChannelSpec>
+
+export type Channel = keyof typeof CHANNELS
+
+interface ChannelSpec {
+  /** Its method on `window.otty`. */
+  method: keyof OttyApi
+  /** Fire and forget (`ipcRenderer.send`), with no reply. */
+  send?: true
+  views: readonly View[]
+  args: readonly Guard[]
+}
+
+/**
+ * What main sends to windows, each with its method on `window.otty`. `held` events are kept by the preload until a
+ * page subscribes, because a capture can arrive before the page has loaded.
+ */
+export const EVENTS = {
+  'chat:event': { method: 'onChatEvent' },
+  'panel:open': { method: 'onPanelOpen', held: true },
+  'quick:open': { method: 'onQuickOpen', held: true },
+  'say:show': { method: 'onSay', held: true },
+  'activity:changed': { method: 'onActivity' },
+  'logbook:changed': { method: 'onLogbook' },
+  'settings:changed': { method: 'onSettings' },
+  'bubble:state': { method: 'onBubbleState' },
+  'bubble:mood': { method: 'onBubbleMood' },
+  'bubble:badge': { method: 'onBubbleBadge' },
+  'window:visible': { method: 'onWindowVisible' },
+  'window:state': { method: 'onWindowState' },
+  'window:glide': { method: 'onWindowGlide' },
+  'frame:command': { method: 'onFrameCommand' }
+} as const satisfies Record<string, { method: keyof OttyApi; held?: true }>
+
+export type Event = keyof typeof EVENTS
+
+// `OttyApi` and the table must agree: every method has a channel or an event, and no entry names a method that
+// isn't there. A sent channel's method returns nothing; an asked one's returns a Promise.
+type Entry = (typeof CHANNELS)[Channel]
+type Asked = Exclude<Entry, { send: true }>['method']
+type Sent = Extract<Entry, { send: true }>['method']
+type Methods = Entry['method'] | (typeof EVENTS)[Event]['method']
+type Agrees = [Exclude<keyof OttyApi, Methods>, { [K in Asked]: ReturnType<OttyApi[K]> extends Promise<unknown> ? never : K }[Asked], { [K in Sent]: ReturnType<OttyApi[K]> extends void ? never : K }[Sent]]
+const agrees: Agrees extends [never, never, never] ? true : Agrees = true
+void agrees
+
+/**
+ * Plain JSON: what a socket could carry as it is. No `Buffer`, typed array, `Date`, `Map`, class instance, NaN or
+ * Infinity, and nothing nested past 32 levels (structured clone would carry them over IPC, so main checks).
+ */
+export function plain(x: unknown, depth = 0): boolean {
+  if (x === null || x === undefined || typeof x === 'string' || typeof x === 'boolean') return true
+  if (typeof x === 'number') return Number.isFinite(x)
+  if (typeof x !== 'object' || depth > 32) return false
+  if (Array.isArray(x)) return x.every((v) => plain(v, depth + 1))
+  const proto = Object.getPrototypeOf(x)
+  return (proto === Object.prototype || proto === null) && Object.values(x).every((v) => plain(v, depth + 1))
+}

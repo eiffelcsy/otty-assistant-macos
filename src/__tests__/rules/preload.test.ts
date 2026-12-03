@@ -15,16 +15,16 @@ function iface(name: string): string {
 }
 
 describe('CLAUDE.md: the preload hands the renderer no path, key or file contents', () => {
-  it('imports only electron and types', () => {
+  it('imports only electron, types and the channel table', () => {
     const imports = [...PRELOAD.matchAll(/^import\s+(type\s+)?[^'"]*from\s+'([^']+)'/gm)].map((m) => (m[1] ? `type ${m[2]}` : m[2]))
-    expect(imports.filter((i) => i !== 'electron' && !i.startsWith('type '))).toEqual([])
+    expect(imports.filter((i) => i !== 'electron' && i !== '../shared/api' && !i.startsWith('type '))).toEqual([])
     expect(PRELOAD).not.toMatch(/\brequire\(|process\.env|\bfs\b/)
   })
 
   it('exposes one object, window.otty, typed as OttyApi', () => {
     expect([...PRELOAD.matchAll(/exposeInMainWorld\(/g)]).toHaveLength(1)
-    expect(PRELOAD).toMatch(/exposeInMainWorld\('otty', api\)/)
-    expect(PRELOAD).toMatch(/const api: OttyApi = \{/)
+    expect(PRELOAD).toMatch(/const otty = \{ \.\.\.api, \.\.\.own \} as OttyApi\n/)
+    expect(PRELOAD).toMatch(/exposeInMainWorld\('otty', otty\)/)
   })
 
   it('turns a dropped file into a path only on its way to main', () => {

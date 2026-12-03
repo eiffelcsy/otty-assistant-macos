@@ -1,4 +1,4 @@
-import { cleanShelf } from '../pebbles'
+import { cleanShelf } from '../../shared/pebbles'
 import { forgetPouch, pebbles, pouch, putBack, undoPutBack } from '../core'
 import { handle } from './check'
 

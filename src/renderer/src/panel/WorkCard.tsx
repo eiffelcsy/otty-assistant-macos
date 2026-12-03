@@ -57,7 +57,7 @@ function Ended({ item, ended }: { item: ActivityItem; ended: NonNullable<Work['e
         </button>
       )}
       {ended.tone === 'done' && !ended.reportHere && (
-        <button className="icon-btn icon-btn--sm" title="Open the report" aria-label="Open the report" onClick={() => void window.otty.openActivity({ id: item.id })}>
+        <button className="icon-btn icon-btn--sm" title="Open the report" aria-label="Open the report" onClick={() => void window.otty.openActivity(item.id)}>
           <Icon name="arrow-up-right-from-square" />
         </button>
       )}
@@ -119,7 +119,7 @@ export function WorkCard({ item }: { item: ActivityItem }) {
                 role="menuitem"
                 onClick={() => {
                   close()
-                  void window.otty.stopActivity({ id: item.id })
+                  void window.otty.stopActivity(item.id)
                 }}
               >
                 Stop

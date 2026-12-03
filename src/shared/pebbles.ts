@@ -84,3 +84,11 @@ export function pebblesOf(answer: { text: string; charts?: ChartCard[] }): Pebbl
 
 /** Which Pebble a drawing card is, by its source. -1 for one that isn't there. */
 export const pebbleIndex = (answer: { text: string; charts?: ChartCard[] }, code: string): number => pebblesOf(answer).findIndex((p) => p.code.trim() === code.trim())
+
+/** A shelf name: 1 to 40 characters once trimmed, or null for "Not on a shelf". Anything else is refused (undefined). */
+export function cleanShelf(x: unknown): string | null | undefined {
+  if (x === null) return null
+  if (typeof x !== 'string') return undefined
+  const name = x.trim()
+  return name.length >= 1 && name.length <= 40 ? name : undefined
+}

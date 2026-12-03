@@ -112,7 +112,7 @@ describe('Logbook (D-63)', () => {
     await waitFor(() => expect(otty.noteJob).toHaveBeenCalledWith('run', 'only JR East'))
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(await screen.findByRole('button', { name: 'Stopping…' })).toBeTruthy()
-    expect(otty.stopActivity).toHaveBeenCalledWith({ id: 'run' })
+    expect(otty.stopActivity).toHaveBeenCalledWith('run')
   })
 
   it('a paused Now card offers only Carry on, and the paused line says until when', async () => {

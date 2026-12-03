@@ -1,7 +1,8 @@
 // Pebbles and the Pouch (D-77): each backend keeps, shelves, marks a gone chat and puts back the same way.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openDatabase } from '../store/db'
-import { cleanShelf, MemoryPebbles, pouchItems, putBack, SqlitePebbles, undoPutBack, type PebbleStore } from '../pebbles'
+import { cleanShelf } from '../../shared/pebbles'
+import { MemoryPebbles, pouchItems, putBack, SqlitePebbles, undoPutBack, type PebbleStore } from '../pebbles'
 import type { KeptPebble } from '../../shared/pebbles'
 
 const pebble = (over: Partial<KeptPebble> = {}): KeptPebble => ({ kind: 'chart', title: 'Rent', drawing: 'mermaid', code: 'pie\n "a": 1', chatId: 'c1', answerId: 'a1', index: 0, kept: 100, chatTitle: 'Budget', chatAt: 90, ...over })
