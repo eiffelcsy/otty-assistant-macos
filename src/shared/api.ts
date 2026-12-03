@@ -2,6 +2,7 @@ import type { OttyApi, SettableKey, SettingsUpdate } from './types'
 import { validTiles } from './tiles'
 import { validWidgets } from './homeWidgets'
 import { cleanShelf } from './pebbles'
+import { isMorningTime } from './morning'
 
 // D-90 stage 3: the one table of what a window may ask of main. Each channel names its method on `window.otty`, the
 // views that may use it and a guard per argument; each event names its method too. Main checks against it
@@ -51,6 +52,7 @@ const hotkey: Guard = (x) => typeof x === 'string' && /^[A-Za-z0-9+]{1,60}$/.tes
 export const SETTABLE = {
   showBubble: bool,
   speaks: bool,
+  morningNote: (x) => x === null || isMorningTime(x),
   notifyDone: bool,
   openAtLogin: bool,
   thinking: bool,

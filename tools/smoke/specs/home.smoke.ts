@@ -1,7 +1,7 @@
 // Home (D-66, Spec 06): one sentence on how things stand, only the blocks with something in them, and deciding a
 // waiting item does what the Logbook's card does.
 import type { Locator } from '@playwright/test'
-import { expect, test } from '../fixtures'
+import { expect, ONBOARDED, test } from '../fixtures'
 
 const LOOK = {
   question: 'Compare the Japan rail passes for me across several sites',
@@ -73,4 +73,26 @@ test('the living cove: Home and the empty chat show the painting for the hour fu
   await coveIn(home)
   await home.getByRole('button', { name: 'Otty' }).click()
   await expect(home.getByRole('heading', { level: 1 })).toBeVisible()
+})
+
+test.describe('the morning note (D-93)', () => {
+  test.use({ seed: { ...ONBOARDED, morningNote: '08:00' } })
+
+  test('at the chosen time it writes the day’s note as a chat of its own, and Home opens it', { tag: ['@step-224'] }, async ({ otty }) => {
+    const panel = await otty.openPanel()
+    // Tomorrow at 8:05, as a Mac waking up: the note is due once, before noon.
+    await otty.control((c) => {
+      const d = new Date()
+      c.shiftClock(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 8, 5).getTime() - Date.now())
+      c.power('resume')
+    })
+    await panel.keyboard.press('Meta+1')
+    const home = panel.getByRole('main', { name: 'Home' })
+    const card = home.getByRole('button', { name: /^Morning note · / })
+    await expect(card).toBeVisible({ timeout: 20_000 })
+    await card.click()
+    await expect(panel.getByText(/^Good morning! Nothing on your calendar today/)).toBeVisible()
+    // An empty day needs no model: nothing was asked.
+    expect(otty.world.turnRequests()).toEqual([])
+  })
 })

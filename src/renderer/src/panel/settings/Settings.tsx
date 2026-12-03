@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ConnectionsState, KeepChats, MonthlyCap, PublicSettings, SettableKey, SettingsCounts, UsageReport } from '../../../../shared/types'
 import { lookupsGoTo, serviceAt, serviceById } from '../../../../shared/services'
 import { findRanges, parseQuery } from '../../../../shared/match'
+import { MORNING_TIMES } from '../../../../shared/morning'
 import { connectionReady, ConnectionFields } from '../../components/ConnectionFields'
 import { Icon } from '../../components/Icon'
 import { prettyKey } from '../../lib/keys'
@@ -9,6 +10,15 @@ import { howTo } from './help'
 import { Connections } from './Connections'
 import { MyTiles } from './Tiles'
 import { ChoiceRow, CustomRow, Group, HoldButton, HoldRow, KeysRow, LinkRow, SwitchRow, ValueRow } from './rows'
+
+/** D-93: Off, or the times main accepts, as the Mac writes them ("7:30 AM"). */
+const MORNING_OPTIONS = [
+  { value: 'off', label: 'Off' },
+  ...MORNING_TIMES.map((t) => {
+    const [h, m] = t.split(':').map(Number)
+    return { value: t, label: new Date(2026, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) }
+  })
+]
 
 // Settings in six sections that apply as you go (D-61, docs/design/specs/02-settings.md). There's no Save button and
 // no draft: each control saves itself through `setSetting`, and what main sends back is what's shown. Forgetting is
@@ -30,6 +40,7 @@ const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
 /** Every row Find a setting can reach, with a few words people might use instead. */
 const FINDABLE: { id: string; section: SectionId; title: string; words?: string }[] = [
   { id: 'showBubble', section: 'you', title: 'Show the floating otter', words: 'bubble button' },
+  { id: 'morningNote', section: 'you', title: 'Morning note', words: 'morning brief day ahead calendar summary' },
   { id: 'speaks', section: 'you', title: 'Let Otty say short things', words: 'speech bubble talk copied' },
   { id: 'notifyDone', section: 'you', title: 'Tell me when something is ready', words: 'notification alert' },
   { id: 'openAtLogin', section: 'you', title: 'Open Otty when I log in', words: 'startup launch restart' },
@@ -243,6 +254,14 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               description="A Mac notification when something Otty looked into is done, or needs your OK."
               on={shown.notifyDone}
               onChange={(v) => void save('notifyDone', v)}
+            />
+            <ChoiceRow
+              {...row('morningNote')}
+              title="Morning note"
+              description="A short note on your day, from your calendar and what Otty is looking into. Its first line is written by your AI service."
+              value={shown.morningNote ?? 'off'}
+              options={MORNING_OPTIONS}
+              onChange={(v) => void save('morningNote', v === 'off' ? null : v)}
             />
             <SwitchRow
               {...row('openAtLogin')}

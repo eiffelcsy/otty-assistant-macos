@@ -14,7 +14,7 @@ import { createRunner, jobCost } from './jobs'
 import { setUsageSink, UsageMeter } from './usage'
 import { MemorySentLog, setSentLog, SqliteSentLog } from './sent'
 import { setLocalOnly } from './net'
-import { activeProfile } from './providers'
+import { activeProfile, activeProvider } from './providers'
 import { MemoryLedger, setLedger, SqliteLedger } from './ledger'
 import { forgetHidden } from './hiddenLines'
 import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from './pebbles'
@@ -24,7 +24,10 @@ import { setOttyCalendar } from './connections/tools'
 import { capStatus } from '../shared/cap'
 import { retentionCutoff } from './store/retention'
 import { forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
-import { reportLine } from './say'
+import { morningLine, reportLine } from './say'
+import { createMorning } from './morning'
+import { needsYouEntries } from './logbook'
+import { localDay } from '../shared/morning'
 import type { LogSources } from './logbook'
 import type { HomeSources } from './home'
 import type { CalendarItem } from '../shared/types'
@@ -152,8 +155,16 @@ export async function homeSources(): Promise<HomeSources> {
     remembered: s.rememberChats,
     webOff: activeProfile().web === 'off',
     service: serviceById(serviceAt(s.baseUrl)).label,
-    asked: base.chats.size > 0 || base.sent.some((i) => i.kind === 'question')
+    asked: base.chats.size > 0 || base.sent.some((i) => i.kind === 'question'),
+    morning: todaysMorning(base.chats, base.now)
   }
+}
+
+/** Today's morning note, while its chat is still there. */
+function todaysMorning(chats: ReadonlyMap<string, string>, now: number) {
+  const m = settings.getStored().morningMade
+  const title = m?.chatId && m.day === localDay(now) ? chats.get(m.chatId) : undefined
+  return title ? { chatId: m!.chatId!, title } : undefined
 }
 
 /** A sent-log or ledger row was written: the Logbook hears once a second at most, never by polling (D-63). */
@@ -214,6 +225,35 @@ export const jobs = createRunner((news) => void activityChanged(news), overCap, 
   const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
   if (delivered) speak(job.sourceThread!, reportLine(job.title))
   return delivered
+})
+
+/** D-93: the morning note, made from the same sources as Home. */
+export const morning = createMorning({
+  time: () => settings.getStored().morningNote,
+  made: () => settings.getStored().morningMade?.day ?? null,
+  markMade: (day, chatId) => settings.saveMorningMade(day, chatId),
+  paused: () => settings.getStored().workPaused,
+  overCap: () => overCap() !== null,
+  facts: async (now) => {
+    const base = await logbookSources()
+    const evening = new Date(new Date(now).setHours(0, 0, 0, 0) - 6 * 3_600_000).getTime()
+    return {
+      events: await todaysEvents(now),
+      due: base.jobs.filter((j) => j.status === 'scheduled' && j.dueAt && localDay(j.dueAt) === localDay(now)).map((j) => ({ title: j.title, dueAt: j.dueAt! })),
+      finished: base.jobs.filter((j) => j.status === 'done' && j.updatedAt >= evening).map((j) => j.title),
+      needs: needsYouEntries(base).length
+    }
+  },
+  opening: async (prompt) => (await activeProvider({ kind: 'morning' }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens: 120, reasoning: 'least' })).text,
+  save: async (thread) => {
+    if (!settings.getStored().rememberChats) return false
+    await chatStore().write(thread)
+    return true
+  },
+  onMade: (chatId) => {
+    tellLogbook()
+    speak(chatId, morningLine())
+  }
 })
 
 // The pool's speech box steps aside for the chat on show, whose card asks the same question (D-87).
@@ -291,4 +331,5 @@ export function startServices(): void {
   void jobs.launch().catch((err) => console.error('Could not resume background work', err))
   // D-54: connections of the user's own are checked again at launch.
   void refreshAll().catch((err) => console.error('Could not check connections', err))
+  morning.check()
 }

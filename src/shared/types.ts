@@ -207,6 +207,8 @@ export interface PublicSettings {
   homeUsed: boolean
   /** Otty says short lines from the pool, like “Copied!”, when no window shows the chat (D-91). */
   speaks: boolean
+  /** D-93: a morning note at this time ("07:30"), or null for none. Off until chosen. */
+  morningNote: string | null
   /** Otty has asked for Screen Recording, at the first snip (FIRST_RUN). Until then the health banner doesn't mention it. */
   screenAsked: boolean
   /** The message box's language switch: shown or hidden by the user's choice, or null to show it once `homeUsed`. */
@@ -249,7 +251,7 @@ export interface UsageReport {
 }
 
 /** Why something left the Mac (D-31). */
-export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection'
+export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning'
 
 /** One row of "What Otty changed" (D-46): a change Otty made, in plain words. */
 /** One row of "What left your Mac". Built in code from what was sent, never the text itself. */
@@ -290,6 +292,7 @@ export interface SettingsCounts {
 export type SettableKey =
   | 'showBubble'
   | 'speaks'
+  | 'morningNote'
   | 'notifyDone'
   | 'openAtLogin'
   | 'thinking'
@@ -634,6 +637,8 @@ export interface HomePage {
   after: { items: HomeAfter[]; total: number }
   left: Words
   firstRun: boolean
+  /** D-93: today's morning note, once it's written and kept. */
+  morning?: { chatId: string; title: string }
 }
 
 /** A row in Activity: background work, or an answer still running in another chat. */

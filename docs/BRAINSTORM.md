@@ -49,7 +49,7 @@ The five promoted on value per effort are in DEVLOG ("Priority, 2026-11-20").
 | --- | --- | --- | --- |
 | Feature-teaching collection: first snip, first file, first translation each earn a keepsake, so rewards teach what Otty can do | H | M | considering, part of Otty's den; keepsakes need painted art (re-sized 2026-11-20) |
 | Moods: sleeps after ~10 min idle (Zzz), wakes on hover, startled when grabbed, wiggles when dropped, cheers on success, head-tilt on errors. Must stay inside the idle budget (NFR-3): smooth endless animation is what cost 1.6% | H | S–M | shipped (D-38) |
-| Speech-bubble micro-replies from the otter itself ("Copied!", "Reminder set for 5pm") instead of opening a window | M | S | considering, Look after me needs it to speak |
+| Speech-bubble micro-replies from the otter itself ("Copied!", "Reminder set for 5pm") instead of opening a window | M | S | shipped (D-91, 2026-12-03) |
 | Feed Otty: drop files on the otter and a new chat opens in the Otty window with them attached; the munch comes with painted frames | H | S–M | shipped (D-37) |
 | More painted expressions through `tools/otty-art/prepare.py`: thinking (eyes up, paw on chin), oops for error cards, listening for the quick view, wink for "Copied" | M | S | art ready (D-71 step 1: thinking, oops, listening, wink, cheer, tilt, sleepy, mouth open, munch, catch); thinking, cheer, tilt, sleepy, mouth open, munch and catch are wired (D-38); oops, listening and wink wait for a place to show |
 | A simplified small-size head for the 34px header and quick view, where painted fur gets soft | M | S | idea |
@@ -211,7 +211,7 @@ Language users: **bilingual / multilingual people who work in English** and some
 | Why does Otty think that? Tap a memory in an answer's Noted line to see the sentence it came from, using `source_message_id` | M | S | idea, from D-10 |
 | Which memories shaped this answer: a small "Used: learning Spanish" line, so memory is visible when it's read as well as when it's written | H | S | shipped (D-24) |
 | Tidy memories now and then: a background pass merges overlaps and asks about stale ones ("still learning Spanish?") | M | S | idea, from D-10; a "Just do it" chore |
-| The otter mentions a new habit in a speech bubble, as D-10 planned. Today it's only a Noted line, because the bubble can't talk yet | M | S | idea, needs speech-bubble micro-replies |
+| The otter mentions a new habit in a speech bubble, as D-10 planned. Today it's only a Noted line, because the bubble can't talk yet | M | S | shipped (D-91: "I noticed…" lines) |
 | Scope memories by job (AUTONOMY idea 6): chat turns see them, a job only if its recipe says so | M | S | idea, with D-22 |
 
 ## Trust, setup and platform
@@ -390,7 +390,7 @@ Models will keep improving, so Otty should gain from each upgrade instead of bei
 | Watch for me: check a page on a schedule and tell the user when it changes (price, delivery, results) | H | M | idea, after Ask me later; web reads are billed per call, so show the cost |
 | "Do not disturb" for Otty: a quiet mode, plus automatic quiet during full-screen video and screen sharing | M | S–M | idea, Look after me needs it |
 | Local-only noticing: opt-in triggers from app switches and error dialogs on the Mac; nothing is sent until the user taps | H | L | considering, replaces the paw-raise idea's design; uses the AX helper |
-| Morning note: an opt-in daily summary from memories, reminders and the calendar | M | M | idea, grows into the Look after me greeting |
+| Morning note: an opt-in daily summary from memories, reminders and the calendar | M | M | shipped (D-93, 2026-12-03): calendar and look-ups; memories and reminders are the next step |
 | Finish the idle budget: a run with the panel open, more memory runs to set a limit, and pausing the otter when the display sleeps | M | S | idea |
 | Create the panel and quick view on first use, or free them after a long idle, to cut memory (about 100 MB each). Measure the cost to NFR-1 first | M | S | idea |
 | An idle check in CI or a script that fails when a change goes over the CPU budget, so an animation can't creep back in | M | M | idea |
@@ -1264,8 +1264,8 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer (docs/FIRST_RUN.md) | H | S–M | idea, the first-run review's top pick |
-| Screen Recording asked at the first snip instead of in onboarding | H | S | idea |
+| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer (docs/FIRST_RUN.md) | H | S–M | shipped (2026-12-03) |
+| Screen Recording asked at the first snip instead of in onboarding | H | S | shipped (2026-12-03) |
 | Onboarding without the language question: default from the Mac, offer it after a first Chinese answer | M | S | idea |
 | A first-answer moment: the cheer face and one line, once | M | S | idea, art ready |
 | A local first-run funnel in Usage (each onboarding step reached, first hotkey answer), never sent | M | S | idea |
@@ -1308,7 +1308,7 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| **Tiny first step** (Able): "I can't start the essay" or a Canvas assignment becomes three to seven small steps, the first under five minutes, with **Start the first one** putting it on Otty's calendar now. Steps are a ` ```steps `-style card the user edits; nothing is scheduled without the tap. Goblin Tools' best-loved trick, inside the companion | H | S–M | idea; uses `plan_event` and step cards |
+| **Tiny first step** (Able): "I can't start the essay" or a Canvas assignment becomes three to seven small steps, the first under five minutes, with **Start the first one** putting it on Otty's calendar now. Steps are a ` ```steps `-style card the user edits; nothing is scheduled without the tap. Goblin Tools' best-loved trick, inside the companion | H | S–M | shipped (D-92, 2026-12-03) |
 | **Work beside me** (Alive): a body-doubling session. "Sit with me for 25 minutes" and Otty paddles in the pool beside the work, quiet, with a soft check-in at the end ("How did it go?") whose answer goes in Today. Local only, no model call during, and macOS Focus on if the user wants | H | S–M | idea; the paddling loop exists (D-82); measure its idle cost for long sessions |
 | **Our story** (Alive): a quiet timeline in the den of milestones together (the first question, the first goal done, a hundred things kept), from the ledger and counters, never from chat text. The answer to "companions forget you" | M | S | idea; counts and dates only |
 | **Memory you can trust, said out loud** (Trust): a short line in onboarding and atop the Memories list in Settings: "Otty only remembers what you see here, and forgets it when you say." Marketing copy as much as a feature, but it answers the companion category's top complaint | M | S | idea; words only |
@@ -1318,3 +1318,15 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 | **Life admin radar** (Aware): renewals, warranties, bills and appointments found in what the user already gives Otty (captures, files, connected calendars, later Gmail) gathered into Coming up, each with **Remind me** a set time before. Otty never pays, and never opens a payment page by itself | H | M | idea; private-only runs; Gmail later |
 | **Look back, look ahead** (Aware): a Sunday card that grows the weekly recap row: what got done (the Logbook), what's coming (the calendar, deadlines), and one honest note if something keeps slipping. Opt-in, one card a week | H | M | idea; extends "Daily greeting and a gentle weekly recap" and Honest pushback |
 | **Family pond** (Together): once a household box runs the brain (D-90), one Otty per person with a shared calendar, shared lists and chores, each person's chats private. Menlo's parents-as-power-users finding is the reason | H | L | idea, after D-90 stage 6 and Raft |
+
+## Ideas from the 2026-12-03 batch (the first minute, Otty speaks, Tiny first step, Morning note)
+
+| Idea | Impact | Effort | Status |
+| --- | --- | --- | --- |
+| Morning note step 2: memories that matter today, Apple Reminders due today and Canvas deadlines in the list, still from code | H | S–M | idea, after D-93 |
+| Morning note in the home language: the opening line and the list words in 中文 when the home language is set | M | S | idea; today it's English |
+| Morning note with Remember my chats off: kept in memory for the day, so Home can still open it | M | S | idea; today it isn't written down, so Home has no card |
+| The practice step cheers: the `cheer` face and one line when the practice answer lands | M | S | idea, art ready |
+| Tiny first step, then the next: when the first step's calendar block ends, the pool asks "How did it go? Next: …" | H | S–M | idea, pairs with Work beside me |
+| "Where is it?" spotlight from a step card: a step that names a button gets a **Show me** that rings it on screen (see "Show me how", stepping stone 1) | H | M | considering, the next step towards the guided overlay |
+

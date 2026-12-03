@@ -309,6 +309,13 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
           </m.div>
         )}
         <div className="home__blocks">
+          {page.morning && (
+            <m.button className="home-morning" {...arrive(1, calm)} onClick={() => onOpenChat(page.morning!.chatId)}>
+              <Icon name="sun" />
+              <span className="home-morning__title">{page.morning.title}</span>
+              <span className="home-morning__open">Open</span>
+            </m.button>
+          )}
           <AnimatePresence initial={!calm}>
             {page.needs.total > 0 && <Needs key="needs" page={page} fresh={fresh} onOpenChat={onOpenChat} onOpenEntry={onOpenEntry} onOpenLogbook={() => onOpenLogbook('wait')} />}
           </AnimatePresence>

@@ -66,6 +66,8 @@ export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'need
   moveDeclined?: boolean
   /** D-54: connections, each with its secret locked by the Keychain. Main's alone: never public, never settable. */
   connections?: SavedConnection[]
+  /** D-93: the day the morning note was last made, and its chat. Main's alone. */
+  morningMade?: { day: string; chatId: string | null }
 }
 
 const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
@@ -90,6 +92,7 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   homeUsed: false,
   screenAsked: false,
   speaks: true,
+  morningNote: null,
   languageSwitch: null,
   myTiles: [],
   homeWidgets: [...HOME_WIDGETS]
@@ -153,7 +156,7 @@ export function getStored(): StoredSettings {
 
 export function getPublic(): PublicSettings {
   const s = load()
-  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, ...rest } = s
+  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, ...rest } = s
   return {
     ...rest,
     hasApiKey: Boolean(apiKeys?.[serviceAt(s.baseUrl)]) || Boolean(envKey(s)),
@@ -214,6 +217,11 @@ export function saveWindowBounds(state: WindowState, bounds: { x: number; y: num
 
 export function saveBubblePosition(pos: { x: number; y: number }): void {
   load().bubblePosition = pos
+  persist()
+}
+
+export function saveMorningMade(day: string, chatId: string | null): void {
+  load().morningMade = { day, chatId }
   persist()
 }
 

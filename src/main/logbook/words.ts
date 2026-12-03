@@ -61,7 +61,8 @@ export const SENT_GLYPHS: Record<SentKind, string> = {
   check: 'plug-connection',
   search: 'search',
   page: 'globe',
-  connection: 'plug-connection'
+  connection: 'plug-connection',
+  morning: 'sun'
 }
 
 /** "Asked DeepSeek: Budget.xlsx · 3 keys hidden", and the part to show in bold. */
@@ -78,6 +79,8 @@ export function sentLine(item: SentItem): { first: string; strong?: string } {
       return { first: `Looked into something with ${to}${what}` }
     case 'title':
       return { first: `Asked ${to} for a chat title` }
+    case 'morning':
+      return { first: `Asked ${to} to open your morning note` }
     case 'explain':
       return { first: `Asked ${to} to explain “${item.what}”`, strong: item.what }
     case 'check':
@@ -114,6 +117,8 @@ export function sentWhy(item: SentItem, job?: Job, chat?: string): string {
       return `You asked what “${item.what}” means.`
     case 'title':
       return 'Otty named a chat, so you can find it later.'
+    case 'morning':
+      return 'You asked for a morning note, and Otty wrote its first line.'
     case 'check':
       return 'You checked the connection in Settings.'
     case 'job':

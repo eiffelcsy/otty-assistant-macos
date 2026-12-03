@@ -45,3 +45,6 @@ export const reportLine = (title: string): string => short(`I finished looking i
 
 /** A habit Otty noticed, said the way its Noted line says it. */
 export const habitLine = (text: string): string => short(`Noticed: ${text}`)
+
+/** D-93: the pool's line when the morning note is written. */
+export const morningLine = (): string => 'Your morning note is ready'

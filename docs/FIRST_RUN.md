@@ -68,8 +68,8 @@ AI-free wow (Pick up text on a snip of Otty's own page), then the key, then the 
 
 | Idea | Impact | Effort | Notes |
 | --- | --- | --- | --- |
-| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer, Otty cheers | H | S–M | The single biggest change that needs no server |
-| Screen Recording asked at the first snip, not in onboarding | H | S | `needs-screen` already exists for whole-screen capture |
+| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer, Otty cheers | H | S–M | **Shipped** (CHANGELOG, 2026-12-03): onboarding's third step, without the cheer yet |
+| Screen Recording asked at the first snip, not in onboarding | H | S | **Shipped** (CHANGELOG, 2026-12-03): onboarding asks for Accessibility only |
 | Hosted free tier as the default first run (Model C) | H | L | Planned; design the onboarding around it now |
 | Language question removed from step 1 (defaults from the Mac, changeable in Settings and offered after a first Chinese answer) | M | S | |
 | A first-answer moment: the otter's happy face plus one line, once | M | S | Art exists (`cheer`) |

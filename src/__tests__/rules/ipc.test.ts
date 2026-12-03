@@ -137,6 +137,7 @@ describe('one setting at a time (D-61)', () => {
   const BAD: Record<keyof typeof SETTABLE, unknown[]> = {
     showBubble: ['yes', 1, null],
     speaks: ['no', 0],
+    morningNote: ['7:30', '25:00', '07:31', 730, undefined],
     notifyDone: ['true', 0],
     openAtLogin: [{}],
     thinking: ['on'],
@@ -164,6 +165,7 @@ describe('one setting at a time (D-61)', () => {
   const GOOD: Record<keyof typeof SETTABLE, unknown> = {
     showBubble: false,
     speaks: false,
+    morningNote: '07:30',
     notifyDone: true,
     openAtLogin: true,
     thinking: false,

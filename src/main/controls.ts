@@ -4,7 +4,7 @@ import { pauseEnd, type PauseChoice } from '../shared/pauseUntil'
 import { describeWhen } from '../shared/when'
 import * as settings from './settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen } from './captureRoute'
-import { activityChanged, chat, forgetAllChats, jobs, tidyOldChats } from './core'
+import { activityChanged, chat, forgetAllChats, jobs, morning, tidyOldChats } from './core'
 import { tellSettings } from './notify'
 import { trayIcon } from './trayIcon'
 import { startUpdates, updateItems } from './update'
@@ -265,6 +265,7 @@ export function applySettings(u: SettingsUpdate) {
     void activityChanged(false)
     checkPause()
   }
+  if (u.morningNote !== undefined) morning.check()
   if (u.askHotkey !== undefined || u.snapHotkey !== undefined || u.screenHotkey !== undefined) registerHotkeys()
   if (u.showBubble !== undefined) {
     const b = getBubble()

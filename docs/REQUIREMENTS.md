@@ -243,6 +243,12 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-27.2 Settings › Help has How do I…, Send feedback (the note shown in full, the log attached only if chosen) and Open the log folder. A taken shortcut gets a free one offered.
 - FR-27.3 The installed app updates itself from GitHub releases signed like the running copy, and never checks while nothing may leave the Mac.
 
+### FR-28 Looking after (P1, D-91, D-92, D-93)
+- FR-28.1 When no window shows the chat, Otty says short lines from the pool after a change it made, a finished look-up or a habit it noticed; never over a question, and off in Settings › You.
+- FR-28.2 Asked for help starting, Otty gives three to seven small steps, the first under five minutes, and can put the first one on its calendar with Undo.
+- FR-28.3 An opt-in morning note at a chosen time: the day's facts listed by code from the calendars and look-ups, the model writing only its opening line, kept as a chat and shown on Home; skipped while paused, and written without the model past the monthly limit.
+- FR-28.4 Onboarding has a practice step with a real answer, and Screen Recording is asked at the first snip, not before.
+
 ### FR-11 Later (P2)
 See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice input · choosing an answer language (shipped, D-2) · inserting text back into the source app (shipped, D-11) · launch at login (shipped, D-28) · auto-update (shipped, D-88) · signed and notarized builds (self-signed so far, D-88) · a custom app icon (shipped, D-71) · a cursor-following mini otter · local OCR fallback for non-vision models · full computer-use actions.
 

@@ -36,6 +36,7 @@ const base: PublicSettings = {
   homeUsed: true,
   screenAsked: true,
   speaks: true,
+  morningNote: null,
   languageSwitch: null,
   canOpenAtLogin: true,
   myTiles: [],

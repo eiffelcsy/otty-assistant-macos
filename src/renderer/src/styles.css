@@ -1754,6 +1754,28 @@ html[data-view='bubble'] body {
   font-variant-numeric: tabular-nums;
   color: var(--text-2);
 }
+/* D-93: today's morning note, one tap to its chat. */
+.home-morning {
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-small);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.home-morning__title {
+  flex: 1;
+}
+.home-morning__open {
+  color: var(--brand-text);
+}
 .home-left {
   padding: var(--s-3) var(--s-4);
   border-radius: var(--r-md);

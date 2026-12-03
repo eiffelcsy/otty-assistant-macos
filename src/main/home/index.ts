@@ -19,6 +19,8 @@ export interface HomeSources extends LogSources {
   asked: boolean
   /** D-73: today's events from every calendar, Otty's and the connected ones. */
   events: CalendarItem[]
+  /** D-93: today's morning note, if one was written and its chat is kept. */
+  morning?: { chatId: string; title: string }
 }
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
@@ -172,6 +174,7 @@ export function home(s: HomeSources): HomePage {
     today: { date: new Date(s.now).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }), ...ticks(s) },
     after: { items: afterAll.slice(0, 4), total: afterAll.length },
     left: leftWords(s),
-    firstRun: !s.asked
+    firstRun: !s.asked,
+    ...(s.morning ? { morning: s.morning } : {})
   }
 }

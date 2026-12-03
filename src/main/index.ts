@@ -6,7 +6,7 @@ import { closeStore } from './store'
 import { startMetrics } from './metrics'
 import { openChat } from './captureRoute'
 import { checkPause, createTray, openRoomy, registerHotkeys } from './controls'
-import { jobs, startServices } from './core'
+import { jobs, morning, startServices } from './core'
 import { registerIpc } from './ipc'
 import { setBadge } from './notify'
 import { createBubble, createPanel, createQuick, getPanel } from './windows'
@@ -36,6 +36,7 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on('suspend', () => jobs.suspend())
     powerMonitor.on('resume', () => {
       checkPause()
+      morning.check()
       setTimeout(() => void jobs.wake(), WAKE_DELAY)
     })
 
