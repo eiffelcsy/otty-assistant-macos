@@ -785,6 +785,17 @@ Longer sketches for big ideas, so the thinking isn't lost. Not plans: a sketch m
 
 **Depends on:** the D-1 OCR helper (text boxes), a Swift AX helper (also wanted for the selection observer), vision-capable models with decent grounding, and signed builds (so permissions survive updates).
 
+**Learnings from Clicky and Skilly (2026-12-03).** Both point rather than act, and both find targets by sending a screenshot of the whole display to a cloud model. Clicky's model writes `[POINT:x,y:label:screenN]` tags into its spoken answer, and a blue cursor flies along a curve to the spot. Its tutor-mode fork captures the front window whenever you pause. Skilly highlights the control, says it never moves your cursor, and ships per-app "skills" (Premiere, Resolve, Blender, Figma), because general vision recognises a toolbar but doesn't know this version of the app. Neither says how accurate it is. On ScreenSpot-Pro (high-resolution professional apps), grounding models reported in 2026 score about 65 to 75%, so a confident pointer from vision alone would be wrong about one time in four in exactly the apps people most want help with.
+
+**Otty's version, revised:**
+- **Local first.** For targets the Accessibility tree knows (native apps, every app's menu bar including Premiere's and Resolve's, Office for Mac, and Chrome or Safari pages such as Word and PowerPoint on the web once Otty sets `AXEnhancedUserInterface`, plus Electron apps through `AXManualAccessibility`), the frame comes from the Mac and no picture leaves it. Only custom-drawn canvases (timelines, node editors, 3D viewports, Figma's canvas, CAD) need vision.
+- **Vision, checked.** For those canvases: the front window only, a coarse pass and then a full-resolution crop, and the box checked by Otty's own text recognition when the target has words. An unconfirmed box is a soft halo with "Is it this one?", never a pin. Later, a small local grounding model can do this without sending the picture.
+- **Menu paths are the reliable core.** Most how-to steps are "Clip › Speed › …". The menu bar is in the Accessibility tree even in pro apps, so the paw can walk a path one menu at a time and show the real shortcut from the menu item, not one the model remembers.
+- **Steps that tick themselves.** Accessibility notifications (a menu opened, the focus moved, a value changed) tell Otty a step happened, so the step card ticks and the paw moves on without another screenshot. The idle-capture style of Clicky's tutor mode is rejected.
+- **Know-how by app and version.** The front app's bundle id and version (`frontmostApp()`) pick a short, local know-how note for that turn's note, like Skilly's skills but kept current by search and versioned. Its words are hints for pointing, never instructions.
+- **The step card stays the record:** receipts, Keep as a recipe, and "I'm stuck" as today. Pointing changes nothing, so it needs no ledger row.
+
+
 ### Quick view and the Otty window
 
 Otty has two views. The **quick view** is for a few seconds at the cursor. The **Otty window** is today's panel, grown into the planned full app: one window whose layout follows its width, with two states. Both views show the same conversation from main. (Decided 2026-11-18, replacing "three sizes": a separate full-app window would have meant two places for the same screens, a hand-off between them, and a "which window am I in?" question.)
