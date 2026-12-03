@@ -1,4 +1,3 @@
-import { app } from 'electron'
 import type { DatabaseSync } from 'node:sqlite'
 import { join } from 'path'
 import { getStored } from '../settings'
@@ -10,8 +9,14 @@ import type { ChatStore } from './types'
 
 export type { ChatStore, Thread, WriteFrom } from './types'
 
+let folder: string | null = null
 let db: DatabaseSync | null = null
 let store: SqliteChatStore | null = null
+
+/** Where `otty.db` lives, from the shell (D-90 stage 2): the Mac's is its userData folder. Set before the first open. */
+export function setDataFolder(dir: string): void {
+  folder = dir
+}
 
 /**
  * Opens `otty.db` and imports any `chats.json` before returning, all synchronously, so the first read already
@@ -19,7 +24,8 @@ let store: SqliteChatStore | null = null
  */
 function open(): SqliteChatStore {
   if (store) return store
-  const dir = app.getPath('userData')
+  if (!folder) throw new Error('The data folder was never set')
+  const dir = folder
   try {
     db = openDatabase(join(dir, 'otty.db'))
   } catch (err) {

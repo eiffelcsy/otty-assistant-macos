@@ -35,7 +35,9 @@ vi.mock('../tools', () => ({webOff: () => false,
   toolLabel: () => ({ label: 'Looking up', icon: 'search' }),
   runTool: async () => ({ result: bigResult ?? 'A result.', status: 'done' })
 }))
-const { ChatSession, cleanTitle, explainTerm, testConnection } = await import('../llm')
+const { ChatSession } = await import('../llm')
+const { cleanTitle, explainTerm, testConnection } = await import('../chat/background')
+const { liveDeps } = await import('../sessionDeps')
 const { isKnownUrl } = await import('../knownUrls')
 const { MemorySentLog, setSentLog } = await import('../sent')
 
@@ -94,7 +96,7 @@ beforeEach(() => {
 
 /** Three turns of a chat that changes everything it can: the clock, the language, tools and a picture. */
 async function chat(emit: (e: ChatEvent) => void = () => {}): Promise<void> {
-  const session = new ChatSession(emit)
+  const session = new ChatSession(emit, {}, liveDeps)
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 4, 9, 0, 1) })
   replies = [toolCall(), answer('Otters are mustelids.'), answer('牠們住在河邊。'), answer('That is an otter.')]
   await session.send('What are otters?', [], null)
@@ -128,7 +130,7 @@ describe('what ChatSession sends', () => {
     await chat()
     const first = requests[0].messages[0]
     requests = []
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     expect(requests[0].messages[0]).toEqual(first)
   })
 
@@ -155,7 +157,7 @@ describe('what ChatSession sends', () => {
 
   it('has no language line or guide for English-only users', async () => {
     home = null
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     const [system, user] = requests[0].messages
     expect(system.content).not.toContain('打印')
     expect(user.content).toMatch(/^Hello\n\n\[Current local time: [^\n]*\]$/)
@@ -163,7 +165,7 @@ describe('what ChatSession sends', () => {
 
   it('sends thinking back within a turn', async () => {
     replies = [toolCall('Let me search.'), answer('Found it.')]
-    await new ChatSession(() => {}).send('Find otters', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Find otters', [], null)
     expect(requests[1].messages.find((m) => m.role === 'assistant')?.reasoning_content).toBe('Let me search.')
   })
 })
@@ -186,7 +188,7 @@ describe('talking to the model', () => {
       return stream(answer('Hi'))
     })
     thinking = true
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     expect(url).toBe('https://api.deepseek.com/chat/completions')
     expect(headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer key' })
     // stream_options asks for the token count at the end, for the usage meter. It isn't part of the prompt, so the cache is unaffected.
@@ -200,7 +202,7 @@ describe('talking to the model', () => {
     })
     const named = { choices: [{ delta: { tool_calls: [{ index: 0, function: { name: 'web' } }] } }] }
     replies = [[piece('{"query"', true), named, piece(':"otters"}')], [...answer('One '), ...answer('two')]]
-    const { seen, session } = events((emit) => new ChatSession(emit))
+    const { seen, session } = events((emit) => new ChatSession(emit, {}, liveDeps))
     await session.send('Find otters', [], null)
     const sent = requests[1].messages.find((m) => m.role === 'assistant') as unknown as { tool_calls: unknown }
     expect(sent.tool_calls).toEqual([{ id: 'c1', type: 'function', function: { name: 'search_web', arguments: '{"query":"otters"}' } }])
@@ -210,7 +212,7 @@ describe('talking to the model', () => {
 
   it('stops offering tools after six rounds', async () => {
     replies = Array.from({ length: 7 }, () => toolCall())
-    await new ChatSession(() => {}).send('Keep going', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Keep going', [], null)
     expect(requests).toHaveLength(7)
     expect(requests.map((r) => 'tools' in r)).toEqual([true, true, true, true, true, true, false])
   })
@@ -225,7 +227,7 @@ describe('talking to the model', () => {
   ])('turns a %i into a friendly message', async (status, body, words) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     respond(status, body)
-    const { seen, session } = events((emit) => new ChatSession(emit))
+    const { seen, session } = events((emit) => new ChatSession(emit, {}, liveDeps))
     await session.send('Hello', [], null)
     const error = seen.find((e) => e.type === 'error') as { message: string }
     expect(error.message).toContain(words)
@@ -235,14 +237,14 @@ describe('talking to the model', () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed')
     })
-    const { seen, session } = events((emit) => new ChatSession(emit))
+    const { seen, session } = events((emit) => new ChatSession(emit, {}, liveDeps))
     await session.send('Hello', [], null)
     expect(seen.find((e) => e.type === 'error')).toMatchObject({ message: expect.stringContaining('can’t reach the internet') })
   })
 
   it('asks for a key when there is none', async () => {
     key = ''
-    const { seen, session } = events((emit) => new ChatSession(emit))
+    const { seen, session } = events((emit) => new ChatSession(emit, {}, liveDeps))
     await session.send('Hello', [], null)
     expect(seen.find((e) => e.type === 'error')).toMatchObject({ message: expect.stringContaining('needs a DeepSeek key') })
   })
@@ -254,7 +256,7 @@ describe('talking to the model', () => {
       requests.push(JSON.parse(String(init.body)))
       return stream(calls === 1 ? toolCall() : answer('Fine'))
     })
-    const session = new ChatSession(() => {})
+    const session = new ChatSession(() => {}, {}, liveDeps)
     await session.send('First', [], null)
     await session.send('Second', [], null)
     expect(requests.at(-1)?.messages.map((m) => m.role)).toEqual(['system', 'user'])
@@ -273,7 +275,7 @@ describe('talking to the model', () => {
         })
       )
     })
-    const { seen, session } = events((emit) => new ChatSession(emit))
+    const { seen, session } = events((emit) => new ChatSession(emit, {}, liveDeps))
     const turn = session.send('Tell me a story', [], null)
     await vi.waitFor(() => expect(seen.some((e) => e.type === 'delta')).toBe(true))
     session.stop()
@@ -330,7 +332,7 @@ describe('a local model', () => {
   it('works with no key saved', async () => {
     key = ''
     const seen: ChatEvent[] = []
-    await new ChatSession((e) => seen.push(e)).send('Hello', [], null)
+    await new ChatSession((e) => seen.push(e), {}, liveDeps).send('Hello', [], null)
     expect(requests).toHaveLength(1)
     expect(seen.some((e) => e.type === 'error')).toBe(false)
   })
@@ -341,12 +343,12 @@ describe('a local model', () => {
       headers = init.headers as object
       return stream(answer('Hi'))
     })
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     expect(headers).not.toHaveProperty('Authorization')
   })
 
   it('is told it has no web tools', async () => {
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     const system = String(requests[0].messages[0].content)
     expect(system).not.toContain('search_web')
     expect(system).toContain("can't search the web")
@@ -357,18 +359,18 @@ describe('another online service', () => {
   it('needs no key if it’s a custom address, and names itself when it does', async () => {
     baseUrl = 'https://models.example.com/v1'
     key = ''
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     expect(requests).toHaveLength(1)
     baseUrl = 'https://api.openai.com/v1'
     const seen: ChatEvent[] = []
-    await new ChatSession((e) => seen.push(e)).send('Hello', [], null)
+    await new ChatSession((e) => seen.push(e), {}, liveDeps).send('Hello', [], null)
     expect(seen.find((e) => e.type === 'error')).toMatchObject({ message: expect.stringContaining('needs an OpenAI key') })
   })
 })
 
 describe('summarize this page', () => {
   it('sends the page’s address as the user’s, so reading it needs no card', async () => {
-    await new ChatSession(() => {}).send('Summarize this page', [], { name: 'Safari', url: 'https://example.com/story' }, { action: 'read-page' })
+    await new ChatSession(() => {}, {}, liveDeps).send('Summarize this page', [], { name: 'Safari', url: 'https://example.com/story' }, { action: 'read-page' })
     const history = requests[0].messages.slice(1) as Message[]
     expect(String(history[0].content)).toContain('https://example.com/story')
     expect(String(history[0].content)).toContain('Read this page and summarize it')
@@ -391,7 +393,7 @@ describe('warm explain cards', () => {
   })
 
   it('fetches the terms as soon as the answer ends, so a tap needs no call', async () => {
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     await vi.waitFor(() => expect(bodies).toHaveLength(2))
     expect(await explainTerm('Warm term', '')).toBe('Explained.')
     expect(bodies).toHaveLength(2)
@@ -403,7 +405,7 @@ describe('warm explain cards', () => {
   })
 
   it('keeps background calls out of the chat', async () => {
-    const session = new ChatSession(() => {})
+    const session = new ChatSession(() => {}, {}, liveDeps)
     await session.send('Hello', [], null)
     let next: Sent[] = []
     vi.stubGlobal('fetch', async (_u: string, init: RequestInit) => {
@@ -421,7 +423,7 @@ describe('warm explain cards', () => {
       calls++
       return new Response('', { status: 500 })
     })
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     expect(calls).toBe(1)
   })
 })
@@ -435,7 +437,7 @@ describe('chat titles', () => {
       bodies.push(body)
       return Response.json({ choices: [{ message: { content: title } }] })
     })
-    return { bodies, chat: new ChatSession(() => {}) }
+    return { bodies, chat: new ChatSession(() => {}, {}, liveDeps) }
   }
 
   it('writes a title after the first answer, and saves it', async () => {
@@ -471,7 +473,7 @@ describe('chat titles', () => {
       if (JSON.parse(String(init.body)).stream) return stream(answer('Fine.'))
       return new Response('', { status: 500 })
     })
-    await new ChatSession(() => {}).send('My question', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('My question', [], null)
     await new Promise((r) => setTimeout(r, 20))
     expect(saved.every((s) => s.title === 'My question')).toBe(true)
   })
@@ -484,7 +486,7 @@ describe('chat titles', () => {
       await new Promise<void>((resolve) => (finish = resolve))
       return Response.json({ choices: [{ message: { content: 'Too late' } }] })
     })
-    const chat = new ChatSession(() => {})
+    const chat = new ChatSession(() => {}, {}, liveDeps)
     await chat.send('Forget me', [], null)
     await vi.waitFor(() => expect(finish).not.toBe(undefined))
     await new Promise((r) => setTimeout(r, 10))
@@ -577,7 +579,7 @@ describe('a chat on Claude', () => {
   })
 
   it('only ever adds to the last request, with thinking sent back unchanged', async () => {
-    const session = new ChatSession(() => {})
+    const session = new ChatSession(() => {}, {}, liveDeps)
     claudeReplies = [reply([think(1), useTool], 'tool_use'), reply([think(2), { type: 'text', text: 'Otters swim.' }]), reply([think(3), { type: 'text', text: 'Rivers.' }])]
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 4, 9, 0, 1) })
     await session.send('What are otters?', [], null)
@@ -600,7 +602,7 @@ describe('a chat on Claude', () => {
     const results = { type: 'web_search_tool_result', tool_use_id: 'srvtoolu_1', content: [] }
     claudeReplies = [reply([search, results, { type: 'text', text: 'Found.' }])]
     const seen: ChatEvent[] = []
-    await new ChatSession((e) => seen.push(e)).send('News?', [], null)
+    await new ChatSession((e) => seen.push(e), {}, liveDeps).send('News?', [], null)
     const chips = seen.flatMap((e) => (e.type === 'tool' ? [[e.label, e.status]] : []))
     expect(chips).toEqual([
       ['Searching the web', 'running'],
@@ -612,7 +614,7 @@ describe('a chat on Claude', () => {
     const search = { type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_search', input: { query: 'otters' } }
     claudeReplies = [reply([think(1), search], 'pause_turn'), reply([{ type: 'text', text: 'Done searching.' }])]
     const seen: ChatEvent[] = []
-    await new ChatSession((e) => seen.push(e)).send('Dig deep', [], null)
+    await new ChatSession((e) => seen.push(e), {}, liveDeps).send('Dig deep', [], null)
     expect(bodies).toHaveLength(2)
     expect(bodies[1].messages.map((m) => m.role)).toEqual(['user', 'assistant'])
     expect(JSON.stringify(bodies[1].messages[1].content)).toContain('srvtoolu_1')
@@ -622,7 +624,7 @@ describe('a chat on Claude', () => {
   it('runs tools and sends the result back', async () => {
     claudeReplies = [reply([think(1), useTool], 'tool_use'), reply([{ type: 'text', text: 'Found it.' }])]
     const seen: ChatEvent[] = []
-    await new ChatSession((e) => seen.push(e)).send('Find otters', [], null)
+    await new ChatSession((e) => seen.push(e), {}, liveDeps).send('Find otters', [], null)
     expect(seen.some((e) => e.type === 'tool')).toBe(true)
     expect(bodies[1].messages.at(-1)).toEqual({ role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'A result.' }] })
     expect(seen.at(-1)?.type).toBe('done')
@@ -630,7 +632,7 @@ describe('a chat on Claude', () => {
 
   it('keeps the tools listed on the last round, and turns them off instead', async () => {
     claudeReplies = Array.from({ length: 7 }, () => reply([useTool], 'tool_use'))
-    await new ChatSession(() => {}).send('Keep going', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Keep going', [], null)
     expect(bodies).toHaveLength(7)
     expect(bodies[6].tools).toEqual(bodies[0].tools)
     expect(bodies[6].tool_choice).toEqual({ type: 'none' })
@@ -640,7 +642,7 @@ describe('a chat on Claude', () => {
   it('shows a kind message for a refusal, and forgets the turn', async () => {
     claudeReplies = [reply([], 'refusal'), reply([{ type: 'text', text: 'Fine.' }])]
     const seen: ChatEvent[] = []
-    const session = new ChatSession((e) => seen.push(e))
+    const session = new ChatSession((e) => seen.push(e), {}, liveDeps)
     await session.send('Something it declines', [], null)
     expect(seen.find((e) => e.type === 'error')).toMatchObject({ message: expect.stringContaining('can’t help with that one') })
     await session.send('Something else', [], null)
@@ -648,7 +650,7 @@ describe('a chat on Claude', () => {
   })
 
   it('carries on after switching to DeepSeek, which never sees Claude’s record', async () => {
-    const session = new ChatSession(() => {})
+    const session = new ChatSession(() => {}, {}, liveDeps)
     claudeReplies = [reply([think(1), { type: 'text', text: 'Hello from Claude.' }])]
     await session.send('Hi', [], null)
     baseUrl = 'https://api.deepseek.com'
@@ -669,7 +671,7 @@ describe('a chat on Claude', () => {
       requests.push(JSON.parse(String(init.body)))
       return stream(replies.shift() ?? answer('Done.'))
     })
-    const session = new ChatSession(() => {})
+    const session = new ChatSession(() => {}, {}, liveDeps)
     replies = [toolCall(), answer('Otters are mustelids.')]
     await session.send('Find otters', [], null)
     baseUrl = 'https://api.anthropic.com'
@@ -689,7 +691,7 @@ describe('what left the Mac (D-31) and hidden keys (D-32)', () => {
   it('notes every request of a turn under one row, with what went but never the words', async () => {
     const log = new MemorySentLog()
     setSentLog(() => log)
-    const session = new ChatSession(() => {})
+    const session = new ChatSession(() => {}, {}, liveDeps)
     replies = [toolCall(), answer('Done.')]
     await session.send('Why is my budget so high?', [highlight('Rent\t1200\nFood\t400\nFun\t300')], null)
     const rows = log.list()
@@ -714,7 +716,7 @@ describe('what left the Mac (D-31) and hidden keys (D-32)', () => {
     const log = new MemorySentLog()
     setSentLog(() => log)
     baseUrl = 'http://localhost:11434/v1'
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     expect(log.list()[0]).toMatchObject({ local: true, service: 'the model on this Mac' })
     setSentLog(() => null)
   })
@@ -722,7 +724,7 @@ describe('what left the Mac (D-31) and hidden keys (D-32)', () => {
   it('hides a key in highlighted text before it is sent or shown, and tells the model', async () => {
     const events: ChatEvent[] = []
     const key = 'sk-proj-abcdefghijklmnopqrstuvwxyz123456'
-    await new ChatSession((e) => events.push(e)).send('What does this do?', [highlight(`export OPENAI_API_KEY=${key}\nnpm run dev`)], null)
+    await new ChatSession((e) => events.push(e), {}, liveDeps).send('What does this do?', [highlight(`export OPENAI_API_KEY=${key}\nnpm run dev`)], null)
     const sent = JSON.stringify(requests[0])
     expect(sent).not.toContain(key)
     expect(sent).toContain('[hidden key]')
@@ -734,14 +736,14 @@ describe('what left the Mac (D-31) and hidden keys (D-32)', () => {
 
   it('hides a pasted key in typed words, but leaves NAME=value as typed', async () => {
     const key = 'ghp_abcdefghijklmnopqrstuvwxyz0123456789'
-    await new ChatSession(() => {}).send(`is ${key} still valid? also DB_PASSWORD=hunter22`, [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send(`is ${key} still valid? also DB_PASSWORD=hunter22`, [], null)
     const sent = JSON.stringify(requests[0])
     expect(sent).not.toContain(key)
     expect(sent).toContain('DB_PASSWORD=hunter22')
   })
 
   it('adds no note when nothing was hidden, so the cache is unchanged', async () => {
-    await new ChatSession(() => {}).send('Hello', [], null)
+    await new ChatSession(() => {}, {}, liveDeps).send('Hello', [], null)
     expect(JSON.stringify(requests[0].messages.at(-1))).not.toMatch(/Otty hid/)
   })
 })
@@ -749,7 +751,7 @@ describe('what left the Mac (D-31) and hidden keys (D-32)', () => {
 describe('a chat that grows too long (D-78)', () => {
   it('makes room once, shows a chip, sends the same round again, and keeps the room for the next turn', async () => {
     const events: ChatEvent[] = []
-    const session = new ChatSession((e) => events.push(e))
+    const session = new ChatSession((e) => events.push(e), {}, liveDeps)
     bigResult = 'r'.repeat(9000)
     replies = [toolCall(), answer('Otters are mustelids.')]
     await session.send('What are otters?', [], null)

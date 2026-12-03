@@ -1,43 +1,22 @@
-import { pebblesOf, type Pebble } from '../shared/pebbles'
 import { randomUUID } from 'crypto'
-import { nativeImage } from 'electron'
-import type {
-  AnswerLanguage,
-  AppInfo,
-  Capture,
-  ChatEvent,
-  ChatMessage,
-  ConfirmCard,
-  EditDraft,
-  HomeLanguage,
-  MemoryNote,
-  QuickAction,
-  RewindPlan,
-  UsedMemory,
-  SendOptions,
-  StepApp,
-  StepCard,
-  Twist
-} from '../shared/types'
+import { pebblesOf, type Pebble } from '../shared/pebbles'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, MemoryNote, RewindPlan, SendOptions, StepApp, StepCard, Twist } from '../shared/types'
 import { capturedText } from '../shared/captures'
-import { HIDDEN, maskSecrets } from '../shared/secrets'
 import { questionWhat } from './sent'
-import { eventCard, jobCard, receiptFor } from './cards'
-import { cleanFields, parseLocal, whenWords } from './calendar/fields'
-import type { EventStore, StoredEvent } from './calendar/store'
+import { receiptFor } from './cards'
+import type { EventStore } from './calendar/store'
 import { tablesIn, type Table } from '../shared/table'
 import { buildChart } from './chart'
 import { mathTier } from '../shared/math'
 import { turnHints } from './hints'
-import { describeWhen, parseDue } from '../shared/when'
-import { firstRun, parseRepeat, repeatWords, runsPerMonth, type Repeat } from '../shared/repeat'
+import type { Repeat } from '../shared/repeat'
 import type { ChatStore, Thread, WriteFrom } from './store'
-import { fileBudget, fitFiles, sampleText, type FileOutput } from './files/budget'
-import { takeFiles } from './files'
-import { getStored, type StoredSettings } from './settings'
+import { fileBudget, fitFiles, sampleText } from './files/budget'
+import { takeFiles } from './files/registry'
+import type { StoredSettings } from './settings'
 import { resolveLanguage, turnNote, withNote } from './language'
-import { actionPrompt, explainPrompt, systemPrompt, titlePrompt } from './prompts'
-import { createExplainCache, termsToWarm } from './explainCache'
+import { actionPrompt, systemPrompt, titlePrompt } from './prompts'
+import { termsToWarm } from './explainCache'
 import { toolDefs, type MacHands, type ToolOutcome } from './tools'
 import { CHAT_TOOLS, isLasting, isOutside, type RunTaint } from './toolSafety'
 import { ownToolNames } from './connections/tools'
@@ -45,13 +24,15 @@ import { runLoop } from './loop'
 import { begin, canUndo, type Ledger } from './ledger'
 import { count } from './usage'
 import { instantAnswer } from './math'
-import { act, isRisky } from './act'
+import { isRisky } from './act/risk'
 import { stepCard } from './act/card'
-import { urlsIn } from './knownUrls'
-import { forget as forgetMemory, MEMORY_NOTE, observe, remember, undo, type LearnTurn, type MemoryStore } from './memory'
+import { forget as forgetMemory, observe, remember, undo, type LearnTurn, type MemoryStore } from './memory'
 import { isKnownUrl } from './knownUrls'
-import { activeProvider, FriendlyError, NoVisionError, type ContentPart, type Profile, type Provider, type SentTag } from './providers'
-import { liveDeps } from './sessionDeps'
+import { FriendlyError, type Profile, type Provider, type SentTag } from './providers'
+import { cleanTitle, explainTerm } from './chat/background'
+import { hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
+import { offerJob, planEvent } from './chat/offers'
+import { againTurn, planOf, undoChosen } from './chat/rewind'
 
 // The conversation: what's sent, what comes back and what's saved. Talking to the model service is `providers/`.
 
@@ -59,8 +40,6 @@ const MAX_TOOL_ROUNDS = 6
 
 /** Answers running at once. A fourth stops the oldest that isn't on show. */
 const MAX_TURNS = 3
-
-type Answer = Extract<ChatMessage, { role: 'assistant' }>
 
 /** An answer in progress. It belongs to its chat, so moving to another chat leaves it running. */
 interface LiveTurn {
@@ -112,155 +91,6 @@ export interface SessionHooks {
 }
 
 
-/**
- * Try again with a twist (D-58): one line after the question, as the turn's other notes are, so everything before it
- * is sent as it was and the cache holds.
- */
-const TWIST: Record<Twist, string> = {
-  shorter: 'Answer this again, shorter than last time.',
-  simpler: 'Answer this again, in simpler words than last time.',
-  detail: 'Answer this again, in more detail than last time.'
-}
-
-/** What Undo on a Noted line would do, said as an undo. */
-const UNDO_NOTE: Record<MemoryNote['action'], (text: string) => string> = {
-  added: (text) => `Forget “${text}”`,
-  updated: (text) => `Undo the change to “${text}”`,
-  forgotten: (text) => `Remember “${text}” again`
-}
-
-/** The words of a message as the model got it, pictures left out. */
-const contentText = (content: string | ContentPart[]): string =>
-  typeof content === 'string' ? content : content.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n')
-
-/** Memory is a nice extra: it must never be the reason an answer fails. */
-function safely<T>(fallback: T, fn: () => T): T {
-  try {
-    return fn()
-  } catch (err) {
-    console.error('Memory problem', err)
-    return fallback
-  }
-}
-
-/** What's sent with this question. An earlier note stays in the history, so if nothing's left to say, that has to be said. */
-function memoryNote(memory: MemoryStore | null, question: string, app: string | null, history: Thread['history']): { note: string; used: UsedMemory[] } {
-  const none = { note: '', ids: [] as number[], matched: [] as { id: number; text: string }[] }
-  const { note, ids, matched } = memory ? safely(none, () => memory.forPrompt(question, app)) : none
-  safely(undefined, () => ids.length && memory?.markUsed(ids))
-  const used = matched.slice(0, 2).map((m) => ({ memoryId: m.id, text: m.text }))
-  if (note) return { note, used }
-  const told = history.some((m) => m.role === 'user' && JSON.stringify(m.content).includes(MEMORY_NOTE))
-  return { note: told ? `${MEMORY_NOTE}: nothing at the moment.]` : '', used }
-}
-
-interface Turn {
-  /** What the user typed or tapped. */
-  typed: string
-  /** What the model is asked: `typed`, or a quick action's own prompt. */
-  prompt: string
-  action?: QuickAction
-  captures: Capture[]
-  app: AppInfo | null
-  files: FileOutput[]
-  language: AnswerLanguage
-  home: HomeLanguage | null
-  /** Keys hidden in the typed words and highlighted text. Files carry their own count. */
-  hidden: number
-  /** What went with it, for "What left your Mac". */
-  sent: string
-  /**
-   * Try again (D-36): the question is already in the history exactly as it was sent, so it's sent again unchanged
-   * and the cache still holds. `used` and `outside` are what the first try had.
-   */
-  resend?: { used: UsedMemory[]; outside: string }
-}
-
-const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-
-/**
- * Hides keys in what the user typed and highlighted before anything is sent or saved (D-32). Highlighted text gets
- * the full check; typed words only lose well-known key shapes, because "my password is…" may be meant.
- */
-export function hideKeys(typed: string, captures: Capture[]): { typed: string; captures: Capture[]; hidden: number; lines: string[] } {
-  const own = maskSecrets(typed, { shapesOnly: true, lines: true })
-  let hidden = own.hidden
-  const lines = [...(own.lines ?? [])]
-  const masked = captures.map((c): Capture => {
-    if (c.context.kind !== 'text') return c
-    const m = maskSecrets(c.context.text, { lines: true })
-    hidden += m.hidden
-    lines.push(...(m.lines ?? []))
-    return m.hidden ? { ...c, context: { ...c.context, text: m.text } } : c
-  })
-  return { typed: own.text, captures: masked, hidden, lines }
-}
-
-/** Told to the model, so it doesn't ask what the gap is or guess at it. */
-const hiddenNote = (n: number): string =>
-  n ? `[Otty hid ${n === 1 ? 'something that looked like a key or password' : `${n} things that looked like keys or passwords`} before sending: they show as ${HIDDEN}. Don’t guess what they were.]` : ''
-
-function appLine(app: AppInfo | null): string {
-  if (!app) return ''
-  const where = [app.title && `“${app.title}”`, app.url && `(${app.url})`].filter(Boolean).join(' ')
-  return `[I'm using ${app.name}${where ? `, on ${where}` : ''}.]\n\n`
-}
-
-/** "from Safari (“Pricing”)", for labelling one of several captures. */
-function fromApp(app: AppInfo | null): string {
-  if (!app) return ''
-  return ` · from ${app.name}${app.title ? ` (“${app.title}”)` : ''}`
-}
-
-export function userContent(text: string, captures: Capture[], app: AppInfo | null, files: FileOutput[] = []): string | ContentPart[] {
-  const fileText = files.map((f) => f.text + '\n\n').join('')
-  const filePictures = files.flatMap((f) => (f.image ? [f.image] : []))
-  const snips = captures.flatMap((c) => (c.context.kind === 'image' ? [c.context.dataUrl] : []))
-  const pictures = [...snips, ...filePictures]
-  let body: string
-
-  if (captures.length <= 1) {
-    // One capture keeps the wording models have seen since the start.
-    const ctx = captures[0]?.context
-    const prefix = appLine(captures[0]?.app ?? app) + fileText
-    body = prefix + text
-    if (ctx?.kind === 'text') {
-      body = `${prefix}Here is the text I highlighted on my screen:\n"""\n${ctx.text}\n"""\n\n${text}`
-    } else if (ctx?.kind === 'image') {
-      const which = pictures.length > 1 ? 'The first picture' : 'This'
-      body = `${prefix}${which} is ${ctx.wholeScreen ? 'a picture of my whole screen' : 'a snip of part of my screen'}.\n\n${text}`
-    }
-  } else {
-    let picture = 0
-    const blocks = captures.map((c, i) => {
-      const label = `[Capture ${i + 1}${fromApp(c.app)}]`
-      if (c.context.kind === 'text') return `${label} Text I highlighted:\n"""\n${c.context.text}\n"""`
-      picture++
-      return `${label} ${c.context.wholeScreen ? 'A picture of my whole screen' : 'A snip of part of my screen'}: picture ${picture}.`
-    })
-    body = `I've collected ${captures.length} things from my screen:\n\n${blocks.join('\n\n')}\n\n${fileText}${text}`
-  }
-
-  if (!pictures.length) return body
-  return [...pictures.map((url): ContentPart => ({ type: 'image_url', image_url: { url } })), { type: 'text', text: body }]
-}
-
-export function titleFor(text: string, captures: Capture[], fileName?: string): string {
-  const q = text.trim().replace(/[.?!]$/, '')
-  const highlighted = capturedText(captures.slice(0, 1))
-  const about = highlighted
-    ? ` “${highlighted.replace(/\s+/g, ' ').slice(0, 40).trim()}…”`
-    : fileName
-      ? ` “${fileName}”`
-      : ''
-  const title = q + about
-  return title.length > 80 ? title.slice(0, 79) + '…' : title
-}
-
-function newThread(): Thread {
-  const now = Date.now()
-  return { id: randomUUID(), title: 'New chat', createdAt: now, updatedAt: now, messages: [], history: [] }
-}
 
 /** Everything a chat session reaches outside itself (D-45). The app's are in `sessionDeps.ts`. */
 export interface SessionDeps {
@@ -302,7 +132,7 @@ export class ChatSession {
   constructor(
     private emit: (e: ChatEvent) => void,
     private hooks: SessionHooks = {},
-    private deps: SessionDeps = liveDeps
+    private deps: SessionDeps
   ) {}
 
   get threadId(): string {
@@ -374,27 +204,7 @@ export class ChatSession {
   async rewindPlan(messageId: string): Promise<RewindPlan | null> {
     const turn = this.latestTurn(messageId)
     if (!turn) return null
-    const live = (id: string) => this.hooks.jobLive?.(id).catch(() => false) ?? false
-    const rows = this.deps.ledger()?.forAnswers(turn.thread.id, turn.answers.map((a) => a.id)).filter((r) => r.status === 'done' && !r.undoneAt)
-    // D-46: what the ledger wrote down. A chat answered before it had one keeps the answer's own fields.
-    if (rows?.length) {
-      const memories = rows.filter((r) => r.undo === 'memory' && r.ref).map((r) => ({ id: `memory:${r.answerId}:${r.ref}`, label: r.undoLabel ?? r.summary }))
-      const reminders = rows.filter((r) => r.undo === 'reminder' && r.ref).map((r) => ({ id: `reminder:${r.ref}`, label: r.undoLabel ?? r.summary }))
-      const jobs = []
-      for (const r of rows) if (r.undo === 'job' && r.ref && (await live(r.ref))) jobs.push({ id: `job:${r.ref}`, label: r.undoLabel ?? r.summary })
-      const steps = rows.some((r) => r.tool.startsWith('step:')) ? ['Steps you ran from the card stay done.'] : []
-      const lasting = rows.filter((r) => r.undo === 'none' && !r.tool.startsWith('step:')).map((r) => r.summary)
-      return { undo: [...memories, ...reminders, ...jobs], lasting: [...lasting, ...steps] }
-    }
-    const undo: RewindPlan['undo'] = []
-    const lasting: string[] = []
-    for (const a of turn.answers) {
-      for (const n of a.memories ?? []) if (!n.undone) undo.push({ id: `memory:${a.id}:${n.memoryId}`, label: UNDO_NOTE[n.action](n.text) })
-      for (const j of a.jobs ?? []) if (await live(j.id)) undo.push({ id: `job:${j.id}`, label: `Stop looking into “${j.title}”` })
-      lasting.push(...(a.lasting ?? []))
-      if (a.steps?.steps.some((st) => st.done && st.action)) lasting.push('Steps you ran from the card stay done.')
-    }
-    return { undo, lasting }
+    return planOf(turn.thread.id, turn.answers, this.deps.ledger(), (id) => this.hooks.jobLive?.(id).catch(() => false) ?? false)
   }
 
   /**
@@ -406,29 +216,7 @@ export class ChatSession {
     const turn = this.latestTurn(messageId)
     if (!turn || (mode === 'retry' && turn.answers.some((a) => a.calc))) return null
     const { thread, user, userAt, historyAt, answers } = turn
-    const wanted = new Set(undoIds)
-    for (const a of answers) {
-      for (const n of a.memories ?? []) {
-        if (n.undone || !wanted.has(`memory:${a.id}:${n.memoryId}`)) continue
-        safely(undefined, () => void undo(this.deps.memory(), n))
-        this.deps.ledger()?.markUndone(thread.id, 'memory', String(n.memoryId))
-      }
-      for (const j of a.jobs ?? []) {
-        if (!wanted.has(`job:${j.id}`)) continue
-        await this.hooks.withdrawJob?.(j.id).catch((err) => console.error('Could not stop a look', err))
-        this.deps.ledger()?.markUndone(thread.id, 'job', j.id)
-      }
-    }
-    // Only a reminder this turn's ledger rows name: the renderer can't make Otty remove any other.
-    const reminders = (this.deps.ledger()?.forAnswers(thread.id, answers.map((a) => a.id)) ?? []).filter((r) => r.undo === 'reminder' && r.ref && !r.undoneAt)
-    for (const ref of reminders.flatMap((r) => (wanted.has(`reminder:${r.ref}`) ? [r.ref!] : []))) {
-      try {
-        await this.deps.mac.unremind(ref)
-        this.deps.ledger()?.markUndone(thread.id, 'reminder', ref)
-      } catch (err) {
-        console.error('Could not remove a reminder', err)
-      }
-    }
+    await undoChosen({ deps: this.deps, hooks: this.hooks }, thread.id, answers, new Set(undoIds))
     const asked = thread.history[historyAt]
     if (mode === 'edit' && user.text.trim()) this.drafts.set(thread.id, user.text)
     const keep = mode === 'retry' ? 1 : 0
@@ -445,26 +233,7 @@ export class ChatSession {
       return { text: user.text, captures, files: (user.files ?? []).map((f) => f.name) }
     }
 
-    const typed = user.text
-    const outside = contentText(asked.role === 'user' ? asked.content : '').replace(typed, '')
-    if (twist && asked.role === 'user') asked.content = withNote(asked.content, TWIST[twist])
-    const again: Turn = {
-      typed,
-      prompt: '',
-      captures: user.captures,
-      app: user.app,
-      files: [],
-      language: user.language ?? 'en',
-      home: this.deps.settings().homeLanguage,
-      hidden: user.hidden ?? 0,
-      sent: questionWhat({
-        files: (user.files ?? []).map((f) => f.name),
-        highlights: user.captures.filter((c) => c.context.kind === 'text').length,
-        pictures: user.captures.filter((c) => c.context.kind === 'image').length,
-        hidden: (user.hidden ?? 0) + (user.files ?? []).reduce((n, f) => n + (f.hidden ?? 0), 0)
-      }),
-      resend: { used: answers[0]?.used ?? [], outside }
-    }
+    const again = againTurn(user, asked, answers, this.deps.settings().homeLanguage, twist)
     const running = (this.queues.get(thread.id) ?? Promise.resolve()).then(() => this.run(thread, again, this.reasoningFor(again)))
     this.queues.set(thread.id, running)
     void running.finally(() => {
@@ -811,6 +580,7 @@ export class ChatSession {
       outside: false
     }
 
+    const offers = { confirm: (card: ConfirmCard) => this.askConfirm(live, card), hooks: this.hooks, tell: (e: ChatEvent) => this.tell(thread, e) }
     try {
       const sent = { kind: 'question' as const, chatId: thread.id, group: id, what: turn.sent }
       // D-54: the user's own tools that are on, fixed for this turn.
@@ -830,9 +600,9 @@ export class ChatSession {
           mac: this.deps.mac,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app),
           makeChart: (args) => this.makeChart(thread, answer, args),
-          startJob: (args) => this.offerJob(live, answer, args, language),
-          scheduleJob: (args) => this.offerJob(live, answer, args, language, true),
-          planEvent: (args) => this.planEvent(live, answer, thread, args),
+          startJob: (args) => offerJob(offers, thread, answer, args, language),
+          scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
+          planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),
           learn: {
             remember: (args) => learning(() => remember(this.deps.memory(), args, heard, place)),
             forget: (args) => learning(() => forgetMemory(this.deps.memory(), args, heard))
@@ -948,6 +718,19 @@ export class ChatSession {
     this.tell(turn.thread, { type: 'receipt', id: turn.answerId, at, receipt })
   }
 
+  /** Takes back a reminder, look-up or event Otty made. False when it couldn't. */
+  private async takeBack(kind: 'reminder' | 'job' | 'event', ref: string): Promise<boolean> {
+    if (kind === 'event') return this.deps.eventStore().remove(ref)
+    try {
+      if (kind === 'job') await this.hooks.withdrawJob?.(ref)
+      else await this.deps.mac.unremind(ref)
+      return true
+    } catch (err) {
+      console.error('Could not undo a change', err)
+      return false
+    }
+  }
+
   /** Undo on a receipt in the chat on show: removes the reminder, or stops the look. */
   async undoReceipt(answerId: string, at: number): Promise<boolean> {
     const thread = this.thread
@@ -956,16 +739,7 @@ export class ChatSession {
     const receipt = answer?.role === 'assistant' ? answer.receipts?.[at] : undefined
     if (!receipt?.undo || receipt.undone) return false
     const { kind, ref } = receipt.undo
-    if (kind === 'event') {
-      if (!this.deps.eventStore().remove(ref)) return false
-    } else
-      try {
-        if (kind === 'job') await this.hooks.withdrawJob?.(ref)
-        else await this.deps.mac.unremind(ref)
-      } catch (err) {
-        console.error('Could not undo from a receipt', err)
-        return false
-      }
+    if (!(await this.takeBack(kind, ref))) return false
     this.deps.ledger()?.markUndone(thread.id, kind, ref)
     receipt.undone = true
     this.persist(thread, { messages: index, history: thread.history.length })
@@ -996,16 +770,7 @@ export class ChatSession {
       this.tell(thread, { type: 'memory', id: answer.id, note: undone })
       return true
     }
-    if (row.undo === 'event') {
-      if (!this.deps.eventStore().remove(ref)) return false
-    } else
-      try {
-        if (row.undo === 'job') await this.hooks.withdrawJob?.(ref)
-        else await this.deps.mac.unremind(ref)
-      } catch (err) {
-        console.error('Could not undo from the Logbook', err)
-        return false
-      }
+    if (row.undo === 'none' || !(await this.takeBack(row.undo, ref))) return false
     ledger!.markUndone(chatId, row.undo, ref)
     const at = answer?.role === 'assistant' ? (answer.receipts?.findIndex((r) => r.undo?.ref === ref && !r.undone) ?? -1) : -1
     if (thread && answer?.role === 'assistant' && at >= 0) {
@@ -1015,73 +780,6 @@ export class ChatSession {
       this.tell(thread, { type: 'receipt', id: answer.id, at, receipt })
     }
     return true
-  }
-
-  /**
-   * D-73: the model only asks. The times are checked here, never trusted, and the card is what adds the event. An all-day
-   * end written as a day is the last day, so it's stored as the midnight after it.
-   */
-  private async planEvent(turn: LiveTurn, answer: Answer, thread: Thread, args: Record<string, unknown>): Promise<ToolOutcome> {
-    const bad: ToolOutcome = { result: 'That needs a title, and a start before its end in YYYY-MM-DDTHH:MM, at most 14 days long.', status: 'error' }
-    const s = typeof args.start === 'string' ? args.start : ''
-    const e = typeof args.end === 'string' ? args.end : ''
-    const start = parseLocal(s)
-    const parsedEnd = parseLocal(e)
-    if (start === null || parsedEnd === null) return bad
-    const allDay = args.all_day === true || (!s.includes('T') && !e.includes('T'))
-    const endDay = new Date(parsedEnd)
-    const end = allDay && !e.includes('T') ? new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate() + 1).getTime() : parsedEnd
-    const fields = cleanFields({ title: args.title, start, end, allDay, notes: args.notes })
-    if (!fields) return bad
-    const when = whenWords(fields.start, fields.end, fields.allDay)
-    if (!(await this.askConfirm(turn, eventCard(fields.title, when)))) return { result: 'The user declined.', status: 'denied' }
-    const now = Date.now()
-    const event: StoredEvent = {
-      id: randomUUID(),
-      title: fields.title,
-      start: fields.start,
-      end: fields.end,
-      allDay: fields.allDay,
-      ...(fields.notes ? { notes: fields.notes } : {}),
-      madeBy: 'otty',
-      chatId: thread.id,
-      answerId: answer.id,
-      created: now,
-      updated: now
-    }
-    this.deps.eventStore().save(event)
-    return { result: `Added “${fields.title}” to the calendar: ${when}.`, status: 'done', undo: { ref: event.id, label: `Remove “${fields.title}” from the calendar` } }
-  }
-
-  /** The model only asks. The card is what starts a job, so a hostile page can't. */
-  private async offerJob(turn: LiveTurn, answer: Answer, args: Record<string, unknown>, language: AnswerLanguage, later = false): Promise<ToolOutcome> {
-    const title = String(args.title ?? '').trim().slice(0, 80)
-    const brief = String(args.brief ?? '').trim().slice(0, 2_000)
-    if (!title || !brief || !this.hooks.startJob) return { result: 'That needs a title and a brief.', status: 'error' }
-    const asked = later ? parseDue(args.at) : null
-    if (later && !asked) return { result: 'That time isn’t usable: it has passed, is under a minute away, is more than a month off, or isn’t a time. Ask the user when they mean.', status: 'error' }
-    const repeat = asked && args.repeat !== undefined && args.repeat !== 'once' ? parseRepeat(args.repeat, asked) : null
-    if (asked && args.repeat !== undefined && args.repeat !== 'once' && !repeat) return { result: 'Repeats can be daily, weekdays or weekly. Ask the user which they mean.', status: 'error' }
-    const dueAt = asked && repeat ? firstRun(repeat, asked) : asked
-    const cost = (await this.hooks.jobCost?.().catch(() => '')) ?? ''
-    const costLine = cost ? `\n\n${cost}` : ''
-    const when = repeat && dueAt ? `${capitalised(repeatWords(repeat, dueAt))}, starting ${describeWhen(dueAt)}` : dueAt ? capitalised(describeWhen(dueAt)) : ''
-    const often = repeat ? ` That’s about ${runsPerMonth(repeat)} looks a month, each with its own note, until you cancel it in the Logbook.` : ''
-    const detail = dueAt
-      ? `${when}, Otty will look this up on public web pages, using your AI key, and leave a note in the Logbook. It won’t send or change anything.${often} Otty has to be running then; if your Mac is asleep, it looks when it wakes.\n\n${brief}\n\nOnly this text goes with it.${costLine}`
-      : `${brief}\n\nOtty will look this up on public web pages using your AI key, and only this text goes with it.${costLine}`
-    const heading = repeat ? 'Check this regularly?' : dueAt ? 'Look into this later?' : 'Look into this in the background?'
-    if (!(await this.askConfirm(turn, jobCard(heading, title, detail, Boolean(dueAt), Boolean(this.hooks.overCap?.()))))) return { result: 'The user declined.', status: 'denied' }
-    const thread = turn.thread
-    const seedUrls = urlsIn(brief).filter((url) => isKnownUrl(url, thread.history))
-    const jobId = randomUUID()
-    const problem = await this.hooks.startJob({ id: jobId, title, brief, sourceThread: thread.id, seedUrls, language, ...(dueAt ? { dueAt } : {}), ...(repeat ? { repeat } : {}) })
-    if (problem) return { result: problem, status: 'error' }
-    answer.jobs = [...(answer.jobs ?? []), { id: jobId, title }]
-    this.tell(thread, { type: 'job', id: answer.id, job: { id: jobId, title } })
-    const undo = { ref: jobId, label: `Stop looking into “${title}”` }
-    if (repeat && dueAt) return { result: `Scheduled ${repeatWords(repeat, dueAt)}, starting ${describeWhen(dueAt)}. Each look leaves its own note in the Logbook.`, status: 'done', undo }
-    return { result: dueAt ? `Scheduled for ${describeWhen(dueAt)}. The user will find the note in the Logbook.` : 'Started. Its card in this chat shows how it’s going, and the report will arrive at the end of this chat.', status: 'done', undo }
   }
 
   /** A chart of the user's own table. Code adds it up; the model only said what to chart (D-35). */
@@ -1137,7 +835,8 @@ export class ChatSession {
     const thread = this.thread
     // A step's button changes something in another app, so it's written down first (D-46). It can't be undone.
     const done = begin({ tool: `step:${step.action.kind}`, chatId: thread.id, answerId, summary: `Step: ${step.text}`, undo: 'none' }, this.deps.ledger())
-    const result = await act(step.action, found.card.app ?? null)
+    // A Mac-only ability: without the Mac's hands, the step says so (D-90).
+    const result = this.deps.mac.act ? await this.deps.mac.act(step.action, found.card.app ?? null) : { ok: false, message: 'This step needs Otty on your Mac.' }
     done({ status: result.ok ? 'done' : 'failed' })
     step.note = result.message
     if (result.ok) step.done = true
@@ -1173,67 +872,3 @@ export class ChatSession {
   }
 }
 
-/** An explanation, or a failure with friendly words. Only real explanations are kept. */
-async function fetchExplanation(term: string, around: string, language: AnswerLanguage): Promise<string> {
-  const { text } = await activeProvider({ kind: 'explain', what: term }).complete({
-    messages: [{ role: 'user', content: explainPrompt(term, around, language, getStored().homeLanguage) }],
-    maxTokens: 300,
-    reasoning: 'least'
-  })
-  if (!text) throw new FriendlyError('Hmm, Otty couldn’t think of a simple explanation. Try asking in the chat!')
-  return text
-}
-
-const explanations = createExplainCache(fetchExplanation)
-
-export async function explainTerm(term: string, around: string, language: AnswerLanguage = 'en'): Promise<string> {
-  try {
-    return await explanations(term, around, language)
-  } catch (err) {
-    return err instanceof FriendlyError ? err.message : 'Otty couldn’t fetch that explanation right now.'
-  }
-}
-
-/** One line, with no quotes or closing full stop, or nothing if there's no usable title. */
-export function cleanTitle(raw: string): string {
-  const line = raw.trim().split('\n')[0].trim()
-  const bare = line.replace(/^title:\s*/i, '').replace(/^["'“”‘’「」『』]+|["'“”‘’「」『』.。]+$/g, '').trim()
-  return bare.length > 60 ? `${bare.slice(0, 59).trim()}…` : bare
-}
-
-/** Sends a small grey square. True = the model can see, false = it can't, null = couldn't tell. */
-async function canSeeImages(): Promise<boolean | null> {
-  const png = nativeImage.createFromBitmap(Buffer.alloc(32 * 32 * 4, 200), { width: 32, height: 32 }).toPNG()
-  try {
-    await activeProvider({ kind: 'check', what: 'a small grey square, to see if the model can see pictures' }).complete({
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image_url', image_url: { url: `data:image/png;base64,${png.toString('base64')}` } },
-            { type: 'text', text: 'What colour is this? One word.' }
-          ]
-        }
-      ],
-      maxTokens: 10
-    })
-    return true
-  } catch (err) {
-    return err instanceof NoVisionError ? false : null
-  }
-}
-
-export async function testConnection(): Promise<{ ok: boolean; message: string }> {
-  try {
-    const reply = await activeProvider({ kind: 'check', what: 'a test message' }).complete({ messages: [{ role: 'user', content: 'Say hi in 3 words.' }], maxTokens: 20 })
-    const model = String(reply.model || getStored().model)
-    const vision = await canSeeImages()
-    const message =
-      vision === false
-        ? `Connected to ${model}! Heads up: this model can’t look at screen snips, but questions about text work fine.`
-        : `Connected to ${model}! Otty is ready to help.`
-    return { ok: true, message }
-  } catch (err) {
-    return { ok: false, message: err instanceof FriendlyError ? err.message : 'Could not connect.' }
-  }
-}

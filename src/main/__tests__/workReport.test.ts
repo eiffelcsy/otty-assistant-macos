@@ -19,6 +19,7 @@ vi.mock('../store', () => ({ chatStore: () => ({ write: async () => {}, delete: 
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../llm')
+const { liveDeps } = await import('../sessionDeps')
 
 let requests: { messages: { role: string; content: unknown }[] }[] = []
 let replies: object[][] = []
@@ -49,7 +50,7 @@ function rig() {
         return null
       }
     }
-  )
+  , liveDeps)
   return { session, events, started }
 }
 

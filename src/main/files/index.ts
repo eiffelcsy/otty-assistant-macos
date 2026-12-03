@@ -3,61 +3,29 @@ import { execFile } from 'child_process'
 import { randomUUID } from 'crypto'
 import { stat, unlink } from 'fs/promises'
 import { tmpdir } from 'os'
-import { basename, isAbsolute, join } from 'path'
+import { join } from 'path'
 import { promisify } from 'util'
 import type { AttachResult, FileAttachment, PendingFile } from '../../shared/types'
 import { encodeImage } from '../capture'
 import { kindOf, type Extracted } from './extract'
 import { keepHidden } from '../hiddenLines'
 import type { ReadReply, ReadRequest } from './worker'
+import { entries, remember } from './registry'
+
+export { discardFile, pendingFiles, registerFiles } from './registry'
 
 // Files the user attached: picked, dropped or pasted. Main keeps the path and what's inside;
 // the renderer only gets an id, the name and (for pictures) a thumbnail. Originals are never copied.
 
 const MAX_BYTES = 25 * 1024 * 1024
 const READ_TIMEOUT = 60_000
-/** Files read but never sent (the panel was closed, say) are dropped oldest first past this. */
-const MAX_KEPT = 20
 
 const run = promisify(execFile)
 
-interface Entry {
-  path: string
-  name: string
-  meta?: FileAttachment
-  doc?: Extracted
-  image?: { dataUrl: string; width: number; height: number }
-}
 
-const entries = new Map<string, Entry>()
 
-export interface Prepared {
-  meta: FileAttachment
-  doc?: Extracted
-  image?: { dataUrl: string; width: number; height: number }
-}
 
-function remember(path: string): PendingFile {
-  const id = randomUUID()
-  const name = basename(path)
-  entries.set(id, { path, name })
-  while (entries.size > MAX_KEPT) entries.delete(entries.keys().next().value!)
-  return { id, name }
-}
 
-/** Paths from a drop or paste (via the preload's `webUtils.getPathForFile`). */
-export function registerFiles(paths: unknown): PendingFile[] {
-  if (!Array.isArray(paths)) return []
-  return paths.filter((p): p is string => typeof p === 'string' && isAbsolute(p)).map(remember)
-}
-
-/** Files main registered, by id, for a drop on the otter (D-37). An id main doesn't know is left out. */
-export function pendingFiles(ids: string[]): PendingFile[] {
-  return ids.flatMap((id) => {
-    const e = entries.get(id)
-    return e ? [{ id, name: e.name }] : []
-  })
-}
 
 export async function pickFiles(win: BrowserWindow | null): Promise<PendingFile[]> {
   const options: Electron.OpenDialogOptions = {
@@ -71,22 +39,7 @@ export async function pickFiles(win: BrowserWindow | null): Promise<PendingFile[
   return canceled ? [] : filePaths.map(remember)
 }
 
-export function discardFile(id: string): void {
-  entries.delete(id)
-}
 
-/** Hands over the files for one message and forgets them: from now on they live in the chat's history. */
-export function takeFiles(ids: unknown): Prepared[] {
-  if (!Array.isArray(ids)) return []
-  const out: Prepared[] = []
-  for (const id of ids.slice(0, 5)) {
-    const e = typeof id === 'string' ? entries.get(id) : undefined
-    if (!e?.meta) continue
-    out.push({ meta: e.meta, doc: e.doc, image: e.image })
-    entries.delete(id)
-  }
-  return out
-}
 
 const fail = (message: string): AttachResult => ({ ok: false, message })
 

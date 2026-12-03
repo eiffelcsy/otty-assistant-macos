@@ -5,8 +5,9 @@ import type { ActivityItem, Capture } from '../shared/types'
 import * as settings from './settings'
 import { macSettings } from './settingsOnMac'
 import { captureWholeScreen, withWindowsHidden } from './capture'
-import { chatStore, database, pruneOldChats } from './store'
+import { chatStore, database, pruneOldChats, setDataFolder } from './store'
 import { ChatSession } from './llm'
+import { liveDeps } from './sessionDeps'
 import { loadMath } from './math'
 import { memoryStore } from './memory'
 import { createRunner, jobCost } from './jobs'
@@ -36,6 +37,8 @@ import { setOpener } from './connections/oauth'
 
 /** First, before anything reads a setting: the file, the Keychain and the login item are the Mac's. */
 settings.setSettingsBackend(macSettings)
+/** And where `otty.db` lives (D-90 stage 2). */
+setDataFolder(app.getPath('userData'))
 
 /** Opened at launch, once the database is. Null until then, so nothing waits on it. */
 let meter: UsageMeter | null = null
@@ -204,7 +207,7 @@ export const chat = new ChatSession(forward, {
     settings.update({ homeUsed: true })
     tellSettings(settings.getPublic())
   }
-})
+}, liveDeps)
 export const jobs = createRunner((news) => void activityChanged(news), overCap, (job, report) =>
   chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
 )
