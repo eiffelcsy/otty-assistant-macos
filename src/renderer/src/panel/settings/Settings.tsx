@@ -30,6 +30,7 @@ const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
 /** Every row Find a setting can reach, with a few words people might use instead. */
 const FINDABLE: { id: string; section: SectionId; title: string; words?: string }[] = [
   { id: 'showBubble', section: 'you', title: 'Show the floating otter', words: 'bubble button' },
+  { id: 'speaks', section: 'you', title: 'Let Otty say short things', words: 'speech bubble talk copied' },
   { id: 'notifyDone', section: 'you', title: 'Tell me when something is ready', words: 'notification alert' },
   { id: 'openAtLogin', section: 'you', title: 'Open Otty when I log in', words: 'startup launch restart' },
   { id: 'homeLanguage', section: 'you', title: 'Help in my own language', words: 'chinese 中文 language' },
@@ -228,6 +229,14 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
         <>
           <Group label="Otty on your screen">
             <SwitchRow {...row('showBubble')} title="Show the floating otter" description="Click it to open Otty. Right-click for Pause and more." on={shown.showBubble} onChange={(v) => void save('showBubble', v)} />
+            <SwitchRow
+              {...row('speaks')}
+              title="Let Otty say short things"
+              description="Like “Copied!” or “Reminder set”, over the floating otter, when the chat isn’t open."
+              disabled={!shown.showBubble}
+              on={shown.speaks}
+              onChange={(v) => void save('speaks', v)}
+            />
             <SwitchRow
               {...row('notifyDone')}
               title="Tell me when something is ready"

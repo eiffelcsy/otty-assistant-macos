@@ -50,6 +50,7 @@ const hotkey: Guard = (x) => typeof x === 'string' && /^[A-Za-z0-9+]{1,60}$/.tes
  */
 export const SETTABLE = {
   showBubble: bool,
+  speaks: bool,
   notifyDone: bool,
   openAtLogin: bool,
   thinking: bool,

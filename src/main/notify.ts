@@ -1,7 +1,7 @@
 import { BrowserWindow, Notification } from 'electron'
 import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings } from '../shared/types'
 import { getStored } from './settings'
-import { getBubble, getPanel, getQuick, openPanel, showSay, whenPanelShownOrHidden } from './windows'
+import { getBubble, getPanel, getQuick, openPanel, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
 import { sayKey, sayQueue } from './say'
 
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
@@ -81,6 +81,17 @@ export function refreshSay(): void {
   showSay(items)
 }
 whenPanelShownOrHidden(refreshSay)
+
+/**
+ * Otty speaks (D-91): a short line from the pool about something that happened in a chat, but only when no window
+ * shows that chat, which says it already, and only if the user hasn't turned it off.
+ */
+export function speak(chatId: string, line: string): void {
+  const s = getStored()
+  if (!s.speaks || !s.showBubble) return
+  const shown = shownChat() === chatId && (getPanel()?.isVisible() || getQuick()?.isVisible())
+  if (!shown) sayLineNow(line)
+}
 
 /** What the box was last shown, by look-up: an answer counts only for the question the user saw. */
 let asked = new Map<string, string | undefined>()

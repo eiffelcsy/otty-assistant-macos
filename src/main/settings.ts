@@ -89,6 +89,7 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   capNoticed: null,
   homeUsed: false,
   screenAsked: false,
+  speaks: true,
   languageSwitch: null,
   myTiles: [],
   homeWidgets: [...HOME_WIDGETS]

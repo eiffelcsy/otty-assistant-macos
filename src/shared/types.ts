@@ -200,6 +200,8 @@ export interface PublicSettings {
   capNoticed: string | null
   /** An answer has been asked for in the home language once, so the message box offers the language button (UX_REVIEW #7). */
   homeUsed: boolean
+  /** Otty says short lines from the pool, like “Copied!”, when no window shows the chat (D-91). */
+  speaks: boolean
   /** Otty has asked for Screen Recording, at the first snip (FIRST_RUN). Until then the health banner doesn't mention it. */
   screenAsked: boolean
   /** The message box's language switch: shown or hidden by the user's choice, or null to show it once `homeUsed`. */
@@ -282,6 +284,7 @@ export interface SettingsCounts {
 /** A setting Settings saves on its own as it changes (`SETTABLE` in main checks each). */
 export type SettableKey =
   | 'showBubble'
+  | 'speaks'
   | 'notifyDone'
   | 'openAtLogin'
   | 'thinking'
@@ -668,6 +671,8 @@ export interface SayItem {
 /** What the speech box shows: the oldest question first, and where its tail points. */
 export interface SayPage {
   items: SayItem[]
+  /** A short line Otty says on its own (D-91), shown only while no question is waiting. */
+  line?: string
   /** The tail's tip, in px from the box's left edge, over Otty's head. */
   tailX: number
   /** Below the pool, tail up, when there's no room above. */

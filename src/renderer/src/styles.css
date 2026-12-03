@@ -7617,6 +7617,20 @@ html[data-view='say'] body {
     transform: scale(0.92);
   }
 }
+/* A spoken line (D-91): a few words that come and go by themselves, fading out just before main hides the box (LINE_MS, 3200 ms). */
+.say__box--line {
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text);
+  animation:
+    say-open var(--t-settle) var(--glide) both,
+    say-line-out var(--t-quick) ease-in 2900ms both;
+}
+@keyframes say-line-out {
+  to {
+    opacity: 0;
+  }
+}
 .say__close {
   position: absolute;
   top: var(--s-1h);

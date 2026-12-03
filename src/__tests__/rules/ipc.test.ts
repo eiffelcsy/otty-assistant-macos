@@ -136,6 +136,7 @@ describe('one setting at a time (D-61)', () => {
   // Wrong values for every key Settings may change. Each must be refused before anything is saved.
   const BAD: Record<keyof typeof SETTABLE, unknown[]> = {
     showBubble: ['yes', 1, null],
+    speaks: ['no', 0],
     notifyDone: ['true', 0],
     openAtLogin: [{}],
     thinking: ['on'],
@@ -162,6 +163,7 @@ describe('one setting at a time (D-61)', () => {
   }
   const GOOD: Record<keyof typeof SETTABLE, unknown> = {
     showBubble: false,
+    speaks: false,
     notifyDone: true,
     openAtLogin: true,
     thinking: false,

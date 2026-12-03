@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActivityItem } from '../../shared/types'
-import { sayKey, sayQueue } from '../say'
+import { habitLine, reportLine, sayKey, sayQueue, spokenLine } from '../say'
 
 // D-87, Spec 14 Part 4: what the pool's speech box asks.
 
@@ -39,5 +39,23 @@ describe('the speech box', () => {
     expect(sayQueue([waiting('a', 'c1')], null, new Set(), true)).toEqual([])
     const { work: _work, ...noCard } = waiting('b', 'c1')
     expect(sayQueue([noCard, { ...waiting('c', 'c1'), state: 'working' }], null, new Set(), false)).toEqual([])
+  })
+})
+
+describe('Otty speaks (D-91)', () => {
+  it('says a few words after a change the user would look for, and nothing after a look', () => {
+    expect(spokenLine('copy_to_clipboard', { status: 'done', result: 'Copied.' })).toBe('Copied!')
+    expect(spokenLine('create_reminder', { status: 'done', result: 'Reminder added: “Call mum” at 5:00 PM' })).toBe('Reminder set: “Call mum” at 5:00 PM')
+    expect(spokenLine('plan_event', { status: 'done', result: 'Added “Essay” to the calendar: Tue 3 PM–4 PM.' })).toBe('Added “Essay” to your calendar')
+    expect(spokenLine('copy_to_clipboard', { status: 'denied', result: 'The user declined.' })).toBeNull()
+    expect(spokenLine('search_web', { status: 'done', result: 'Found 5 pages' })).toBeNull()
+  })
+
+  it('keeps every line short', () => {
+    const line = spokenLine('create_reminder', { status: 'done', result: `Reminder added: ${'x'.repeat(200)}` })!
+    expect(line.length).toBeLessThanOrEqual(70)
+    expect(line.endsWith('…')).toBe(true)
+    expect(reportLine('A very long look-up title that keeps going and going past what a line should hold').length).toBeLessThanOrEqual(70)
+    expect(habitLine('You often ask about Excel formulas')).toBe('Noticed: You often ask about Excel formulas')
   })
 })

@@ -33,6 +33,7 @@ import { cleanTitle, explainTerm } from './chat/background'
 import { hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
 import { offerJob, planEvent } from './chat/offers'
 import { againTurn, planOf, undoChosen } from './chat/rewind'
+import { habitLine, spokenLine } from './say'
 
 // The conversation: what's sent, what comes back and what's saved. Talking to the model service is `providers/`.
 
@@ -88,6 +89,8 @@ export interface SessionHooks {
   withdrawJob?(id: string): Promise<void>
   /** The first answer in the home language, so the message box can start offering the language button. */
   onHomeUsed?(): void
+  /** A short line for the pool to say about this chat (D-91). Whoever plugs it in decides whether it's said. */
+  onSpoken?(chatId: string, line: string): void
 }
 
 
@@ -502,7 +505,10 @@ export class ChatSession {
     if (!this.learns(thread)) return
     const app = (turn.captures[0]?.app ?? turn.app)?.name ?? null
     const fresh = safely([], () => observe(this.deps.memory(), { app, language: turn.language, action: turn.action, typed: turn.typed }))
-    for (const m of fresh) this.note(thread, answer, { memoryId: m.id, text: m.text, action: 'added' })
+    for (const m of fresh) {
+      this.note(thread, answer, { memoryId: m.id, text: m.text, action: 'added' })
+      this.hooks.onSpoken?.(thread.id, habitLine(m.text))
+    }
   }
 
   /** "Think deeper" means always think. Otherwise only a real problem is worth the wait. */
@@ -621,6 +627,10 @@ export class ChatSession {
           if (e.type === 'text') {
             answer.text += e.text
             this.tell(thread, { type: 'delta', id, text: e.text })
+          }
+          if (e.type === 'tool-result') {
+            const line = spokenLine(e.name, e.outcome)
+            if (line) this.hooks.onSpoken?.(thread.id, line)
           }
           if (e.type === 'tool-result' && isLasting(e.name) && e.outcome.status === 'done') answer.lasting = [...(answer.lasting ?? []), e.outcome.result.slice(0, 160)]
           if (e.type === 'tool-result' && live.undoable) this.receiptUndo(live, e.outcome)

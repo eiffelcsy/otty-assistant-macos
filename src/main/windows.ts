@@ -219,6 +219,11 @@ const SAY_EDGE = 8
 
 let say: BrowserWindow | null = null
 let sayItems: SayItem[] = []
+/** A short line Otty is saying (D-91), until `LINE_MS` has passed. A question, when there is one, goes first. */
+let sayLine: string | null = null
+let lineTimer: ReturnType<typeof setTimeout> | null = null
+/** How long a line stays: long enough to read a few words, as `.say__box--line`'s fade in styles.css. */
+const LINE_MS = 3200
 let sayHeight = 160
 
 /** Above the pool with the tail's tip over Otty's head (the pool's x + 52%), or below it when there's no room. */
@@ -231,13 +236,13 @@ function placeSay(): SayPage | null {
   const below = b.y - SAY_GAP - sayHeight < wa.y + SAY_EDGE
   const y = below ? Math.min(b.y + b.height + SAY_GAP, wa.y + wa.height - sayHeight - SAY_EDGE) : b.y - SAY_GAP - sayHeight
   say.setBounds({ x: Math.round(x), y: Math.round(y), width: SAY_W, height: sayHeight })
-  return { items: sayItems, tailX: tip - Math.round(x), below }
+  return { items: sayItems, ...(sayItems.length || !sayLine ? {} : { line: sayLine }), tailX: tip - Math.round(x), below }
 }
 
 /** Shows the box with these questions, oldest first, or hides it when there are none. Never takes the focus. */
 export function showSay(items: SayItem[]): void {
   sayItems = items
-  if (!items.length || !bubble?.isVisible()) return hideSay()
+  if ((!items.length && !sayLine) || !bubble?.isVisible()) return hideSay()
   if (!say) {
     say = new BrowserWindow({
       width: SAY_W,
@@ -261,7 +266,7 @@ export function showSay(items: SayItem[]): void {
     sleepWhenHidden(win)
     load(win, 'say')
     win.webContents.on('did-finish-load', () => sendSay())
-    win.once('ready-to-show', () => sayItems.length && win.showInactive())
+    win.once('ready-to-show', () => (sayItems.length || sayLine) && win.showInactive())
     win.on('closed', () => say === win && (say = null))
     return
   }
@@ -277,6 +282,19 @@ function sendSay(): void {
 export function hideSay(): void {
   sayItems = []
   say?.hide()
+}
+
+/** Otty says a short line from the pool, without the focus, and it goes by itself. Never over a question. */
+export function sayLineNow(text: string): void {
+  if (sayItems.length) return
+  sayLine = text
+  if (lineTimer) clearTimeout(lineTimer)
+  lineTimer = setTimeout(() => {
+    sayLine = null
+    lineTimer = null
+    if (!sayItems.length) say?.hide()
+  }, LINE_MS)
+  showSay(sayItems)
 }
 
 /** The box says how tall its words are, so the window fits them. */

@@ -152,6 +152,7 @@ const settings: PublicSettings = {
   capNoticed: null,
   homeUsed: q.get('home') !== 'unused',
   screenAsked: true,
+  speaks: true,
   languageSwitch: null,
   homeWidgets: ['calendar', 'today', 'after', 'tiles']
 }
@@ -1052,7 +1053,9 @@ const api: OttyApi = {
     const card = scene === 'say-unusual' ? cards['confirm-unusual'] : { ...READ_CARD, title: 'Can I read this page?' }
     const items = [{ id: 'w1', title: 'Trains to Sendai on Saturday', card }]
     if (scene === 'say-several') items.push({ id: 'w2', title: 'Compare three laptops', card }, { id: 'w3', title: 'Hotels near Ueno', card })
-    setTimeout(() => cb({ items, tailX: 150, below: false }), 50)
+    // D-91: `say-line` is a short line Otty says, with no question waiting.
+    if (scene === 'say-line') setTimeout(() => cb({ items: [], line: 'Reminder set: “Call mum” at 5:00 PM', tailX: 150, below: false }), 50)
+    else setTimeout(() => cb({ items, tailX: 150, below: false }), 50)
     return () => {}
   },
   sayDecide: noop,
