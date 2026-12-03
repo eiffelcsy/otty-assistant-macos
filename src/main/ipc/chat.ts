@@ -35,6 +35,7 @@ export function registerChat(): void {
   handle('chats:clear', () => forgetAllChats())
 
   handle('steps:run', (_e, answerId: string, index: number, sure?: boolean) => chat.runStep(answerId, index, sure === true))
+  handle('steps:start', (_e, answerId: string, on: boolean) => chat.startFirstStep(answerId, on))
   handle('steps:tick', (_e, answerId: string, index: number, done: boolean) => chat.tickStep(answerId, index, done))
   handle('steps:check', (_e, answerId: string, index: number) => stuckOnStep(answerId, index, true))
   handle('steps:stuck', (_e, answerId: string, index: number) => stuckOnStep(answerId, index))

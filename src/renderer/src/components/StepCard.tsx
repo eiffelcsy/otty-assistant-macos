@@ -80,6 +80,29 @@ function StepRow({ answerId, step, index, current, app, stuck }: { answerId: str
   )
 }
 
+const clock = (ms: number): string => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+/** Start the first one (D-92): the first step on Otty's calendar from now, with its Undo right there. */
+function StartFirst({ answerId, start }: { answerId: string; start: NonNullable<Card['start']> }) {
+  return (
+    <div className="step-card__start">
+      {start.until ? (
+        <>
+          <Icon name="calendar-clock" />
+          <span className="step-card__start-text">On your calendar until {clock(start.until)}</span>
+          <button className="btn btn--small btn--soft" onClick={() => void window.otty.startFirstStep(answerId, false)}>
+            Undo
+          </button>
+        </>
+      ) : (
+        <button className="btn btn--small btn--primary" onClick={() => void window.otty.startFirstStep(answerId, true)}>
+          Start the first one · {start.minutes} min
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** A checklist under an answer. The model proposes; nothing happens until the user presses a button. */
 export function StepCard({ answerId, card, stuck = true }: { answerId: string; card: Card; stuck?: boolean }) {
   const done = card.steps.filter((s) => s.done).length
@@ -97,6 +120,7 @@ export function StepCard({ answerId, card, stuck = true }: { answerId: string; c
           <StepRow key={i} answerId={answerId} step={s} index={i} current={i === current} app={card.app?.name} stuck={stuck} />
         ))}
       </ol>
+      {card.start && !card.steps[0].done && <StartFirst answerId={answerId} start={card.start} />}
     </div>
   )
 }

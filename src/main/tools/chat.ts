@@ -62,7 +62,11 @@ export const showStepsTool: Tool = {
               required: ['text']
             }
           },
-          replaces: { type: 'boolean', description: 'True to update the last card instead of adding one, after the user got stuck' }
+          replaces: { type: 'boolean', description: 'True to update the last card instead of adding one, after the user got stuck' },
+          first_step_minutes: {
+            type: 'number',
+            description: 'Only when helping the user get started on something they keep putting off: how many minutes the first step takes (1 to 25). The card then offers to put it on their calendar now.'
+          }
         },
         required: ['title', 'steps']
       }

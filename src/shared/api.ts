@@ -159,6 +159,7 @@ export const CHANNELS = {
   'chat:learn': { method: 'setChatLearn', views: CHAT, args: [bool] },
   'chat:explain': { method: 'explain', views: CHAT, args: [text(500), text(50_000), optional(LANGUAGE)] },
   'steps:run': { method: 'runStep', views: CHAT, args: [id, int(0, 100), optional(bool)] },
+  'steps:start': { method: 'startFirstStep', views: CHAT, args: [id, bool] },
   'steps:tick': { method: 'tickStep', views: CHAT, args: [id, int(0, 100), bool] },
   'steps:check': { method: 'checkStep', views: CHAT, args: [id, int(0, 100)] },
   'steps:stuck': { method: 'stuckOnStep', views: CHAT, args: [id, int(0, 100)] },

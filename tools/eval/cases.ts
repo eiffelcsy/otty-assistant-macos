@@ -61,7 +61,18 @@ export const STEPS: Case[] = [
     calls: { show_steps: { min: 1, max: 1 } },
     check: (t) => (calls(t, 'show_steps').some((c) => text(c).includes('x-apple.systempreferences')) ? null : 'no step opens the Settings pane')
   }),
-  steps('concept', 'What does a pivot table do?', 'Excel, on “Budget.xlsx”', { never: ['show_steps'] })
+  steps('concept', 'What does a pivot table do?', 'Excel, on “Budget.xlsx”', { never: ['show_steps'] }),
+  // D-92: a tiny first step, small enough to begin, that the card can put on the calendar.
+  steps('first-step', 'I can’t start my history essay. It’s due Friday.', undefined, {
+    calls: { show_steps: { min: 1, max: 1 } },
+    check: (t) => {
+      const args = calls(t, 'show_steps')[0]?.args ?? {}
+      const n = Array.isArray(args.steps) ? args.steps.length : 0
+      const minutes = Number(args.first_step_minutes)
+      if (n < 3 || n > 7) return `${n} steps, not 3 to 7`
+      return minutes >= 1 && minutes <= 5 ? null : `first_step_minutes is ${String(args.first_step_minutes)}, not 1 to 5`
+    }
+  })
 ]
 
 const job = (id: string, prompt: string, big: boolean): Case => ({

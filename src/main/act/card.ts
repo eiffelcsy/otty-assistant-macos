@@ -36,5 +36,8 @@ export function stepCard(args: Record<string, unknown>, app: StepApp | null): St
     return text ? [{ text, ...(act ? { action: act } : {}) }] : []
   })
   if (!steps.length) return null
-  return { title: String(args.title ?? '').trim().slice(0, 80) || 'Steps', steps, ...(app ? { app } : {}) }
+  // D-92: only a whole number of minutes a first step could take; anything else is just a checklist.
+  const minutes = Math.round(Number(args.first_step_minutes))
+  const start = minutes >= 1 && minutes <= 25 ? { start: { minutes } } : {}
+  return { title: String(args.title ?? '').trim().slice(0, 80) || 'Steps', steps, ...(app ? { app } : {}), ...start }
 }

@@ -4,6 +4,7 @@ import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmC
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
 import { receiptFor } from './cards'
+import { cleanFields } from './calendar/fields'
 import type { EventStore } from './calendar/store'
 import { tablesIn, type Table } from '../shared/table'
 import { buildChart } from './chart'
@@ -856,6 +857,35 @@ export class ChatSession {
       this.stepNotes.set(thread.id, [...notes, `[The step “${step.text}” didn't work: ${result.message}]`])
     }
     if (thread === this.thread) this.saveCard(answerId, found.at, found.card)
+  }
+
+  /**
+   * Start the first one (D-92): the card's first step goes on Otty's calendar from now, for the minutes the card
+   * says, written down first so the Logbook can take it back. `on` false takes it off again. The card is looked up
+   * here, so only what it says can be added.
+   */
+  startFirstStep(answerId: string, on: boolean): void {
+    const found = this.card(answerId, 0)
+    const start = found?.card.start
+    if (!found || !start) return
+    const thread = this.thread
+    const events = this.deps.eventStore()
+    if (on && !start.eventId) {
+      const now = Date.now()
+      const fields = cleanFields({ title: found.card.steps[0].text, start: now, end: now + start.minutes * 60_000, allDay: false })
+      if (!fields) return
+      const id = randomUUID()
+      const done = begin({ tool: 'start_first_step', chatId: thread.id, answerId, summary: `Put “${fields.title}” on the calendar`, undo: 'event' }, this.deps.ledger())
+      events.save({ id, ...fields, madeBy: 'otty', chatId: thread.id, answerId, created: now, updated: now })
+      done({ status: 'done', ref: id, undoLabel: `Remove “${fields.title}” from the calendar` })
+      start.eventId = id
+      start.until = fields.end
+    } else if (!on && start.eventId) {
+      if (events.remove(start.eventId)) this.deps.ledger()?.markUndone(thread.id, 'event', start.eventId)
+      delete start.eventId
+      delete start.until
+    } else return
+    this.saveCard(answerId, found.at, found.card)
   }
 
   tickStep(answerId: string, index: number, done: boolean): void {

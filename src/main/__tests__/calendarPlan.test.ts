@@ -150,3 +150,42 @@ describe('plan_event (D-73)', () => {
     expect(sent.list().some((r) => r.what.includes('Essay writing'))).toBe(false)
   })
 })
+
+describe('Start the first one (D-92)', () => {
+  const steps = { title: 'Start the essay', first_step_minutes: 5, steps: [{ text: 'Open a blank doc and write the title' }, { text: 'Write three questions it answers' }] }
+  const card = (events: ChatEvent[]) => (events.filter((e) => e.type === 'steps').at(-1) as Extract<ChatEvent, { type: 'steps' }>).card
+
+  it('puts only the card’s first step on the calendar from now, written down first, and takes it off again', async () => {
+    const { session, events, ledger, store } = rig()
+    replies = [call('c1', 'show_steps', steps), say('Small steps.')]
+    await session.send('I can’t start the essay', [], null)
+    const answerId = events.find((e) => e.type === 'start')!.id
+    expect(card(events).start).toEqual({ minutes: 5 })
+
+    const before = Date.now()
+    session.startFirstStep(answerId, true)
+    const [saved] = store.range(0, Date.now() + 1e12)
+    expect(saved).toMatchObject({ title: 'Open a blank doc and write the title', madeBy: 'otty', allDay: false })
+    expect(saved.end - saved.start).toBe(5 * 60_000)
+    expect(saved.start).toBeGreaterThanOrEqual(before)
+    expect(card(events).start).toEqual({ minutes: 5, eventId: saved.id, until: saved.end })
+    expect(ledger.list()[0]).toMatchObject({ tool: 'start_first_step', undo: 'event', ref: saved.id, status: 'done' })
+
+    session.startFirstStep(answerId, true) // a second press adds nothing
+    expect(store.range(0, Date.now() + 1e12)).toHaveLength(1)
+
+    session.startFirstStep(answerId, false)
+    expect(store.range(0, Date.now() + 1e12)).toEqual([])
+    expect(card(events).start).toEqual({ minutes: 5 })
+    expect(ledger.list()[0].undoneAt).toBeTruthy()
+  })
+
+  it('offers nothing for a plain checklist, or minutes no first step takes', async () => {
+    const { session, events, store } = rig()
+    replies = [call('c1', 'show_steps', { ...steps, first_step_minutes: 90 }), say('OK.')]
+    await session.send('Steps please', [], null)
+    expect(card(events).start).toBeUndefined()
+    session.startFirstStep(events.find((e) => e.type === 'start')!.id, true)
+    expect(store.range(0, Date.now() + 1e12)).toEqual([])
+  })
+})

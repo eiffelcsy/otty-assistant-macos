@@ -103,6 +103,11 @@ export interface StepCard {
   title: string
   steps: Step[]
   app?: StepApp
+  /**
+   * Tiny first step (D-92): the card helps the user get started, and its first step takes `minutes`. Start the first
+   * one puts it on Otty's calendar from now; `eventId` and `until` say it's there.
+   */
+  start?: { minutes: number; eventId?: string; until?: number }
 }
 
 /** The language an answer is written in. Keyed by language (not "Chinese") so zh-TW can slot in later. */
@@ -968,6 +973,8 @@ export interface OttyApi {
   /** Presses a step's button. `sure` is the second click on a risky step. */
   runStep(answerId: string, index: number, sure?: boolean): Promise<void>
   tickStep(answerId: string, index: number, done: boolean): Promise<void>
+  /** Start the first one (D-92): the card's first step on Otty's calendar from now, or off it again. */
+  startFirstStep(answerId: string, on: boolean): Promise<void>
   /** "I've done this step": ticks it, looks at the screen and has Otty check it worked. */
   checkStep(answerId: string, index: number): Promise<void>
   /** "I'm stuck on this step": looks at the screen and asks. */
