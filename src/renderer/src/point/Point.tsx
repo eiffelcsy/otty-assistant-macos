@@ -12,10 +12,14 @@ import rippleArt from '../assets/cove/ripple-round.webp'
 // in CSS on the water tokens; nothing loops (NFR-3), and the window sleeps once main hides it.
 
 /** The painted paw's box (`paw.webp` is 209 × 256), and where its fingertips touch, as a share of that box. */
-const PAW = { w: 44, h: 54 }
+const PAW = { w: 28, h: 34 }
 const TIP = { x: 0.26, y: 0.06 }
 /** The painted ripple's inner ring, as a share of its width (`ripple-round.webp`: rings at about 0.17, 0.27, 0.35). */
 const RING_IN = 0.17
+/** The speech box's widest (`.point__say`), its gap from the screen's edge, and its tail's half width (`.say__box::after`). */
+const SAY_MAX = 320
+const EDGE = 8
+const TAIL_HALF = 6
 /** Past this, the trip from the pool is long enough to take the camera's time rather than the travel's. */
 const FAR = 600
 
@@ -91,9 +95,16 @@ export function Point() {
 
   // Otty speaks under the paw; near the screen's foot, over the control instead.
   const below = tip.y + PAW.h + 96 < window.innerHeight
-  const left = Math.max(8, Math.min(tip.x - 16, window.innerWidth - 328))
-  const tailX = Math.max(12, tip.x + PAW.w * 0.3 - left)
-  const sayAt: CSSProperties = below ? { left, top: tip.y + PAW.h * 0.85 } : { left, top: page.y - 4, transform: 'translateY(-100%)' }
+  // It starts just left of the paw, with the tail under the paw. Where it would run off the right edge it's held by
+  // its own right edge instead, the tail measured from there, so the tail always stays on the box.
+  const aim = tip.x + PAW.w * 0.3
+  const fitsRight = tip.x - 16 + SAY_MAX + EDGE <= window.innerWidth
+  const left = Math.max(EDGE, tip.x - 16)
+  const right = Math.min(window.innerWidth - EDGE, aim + 16)
+  const across: CSSProperties = fitsRight
+    ? { left, ['--tail-x' as string]: `${Math.max(12, aim - left) - TAIL_HALF}px` }
+    : { right: window.innerWidth - right, ['--tail-x' as string]: `calc(100% - ${Math.max(18, right - aim) + TAIL_HALF}px)` }
+  const sayAt: CSSProperties = below ? { ...across, top: tip.y + PAW.h * 0.85 } : { ...across, top: page.y - 4, transform: 'translateY(-100%)' }
 
   const vars = {
     '--travel': `${travel * 1000}ms`,
@@ -112,7 +123,7 @@ export function Point() {
       <div className="point__swim" aria-hidden="true" style={{ width: PAW.w, height: PAW.h, offsetPath: arc(start ?? tip, tip) }}>
         <img className="point__paw" src={pawArt} alt="" draggable={false} />
       </div>
-      <div className={`say point__say${below ? ' say--below' : ''}`} style={{ ...sayAt, ['--tail-x' as string]: `${tailX - 6}px` }}>
+      <div className={`say point__say${below ? ' say--below' : ''}`} style={sayAt}>
         <div className="say__box point__line" role="status">
           {page.risky && <Icon name="triangle-warning" />}
           <span>{page.risky ? `Careful: ${page.words}` : page.words}</span>

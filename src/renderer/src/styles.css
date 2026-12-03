@@ -7895,7 +7895,7 @@ html[data-view='say'] body {
 @keyframes point-tap {
   35% {
     scale: 0.86;
-    translate: -2px -2px;
+    translate: -1.5px -1.5px;
   }
 }
 /* Otty's words: the pool's speech box (`.say__box`), surfacing once the paw has tapped. */
