@@ -27,11 +27,11 @@ export function missingNote(target: StepTarget, why: Exclude<LocateResult, { fou
   }
 }
 
-/** The words beside the paw: the menu to open first, or the control itself. */
-export function pointWords(target: StepTarget, found: FoundTarget): string {
+/** What Otty says beside the paw: the menu to open first, then the step itself (or the control's name). */
+export function pointWords(target: StepTarget, found: FoundTarget, say?: string): string {
   const menu = target.menu ?? []
   if (found.how === 'menu' && found.level !== undefined && found.level < menu.length - 1) return `Open ${menu[found.level]}`
-  return target.label
+  return say?.trim() || target.label
 }
 
 /** Still a menu above the item to open. */
@@ -41,13 +41,13 @@ const partway = (target: StepTarget, found: FoundTarget) => found.how === 'menu'
  * Points at the target, following a menu path while the user opens it. Resolves to a note for the step when there
  * was nothing to point at, or null. `alive` turns false when another Show me starts or the user stops it.
  */
-export async function showMe(hands: PointHands, target: StepTarget, app: StepApp | null, alive: () => boolean): Promise<string | null> {
+export async function showMe(hands: PointHands, target: StepTarget, app: StepApp | null, alive: () => boolean, say?: string): Promise<string | null> {
   const first = await hands.locate(target, app)
   if (!first.found) return missingNote(target, first.why)
   const risky = riskyLabel([target.label, ...(target.menu ?? [])].join(' '))
   let found: FoundTarget = first.found
   for (let hops = 0; alive() && hops < 12; hops++) {
-    hands.point(found, pointWords(target, found), risky)
+    hands.point(found, pointWords(target, found, say), risky)
     if (!partway(target, found)) return null
     const next = await hands.locate(target, app, found.level)
     // The user didn't open the menu in time: the paw stays until it fades.

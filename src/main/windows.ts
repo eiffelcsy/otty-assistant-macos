@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeImage, screen, shell, systemPreferences } from 'electron'
+import { app, BrowserWindow, globalShortcut, nativeImage, screen, shell, systemPreferences } from 'electron'
 import type { FoundTarget, OcrLine, PanelOpenPayload, PickupPicture, PointPage, QuickState, SayItem, SayPage } from '../shared/types'
 import { setView } from './ipc/check'
 import { join } from 'path'
@@ -308,14 +308,33 @@ export function resizeSay(height: number): void {
 
 let pointer: BrowserWindow | null = null
 let pointTimer: ReturnType<typeof setTimeout> | null = null
-/** How long the paw stays before it fades, as `.point`'s fade in styles.css. */
+/** Which display the paw is on, so a hop on the same one swims from the last spot and a new one starts from the pool. */
+let pointDisplay: number | null = null
+/** How long the paw stays before it lets go by itself. */
 const POINT_MS = 20_000
+/** The paw's ebb (`.point--leaving`, two-thirds of --t-settle), then the window hides. */
+const LEAVE_MS = 360
+const ESC = 'Escape'
+
+/** Esc puts the paw away. Held only while it shows, because it takes Esc from the app in front; an open menu keeps its own Esc. */
+function holdEsc(hold: boolean): void {
+  if (hold && !globalShortcut.isRegistered(ESC)) {
+    try {
+      globalShortcut.register(ESC, hidePoint)
+    } catch {
+      // Taken by another app: the paw still lets go by itself.
+    }
+  } else if (!hold && globalShortcut.isRegistered(ESC)) globalShortcut.unregister(ESC)
+}
 
 export function showPoint(found: FoundTarget, words: string, risky: boolean): void {
   const display = screen.getDisplayMatching({ x: Math.round(found.x), y: Math.round(found.y), width: Math.round(found.width), height: Math.round(found.height) })
   const d = display.bounds
   const b = bubble?.isVisible() ? bubble.getBounds() : null
-  const fromPool = b && screen.getDisplayMatching(b).id === display.id ? { from: { x: b.x + b.width / 2 - d.x, y: b.y + b.height / 2 - d.y } } : {}
+  // A fresh paw swims from the pool; one already pointing on this display hops from its last spot (the window knows it).
+  const fresh = !pointer?.isVisible() || pointDisplay !== display.id
+  const fromPool = fresh && b && screen.getDisplayMatching(b).id === display.id ? { from: { x: b.x + b.width / 2 - d.x, y: b.y + b.height / 2 - d.y } } : {}
+  pointDisplay = display.id
   const page: PointPage = {
     x: found.x - d.x,
     y: found.y - d.y,
@@ -363,12 +382,20 @@ export function showPoint(found: FoundTarget, words: string, risky: boolean): vo
   else send()
   if (pointTimer) clearTimeout(pointTimer)
   pointTimer = setTimeout(hidePoint, POINT_MS)
+  holdEsc(true)
 }
 
+/** The paw lets go: it ebbs away in the window, which then hides (and sleeps). */
 export function hidePoint(): void {
   if (pointTimer) clearTimeout(pointTimer)
-  pointTimer = null
-  pointer?.hide()
+  holdEsc(false)
+  const win = pointer
+  if (!win?.isVisible()) return
+  win.webContents.send('point:show', null)
+  pointTimer = setTimeout(() => {
+    pointTimer = null
+    win.hide()
+  }, LEAVE_MS)
 }
 
 const PICKUP_MIN_W = 360

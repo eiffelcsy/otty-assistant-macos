@@ -30,7 +30,7 @@ import { home } from '../../src/main/home'
 import type { Job } from '../../src/main/jobs/types'
 import type { ActionRow } from '../../src/main/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|steps-show (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several; point: point|point-risky|point-menu)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|steps-show (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several; point: point|point-risky|point-menu|point-leave)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool)
 
 const q = new URLSearchParams(location.search)
@@ -1061,16 +1061,26 @@ const api: OttyApi = {
     else setTimeout(() => cb({ items, tailX: 150, below: false }), 50)
     return () => {}
   },
-  // D-94: the paw over a control. `point-risky` rings one that can't be taken back; `point-menu` shows its shortcut.
+  // D-94: the paw over a control. `point` swims from the pool; `point-risky` rings one that can't be taken back;
+  // `point-menu` hops from File to Export… with its shortcut; `point-leave` lets go after a moment. `&replay` repeats.
   onPoint: (cb) => {
     if (view !== 'point') return () => {}
-    const page = scene === 'point-risky'
-      ? { x: 520, y: 300, width: 120, height: 28, words: 'Empty Trash', risky: true }
-      : scene === 'point-menu'
-        ? { x: 140, y: 120, width: 220, height: 22, words: 'Export…', shortcut: '⌘E' }
-        : { x: 420, y: 260, width: 90, height: 30, words: 'Wrap Text', from: { x: 1100, y: 700 } }
-    setTimeout(() => cb(page), 50)
-    return () => {}
+    const timers: ReturnType<typeof setTimeout>[] = []
+    const later = (f: () => void, ms: number) => timers.push(setTimeout(f, ms))
+    const play = () => {
+      if (scene === 'point-risky') cb({ x: 520, y: 300, width: 120, height: 28, words: 'Choose Finder › Empty Trash…', risky: true, from: { x: 1100, y: 700 } })
+      else if (scene === 'point-menu') {
+        cb({ x: 140, y: 4, width: 36, height: 22, words: 'Open File', from: { x: 1100, y: 700 } })
+        later(() => cb({ x: 140, y: 120, width: 220, height: 22, words: 'Choose File › Export…', shortcut: '⌘E' }), 1600)
+      } else cb({ x: 420, y: 260, width: 90, height: 30, words: 'Click Wrap Text on the Home tab', from: { x: 1100, y: 700 } })
+      if (scene === 'point-leave') later(() => cb(null), 2400)
+    }
+    later(play, 50)
+    const again = q.has('replay') ? setInterval(play, 4000) : null
+    return () => {
+      timers.forEach(clearTimeout)
+      if (again) clearInterval(again)
+    }
   },
   showStep: async () => {},
   stopShowing: async () => {},

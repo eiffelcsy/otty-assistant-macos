@@ -1,44 +1,123 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { PointPage } from '../../../shared/types'
 import { Icon } from '../components/Icon'
-import { m } from 'motion/react'
-import { glide, T } from '../lib/motion'
+import { T } from '../lib/motion'
+import pawArt from '../assets/otty/paw.webp'
+import rippleArt from '../assets/cove/ripple-round.webp'
 
-// Show me (D-94): Otty's paw points at the control to press next, over the real app. The window clicks through and
-// never takes the focus (main), so the user presses the real control. A ripple rings it twice, the words say what
-// it is, and the whole thing fades by itself (`.point`'s fade, main's `POINT_MS`). Nothing loops.
+// Show me (D-94): Otty's painted paw points at the control to press next, over the real app. The window clicks
+// through and never takes the focus (main), so the user presses the real control. The paw dives from the pool and
+// swims an arc to the control, taps it, water rings spread round it, and Otty says the step beside it. A menu path
+// hops the paw on from where it was. When it lets go (Esc, a while, or Stop) it ebbs away. Every moment runs once,
+// in CSS on the water tokens; nothing loops (NFR-3), and the window sleeps once main hides it.
 
-/** The paw's size, and how far it sits from the target's corner so it never covers the words. */
-const PAW = 40
-const SPACE = 6
+/** The painted paw's box (`paw.webp` is 209 × 256), and where its fingertips touch, as a share of that box. */
+const PAW = { w: 44, h: 54 }
+const TIP = { x: 0.26, y: 0.06 }
+/** The painted ripple's inner ring, as a share of its width (`ripple-round.webp`: rings at about 0.17, 0.27, 0.35). */
+const RING_IN = 0.17
+/** Past this, the trip from the pool is long enough to take the camera's time rather than the travel's. */
+const FAR = 600
+
+type Spot = { x: number; y: number }
+
+/** Where the fingertips rest: the control's lower right corner, just inside, so its words stay clear of the paw. */
+const touch = (p: PointPage): Spot => ({ x: p.x + p.width - Math.min(10, p.width * 0.2), y: p.y + p.height - Math.min(6, p.height * 0.25) })
+
+/** A gentle arc from a to b that bows upwards, like a leap through water, never a straight slide. */
+function arc(a: Spot, b: Spot): string {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const d = Math.hypot(dx, dy)
+  if (d < 1) return `path('M ${b.x} ${b.y}')`
+  let n = { x: -dy / d, y: dx / d }
+  if (n.y > 0) n = { x: -n.x, y: -n.y }
+  const bow = Math.min(d * 0.22, 160)
+  const c = { x: (a.x + b.x) / 2 + n.x * bow, y: (a.y + b.y) / 2 + n.y * bow }
+  return `path('M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}')`
+}
+
+const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+interface Shown {
+  page: PointPage
+  /** Where the paw starts: the pool, the last spot (a hop), or nowhere (it surfaces in place). */
+  start: Spot | null
+  /** From the pool: a small splash there as the paw dives in. */
+  pool: boolean
+  n: number
+}
 
 export function Point() {
-  const [page, setPage] = useState<PointPage | null>(null)
-  useEffect(() => window.otty.onPoint(setPage), [])
-  if (!page) return null
-  const paw = { x: page.x + page.width - SPACE, y: page.y + page.height - SPACE }
-  // Words go below the target, or above it near the screen's bottom edge.
-  const below = page.y + page.height + PAW + 60 < window.innerHeight
-  const box = { left: page.x, top: page.y, width: page.width, height: page.height }
+  const [shown, setShown] = useState<Shown | null>(null)
+  const [leaving, setLeaving] = useState(false)
+  // Read inside the event, so a page that comes while the last paw ebbs away starts fresh instead of hopping.
+  const gone = useRef(true)
+
+  useEffect(
+    () =>
+      window.otty.onPoint((page) => {
+        if (!page) {
+          gone.current = true
+          return setLeaving(true)
+        }
+        const fresh = gone.current
+        gone.current = false
+        setLeaving(false)
+        setShown((last) => {
+          // The same target again (a repeat, or a held page delivered twice) keeps the paw where it is.
+          if (last && !fresh && ['x', 'y', 'width', 'height', 'words'].every((k) => last.page[k as keyof PointPage] === page[k as keyof PointPage])) return last
+          const hop = !page.from && last && !fresh ? touch(last.page) : null
+          return { page, start: page.from ?? hop, pool: !!page.from, n: (last?.n ?? 0) + 1 }
+        })
+      }),
+    []
+  )
+
+  if (!shown) return null
+  const { page, start, pool, n } = shown
+  const tip = touch(page)
+  const calm = still()
+  const far = start ? Math.hypot(tip.x - start.x, tip.y - start.y) > FAR : false
+  const travel = calm || !start ? T.settle : far ? T.camera : T.travel
+  // The tap lands as the swim settles: --swell's soft landing is still moving the last pixel or two.
+  const arrive = calm ? 0 : travel * 0.82
+
+  // Water rings round the control, never over its words: the painting's inner ring is RING_IN of its width, so the box
+  // is sized for that ring to start at the control's edge and spread out. Never a huge ring round a whole pane.
+  const rw = Math.min(Math.max(page.width / (2 * RING_IN), 96), page.width + 200, 640)
+  const rh = Math.min(Math.max(page.height / (2 * RING_IN), rw * 0.3, 80), 360)
+  const rings = { left: page.x + page.width / 2 - rw / 2, top: page.y + page.height / 2 - rh / 2, width: rw, height: rh }
+
+  // Otty speaks under the paw; near the screen's foot, over the control instead.
+  const below = tip.y + PAW.h + 96 < window.innerHeight
+  const left = Math.max(8, Math.min(tip.x - 16, window.innerWidth - 328))
+  const tailX = Math.max(12, tip.x + PAW.w * 0.3 - left)
+  const sayAt: CSSProperties = below ? { left, top: tip.y + PAW.h * 0.85 } : { left, top: page.y - 4, transform: 'translateY(-100%)' }
+
+  const vars = {
+    '--travel': `${travel * 1000}ms`,
+    '--arrive': `${arrive * 1000}ms`,
+    '--ripple': `url(${rippleArt})`,
+    '--tip': `${TIP.x * 100}% ${TIP.y * 100}%`
+  } as CSSProperties
+
   return (
-    // A fresh key per target restarts the ripple and the fade.
-    <div key={`${page.x},${page.y},${page.words}`} className={`point${page.risky ? ' point--risky' : ''}`}>
-      <div className="point__ring" style={box} aria-hidden="true" />
-      <div className="point__ripple" style={box} aria-hidden="true" />
-      <m.div
-        className="point__paw"
-        style={{ left: paw.x, top: paw.y, width: PAW, height: PAW }}
-        initial={page.from ? { x: page.from.x - paw.x, y: page.from.y - paw.y, opacity: 0 } : { opacity: 0, scale: 0.6 }}
-        animate={{ x: 0, y: 0, opacity: 1, scale: 1 }}
-        // Otty swims there from the pool: the long glide, the same curve as everything else in the water.
-        transition={{ duration: page.from ? T.travel : T.settle, ease: glide }}
-      >
-        <Icon name="paw" solid />
-      </m.div>
-      <div className="point__words" role="status" style={below ? { left: page.x, top: page.y + page.height + PAW / 2 + SPACE } : { left: page.x, top: page.y - SPACE, transform: 'translateY(-100%)' }}>
-        {page.risky && <Icon name="triangle-warning" />}
-        <span>{page.risky ? `Careful: ${page.words}` : page.words}</span>
-        {page.shortcut && <kbd className="point__keys">{page.shortcut}</kbd>}
+    // A fresh key per target replays the whole moment: swim, tap, rings, words.
+    <div key={n} className={`point${page.risky ? ' point--risky' : ''}${leaving ? ' point--leaving' : ''}${start ? '' : ' point--surface'}`} style={vars}>
+      {pool && start && !calm && <span className="point__splash" aria-hidden="true" style={{ left: start.x - 36, top: start.y - 36 }} />}
+      <div className="point__ring" aria-hidden="true" style={{ left: page.x, top: page.y, width: page.width, height: page.height }} />
+      <span className="point__ripple" aria-hidden="true" style={rings} />
+      <span className="point__ripple point__ripple--late" aria-hidden="true" style={rings} />
+      <div className="point__swim" aria-hidden="true" style={{ width: PAW.w, height: PAW.h, offsetPath: arc(start ?? tip, tip) }}>
+        <img className="point__paw" src={pawArt} alt="" draggable={false} />
+      </div>
+      <div className={`say point__say${below ? ' say--below' : ''}`} style={{ ...sayAt, ['--tail-x' as string]: `${tailX - 6}px` }}>
+        <div className="say__box point__line" role="status">
+          {page.risky && <Icon name="triangle-warning" />}
+          <span>{page.risky ? `Careful: ${page.words}` : page.words}</span>
+          {page.shortcut && <kbd className="point__keys">{page.shortcut}</kbd>}
+        </div>
       </div>
     </div>
   )

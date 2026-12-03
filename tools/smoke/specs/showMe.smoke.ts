@@ -34,7 +34,9 @@ test('Show me points the paw at the step’s control, and nothing is pressed', {
   await expect(panel.getByRole('button', { name: 'Show me' })).toHaveCount(1)
   await panel.getByRole('button', { name: 'Show me' }).click()
   const point = await otty.view('point')
-  await expect(point.getByRole('status')).toHaveText('Night Shift')
+  // Otty says the step beside the painted paw.
+  await expect(point.getByRole('status')).toHaveText('Turn on Night Shift')
+  await expect(point.locator('img.point__paw')).toBeVisible()
   expect(await pointWindow(otty)).toEqual({ visible: true, focused: false })
   const [call] = await helperCalls(otty)
   expect(call.detail[0]).toBe('locate')
@@ -47,7 +49,7 @@ test('a menu path: the paw points at the menu to open, then at the item with its
   const panel = await cardWith(otty, 'how do I export this as a pdf', [{ text: 'Choose File › Export…', target: { label: 'Export…', role: 'menu item', menu: ['File', 'Export…'] } }])
   await panel.getByRole('button', { name: 'Show me' }).click()
   const point = await otty.view('point')
-  await expect(point.getByRole('status')).toHaveText('Export…⌘E')
+  await expect(point.getByRole('status')).toHaveText('Choose File › Export…⌘E')
   // The second call waited for the user to open level 0.
   const calls = await helperCalls(otty)
   expect(JSON.parse(calls[1].detail[1])).toMatchObject({ wait: 0 })
@@ -66,5 +68,18 @@ test('a control that can’t be taken back is ringed with a warning', { tag: ['@
   const panel = await cardWith(otty, 'how do I empty the trash', [{ text: 'Choose Finder › Empty Trash…', target: { label: 'Empty Trash…', menu: ['Finder', 'Empty Trash…'] } }])
   await panel.getByRole('button', { name: 'Show me' }).click()
   const point = await otty.view('point')
-  await expect(point.getByRole('status')).toHaveText('Careful: Empty Trash…')
+  await expect(point.getByRole('status')).toHaveText('Careful: Choose Finder › Empty Trash…')
+})
+
+test('Esc puts the paw away, and gives Esc back to the app in front', { tag: ['@step-228'] }, async ({ otty }) => {
+  await otty.mac({ hands: [found(400, 300)] })
+  const panel = await cardWith(otty, 'how do I turn on night shift', [{ text: 'Turn on Night Shift', target: { label: 'Night Shift', role: 'switch' } }])
+  await panel.getByRole('button', { name: 'Show me' }).click()
+  const point = await otty.view('point')
+  await expect(point.getByRole('status')).toHaveText('Turn on Night Shift')
+  await otty.press('Escape')
+  // The paw ebbs away, then the window hides.
+  await expect(point.locator('.point--leaving')).toHaveCount(1)
+  await expect.poll(async () => (await pointWindow(otty))?.visible).toBe(false)
+  expect((await otty.snapshot()).shortcuts).not.toContain('Escape')
 })

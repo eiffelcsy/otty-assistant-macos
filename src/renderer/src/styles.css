@@ -7772,7 +7772,10 @@ html[data-view='say'] body {
   mask-image: linear-gradient(180deg, black calc(100% - 24px), transparent);
 }
 
-/* Show me (D-94): the paw over the real app. The window is clear and clicks pass through it. */
+/* Show me (D-94): the paw over the real app. The window is clear and clicks pass through it. One moment, played once
+   per target (Point.tsx): the paw dives from the pool and swims an arc to the control (--travel, --glide), taps it as
+   it lands (--arrive), two water rings spread round it (*ripple*), the ring settles on it and Otty says the step.
+   Leaving is an *ebb*. Nothing loops (NFR-3), and the window sleeps once main hides it. */
 [data-view='point'] body {
   background: transparent;
 }
@@ -7781,74 +7784,184 @@ html[data-view='say'] body {
   inset: 0;
   pointer-events: none;
   --point-ink: var(--brand);
-  animation: point-out var(--t-settle) ease-in 19.4s both;
 }
 .point--risky {
   --point-ink: var(--danger-ink);
 }
-.point__ring,
-.point__ripple {
+/* The control, ringed: its ink with a hairline of the opposite tone, so it reads on white, black or a photo. */
+.point__ring {
   position: absolute;
   border-radius: var(--r-sm);
-  outline: 2px solid var(--point-ink);
-  outline-offset: var(--s-1);
+  box-shadow:
+    0 0 0 2px var(--point-ink),
+    0 0 0 3px var(--brand-ink);
+  opacity: 0;
+  animation: point-ring var(--t-settle) var(--glide) var(--arrive) both;
 }
-/* The cove's water rings: twice, outward, then still (NFR-3: nothing loops). */
-.point__ripple {
-  animation: point-ripple var(--t-drift) var(--glide) 2 both;
-}
-@keyframes point-ripple {
+@keyframes point-ring {
   from {
-    outline-offset: var(--s-1);
-    opacity: 0.9;
+    opacity: 0;
+    scale: 1.08;
   }
   to {
-    outline-offset: var(--s-5);
+    opacity: 1;
+    scale: 1;
+  }
+}
+/* The cove's water rings, painted (`ripple-round`), tinted with the paw's ink so they show on any app. */
+.point__ripple,
+.point__splash {
+  position: absolute;
+  background: var(--point-ink);
+  mask: var(--ripple) center / 100% 100% no-repeat;
+  opacity: 0;
+  animation: point-ripple var(--t-drift) var(--glide) var(--arrive) both;
+}
+.point__ripple--late {
+  animation-delay: calc(var(--arrive) + var(--t-quick));
+}
+/* Safety moments are calm: a control that can't be taken back gets one ring, not two. */
+.point--risky .point__ripple--late {
+  display: none;
+}
+/* Where the paw dives in at the pool, as it sets off. */
+.point__splash {
+  width: 72px;
+  height: 72px;
+  animation-delay: 0ms;
+  animation-duration: var(--t-travel);
+}
+/* From the control's edge outwards: full strength early (thin painted rings over a white app need it), then a long fade. */
+@keyframes point-ripple {
+  from {
     opacity: 0;
+    scale: 0.85;
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+/* The swim: the paw's fingertips ride the arc (the path's points are the window's), tilted forward and coming
+   upright as it lands. On --swell, not --glide: a trip across the screen should be seen, gathering, carrying and
+   landing soft; --glide covered 85% of it in the first fifth and read as a jump. */
+.point__swim {
+  position: absolute;
+  left: 0;
+  top: 0;
+  offset-anchor: var(--tip);
+  offset-rotate: 0deg;
+  transform-origin: var(--tip);
+  animation: point-swim var(--travel) var(--swell) both;
+}
+@keyframes point-swim {
+  from {
+    offset-distance: 0%;
+    opacity: 0;
+    rotate: 16deg;
+  }
+  18% {
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 1;
+    rotate: 0deg;
+  }
+}
+/* Nowhere to swim from: the paw *surfaces* where it points. */
+.point--surface .point__swim {
+  offset-distance: 100%;
+  animation-name: point-surface;
+}
+@keyframes point-surface {
+  from {
+    opacity: 0;
+    translate: 0 12px;
   }
 }
 .point__paw {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: var(--elev-3);
-  color: var(--point-ink);
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 4px rgb(34 31 32 / 0.28));
+  transform-origin: var(--tip);
+  animation: point-tap var(--t-settle) var(--glide) var(--arrive) both;
 }
-.point__paw .icon {
-  width: var(--i-xl);
-  height: var(--i-xl);
+/* The tap: the fingertips press in towards the control and spring back. */
+@keyframes point-tap {
+  35% {
+    scale: 0.86;
+    translate: -2px -2px;
+  }
 }
-.point__words {
+/* Otty's words: the pool's speech box (`.say__box`), surfacing once the paw has tapped. */
+.point__say {
   position: absolute;
+  max-width: 320px;
+}
+.point__say .say__box {
+  animation-delay: var(--arrive);
+}
+.point__line {
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  max-width: 320px;
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: var(--elev-2);
   font-size: var(--fs-ui);
   line-height: var(--lh-ui);
   color: var(--text);
 }
-.point--risky .point__words {
+.point--risky .point__line {
   color: var(--danger-ink);
 }
 .point__keys {
   font-size: var(--fs-small);
   color: var(--text-2);
 }
-@keyframes point-out {
+/* Letting go (Esc, a while, or Stop): everything *ebbs*, the paw a little deeper, before main hides the window. */
+.point--leaving {
+  animation: point-ebb calc(var(--t-settle) * 0.66) var(--ebb) both;
+}
+.point--leaving .point__swim {
+  animation: point-dive calc(var(--t-settle) * 0.66) var(--ebb) both;
+  offset-distance: 100%;
+}
+@keyframes point-ebb {
   to {
     opacity: 0;
+    translate: 0 6px;
   }
 }
+@keyframes point-dive {
+  to {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.9;
+  }
+}
+/* Reduced motion: no swim, tap or rings; the paw, ring and words fade in place. */
 @media (prefers-reduced-motion: reduce) {
-  .point__ripple {
+  .point__swim {
+    offset-distance: 100%;
+    animation: point-fade 200ms linear both;
+  }
+  .point__paw {
     animation: none;
+  }
+  .point__ripple,
+  .point__splash {
+    display: none;
+  }
+  .point__ring,
+  .point__say .say__box {
+    animation: point-fade 200ms linear both;
+  }
+}
+@keyframes point-fade {
+  from {
     opacity: 0;
   }
 }

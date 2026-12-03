@@ -38,6 +38,8 @@ FLOAT_W = 768  # width of the floating Otty frames
 PIECES = ('reeds', 'stones', 'lilypad', 'cloud', 'waterline', 'ripple', 'dragonfly', 'leaf', 'birds')  # the cove's pieces
 LIGHTS = ('cloud', 'waterline', 'ripple')  # painted white on black: their brightness is their opacity
 PIECE_MAX = 768  # longest side of a piece
+HANDS = ('paw',)  # D-94: Otty's paw for Show me, a whole figure cut like a piece but kept with Otty's frames
+HAND_MAX = 256  # shown at about 48 points, so 2x and room to spare
 JOIN_FROM = 0.45  # a sky is shifted onto its cove's top colour from here down (join)
 HAZE, HAZE_BLUR = (192, 128), 6  # the haze's size and its blur radius, in its own pixels
 
@@ -137,7 +139,7 @@ def main() -> None:
         frames['idle-blink'] = idle * (1 - m) + load(closed.name) * m
     # Every other source but the cove is a bust expression in the same framing (generate.py), cut against its own background.
     for f in sorted(SRC.glob('*.webp')):
-        if f.stem not in ('idle', 'idle-eyes-closed') and not f.stem.startswith(('cove-', 'sky-', 'float') + PIECES):
+        if f.stem not in ('idle', 'idle-eyes-closed') and not f.stem.startswith(('cove-', 'sky-', 'float') + PIECES + HANDS):
             frames[f.stem] = load(f.name)
     for name, rgb in frames.items():
         cutout(rgb, bg if name.startswith('idle') else background(rgb)).save(OUT / f'{name}.webp', quality=88, method=6)
@@ -151,6 +153,9 @@ def main() -> None:
     for f in sorted(SRC.glob('*.webp')):
         if f.stem.startswith(PIECES):
             piece(f)
+    for name in HANDS:
+        if (SRC / f'{name}.webp').exists():
+            piece(SRC / f'{name}.webp', OUT, HAND_MAX)
 
 
 def whole(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -162,7 +167,7 @@ def whole(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return color, alpha
 
 
-def piece(f: Path) -> None:
+def piece(f: Path, out: Path = COVE_OUT, longest: int = PIECE_MAX) -> None:
     """A foreground piece of the cove (D-71 step 4), cut to its own box. Lights (clouds, the waterline, ripples)
     are painted white on black, so their opacity is their brightness; everything else is a whole figure on white."""
     rgb = load(f.name)
@@ -175,9 +180,9 @@ def piece(f: Path) -> None:
     m = 8
     img = Image.fromarray(np.dstack([color, alpha * 255]).astype(np.uint8), 'RGBA')
     img = img.crop((max(xs.min() - m, 0), max(ys.min() - m, 0), xs.max() + m, ys.max() + m))
-    img.thumbnail((PIECE_MAX, PIECE_MAX), Image.LANCZOS)
-    img.save(COVE_OUT / f'{f.stem}.webp', quality=85, method=6)
-    print('wrote', (COVE_OUT / f'{f.stem}.webp').relative_to(ROOT), img.size)
+    img.thumbnail((longest, longest), Image.LANCZOS)
+    img.save(out / f'{f.stem}.webp', quality=85, method=6)
+    print('wrote', (out / f'{f.stem}.webp').relative_to(ROOT), img.size)
 
 
 def floating() -> None:

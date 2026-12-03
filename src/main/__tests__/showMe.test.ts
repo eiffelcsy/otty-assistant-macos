@@ -95,5 +95,8 @@ describe('Show me', () => {
     expect(missingNote({ label: 'x', app: 'System Settings' }, 'no-app')).toBe('Open System Settings, then press Show me again.')
     expect(missingNote({ label: 'x' }, 'no-access')).toMatch(/Accessibility/)
     expect(pointWords({ label: 'Export…', menu: ['File', 'Export…'] }, box({ how: 'menu', level: 1 }))).toBe('Export…')
+    // Otty says the step itself once the paw is on the control, and still "Open File" on the way there.
+    expect(pointWords({ label: 'Export…', menu: ['File', 'Export…'] }, box({ how: 'menu', level: 1 }), 'Choose File › Export…')).toBe('Choose File › Export…')
+    expect(pointWords({ label: 'Export…', menu: ['File', 'Export…'] }, box({ how: 'menu', level: 0 }), 'Choose File › Export…')).toBe('Open File')
   })
 })

@@ -854,7 +854,7 @@ export class ChatSession {
     const mac = this.deps.mac
     const note =
       mac.locate && mac.point
-        ? await showMe({ locate: (t, a, w) => mac.locate!(t, a, w), point: (f, w, r) => mac.point!(f, w, r) }, step.target, found.card.app ?? null, () => token === this.pointing)
+        ? await showMe({ locate: (t, a, w) => mac.locate!(t, a, w), point: (f, w, r) => mac.point!(f, w, r) }, step.target, found.card.app ?? null, () => token === this.pointing, step.text)
         : 'Show me needs Otty on your Mac.'
     if (token !== this.pointing || (note ?? undefined) === step.note) return
     if (note) step.note = note

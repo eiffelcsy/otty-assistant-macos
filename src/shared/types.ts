@@ -111,7 +111,7 @@ export interface FoundTarget {
   level?: number
 }
 
-/** What the pointing window shows (D-94): where, in the window's own points, and the words beside it. */
+/** What the pointing window shows (D-94): where, in the window's own points, and what Otty says beside it. */
 export interface PointPage {
   x: number
   y: number
@@ -120,7 +120,8 @@ export interface PointPage {
   words: string
   shortcut?: string
   risky?: boolean
-  /** Where the paw swims from: the pool, in the window's points, when it's on this display. */
+  /** Where the paw swims from: the pool, in the window's points, when it's on this display. Without it, the paw
+   * hops from where it last pointed, or surfaces in place. */
   from?: { x: number; y: number }
 }
 
@@ -1154,7 +1155,8 @@ export interface OttyApi {
   /** The pool's speech box (D-87): its questions from main, and what the user said. Only the `say` view may use these. */
   onSay(cb: (page: SayPage) => void): () => void
   /** D-94: where the paw points, for the point view. */
-  onPoint(cb: (page: PointPage) => void): () => void
+  /** A page to point at, or null: the paw lets go (it ebbs away before main hides the window). */
+  onPoint(cb: (page: PointPage | null) => void): () => void
   /** Read it or Skip, by the look-up's id. Main acts only if it's still waiting on the question the box was shown. */
   sayDecide(id: string, allow: boolean): Promise<void>
   /** Not now: not asked from the pool again. */
