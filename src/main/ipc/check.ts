@@ -9,7 +9,7 @@ import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents }
 // another view or a subframe, or with an argument that doesn't fit, with a log line and no answer the UI could show.
 // A rule test fails on any `ipcMain.handle` or `ipcMain.on` outside this file, and on a preload channel not listed.
 
-export type View = 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer'
+export type View = 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say'
 export type Guard = (x: unknown) => boolean
 
 export const id: Guard = (x) => typeof x === 'string' && x.length > 0 && x.length <= 200
@@ -170,6 +170,7 @@ export const CHANNELS = {
   'activity:retry': { views: PANEL, args: [id] },
   'activity:resume': { views: PANEL, args: [id] },
   'activity:open': { views: PANEL, args: [id] },
+  'activity:open-work': { views: PANEL, args: [id] },
   'activity:seen': { views: PANEL, args: [] },
   'logbook:get': { views: PANEL, args: [oneOf('wait', 'next', 'all', 'sent', 'changed', 'noted'), text(200)] },
   'logbook:entry': { views: PANEL, args: [id] },
@@ -206,6 +207,11 @@ export const CHANNELS = {
   'drawing:show': { views: CHAT, args: [checkedLater] },
   'viewer:content': { views: ['viewer'], args: [] },
   'viewer:close': { views: ['viewer'], args: [] },
+  // D-87: the pool's speech box sends back only a look-up's id and the answer; main finds the question it was shown.
+  'say:decide': { views: ['say'], args: [id, bool] },
+  'say:dismiss': { views: ['say'], args: [id] },
+  'say:open': { views: ['say'], args: [id] },
+  'say:height': { views: ['say'], args: [num(0, 2000)] },
   'quick:close': { views: ['quick'], args: [] },
   'quick:expand': { views: ['quick'], args: [] },
   'quick:resize': { views: ['quick'], args: [num(0, 10_000)] },

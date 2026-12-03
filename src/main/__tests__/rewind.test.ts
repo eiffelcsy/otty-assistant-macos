@@ -155,7 +155,7 @@ describe('try again and edit (D-36)', () => {
       await session.send('Copy hello and look into laptops', [], null)
       const [id] = answers()
       expect(log.list().map((r) => [r.summary, r.status, canUndo(r)])).toEqual([
-        ['Started. The user will find the report in the Logbook.', 'done', true],
+        ['Started. Its card in this chat shows how it’s going, and the report will arrive at the end of this chat.', 'done', true],
         ['Copied.', 'done', false]
       ])
       const plan = await session.rewindPlan(id)

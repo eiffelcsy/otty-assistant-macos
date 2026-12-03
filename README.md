@@ -17,7 +17,7 @@ A cute otter AI companion for macOS. It floats in a little pool on your screen a
 - **Gets to know you,** in the open: it shows what it notes, with Undo, and Settings lists all of it
 - **Math that's right:** a typed sum is answered instantly on your Mac, and equations render properly
 - **Do it with me:** steps become a checklist whose buttons paste, click menus and press shortcuts, only when you press them
-- **Keeps going:** answers carry on while you do something else, and big questions run in the background with a report waiting for you, now or later, once or every Monday
+- **Keeps going:** answers carry on while you do something else, and big questions run in the background, right in the chat that asked, and end in a report you can keep as a doc, now or later, once or every Monday
 - **Home** (⌘1) says how things stand in one sentence, shows what needs you, and has widgets you pick: today's calendar, Today, Looking after and your own tiles
 - **A calendar of Otty's own** (⌘5), with your Apple or Google calendars beside it. "Block two hours on Thursday" asks first, and Undo takes it back
 - **Connections:** Apple Calendar and Reminders, Google Calendar, Canvas, Notion, or any app with an MCP address, read-only first and each turned on by you

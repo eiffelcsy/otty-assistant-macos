@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { DrawingView } from '../../../shared/types'
 import { Icon } from '../components/Icon'
 import { SlideView } from '../draw/SlideView'
+import { Markdown } from '../panel/Markdown'
+import { docFacts } from '../../../shared/doc'
 
 /**
  * The bigger view for a drawing (D-30): a picture filling the window, or slides one at a time. Present opens it
@@ -35,6 +37,31 @@ export function Viewer() {
   }, [count])
 
   if (!view) return <div className="viewer" />
+
+  if (view.kind === 'doc') {
+    // D-87: a report in a reading column. Its sources are names, never links: the viewer opens nothing.
+    const { sources } = docFacts(view.text)
+    return (
+      <div className="viewer viewer--doc">
+        <article className="viewer__doc">
+          <Markdown text={view.text} />
+          {sources.length > 0 && (
+            <section className="viewer__sources" aria-label="Sources">
+              <h2>Sources</h2>
+              <ol>
+                {sources.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </article>
+        <button className="viewer__close" title="Close (Esc)" onClick={() => void window.otty.closeViewer()}>
+          <Icon name="cross-small" />
+        </button>
+      </div>
+    )
+  }
 
   if (view.kind === 'picture') {
     return (

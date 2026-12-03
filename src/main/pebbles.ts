@@ -1,6 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { KeptPebble, PebbleKind } from '../shared/pebbles'
-import type { DrawingKind } from '../shared/drawing'
+import type { KeptPebble, PebbleKind, PebbleSource } from '../shared/pebbles'
 import type { PouchItem } from '../shared/types'
 
 // Kept Pebbles, the Pouch (D-77). Kept means kept: a Pebble outlives its chat (`chatGone`), and only "Forget my
@@ -43,7 +42,7 @@ const fromRow = (r: Row): KeptPebble => ({
   index: r.idx,
   kind: r.kind as PebbleKind,
   title: r.title,
-  drawing: r.drawing as DrawingKind,
+  drawing: r.drawing as PebbleSource,
   code: r.code,
   kept: r.kept,
   chatTitle: r.chat_title ?? undefined,

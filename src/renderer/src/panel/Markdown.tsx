@@ -11,6 +11,7 @@ import { pebbleIndex } from '../../../shared/pebbles'
 import { stripLineNumbers } from '../../../shared/code'
 import { drawingKind, type DrawingKind } from '../../../shared/drawing'
 import { DrawingCard } from '../draw/DrawingCard'
+import { DocCard } from '../draw/DocCard'
 import { wordDiff } from '../../../shared/diff'
 import { LANGUAGE_SHORT } from '../../../shared/languages'
 import { Icon } from '../components/Icon'
@@ -332,6 +333,14 @@ function Drawing({ kind, code }: { kind: DrawingKind; code: string }) {
   return <DrawingCard kind={kind} code={code} host={{ done, ask: (text) => ask(text) }} pebble={answer && index >= 0 ? { answerId: answer.id, index } : undefined} />
 }
 
+/** A ```doc block (D-87): a look-up's report, as a doc card with its Pebble number. */
+function Doc({ code }: { code: string }) {
+  const { done, answer } = useContext(ProofreadContext)
+  const { text } = useContext(AnswerContext)
+  const index = answer ? pebbleIndex({ text, charts: answer.charts }, code) : -1
+  return <DocCard code={code} done={done} pebble={answer && index >= 0 ? { answerId: answer.id, index } : undefined} />
+}
+
 /** A ```tile block (D-56): the model's draft of a tile, kept only when the user presses Save. */
 function TileCard({ code }: { code: string }) {
   const { done } = useContext(ProofreadContext)
@@ -397,6 +406,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   const code = children as { props?: { className?: string } } | undefined
   if (code?.props?.className === 'language-fixed') return <FixedCard text={textOf(children).replace(/\n$/, '')} />
   if (code?.props?.className === 'language-tile') return <TileCard code={textOf(children)} />
+  if (code?.props?.className === 'language-doc') return <Doc code={textOf(children).replace(/\n$/, '')} />
   if (code?.props?.className === 'language-connection') {
     const text = textOf(children)
     return connectionDraft(text) ? <ConnectCard code={text} /> : <CopyableCode label={codeLabel(code.props.className)}>{children}</CopyableCode>

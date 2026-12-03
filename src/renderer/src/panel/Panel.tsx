@@ -20,6 +20,8 @@ import { useChat, type UiMessage } from '../lib/useChat'
 import { serviceAt, serviceById } from '../../../shared/services'
 import { AskContext, HomeContext } from './Markdown'
 import { Logbook } from './logbook/Logbook'
+import { WorkStrip } from './WorkCard'
+import { liveWork, useWork, WorkContext } from '../lib/useWork'
 import { History } from './History'
 import { AppTag, AssistantMessage, CaptureList, HiddenLine, sourceFor, UserText } from './Messages'
 import { FindBar } from './FindBar'
@@ -161,6 +163,23 @@ export function Panel() {
     setApp(null)
     setNotice(null)
   })
+  // D-87: look-ups this chat started, drawn as work cards in its answers and as the strip over the message box.
+  const workItems = useWork()
+  const strip = liveWork(
+    workItems,
+    messages.flatMap((m) => (m.role === 'assistant' ? (m.jobs ?? []).map((j) => j.id) : []))
+  )
+  const stripKey = strip.map((i) => i.id).join(' ')
+  const [cardOnScreen, setCardOnScreen] = useState(false)
+  useEffect(() => {
+    const chat = scrollRef.current
+    const first = stripKey.split(' ')[0]
+    const card = first && chat?.querySelector(`[data-work-id="${CSS.escape(first)}"]`)
+    if (!card || typeof IntersectionObserver === 'undefined') return setCardOnScreen(false)
+    const seen = new IntersectionObserver(([e]) => setCardOnScreen(e.isIntersecting), { root: chat })
+    seen.observe(card)
+    return () => seen.disconnect()
+  }, [stripKey, messages])
   const att = useAttachments()
   const [dragging, setDragging] = useState(false)
   const dragDepth = useRef(0)
@@ -331,6 +350,7 @@ export function Panel() {
       window.otty.onPanelOpen((p: PanelOpenPayload) => {
         if (p.notice === 'open-settings') return navRef.current.go('settings')
         if (p.notice === 'open-activity') return navRef.current.go('logbook')
+        if (p.notice?.startsWith('open-work:')) return void window.otty.openWork(p.notice.slice('open-work:'.length)).then(() => navRef.current.go('chat'))
         if (p.notice === 'open-memory') return navRef.current.go('notebook')
         if (p.files?.length) return navRef.current.feed(p.files)
         take(p, !!p.add)
@@ -418,6 +438,13 @@ export function Panel() {
   // always follows.
   const following = useRef(true)
   const [away, setAway] = useState(false)
+  // The end button: shown while the person scrolls down by hand far from the end, gone once they stop or scroll up.
+  const [down, setDown] = useState(false)
+  const downRest = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const restDown = () => {
+    clearTimeout(downRest.current)
+    downRest.current = setTimeout(() => setDown(false), 1500)
+  }
   const askedCount = useRef(0)
   useEffect(() => {
     if (findingRef.current !== null) return
@@ -438,6 +465,8 @@ export function Panel() {
   const catchUp = () => {
     following.current = true
     setAway(false)
+    clearTimeout(downRest.current)
+    setDown(false)
     scrollRef.current?.scrollTo({
       top: scrollRef.current.scrollHeight,
       behavior: 'smooth'
@@ -469,12 +498,22 @@ export function Panel() {
       if (byHand) setAway(!following.current)
       byHand = false
     }
+    let top = chat.scrollTop
+    const scrolled = () => {
+      const by = chat.scrollTop - top
+      top = chat.scrollTop
+      if (!byHand || by === 0) return
+      setDown(by > 0 && chat.scrollHeight - chat.scrollTop - chat.clientHeight > chat.clientHeight / 4)
+      restDown()
+    }
     const events = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const
     for (const e of events) chat.addEventListener(e, hand, { passive: true })
+    chat.addEventListener('scroll', scrolled, { passive: true })
     chat.addEventListener('scrollend', settled)
     return () => {
       grew.disconnect()
       for (const e of events) chat.removeEventListener(e, hand)
+      chat.removeEventListener('scroll', scrolled)
       chat.removeEventListener('scrollend', settled)
     }
   }, [messages, view])
@@ -656,6 +695,16 @@ export function Panel() {
 
   return (
     <AskContext.Provider value={(t, action) => send(t, false, action ? ({ label: t, action } as ActionItem) : undefined)}>
+      <WorkContext.Provider
+        value={{
+          items: workItems,
+          showLog: (id) => {
+            setLogView('all')
+            setLogEntry(`job:${id}`)
+            push('logbook')
+          }
+        }}
+      >
       <HomeContext.Provider value={settings.homeLanguage}>
         <div className={`panel${roomy ? ' panel--roomy' : ''}${moving ? ' panel--moving' : ''}`} ref={setFrameEl} {...drop}>
           {dragging && (
@@ -729,14 +778,28 @@ export function Panel() {
               )}
               {waitingFirstToken && <Thinking messages={messages} service={serviceById(serviceAt(settings.baseUrl)).label} />}
             </div>
-            {away && busy && (
+            {away && busy ? (
               <button className="new-text" onClick={catchUp}>
                 <Icon name="arrow-small-down" /> New text
+              </button>
+            ) : (
+              <button
+                className="chat-end"
+                data-shown={down || undefined}
+                inert={!down || undefined}
+                title="Go to the end"
+                aria-label="Go to the end"
+                onClick={catchUp}
+                onPointerEnter={() => clearTimeout(downRest.current)}
+                onPointerLeave={restDown}
+              >
+                <Icon name="arrow-small-down" />
               </button>
             )}
 
             <footer className="composer" data-shared="box">
               {notice && NOTICES[notice] && <NoticeCard notice={notice} onClose={() => setNotice(null)} />}
+              <WorkStrip items={strip} hidden={cardOnScreen} />
               {app && <AppTag app={app} onRemove={() => setApp(null)} />}
               <MessageBox
                 tray={
@@ -885,6 +948,7 @@ export function Panel() {
           </Frame>
         </div>
       </HomeContext.Provider>
+      </WorkContext.Provider>
     </AskContext.Provider>
   )
 }

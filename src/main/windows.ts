@@ -1,5 +1,5 @@
 import { app, BrowserWindow, nativeImage, screen, shell, systemPreferences } from 'electron'
-import type { OcrLine, PanelOpenPayload, PickupPicture, QuickState } from '../shared/types'
+import type { OcrLine, PanelOpenPayload, PickupPicture, QuickState, SayItem, SayPage } from '../shared/types'
 import { setView } from './ipc/check'
 import { join } from 'path'
 import { getViewer } from './draw'
@@ -17,7 +17,7 @@ let bubble: BrowserWindow | null = null
 let panel: BrowserWindow | null = null
 let quick: BrowserWindow | null = null
 
-export function load(win: BrowserWindow, view: 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer'): void {
+export function load(win: BrowserWindow, view: 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say'): void {
   // So main can tell which view sent a message, and refuse one a view has no business sending (D-44).
   setView(win.webContents, view)
   const devUrl = process.env['ELECTRON_RENDERER_URL']
@@ -121,10 +121,16 @@ export function createPanel(): BrowserWindow {
   win.on('resized', () => remember(win))
   win.webContents.on('did-finish-load', () => sendState(win))
   win.on('closed', () => (panel = null))
+  win.on('show', () => panelSeen.forEach((fn) => fn()))
+  win.on('hide', () => panelSeen.forEach((fn) => fn()))
   // The move's stand-in picture (Spec 06) is made once the panel has been seen, so the first Expand has it ready.
   win.once('show', () => void prepareStandIn().catch(() => {}))
   return win
 }
+
+const panelSeen = new Set<() => void>()
+/** Called whenever the panel shows or hides, so the speech box can step aside for a chat now on screen (D-87). */
+export const whenPanelShownOrHidden = (fn: () => void): void => void panelSeen.add(fn)
 
 /** Floating → roomy (Expand, ⇧⌘E, or opening Otty from Applications). */
 export function expandPanel(): void {
@@ -202,6 +208,83 @@ export function createQuick(): BrowserWindow {
 
 // --- Pick up text: a picture with its words selectable. It floats until closed, so the user can paste elsewhere and come back.
 
+// D-87, Spec 14 Part 4: the pool's speech box. A small window over the pool, shown without taking the focus from the
+// app in front, so a question can wait there while the user works. Main chooses what it asks (`say.ts`, `notify.ts`).
+const SAY_W = 300
+const SAY_MAX_H = 220
+/** Between the box and the pool. */
+const SAY_GAP = 6
+/** From the screen's edge. */
+const SAY_EDGE = 8
+
+let say: BrowserWindow | null = null
+let sayItems: SayItem[] = []
+let sayHeight = 160
+
+/** Above the pool with the tail's tip over Otty's head (the pool's x + 52%), or below it when there's no room. */
+function placeSay(): SayPage | null {
+  if (!say || !bubble) return null
+  const b = bubble.getBounds()
+  const wa = screen.getDisplayMatching(b).workArea
+  const tip = b.x + Math.round(b.width * 0.52)
+  const x = Math.max(wa.x + SAY_EDGE, Math.min(tip - SAY_W / 2, wa.x + wa.width - SAY_W - SAY_EDGE))
+  const below = b.y - SAY_GAP - sayHeight < wa.y + SAY_EDGE
+  const y = below ? Math.min(b.y + b.height + SAY_GAP, wa.y + wa.height - sayHeight - SAY_EDGE) : b.y - SAY_GAP - sayHeight
+  say.setBounds({ x: Math.round(x), y: Math.round(y), width: SAY_W, height: sayHeight })
+  return { items: sayItems, tailX: tip - Math.round(x), below }
+}
+
+/** Shows the box with these questions, oldest first, or hides it when there are none. Never takes the focus. */
+export function showSay(items: SayItem[]): void {
+  sayItems = items
+  if (!items.length || !bubble?.isVisible()) return hideSay()
+  if (!say) {
+    say = new BrowserWindow({
+      width: SAY_W,
+      height: sayHeight,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      movable: false,
+      hasShadow: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      fullscreenable: false,
+      show: false,
+      ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
+      webPreferences
+    })
+    const win = say
+    win.setAlwaysOnTop(true, 'floating')
+    win.setVisibleOnAllWorkspaces(true, SPACES)
+    secure(win)
+    sleepWhenHidden(win)
+    load(win, 'say')
+    win.webContents.on('did-finish-load', () => sendSay())
+    win.once('ready-to-show', () => sayItems.length && win.showInactive())
+    win.on('closed', () => say === win && (say = null))
+    return
+  }
+  sendSay()
+  if (!say.isVisible()) say.showInactive()
+}
+
+function sendSay(): void {
+  const page = placeSay()
+  if (page) say?.webContents.send('say:show', page)
+}
+
+export function hideSay(): void {
+  sayItems = []
+  say?.hide()
+}
+
+/** The box says how tall its words are, so the window fits them. */
+export function resizeSay(height: number): void {
+  sayHeight = Math.max(80, Math.min(SAY_MAX_H, Math.ceil(height)))
+  placeSay()
+}
+
 const PICKUP_MIN_W = 360
 const PICKUP_BAR_H = 48
 
@@ -257,7 +340,7 @@ export const getPickup = () => pickup
 
 /** Every Otty window on screen right now. */
 export function shownWindows(): BrowserWindow[] {
-  return [bubble, panel, quick, pickup, getViewer()].filter((w): w is BrowserWindow => !!w?.isVisible())
+  return [bubble, panel, quick, pickup, getViewer(), say].filter((w): w is BrowserWindow => !!w?.isVisible())
 }
 export const pickupPicture = (): PickupPicture | null => pickupImage?.picture ?? null
 

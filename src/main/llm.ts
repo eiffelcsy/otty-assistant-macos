@@ -364,6 +364,8 @@ export class ChatSession {
     const user = thread.messages[userAt]
     if (user?.role !== 'user' || historyAt < 0 || this.live.has(thread.id)) return null
     if (!thread.messages.slice(userAt).some((m) => m.id === messageId)) return null
+    // A report that arrived since (D-87) sits after this question in the history, so cutting there would lose it.
+    if (thread.messages.slice(userAt + 1).some((m) => m.role === 'assistant' && m.report)) return null
     const answers = thread.messages.slice(userAt + 1).filter((m): m is Answer => m.role === 'assistant')
     return { thread, user, userAt, historyAt, answers }
   }
@@ -493,6 +495,14 @@ export class ChatSession {
     return true
   }
 
+  /** Opens the chat a look-up started in, at its report if it has arrived, else at its card (D-87). */
+  async openWork(threadId: string, jobId: string): Promise<boolean> {
+    const thread = this.live.get(threadId)?.thread ?? (this.thread.id === threadId ? this.thread : await this.deps.chats().get(threadId))
+    const answers = (thread?.messages ?? []).filter((m): m is Answer => m.role === 'assistant')
+    const at = answers.find((m) => m.report?.jobId === jobId) ?? answers.find((m) => m.jobs?.some((j) => j.id === jobId))
+    return this.open(threadId, at?.id)
+  }
+
   /** Shows the chat on show again, with its running answer or waiting card: a window that reloaded starts empty. */
   replay(): void {
     const turn = this.live.get(this.thread.id)
@@ -537,6 +547,36 @@ export class ChatSession {
     this.drafts.delete(id)
     this.stopChat(id)
     if (this.thread.id === id) this.reset()
+  }
+
+  /**
+   * A look-up's report, added at the end of the chat that asked for it (D-87). It waits for any answer running there,
+   * because one history can't take two turns at once, and only appends, so everything already sent stays as it was
+   * and the cache holds. False when the chat is gone (deleted, or never saved with "Remember my chats" off).
+   */
+  async deliverReport(threadId: string, jobId: string, title: string, report: string, language: AnswerLanguage): Promise<boolean> {
+    for (;;) {
+      if (this.forgotten.has(threadId)) return false
+      const running = this.queues.get(threadId)
+      if (running) {
+        await running.catch(() => {})
+        continue
+      }
+      const thread = this.thread.id === threadId ? this.thread : await this.deps.chats().get(threadId)
+      // Something started there, or the chat was opened, while it was being read: look again.
+      if (this.queues.has(threadId) || (this.thread.id === threadId && thread !== this.thread)) continue
+      if (!thread || this.forgotten.has(threadId)) return false
+      const at = Date.now()
+      const from = { messages: thread.messages.length, history: thread.history.length }
+      const message: Answer = { id: randomUUID(), role: 'assistant', text: report, tools: [], language, at, report: { jobId } }
+      thread.messages.push(message)
+      // Otty's words, not the user's: the model hears where the report came from if the chat carries on.
+      thread.history.push({ role: 'user', content: `[Otty finished looking into “${title}” in the background. Its report follows.]` }, { role: 'assistant', content: report })
+      thread.updatedAt = at
+      this.tell(thread, { type: 'append', message })
+      this.persist(thread, from)
+      return true
+    }
   }
 
   /** Saves a turn's rows, if the user keeps chats. Never throws: a failed save shouldn't break the answer. */
@@ -1038,9 +1078,10 @@ export class ChatSession {
     const problem = await this.hooks.startJob({ id: jobId, title, brief, sourceThread: thread.id, seedUrls, language, ...(dueAt ? { dueAt } : {}), ...(repeat ? { repeat } : {}) })
     if (problem) return { result: problem, status: 'error' }
     answer.jobs = [...(answer.jobs ?? []), { id: jobId, title }]
+    this.tell(thread, { type: 'job', id: answer.id, job: { id: jobId, title } })
     const undo = { ref: jobId, label: `Stop looking into “${title}”` }
     if (repeat && dueAt) return { result: `Scheduled ${repeatWords(repeat, dueAt)}, starting ${describeWhen(dueAt)}. Each look leaves its own note in the Logbook.`, status: 'done', undo }
-    return { result: dueAt ? `Scheduled for ${describeWhen(dueAt)}. The user will find the note in the Logbook.` : 'Started. The user will find the report in the Logbook.', status: 'done', undo }
+    return { result: dueAt ? `Scheduled for ${describeWhen(dueAt)}. The user will find the note in the Logbook.` : 'Started. Its card in this chat shows how it’s going, and the report will arrive at the end of this chat.', status: 'done', undo }
   }
 
   /** A chart of the user's own table. Code adds it up; the model only said what to chart (D-35). */

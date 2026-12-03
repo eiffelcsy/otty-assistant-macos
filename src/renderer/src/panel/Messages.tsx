@@ -5,6 +5,8 @@ import { HiddenSheet } from '../components/HiddenSheet'
 import { MenuButton } from '../components/MenuButton'
 import { StepCard } from '../components/StepCard'
 import { ConfirmCard, ReceiptLine } from '../components/ConfirmCard'
+import { useWorkContext } from '../lib/useWork'
+import { WorkCard } from './WorkCard'
 import { DrawingCard } from '../draw/DrawingCard'
 import { capturedText } from '../../../shared/captures'
 import { withoutFixedFence } from '../../../shared/diff'
@@ -406,7 +408,16 @@ export function AssistantMessage({
     if (plan.undo.length || plan.lasting.length) setRewinding({ mode, plan, twist })
     else await go(mode, [], twist)
   }
-  const canRewind = latest && !m.streaming && !m.calc
+  // A report has no question of its own to try again (D-87).
+  const canRewind = latest && !m.streaming && !m.calc && !m.report
+  // Look-ups this answer started, drawn as work cards in place of the card's "Started" receipt (D-87).
+  const { items } = useWorkContext()
+  const work = (m.jobs ?? []).flatMap((j) => {
+    const item = items.get(j.id)
+    return item?.work ? [item] : []
+  })
+  const started = new Set(work.map((w) => `“${w.title}”`))
+  const receipts = (m.receipts ?? []).map((r, i) => ({ r, i })).filter(({ r }) => !(r.allowed && r.verb === 'Started' && started.has(r.what)))
   const copy = () => {
     if (!m.text) return
     window.otty.copyText(m.calc?.result ?? withoutFixedFence(m.text).replace(/\[([^\]]+)\]\(#explain\)/g, '$1'))
@@ -432,7 +443,7 @@ export function AssistantMessage({
     return () => window.removeEventListener('keydown', onKey)
   }, [latest, m.streaming])
   return (
-    <div className={`msg msg--otty${found ? ' msg--found' : ''}${latest ? ' msg--latest' : ''}${m.streaming ? ' msg--streaming' : ''}`} data-msg-id={m.id}>
+    <div className={`msg msg--otty${found ? ' msg--found' : ''}${latest ? ' msg--latest' : ''}${m.streaming ? ' msg--streaming' : ''}`} data-msg-id={m.id} data-report-job={m.report?.jobId}>
       {m.tools.length > 0 && (
         <div className="tool-chips">
           {m.tools.map((t) => (
@@ -440,13 +451,16 @@ export function AssistantMessage({
           ))}
         </div>
       )}
-      {m.receipts?.length ? (
+      {receipts.length ? (
         <div className="receipts">
-          {m.receipts.map((r, i) => (
+          {receipts.map(({ r, i }) => (
             <ReceiptLine key={i} answerId={m.id} at={i} receipt={r} fresh={Boolean(m.live)} />
           ))}
         </div>
       ) : null}
+      {work.map((item) => (
+        <WorkCard key={item.id} item={item} />
+      ))}
       {m.calc && <CalcCard calc={m.calc} />}
       {m.text && !m.calc && (
         <div className="msg__bubble">
