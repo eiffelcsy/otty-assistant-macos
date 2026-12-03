@@ -80,7 +80,7 @@ export function sentLine(item: SentItem): { first: string; strong?: string } {
     case 'title':
       return { first: `Asked ${to} for a chat title` }
     case 'morning':
-      return { first: `Asked ${to} to open your morning note` }
+      return { first: `Asked ${to} to plan your morning note` }
     case 'explain':
       return { first: `Asked ${to} to explain “${item.what}”`, strong: item.what }
     case 'check':
@@ -118,7 +118,7 @@ export function sentWhy(item: SentItem, job?: Job, chat?: string): string {
     case 'title':
       return 'Otty named a chat, so you can find it later.'
     case 'morning':
-      return 'You asked for a morning note, and Otty wrote its first line.'
+      return 'You asked for a morning note: your day’s events and what Otty knows about you went to plan it.'
     case 'check':
       return 'You checked the connection in Settings.'
     case 'job':

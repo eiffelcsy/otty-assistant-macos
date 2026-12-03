@@ -241,10 +241,12 @@ export const morning = createMorning({
       events: await todaysEvents(now),
       due: base.jobs.filter((j) => j.status === 'scheduled' && j.dueAt && localDay(j.dueAt) === localDay(now)).map((j) => ({ title: j.title, dueAt: j.dueAt! })),
       finished: base.jobs.filter((j) => j.status === 'done' && j.updatedAt >= evening).map((j) => j.title),
-      needs: needsYouEntries(base).length
+      needs: needsYouEntries(base).length,
+      // Told and well-kept memories only (no question to match), and only while Otty may learn.
+      about: settings.getStored().learn ? memoryStore().forPrompt('', null, now).note : ''
     }
   },
-  opening: async (prompt) => (await activeProvider({ kind: 'morning' }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens: 120, reasoning: 'least' })).text,
+  ask: async (prompt) => (await activeProvider({ kind: 'morning' }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens: 700 })).text,
   save: async (thread) => {
     if (!settings.getStored().rememberChats) return false
     await chatStore().write(thread)

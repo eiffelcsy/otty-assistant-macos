@@ -152,7 +152,7 @@ The five promoted on value per effort are in DEVLOG ("Priority, 2026-11-20").
 | Dates in `calculate` ("how many days until 24 Dec", "what date is 90 days after 3 Nov") | M | S | idea, after D-12 |
 | "Where is it?" spotlight: circle the one button or menu the answer mentions (a first step towards the overlay) | H | M | considering, reuses the D-1 OCR boxes |
 | Voice input: hold the hotkey to talk (Whisper-compatible endpoint, or on-device speech) | H | M | idea |
-| **"Show me how" guided overlay**: Otty *demonstrates* the steps on screen (a ghost paw cursor moving to the right button, click ripples, ghost text typed into fields, keycap badges for shortcuts) while the user does them. See the concept notes below | H | L | considering (long-term) |
+| **"Show me how" guided overlay**: Otty *demonstrates* the steps on screen (a ghost paw cursor moving to the right button, click ripples, ghost text typed into fields, keycap badges for shortcuts) while the user does them. See the concept notes below | H | L | planned as D-94 (2026-12-03): pointing only, local first |
 | Timers and alarms | L | S | idea |
 | `open_app` / simple app control ("open System Settings → Wi-Fi") | M | M | idea |
 | Sandboxed code runner for data questions on attached CSVs or pasted tables ("which month had the most sales?"): a sealed-off process with no files or network | M | M | idea, after D-12 |
@@ -390,7 +390,7 @@ Models will keep improving, so Otty should gain from each upgrade instead of bei
 | Watch for me: check a page on a schedule and tell the user when it changes (price, delivery, results) | H | M | idea, after Ask me later; web reads are billed per call, so show the cost |
 | "Do not disturb" for Otty: a quiet mode, plus automatic quiet during full-screen video and screen sharing | M | S–M | idea, Look after me needs it |
 | Local-only noticing: opt-in triggers from app switches and error dialogs on the Mac; nothing is sent until the user taps | H | L | considering, replaces the paw-raise idea's design; uses the AX helper |
-| Morning note: an opt-in daily summary from memories, reminders and the calendar | M | M | shipped (D-93, 2026-12-03): calendar and look-ups; memories and reminders are the next step |
+| Morning note: an opt-in daily summary from memories, reminders and the calendar | M | M | shipped (D-93, 2026-12-03): a plan from the calendar, free time, look-ups and memories; reminders are the next step |
 | Finish the idle budget: a run with the panel open, more memory runs to set a limit, and pausing the otter when the display sleeps | M | S | idea |
 | Create the panel and quick view on first use, or free them after a long idle, to cut memory (about 100 MB each). Measure the cost to NFR-1 first | M | S | idea |
 | An idle check in CI or a script that fails when a change goes over the CPU budget, so an animation can't creep back in | M | M | idea |
@@ -1334,10 +1334,13 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| Morning note step 2: memories that matter today, Apple Reminders due today and Canvas deadlines in the list, still from code | H | S–M | idea, after D-93 |
-| Morning note in the home language: the opening line and the list words in 中文 when the home language is set | M | S | idea; today it's English |
+| Morning note step 2: Apple Reminders due today and Canvas deadlines as facts the plan can cite (memories are in already) | H | S–M | idea, after D-93 |
+| Morning note in the home language: the plan and the list words in 中文 when the home language is set | M | S | idea; today it's English |
 | Morning note with Remember my chats off: kept in memory for the day, so Home can still open it | M | S | idea; today it isn't written down, so Home has no card |
 | The practice step cheers: the `cheer` face and one line when the practice answer lands | M | S | idea, art ready |
 | Tiny first step, then the next: when the first step's calendar block ends, the pool asks "How did it go? Next: …" | H | S–M | idea, pairs with Work beside me |
-| "Where is it?" spotlight from a step card: a step that names a button gets a **Show me** that rings it on screen (see "Show me how", stepping stone 1) | H | M | considering, the next step towards the guided overlay |
+| "Where is it?" spotlight from a step card: a step that names a button gets a **Show me** that rings it on screen (see "Show me how", stepping stone 1) | H | M | planned, D-94 stage 1 |
+| Teach Otty: do a task once while Otty records the Accessibility path, and it can guide you (or someone you share it with) through it later | H | L | idea, D-94 stage 5; needs Input Monitoring |
+| Know-how notes by app and version, kept current by search and shared between Otties | M | M | idea, grows from D-94's notes |
+| Morning note step 3: **Plan it** on each free block, which offers the event card for the focus item | H | S | idea, after the planned note |
 

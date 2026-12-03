@@ -258,7 +258,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
             <ChoiceRow
               {...row('morningNote')}
               title="Morning note"
-              description="A short note on your day, from your calendar and what Otty is looking into. Its first line is written by your AI service."
+              description="Each morning Otty plans your day with you: what matters most, why, and a first step. Your calendars, look-ups and what Otty knows about you go to your AI service to plan it; times and events are copied straight from your calendar."
               value={shown.morningNote ?? 'off'}
               options={MORNING_OPTIONS}
               onChange={(v) => void save('morningNote', v === 'off' ? null : v)}

@@ -95,4 +95,30 @@ test.describe('the morning note (D-93)', () => {
     // An empty day needs no model: nothing was asked.
     expect(otty.world.turnRequests()).toEqual([])
   })
+
+  test('with something to plan around, Otty plans the day: what matters, why, and a first step to start', { tag: ['@step-224'] }, async ({ otty, world }) => {
+    world.backgroundReply = 'Otter thesis'
+    world.reply(
+      (text: string, body: { stream?: boolean }) => Boolean(body.stream) && text.includes('I’m writing my thesis on sea otters'),
+      { calls: [{ name: 'remember', args: { text: 'Is writing a thesis on sea otters', kind: 'goal', confidence: 0.9 } }] },
+      { say: 'Good luck with it!' }
+    )
+    world.reply(/Plan the user's day/, {
+      say: '{"hello":"A clear day for the thesis.","focus":[{"what":"Draft the methods section","why":"Nothing else is booked, and it’s the part you said was stuck.","refs":["g1"]}],"first":{"step":"Open the methods draft","minutes":5}}'
+    })
+    const panel = await otty.openPanel()
+    await otty.ask(panel, 'I’m writing my thesis on sea otters')
+    await expect(panel.getByText('Noted: Is writing a thesis on sea otters')).toBeVisible()
+    await otty.control((c) => {
+      const d = new Date()
+      c.shiftClock(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 8, 5).getTime() - Date.now())
+      c.power('resume')
+    })
+    await panel.keyboard.press('Meta+1')
+    await panel.getByRole('main', { name: 'Home' }).getByRole('button', { name: /^Morning note · / }).click({ timeout: 20_000 })
+    await expect(panel.getByText('What matters today')).toBeVisible()
+    await expect(panel.getByText(/Nothing else is booked.*\(free /)).toBeVisible()
+    await expect(panel.getByRole('button', { name: 'Start the first one · 5 min' })).toBeVisible()
+  })
 })
+

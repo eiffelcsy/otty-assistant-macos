@@ -246,7 +246,7 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 ### FR-28 Looking after (P1, D-91, D-92, D-93)
 - FR-28.1 When no window shows the chat, Otty says short lines from the pool after a change it made, a finished look-up or a habit it noticed; never over a question, and off in Settings › You.
 - FR-28.2 Asked for help starting, Otty gives three to seven small steps, the first under five minutes, and can put the first one on its calendar with Undo.
-- FR-28.3 An opt-in morning note at a chosen time: the day's facts listed by code from the calendars and look-ups, the model writing only its opening line, kept as a chat and shown on Home; skipped while paused, and written without the model past the monthly limit.
+- FR-28.3 An opt-in morning note at a chosen time: the model plans the day (what matters, why, a first step to start) from facts Otty gathers, citing them by id while code prints every time and event; kept as a chat and shown on Home; skipped while paused, and only the list past the monthly limit.
 - FR-28.4 Onboarding has a practice step with a real answer, and Screen Recording is asked at the first snip, not before.
 
 ### FR-11 Later (P2)
