@@ -12,3 +12,6 @@ export function isRisky(action: StepAction): boolean {
   if (action.kind === 'keys') return RISKY_KEYS.test(action.combo) || RISKY.test(action.combo)
   return false
 }
+
+/** D-94: a control whose name sounds like it can't be taken back gets the warning ring. */
+export const riskyLabel = (words: string): boolean => RISKY.test(words)

@@ -4,6 +4,7 @@ import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmC
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
 import { receiptFor } from './cards'
+import { showMe } from './showMe'
 import { cleanFields } from './calendar/fields'
 import type { EventStore } from './calendar/store'
 import { tablesIn, type Table } from '../shared/table'
@@ -835,6 +836,35 @@ export class ChatSession {
   private saveCard(answerId: string, at: number, card: StepCard): void {
     this.persist(this.thread, { messages: at, history: this.thread.history.length })
     this.emit({ type: 'steps', id: answerId, card })
+  }
+
+  /** D-94: which Show me is pointing. A new one, or Stop, makes the last one let go. */
+  private pointing = 0
+
+  /**
+   * Show me (D-94): Otty's paw points at the step's control in its app. The step is looked up here, so only a
+   * target on the card is pointed at, and nothing is clicked or typed. When there's nothing to point at, the step
+   * says why.
+   */
+  async showStep(answerId: string, index: number): Promise<void> {
+    const found = this.card(answerId, index)
+    const step = found?.card.steps[index]
+    if (!found || !step?.target) return
+    const token = ++this.pointing
+    const mac = this.deps.mac
+    const note =
+      mac.locate && mac.point
+        ? await showMe({ locate: (t, a, w) => mac.locate!(t, a, w), point: (f, w, r) => mac.point!(f, w, r) }, step.target, found.card.app ?? null, () => token === this.pointing)
+        : 'Show me needs Otty on your Mac.'
+    if (token !== this.pointing || (note ?? undefined) === step.note) return
+    if (note) step.note = note
+    else delete step.note
+    if (this.card(answerId, index)?.card === found.card) this.saveCard(answerId, found.at, found.card)
+  }
+
+  stopShowing(): void {
+    this.pointing++
+    this.deps.mac.unpoint?.()
   }
 
   /** The user pressed a step's button. The step is looked up here, so only what's on the card can run. */

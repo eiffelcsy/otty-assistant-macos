@@ -1339,7 +1339,7 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 | Morning note with Remember my chats off: kept in memory for the day, so Home can still open it | M | S | idea; today it isn't written down, so Home has no card |
 | The practice step cheers: the `cheer` face and one line when the practice answer lands | M | S | idea, art ready |
 | Tiny first step, then the next: when the first step's calendar block ends, the pool asks "How did it go? Next: …" | H | S–M | idea, pairs with Work beside me |
-| "Where is it?" spotlight from a step card: a step that names a button gets a **Show me** that rings it on screen (see "Show me how", stepping stone 1) | H | M | planned, D-94 stage 1 |
+| "Where is it?" spotlight from a step card: a step that names a button gets a **Show me** that rings it on screen (see "Show me how", stepping stone 1) | H | M | shipped (stage 1), D-94 stage 1 |
 | Teach Otty: do a task once while Otty records the Accessibility path, and it can guide you (or someone you share it with) through it later | H | L | idea, D-94 stage 5; needs Input Monitoring |
 | Know-how by app and version, looked up by Otty for the version in front (local help, then the maker's docs) and cached | H | M | planned in D-94 stage 2; sharing caches between Otties stays an idea |
 | Morning note step 3: **Plan it** on each free block, which offers the event card for the focus item | H | S | idea, after the planned note |

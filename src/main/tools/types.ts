@@ -1,6 +1,7 @@
 import type { UndoKind } from '../ledger'
 import type { RunTaint } from '../toolSafety'
-import type { ConfirmCard, ConnectionKind, StepAction, StepApp } from '../../shared/types'
+import type { ConfirmCard, ConnectionKind, FoundTarget, StepAction, StepApp, StepTarget } from '../../shared/types'
+import type { LocateResult } from '../hands'
 import type { ActResult } from '../act'
 
 // What every tool is made of. A tool is one entry in `TOOLS` (`index.ts`), next to its row in `toolSafety.ts`: the
@@ -58,6 +59,11 @@ export interface MacHands {
   unremind(id: string): Promise<void>
   /** Runs a step card's button in another app (`act/`). Absent off the Mac, where a step says it needs the Mac. */
   act?(action: StepAction, app: StepApp | null): Promise<ActResult>
+  /** D-94: finds a step's control on screen. Absent off the Mac, where Show me isn't offered. */
+  locate?(target: StepTarget, app: StepApp | null, wait?: number): Promise<LocateResult>
+  /** D-94: Otty's paw points at it, without the focus. It goes by itself, or with `unpoint`. */
+  point?(found: FoundTarget, words: string, risky: boolean): void
+  unpoint?(): void
 }
 
 /** Calls already made by work that can be resumed. `claim` is true only the first time for a run and call. */

@@ -4,6 +4,8 @@ import { promisify } from 'util'
 import { copyFormats } from './copyFormats'
 import type { MacHands } from './tools'
 import { act } from './act'
+import { locate } from './hands'
+import { hidePoint, showPoint } from './windows'
 
 // What the tools that change the Mac do there (D-45 step 3). `ChatSession` hands these to its tools through
 // `SessionDeps`, so the tool loop never imports electron, and a job, which isn't given them, can't change the Mac.
@@ -61,5 +63,9 @@ export const macHands: MacHands = {
   copy: copyText,
   remind: createReminder,
   unremind: removeReminder,
-  act
+  act,
+  // Otty's own windows are skipped, so a step asked about in Otty finds the app behind it.
+  locate: (target, app, wait) => locate(target, app, process.pid, wait),
+  point: showPoint,
+  unpoint: hidePoint
 }

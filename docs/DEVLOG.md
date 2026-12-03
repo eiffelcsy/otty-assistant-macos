@@ -103,7 +103,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
-| D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | ⏳ planned (2026-12-03); stage 1 next | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
+| D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | 🔨 stage 1 built on `feat/show-me` (2026-12-03); stage 2 next | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
 | D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. Must finish before the iOS app starts | 🔨 stages 1 and 3 built (2026-12-03), stage 2 begun; the rules apply now | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
 | D-55 | Your features: a non-coder asks and Otty builds a feature on a separate, sandboxed feature host (Cordis-shaped: declared services, revertible), to keep, change, turn off or remove with no effect on core; the builder takes a "world", so Otty Code can be added later | ⏳ after the core services (moved down 2026-11-24) | D-56 (done); services from D-54, D-73 and D-77 | L (step 0: S) |
@@ -290,7 +290,7 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
 
 **Not now.** The box's hardware and OS image, a relay for faces away from home, a local model on the box (it can already be any `Profile` address), and moving off Electron on the Mac.
 
-## D-94 · Show me: the paw points, you press ⏳
+## D-94 · Show me: the paw points, you press 🔨 stage 1
 
 **Goal.** When Otty's answer is steps on the Mac, each step can show where it happens: Otty's painted paw swims from the pool to the real control and a ripple rings it. The user presses it. Otty never moves the pointer, clicks or types (BRAINSTORM, "Show me how"). The worst a wrong guess can do is point at the wrong thing, so it adds reach without adding risk.
 
@@ -371,6 +371,7 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
 
 1. **Show me, native and menus (M).** The `target` field, its card parsing and prompt lines; `otty-hands` locate (Accessibility and menu bar); the overlay; the paw art; risky rings; eval cases that check targets are named by visible label (System Settings, Pages, Excel, Canvas in Safari).
    - Done when: Show me on "Turn on Night Shift" points at the real switch in System Settings, and a menu-path step walks File › Export….
+   - **Built (2026-12-03, `feat/show-me`).** `otty-hands locate` found Finder's File menu (with ⇧⌘N), Chrome's Reload button and its Bookmarks menu on a real Mac; smoke steps 225–227 and the `steps-target` eval case pass. Still owed from this stage: the painted paw (a glyph stands in, D-14's art), Esc to put the paw away (it fades after 20 s, and a new Show me replaces it), the speech box saying the step, and a ✋ check on System Settings' Night Shift. Otty's own window can cover the target; stage 3 moves it aside.
 2. **Browsers, Electron, words on screen, and know-how (M–L).** The accessibility switches; the front-window text recognition fallback; pins and halos; verification; the version lookup (local help, then the maker's docs) with its cache and sources on the card.
    - Done when: Word on the web's "Layout" tab and a button only text recognition finds are both pinned.
 3. **Guide me (M–L).** A session started from the card: one app, a badge with Stop, the observer ticking steps and the paw moving on, and re-finding the target after scrolls and window moves. It ends on finishing, Stop, ten quiet minutes, or a switch to another app.
@@ -393,10 +394,6 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
   - It feels right next to the real pointer.
 - **Eval:** each stage 1 case checks the target's label is on the app's real interface (from the fixture dumps) and that no coordinates are written.
 
-### Smoke test (add to the checklist when it ships)
-- Ask "how do I turn on Night Shift?" → a step card whose step has **Show me**. Press it → the paw swims from the pool to the Night Shift switch in System Settings and taps; the speech box says the step. Turn it on → the step ticks and the paw leaves.
-- A step that says File › Export… → the paw points at File, then at Export… once the menu opens, with its shortcut.
-- A step whose target isn't on screen → Otty says it can't spot it, and where it might be; no paw.
 
 ## D-59 · Foundations: tokens and core components 🔨
 
@@ -1108,3 +1105,6 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 222. Start a look-up, close the window, and let it finish → the pool says "I finished looking into …" for a few seconds, then fades. With **Let Otty say short things** off, it says nothing.
 223. Type "I can't start my essay" → a step card with small steps and **Start the first one · N min**. Click it → "On your calendar until …" and the event is in Calendar; Undo → it's gone from both.
 224. Settings › You › Morning note › 8:00 AM, then wake the Mac after 8:00 the next morning → Home shows "Morning note · <day>"; Open → on a quiet day, "Good morning! Nothing on your calendar today…" with no model call. Tell Otty about a goal first ("I'm writing my thesis") → the note has **What matters today** with a reason and the free time it rests on, and **Start the first one** under it.
+225. Ask "how do I turn on Night Shift?" → a step card whose Night Shift step has **Show me**. Press it → the paw swims from the pool to the Night Shift switch in System Settings, a ripple rings it twice and "Night Shift" shows beside it; the Otty window keeps its place and nothing is pressed. A step about Empty Trash rings red with "Careful:". The paw fades by itself after about 20 seconds.
+226. A step that says File › Export… → Show me points at File with "Open File"; open the menu → the paw moves to Export… with its own shortcut beside it.
+227. A step whose control isn't on screen → Show me says "I can't spot “…” on your screen", and where it might be; no paw shows.

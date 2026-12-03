@@ -7771,3 +7771,84 @@ html[data-view='say'] body {
   color: var(--text-2);
   mask-image: linear-gradient(180deg, black calc(100% - 24px), transparent);
 }
+
+/* Show me (D-94): the paw over the real app. The window is clear and clicks pass through it. */
+[data-view='point'] body {
+  background: transparent;
+}
+.point {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  --point-ink: var(--brand);
+  animation: point-out var(--t-settle) ease-in 19.4s both;
+}
+.point--risky {
+  --point-ink: var(--danger-ink);
+}
+.point__ring,
+.point__ripple {
+  position: absolute;
+  border-radius: var(--r-sm);
+  outline: 2px solid var(--point-ink);
+  outline-offset: var(--s-1);
+}
+/* The cove's water rings: twice, outward, then still (NFR-3: nothing loops). */
+.point__ripple {
+  animation: point-ripple var(--t-drift) var(--glide) 2 both;
+}
+@keyframes point-ripple {
+  from {
+    outline-offset: var(--s-1);
+    opacity: 0.9;
+  }
+  to {
+    outline-offset: var(--s-5);
+    opacity: 0;
+  }
+}
+.point__paw {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--elev-3);
+  color: var(--point-ink);
+}
+.point__paw .icon {
+  width: var(--i-xl);
+  height: var(--i-xl);
+}
+.point__words {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  max-width: 320px;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--elev-2);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text);
+}
+.point--risky .point__words {
+  color: var(--danger-ink);
+}
+.point__keys {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+@keyframes point-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .point__ripple {
+    animation: none;
+    opacity: 0;
+  }
+}

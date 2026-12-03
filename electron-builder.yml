@@ -13,6 +13,8 @@ extraResources:
     to: otty-ocr
   - from: build/bin/otty-calendar
     to: otty-calendar
+  - from: build/bin/otty-hands
+    to: otty-hands
 mac:
   category: public.app-category.productivity
   # Every file named by its arch, so tools/release/feed.mjs can point at the zips.

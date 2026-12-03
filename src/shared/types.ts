@@ -84,9 +84,51 @@ export type StepAction =
   | { kind: 'keys'; combo: string }
   | { kind: 'copy'; text: string }
 
+/** D-94: what a step's control is called, so Otty can find it on screen. Words only, never coordinates. */
+export interface StepTarget {
+  /** The words on the control, as the user sees them. */
+  label: string
+  role?: 'button' | 'menu item' | 'field' | 'tab' | 'checkbox' | 'switch' | 'list row' | 'icon'
+  /** A menu path, from the menu bar: ["File", "Export…"]. The paw walks it one menu at a time. */
+  menu?: string[]
+  /** Words near the control, to tell two of the same name apart. */
+  near?: string
+  /** The app it's in, by name, when that isn't the app the question came from ("System Settings"). */
+  app?: string
+}
+
+/** Where Show me found a target, in screen points (top-left origin, as Electron's `screen`). */
+export interface FoundTarget {
+  x: number
+  y: number
+  width: number
+  height: number
+  /** How it was found: the app's Accessibility tree, or its menu bar. */
+  how: 'ax' | 'menu'
+  /** The menu item's own shortcut, such as ⌘E, when the target is one. */
+  shortcut?: string
+  /** For a menu path: which level is showing and pointed at. Short of the last, the paw points at a menu to open. */
+  level?: number
+}
+
+/** What the pointing window shows (D-94): where, in the window's own points, and the words beside it. */
+export interface PointPage {
+  x: number
+  y: number
+  width: number
+  height: number
+  words: string
+  shortcut?: string
+  risky?: boolean
+  /** Where the paw swims from: the pool, in the window's points, when it's on this display. */
+  from?: { x: number; y: number }
+}
+
 export interface Step {
   text: string
   action?: StepAction
+  /** D-94: the control this step is about, for Show me. */
+  target?: StepTarget
   done?: boolean
   /** Says what went wrong, or what happened. */
   note?: string
@@ -980,6 +1022,9 @@ export interface OttyApi {
   tickStep(answerId: string, index: number, done: boolean): Promise<void>
   /** Start the first one (D-92): the card's first step on Otty's calendar from now, or off it again. */
   startFirstStep(answerId: string, on: boolean): Promise<void>
+  /** D-94: Otty's paw points at this step's control on screen. */
+  showStep(answerId: string, index: number): Promise<void>
+  stopShowing(): Promise<void>
   /** "I've done this step": ticks it, looks at the screen and has Otty check it worked. */
   checkStep(answerId: string, index: number): Promise<void>
   /** "I'm stuck on this step": looks at the screen and asks. */
@@ -1108,6 +1153,8 @@ export interface OttyApi {
   onPracticeKey(cb: () => void): () => void
   /** The pool's speech box (D-87): its questions from main, and what the user said. Only the `say` view may use these. */
   onSay(cb: (page: SayPage) => void): () => void
+  /** D-94: where the paw points, for the point view. */
+  onPoint(cb: (page: PointPage) => void): () => void
   /** Read it or Skip, by the look-up's id. Main acts only if it's still waiting on the question the box was shown. */
   sayDecide(id: string, allow: boolean): Promise<void>
   /** Not now: not asked from the pool again. */

@@ -26,7 +26,8 @@ export const mac: SmokeMac = {
   snip: null,
   screenImage: null,
   script: { stdout: '' },
-  cursor: null
+  cursor: null,
+  hands: ['{"found":null,"why":"not-found"}']
 }
 
 export const calls: SmokeCall[] = []
@@ -53,6 +54,11 @@ export function macProcess(file: string, args: string[]): Promise<{ stdout: stri
     return mac.snip ? ok() : Promise.reject(new Error('cancelled'))
   }
   if (file.endsWith('/otty-calendar')) return calendarHelper(args)
+  if (file.endsWith('/otty-hands')) {
+    // D-94: what was asked for is recorded; the answer is the next scripted one.
+    record('hands', args)
+    return ok(mac.hands.length > 1 ? mac.hands.shift()! : mac.hands[0])
+  }
   if (file !== 'osascript') return null
   const lines = args.filter((_a, i) => args[i - 1] === '-e')
   const text = lines.join('\n')

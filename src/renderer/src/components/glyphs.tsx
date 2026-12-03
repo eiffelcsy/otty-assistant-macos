@@ -2,6 +2,16 @@
 // they sit with the rounded UIcons. `Icon` draws them by name, so a glyph name from main needs nothing else.
 
 export const GLYPHS: Record<string, React.ReactNode> = {
+  // Show me (D-94): an otter's paw print, a pad and four toes. The pointing paw itself is painted art (owed).
+  paw: (
+    <>
+      <path d="M12 12.5c-2.6 0-5 2.6-5 5 0 1.6 1.2 2.7 2.7 2.7.9 0 1.5-.4 2.3-.4s1.4.4 2.3.4c1.5 0 2.7-1.1 2.7-2.7 0-2.4-2.4-5-5-5Z" />
+      <ellipse cx="5.4" cy="10.4" rx="1.6" ry="2" />
+      <ellipse cx="9.3" cy="6.4" rx="1.6" ry="2.1" />
+      <ellipse cx="14.7" cy="6.4" rx="1.6" ry="2.1" />
+      <ellipse cx="18.6" cy="10.4" rx="1.6" ry="2" />
+    </>
+  ),
   // Looking into something: a page under a magnifier (was binoculars).
   lookup: (
     <>

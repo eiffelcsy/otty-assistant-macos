@@ -1,0 +1,272 @@
+// Otty's hands on the Mac (D-94): finds a control by its words in an app's Accessibility tree, or walks a menu path,
+// and answers with where it is, as JSON on stdout. It only reads. It never clicks, types or moves the pointer; the one
+// thing it changes is which app is in front, so the control it finds is the one the user will see.
+//
+//   otty-hands locate '<json>'
+//   json: { label, role?, menu?, near?, app?, pid?, skipPid?, wait?, timeoutMs? }
+//   answer: { found: { x, y, width, height, how, shortcut?, level? } } or { found: null, why }
+
+import AppKit
+import ApplicationServices
+import Foundation
+
+func emit(_ object: [String: Any]) -> Never {
+  let data = (try? JSONSerialization.data(withJSONObject: object)) ?? Data("{\"found\":null,\"why\":\"failed\"}".utf8)
+  FileHandle.standardOutput.write(data)
+  FileHandle.standardOutput.write(Data("\n".utf8))
+  exit(0)
+}
+
+func fail(_ why: String) -> Never { emit(["found": NSNull(), "why": why]) }
+
+let args = CommandLine.arguments
+guard args.count > 2, args[1] == "locate", let input = args[2].data(using: .utf8),
+  let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any]
+else { fail("failed") }
+
+let label = (request["label"] as? String) ?? ""
+let role = request["role"] as? String
+let menuPath = (request["menu"] as? [String]) ?? []
+let near = request["near"] as? String
+let appName = request["app"] as? String
+let wantedPid = (request["pid"] as? NSNumber)?.int32Value
+let skipPid = (request["skipPid"] as? NSNumber)?.int32Value
+let waitFrom = (request["wait"] as? NSNumber)?.intValue
+let timeout = Double((request["timeoutMs"] as? NSNumber)?.intValue ?? 10_000) / 1000
+
+if !AXIsProcessTrusted() { fail("no-access") }
+
+// MARK: Which app
+
+/// The app owning the frontmost ordinary window, skipping Otty's own.
+func frontmostOther() -> NSRunningApplication? {
+  let list = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+  for w in list {
+    guard (w[kCGWindowLayer as String] as? Int) == 0, let pid = w[kCGWindowOwnerPID as String] as? Int32, pid != skipPid else { continue }
+    if let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular { return app }
+  }
+  return nil
+}
+
+func pickApp() -> NSRunningApplication? {
+  if let name = appName?.lowercased(), !name.isEmpty {
+    let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+    if let app = apps.first(where: { $0.localizedName?.lowercased() == name || $0.bundleIdentifier?.lowercased() == name }) { return app }
+  }
+  if let pid = wantedPid, pid != skipPid, let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated { return app }
+  return frontmostOther()
+}
+
+guard let app = pickApp() else { fail("no-app") }
+if !app.isActive {
+  app.activate(options: [.activateIgnoringOtherApps])
+  // The menu bar and the focused window switch over a moment after activation.
+  Thread.sleep(forTimeInterval: 0.25)
+}
+let root = AXUIElementCreateApplication(app.processIdentifier)
+
+// Browsers and Electron apps keep their trees off until something asks (Chromium and Electron docs).
+let chromium: Set<String> = ["com.google.Chrome", "com.google.Chrome.beta", "com.microsoft.edgemac", "com.brave.Browser", "company.thebrowser.Browser", "com.vivaldi.Vivaldi", "com.operasoftware.Opera"]
+var switchedOn = false
+if let id = app.bundleIdentifier, chromium.contains(id) {
+  switchedOn = AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) == .success
+}
+if AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success { switchedOn = true }
+
+// MARK: Reading elements
+
+func attr(_ el: AXUIElement, _ name: String) -> AnyObject? {
+  var value: AnyObject?
+  return AXUIElementCopyAttributeValue(el, name as CFString, &value) == .success ? value : nil
+}
+
+func string(_ el: AXUIElement, _ name: String) -> String? {
+  guard let s = attr(el, name) as? String else { return nil }
+  let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+  return t.isEmpty ? nil : t
+}
+
+func children(_ el: AXUIElement) -> [AXUIElement] { (attr(el, kAXChildrenAttribute) as? [AXUIElement]) ?? [] }
+
+func frame(_ el: AXUIElement) -> CGRect? {
+  guard let p = attr(el, kAXPositionAttribute), let s = attr(el, kAXSizeAttribute) else { return nil }
+  var point = CGPoint.zero
+  var size = CGSize.zero
+  guard AXValueGetValue(p as! AXValue, .cgPoint, &point), AXValueGetValue(s as! AXValue, .cgSize, &size) else { return nil }
+  return size.width > 1 && size.height > 1 ? CGRect(origin: point, size: size) : nil
+}
+
+/// Screens in Accessibility's space: top-left origin on the primary display, y down.
+let screens: [CGRect] = {
+  guard let primary = NSScreen.screens.first?.frame else { return [] }
+  return NSScreen.screens.map { CGRect(x: $0.frame.minX, y: primary.maxY - $0.frame.maxY, width: $0.frame.width, height: $0.frame.height) }
+}()
+
+func onScreen(_ r: CGRect) -> Bool { screens.contains { $0.intersects(r) } }
+
+/// What a control is called: its title, its description, the label that titles it, or the words inside it.
+func name(_ el: AXUIElement, _ axRole: String) -> String? {
+  if let t = string(el, kAXTitleAttribute) { return t }
+  if let d = string(el, kAXDescriptionAttribute) { return d }
+  if let titled = attr(el, kAXTitleUIElementAttribute), CFGetTypeID(titled) == AXUIElementGetTypeID() {
+    let t = titled as! AXUIElement
+    if let v = string(t, kAXValueAttribute) ?? string(t, kAXTitleAttribute) { return v }
+  }
+  if axRole == "AXStaticText" || axRole == "AXLink" || axRole == "AXTab" { return string(el, kAXValueAttribute) }
+  if ["AXButton", "AXRadioButton", "AXCheckBox", "AXRow", "AXCell", "AXMenuButton", "AXPopUpButton"].contains(axRole) {
+    for c in children(el).prefix(6) {
+      if let v = string(c, kAXValueAttribute) ?? string(c, kAXTitleAttribute) ?? string(c, kAXDescriptionAttribute) { return v }
+      for g in children(c).prefix(4) { if let v = string(g, kAXValueAttribute) { return v } }
+    }
+  }
+  return string(el, kAXHelpAttribute)
+}
+
+func normal(_ s: String) -> String {
+  s.lowercased()
+    .replacingOccurrences(of: "…", with: "")
+    .replacingOccurrences(of: "...", with: "")
+    .components(separatedBy: CharacterSet.alphanumerics.inverted)
+    .filter { !$0.isEmpty }
+    .joined(separator: " ")
+}
+
+let wanted = normal(label)
+let wantedWords = Set(wanted.split(separator: " "))
+
+/// 3 the same words, 2 starts with them or holds them, 1 every word somewhere, 0 no match.
+func match(_ s: String) -> Int {
+  let n = normal(s)
+  if n.isEmpty || wanted.isEmpty { return 0 }
+  if n == wanted { return 3 }
+  if n.hasPrefix(wanted) || (n.contains(wanted) && n.count <= wanted.count * 3) { return 2 }
+  if !wantedWords.isEmpty && wantedWords.isSubset(of: Set(n.split(separator: " "))) { return 1 }
+  return 0
+}
+
+let roles: [String: [String]] = [
+  "button": ["AXButton", "AXPopUpButton", "AXMenuButton", "AXDisclosureTriangle", "AXLink"],
+  "menu item": ["AXMenuItem", "AXMenuBarItem"],
+  "field": ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"],
+  "tab": ["AXRadioButton", "AXTab"],
+  "checkbox": ["AXCheckBox"],
+  "switch": ["AXCheckBox", "AXSwitch"],
+  "list row": ["AXRow", "AXCell", "AXOutlineRow", "AXStaticText"],
+  "icon": ["AXButton", "AXImage", "AXMenuButton"]
+]
+/// Things a person can press or type into, preferred over the words beside them.
+let controls: Set<String> = ["AXButton", "AXPopUpButton", "AXMenuButton", "AXCheckBox", "AXRadioButton", "AXTextField", "AXTextArea", "AXComboBox", "AXSearchField", "AXMenuItem", "AXMenuBarItem", "AXRow", "AXCell", "AXLink", "AXTab", "AXSlider", "AXDisclosureTriangle", "AXImage"]
+
+// MARK: Menus
+
+func modifiers(_ el: AXUIElement) -> String? {
+  guard let char = string(el, "AXMenuItemCmdChar") else { return nil }
+  let m = (attr(el, "AXMenuItemCmdModifiers") as? Int) ?? 0
+  var keys = ""
+  if m & 4 != 0 { keys += "⌃" }
+  if m & 2 != 0 { keys += "⌥" }
+  if m & 1 != 0 { keys += "⇧" }
+  if m & 8 == 0 { keys += "⌘" }
+  return keys + char.uppercased()
+}
+
+func items(of el: AXUIElement) -> [AXUIElement] {
+  // A menu bar item holds an AXMenu, which holds the items.
+  children(el).flatMap { c -> [AXUIElement] in (attr(c, kAXRoleAttribute) as? String) == "AXMenu" ? children(c) : [c] }
+}
+
+func best(_ list: [AXUIElement], _ words: String) -> AXUIElement? {
+  let n = normal(words)
+  return list.first { normal(string($0, kAXTitleAttribute) ?? "") == n } ?? list.first { normal(string($0, kAXTitleAttribute) ?? "").hasPrefix(n) && !n.isEmpty }
+}
+
+/// The deepest level of the path that's showing now, with its element and the last item's shortcut.
+func walkMenu() -> (level: Int, el: AXUIElement, keys: String?)? {
+  guard let bar = attr(root, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID() else { return nil }
+  var list = children(bar as! AXUIElement)
+  var shown: (Int, AXUIElement)? = nil
+  var last: AXUIElement? = nil
+  var open = true
+  for (i, words) in menuPath.enumerated() {
+    guard let el = best(list, words) else { break }
+    last = el
+    if open, frame(el).map(onScreen) == true { shown = (i, el) }
+    // The next level shows only while this one is open.
+    open = open && (attr(el, kAXSelectedAttribute) as? Bool) == true
+    list = items(of: el)
+  }
+  guard let (level, el) = shown else { return nil }
+  // The shortcut of the item the path ends at, readable even while its menu is closed.
+  return (level, el, last.flatMap(modifiers))
+}
+
+func answer(_ el: AXUIElement, how: String, keys: String? = nil, level: Int? = nil) -> Never {
+  guard let r = frame(el) else { fail("not-found") }
+  var found: [String: Any] = ["x": r.minX, "y": r.minY, "width": r.width, "height": r.height, "how": how]
+  if let keys { found["shortcut"] = keys }
+  if let level { found["level"] = level }
+  emit(["found": found])
+}
+
+if !menuPath.isEmpty {
+  let deadline = Date().addingTimeInterval(timeout)
+  repeat {
+    if let (level, el, keys) = walkMenu() {
+      // Waiting: answer once the user has opened (or closed) a level.
+      if waitFrom == nil || level != waitFrom! { answer(el, how: "menu", keys: keys, level: level) }
+    }
+    if waitFrom == nil { break }
+    Thread.sleep(forTimeInterval: 0.15)
+  } while Date() < deadline
+  if waitFrom != nil { fail("timeout") }
+  // A path the menu bar doesn't have: fall through and look for the label in the window.
+}
+
+// MARK: The window
+
+struct Candidate {
+  let el: AXUIElement
+  let score: Int
+  let depth: Int
+}
+
+func search() -> Candidate? {
+  var windows: [AXUIElement] = []
+  if let w = attr(root, kAXFocusedWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID() { windows.append(w as! AXUIElement) }
+  windows += ((attr(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []).prefix(3)
+  var queue: [(AXUIElement, Int)] = windows.map { ($0, 0) }
+  var seen = 0
+  var top: Candidate? = nil
+  while !queue.isEmpty && seen < 6000 {
+    let (el, depth) = queue.removeFirst()
+    seen += 1
+    let axRole = (attr(el, kAXRoleAttribute) as? String) ?? ""
+    if let n = name(el, axRole) {
+      var score = match(n) * 4
+      if score > 0 {
+        let subrole = (attr(el, kAXSubroleAttribute) as? String) ?? ""
+        if let role, roles[role]?.contains(axRole) == true || roles[role]?.contains(subrole) == true { score += 2 }
+        if controls.contains(axRole) { score += 1 }
+        if (attr(el, kAXEnabledAttribute) as? Bool) == false { score -= 1 }
+        if let near, !near.isEmpty, let parent = attr(el, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() {
+          let around = children(parent as! AXUIElement).compactMap { name($0, (attr($0, kAXRoleAttribute) as? String) ?? "") }.joined(separator: " ")
+          if normal(around).contains(normal(near)) { score += 2 }
+        }
+        if let r = frame(el), onScreen(r), top == nil || score > top!.score || (score == top!.score && depth > top!.depth) {
+          top = Candidate(el: el, score: score, depth: depth)
+        }
+      }
+    }
+    if depth < 40 { queue += children(el).map { ($0, depth + 1) } }
+  }
+  // Only a match on the words counts; role and place just break ties.
+  return top.flatMap { $0.score >= 4 ? $0 : nil }
+}
+
+if let found = search() { answer(found.el, how: "ax") }
+if switchedOn {
+  // A tree that was just switched on fills in a moment later.
+  Thread.sleep(forTimeInterval: 0.6)
+  if let found = search() { answer(found.el, how: "ax") }
+}
+fail("not-found")

@@ -14,6 +14,12 @@ describe('no electron in the loop', () => {
     expect([runLoop, JobRunner, toolDefs].every((f) => typeof f === 'function')).toBe(true)
   })
 
+  it('imports Show me and the morning note, whose Mac parts are plugged in (D-94, D-93)', async () => {
+    expect((await import('../showMe')).showMe).toBeTypeOf('function')
+    expect((await import('../hands')).locate).toBeTypeOf('function')
+    expect((await import('../morning')).createMorning).toBeTypeOf('function')
+  })
+
   it('imports the chat session (D-90 stage 1)', async () => {
     const { ChatSession } = await import('../llm')
     expect(typeof ChatSession).toBe('function')

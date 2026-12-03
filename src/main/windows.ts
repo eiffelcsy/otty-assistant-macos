@@ -1,5 +1,5 @@
 import { app, BrowserWindow, nativeImage, screen, shell, systemPreferences } from 'electron'
-import type { OcrLine, PanelOpenPayload, PickupPicture, QuickState, SayItem, SayPage } from '../shared/types'
+import type { FoundTarget, OcrLine, PanelOpenPayload, PickupPicture, PointPage, QuickState, SayItem, SayPage } from '../shared/types'
 import { setView } from './ipc/check'
 import { join } from 'path'
 import { getViewer } from './draw'
@@ -17,7 +17,7 @@ let bubble: BrowserWindow | null = null
 let panel: BrowserWindow | null = null
 let quick: BrowserWindow | null = null
 
-export function load(win: BrowserWindow, view: 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say'): void {
+export function load(win: BrowserWindow, view: 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say' | 'point'): void {
   // So main can tell which view sent a message, and refuse one a view has no business sending (D-44).
   setView(win.webContents, view)
   const devUrl = process.env['ELECTRON_RENDERER_URL']
@@ -301,6 +301,74 @@ export function sayLineNow(text: string): void {
 export function resizeSay(height: number): void {
   sayHeight = Math.max(80, Math.min(SAY_MAX_H, Math.ceil(height)))
   placeSay()
+}
+
+// Show me (D-94): one clear window over the display the target is on, that clicks pass through and that never takes
+// the focus, so the user presses the real control under the paw. Made the first time, then hidden and asleep.
+
+let pointer: BrowserWindow | null = null
+let pointTimer: ReturnType<typeof setTimeout> | null = null
+/** How long the paw stays before it fades, as `.point`'s fade in styles.css. */
+const POINT_MS = 20_000
+
+export function showPoint(found: FoundTarget, words: string, risky: boolean): void {
+  const display = screen.getDisplayMatching({ x: Math.round(found.x), y: Math.round(found.y), width: Math.round(found.width), height: Math.round(found.height) })
+  const d = display.bounds
+  const b = bubble?.isVisible() ? bubble.getBounds() : null
+  const fromPool = b && screen.getDisplayMatching(b).id === display.id ? { from: { x: b.x + b.width / 2 - d.x, y: b.y + b.height / 2 - d.y } } : {}
+  const page: PointPage = {
+    x: found.x - d.x,
+    y: found.y - d.y,
+    width: found.width,
+    height: found.height,
+    words,
+    ...(found.shortcut ? { shortcut: found.shortcut } : {}),
+    ...(risky ? { risky } : {}),
+    ...fromPool
+  }
+  if (!pointer) {
+    pointer = new BrowserWindow({
+      ...d,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      movable: false,
+      focusable: false,
+      hasShadow: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      fullscreenable: false,
+      enableLargerThanScreen: true,
+      show: false,
+      ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
+      webPreferences
+    })
+    const win = pointer
+    // Over open menus too, so the paw can point into one.
+    win.setAlwaysOnTop(true, 'screen-saver')
+    win.setVisibleOnAllWorkspaces(true, SPACES)
+    win.setIgnoreMouseEvents(true)
+    secure(win)
+    sleepWhenHidden(win)
+    load(win, 'point')
+    win.on('closed', () => pointer === win && (pointer = null))
+  }
+  const win = pointer
+  win.setBounds(d)
+  const send = () => {
+    win.webContents.send('point:show', page)
+    if (!win.isVisible()) win.showInactive()
+  }
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send)
+  else send()
+  if (pointTimer) clearTimeout(pointTimer)
+  pointTimer = setTimeout(hidePoint, POINT_MS)
+}
+
+export function hidePoint(): void {
+  if (pointTimer) clearTimeout(pointTimer)
+  pointTimer = null
+  pointer?.hide()
 }
 
 const PICKUP_MIN_W = 360

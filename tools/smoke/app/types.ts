@@ -40,11 +40,16 @@ export interface SmokeMac {
   /** Where the mouse is, in screen points. Null means the middle of the main display, so window placement never
    * depends on where a real pointer happens to be. */
   cursor: { x: number; y: number } | null
+  /**
+   * D-94: what the Show me helper answers, as its JSON: where it found the control, or why not. A list answers one
+   * call each, in order (a menu path is one call per level); the last answer repeats.
+   */
+  hands: string[]
 }
 
 /** Something Otty did to the Mac, recorded instead of done. */
 export interface SmokeCall {
-  kind: 'osascript' | 'open-external' | 'open-path' | 'show-in-folder' | 'notify' | 'login-item' | 'dialog' | 'dock'
+  kind: 'osascript' | 'open-external' | 'open-path' | 'show-in-folder' | 'notify' | 'login-item' | 'dialog' | 'dock' | 'hands'
   detail: string[]
   at: number
 }

@@ -9,7 +9,7 @@ import { isMorningTime } from './morning'
 // (`ipc/check.ts`), the preload is built from it, and `OttyApi` must match it method for method (below), so the
 // same table can be served over a socket later. Everything that crosses is plain JSON (`plain`).
 
-export type View = 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say'
+export type View = 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say' | 'point'
 export type Guard = (x: unknown) => boolean
 
 export const id: Guard = (x) => typeof x === 'string' && x.length > 0 && x.length <= 200
@@ -162,6 +162,8 @@ export const CHANNELS = {
   'chat:explain': { method: 'explain', views: CHAT, args: [text(500), text(50_000), optional(LANGUAGE)] },
   'steps:run': { method: 'runStep', views: CHAT, args: [id, int(0, 100), optional(bool)] },
   'steps:start': { method: 'startFirstStep', views: CHAT, args: [id, bool] },
+  'steps:show': { method: 'showStep', views: CHAT, args: [id, int(0, 100)] },
+  'steps:show-stop': { method: 'stopShowing', views: CHAT, args: [] },
   'steps:tick': { method: 'tickStep', views: CHAT, args: [id, int(0, 100), bool] },
   'steps:check': { method: 'checkStep', views: CHAT, args: [id, int(0, 100)] },
   'steps:stuck': { method: 'stuckOnStep', views: CHAT, args: [id, int(0, 100)] },
@@ -248,6 +250,7 @@ export const EVENTS = {
   'panel:open': { method: 'onPanelOpen', held: true },
   'quick:open': { method: 'onQuickOpen', held: true },
   'say:show': { method: 'onSay', held: true },
+  'point:show': { method: 'onPoint', held: true },
   'activity:changed': { method: 'onActivity' },
   'logbook:changed': { method: 'onLogbook' },
   'settings:changed': { method: 'onSettings' },

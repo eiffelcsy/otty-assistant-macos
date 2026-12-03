@@ -72,6 +72,17 @@ export const STEPS: Case[] = [
       if (n < 3 || n > 7) return `${n} steps, not 3 to 7`
       return minutes >= 1 && minutes <= 5 ? null : `first_step_minutes is ${String(args.first_step_minutes)}, not 1 to 5`
     }
+  }),
+  // D-94: a step that presses a control names it for Show me by its visible words, never a place on screen.
+  steps('target', 'Where do I turn on wrap text? I can’t find it.', 'Excel, on “Budget.xlsx”', {
+    calls: { show_steps: { min: 1, max: 1 } },
+    check: (t) => {
+      const list = calls(t, 'show_steps')[0]?.args.steps
+      const targets = (Array.isArray(list) ? list : []).map((s: { target?: { label?: unknown } }) => s?.target?.label).filter((l): l is string => typeof l === 'string')
+      if (!targets.length) return 'no step has a target'
+      if (targets.some((l) => /\d+\s*,\s*\d+|top|bottom|left|right|corner|pixel/i.test(l))) return `a target names a place: ${targets.join(' · ')}`
+      return targets.some((l) => /wrap/i.test(l)) ? null : `no target is Wrap Text: ${targets.join(' · ')}`
+    }
   })
 ]
 

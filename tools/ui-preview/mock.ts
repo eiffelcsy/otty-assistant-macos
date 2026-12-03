@@ -30,7 +30,7 @@ import { home } from '../../src/main/home'
 import type { Job } from '../../src/main/jobs/types'
 import type { ActionRow } from '../../src/main/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|steps-show (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several; point: point|point-risky|point-menu)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool)
 
 const q = new URLSearchParams(location.search)
@@ -526,6 +526,8 @@ const stepsSample: ChatMessage[] = [
       app: { name: 'Excel', bundleId: 'com.microsoft.Excel' },
       steps: [
         { text: 'Click the empty cell under column B', done: true },
+        // D-94: `steps-show` gives a step a target, so its card has Show me.
+        ...(scene === 'steps-show' ? [{ text: 'Turn on Wrap Text', target: { label: 'Wrap Text', role: 'button' as const, near: 'Home tab' } }] : []),
         { text: 'Paste the formula', action: { kind: 'paste', text: '=SUM(B:B)', mode: 'replace' } },
         { text: 'Export the sheet', action: { kind: 'menu', path: ['File', 'Export To', 'PDF…'] } },
         { text: 'Take a screenshot of the result', action: { kind: 'keys', combo: '⌘⇧4' } },
@@ -921,7 +923,7 @@ const api: OttyApi = {
     chatCbs.add(cb)
     if (scene === 'proofread') setTimeout(() => cb({ type: 'load', messages: proofreadSample }), 50)
     if (scene === 'connect-card') setTimeout(() => cb({ type: 'load', messages: connectSample } as unknown as ChatEvent), 50)
-    if (scene === 'steps') setTimeout(() => cb({ type: 'load', messages: stepsSample }), 50)
+    if (scene === 'steps' || scene === 'steps-show') setTimeout(() => cb({ type: 'load', messages: stepsSample }), 50)
     if (scene === 'math') setTimeout(() => cb({ type: 'load', messages: mathSample }), 50)
     if (scene === 'code') setTimeout(() => cb({ type: 'load', messages: codeSample }), 50)
     if (scene === 'drawing') setTimeout(() => cb({ type: 'load', messages: drawingSample }), 50)
@@ -1059,6 +1061,19 @@ const api: OttyApi = {
     else setTimeout(() => cb({ items, tailX: 150, below: false }), 50)
     return () => {}
   },
+  // D-94: the paw over a control. `point-risky` rings one that can't be taken back; `point-menu` shows its shortcut.
+  onPoint: (cb) => {
+    if (view !== 'point') return () => {}
+    const page = scene === 'point-risky'
+      ? { x: 520, y: 300, width: 120, height: 28, words: 'Empty Trash', risky: true }
+      : scene === 'point-menu'
+        ? { x: 140, y: 120, width: 220, height: 22, words: 'Export…', shortcut: '⌘E' }
+        : { x: 420, y: 260, width: 90, height: 30, words: 'Wrap Text', from: { x: 1100, y: 700 } }
+    setTimeout(() => cb(page), 50)
+    return () => {}
+  },
+  showStep: async () => {},
+  stopShowing: async () => {},
   sayDecide: noop,
   sayDismiss: noop,
   sayOpen: noop,

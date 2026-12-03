@@ -49,11 +49,20 @@ function StepRow({ answerId, step, index, current, app, stuck }: { answerId: str
         <div className="step__text">{step.text}</div>
         {step.action?.kind === 'keys' && <kbd className="step__keys">{step.action.combo}</kbd>}
         {(step.action?.kind === 'paste' || step.action?.kind === 'copy') && <code className="step__paste">{step.action.text}</code>}
-        {label && !step.done && (
+        {(label || step.target) && !step.done && (
           <div className="step__row">
-            <button className={`btn btn--small ${step.risky ? 'btn--warn' : 'btn--soft'}`} disabled={working} onClick={press}>
-              {sure ? 'Sure?' : label}
-            </button>
+            {step.target && (
+              // D-94: Otty's paw points at the control on screen; the user presses it.
+              <button className="btn btn--small btn--soft" title={`Show me where “${step.target.label}” is`} onClick={() => void window.otty.showStep(answerId, index)}>
+                <Icon name="paw" />
+                Show me
+              </button>
+            )}
+            {label && (
+              <button className={`btn btn--small ${step.risky ? 'btn--warn' : 'btn--soft'}`} disabled={working} onClick={press}>
+                {sure ? 'Sure?' : label}
+              </button>
+            )}
             {sure && (
               <button className="btn btn--small btn--soft" onClick={() => setSure(false)}>
                 No
