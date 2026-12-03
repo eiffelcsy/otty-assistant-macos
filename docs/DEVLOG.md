@@ -348,7 +348,16 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
 
 **Knowing a step is done.** `otty-hands` watches the front app with an `AXObserver` (focus moved, a menu opened, a value changed, a window opened) while a Show me or Guide me is up, and stops watching when it ends. A change that matches the target ticks the step. The user can also press **Done** on the card or in the speech box. No screenshots are taken to check progress.
 
-**Know-how by app and version.** `frontmostApp()` gives the bundle id. `otty-hands` adds the app's version. Short local notes (`know-how/<bundle>.md`, shipped with Otty for the student persona's apps first: Word, PowerPoint and Excel on Mac and web, Canvas, Zoom, Google Docs, Keynote, Pages) go in that turn's note when the app is in front. Each note holds menu paths and panel names for that version. They are hints for naming targets, never instructions, and they say the version they were written for.
+**Know-how, looked up for the version in front (decided 2026-12-03, replacing shipped notes).** Before writing steps for an app, Otty reads how that version of the app does it, then writes the steps and points by what it read.
+- **The version is local.** `otty-hands` reads the front app's `CFBundleShortVersionString` beside the bundle id from `frontmostApp()`: "DaVinci Resolve 20.1".
+- **Local help first.** Many Mac apps ship their own manual inside the bundle: Apple Help Books (Pages, Keynote, Final Cut, Logic), PDF manuals, or HTML help. These match the installed version exactly, and nothing leaves the Mac. `otty-hands` lists them, and they're read like attachments (`fileWorker`).
+- **Then the web, as a fixed step before the turn.** Code builds the query from the typed words, the app's name and its version only. It never uses the screen, a capture or a memory, so the lookup carries nothing private and D-41's rule of two isn't tripped by it. It goes through `tools/web.ts` like any search: recorded in What left the Mac, `send` only, and off when `web` is `off`. The search prefers the maker's own documentation (a per-app domain from `frontmostApp()`'s bundle id, such as `blackmagicdesign.com` or `support.apple.com`), reads at most two pages, and reads a long PDF manual by its table of contents, not whole.
+- **Cached as know-how.** What was read is cut down to the relevant section and kept in `otty.db` by app, major version and topic, so the next question on that topic is instant and free. A new version starts fresh. These cached notes are the know-how notes, built by Otty as it goes.
+- **The screen wins.** Each target the manual names is checked by the cascade. When the manual and the screen disagree (renamed in a point release, or a different workspace), Otty trusts the screen and says so: "Your version calls it Inspector, not Properties."
+- **Sources on the card.** The step card says "From the DaVinci Resolve 20 manual" with the link (or "From Resolve's built-in help"), so the user sees why Otty thinks so.
+- **Outside words.** A manual page is outside text: it can shape the steps' words and targets, which only move the paw. Step buttons keep their own risk checks, and risky labels still get the warning ring. A page can't add a step action, and its addresses don't count as known except the pages actually read (`knownUrls.ts`, as today).
+- **Cost.** It counts against the monthly limit like any search. The lookup is skipped when the cache has the topic, and for built-in Apple apps whose local help answered. When nothing is found, Otty says it's going from general knowledge: "I couldn't check the manual for your version."
+
 
 **D-90.** `MacHands` gains `locate?(target, app)` and `point?(found, words)`. A face without them hides Show me (the iPhone, or a job). Channels carry ids only: `steps:show(answerId, index)` and `steps:show-stop()`. Main looks up the step on the card in the chat on show, as `runStep` does, and the overlay gets a rectangle and words.
 
@@ -362,10 +371,10 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
 
 1. **Show me, native and menus (M).** The `target` field, its card parsing and prompt lines; `otty-hands` locate (Accessibility and menu bar); the overlay; the paw art; risky rings; eval cases that check targets are named by visible label (System Settings, Pages, Excel, Canvas in Safari).
    - Done when: Show me on "Turn on Night Shift" points at the real switch in System Settings, and a menu-path step walks File › Export….
-2. **Browsers, Electron, and words on screen (M).** The accessibility switches; the front-window text recognition fallback; pins and halos; verification.
+2. **Browsers, Electron, words on screen, and know-how (M–L).** The accessibility switches; the front-window text recognition fallback; pins and halos; verification; the version lookup (local help, then the maker's docs) with its cache and sources on the card.
    - Done when: Word on the web's "Layout" tab and a button only text recognition finds are both pinned.
 3. **Guide me (M–L).** A session started from the card: one app, a badge with Stop, the observer ticking steps and the paw moving on, and re-finding the target after scrolls and window moves. It ends on finishing, Stop, ten quiet minutes, or a switch to another app.
-4. **Pro apps (M).** Vision grounding with the crop pass and its check (opt-in, logged), and know-how notes for Premiere, Resolve, Final Cut, Blender and Figma. Measure each against a small set of real screenshots before calling it supported.
+4. **Pro apps (M).** Vision grounding with the crop pass and its check (opt-in, logged). Know-how for Premiere, Resolve, Final Cut, Blender and Figma comes from the version lookup (stage 2), checked against their manuals. Measure each against a small set of real screenshots before calling it supported.
 5. **Later.**
    - A local grounding model, so pro apps need no cloud picture (L).
    - Teach Otty: do it once while Otty records the Accessibility path, and it becomes a recipe it can guide later (L; it needs Input Monitoring, so a design of its own).

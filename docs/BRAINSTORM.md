@@ -1341,6 +1341,6 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 | Tiny first step, then the next: when the first step's calendar block ends, the pool asks "How did it go? Next: …" | H | S–M | idea, pairs with Work beside me |
 | "Where is it?" spotlight from a step card: a step that names a button gets a **Show me** that rings it on screen (see "Show me how", stepping stone 1) | H | M | planned, D-94 stage 1 |
 | Teach Otty: do a task once while Otty records the Accessibility path, and it can guide you (or someone you share it with) through it later | H | L | idea, D-94 stage 5; needs Input Monitoring |
-| Know-how notes by app and version, kept current by search and shared between Otties | M | M | idea, grows from D-94's notes |
+| Know-how by app and version, looked up by Otty for the version in front (local help, then the maker's docs) and cached | H | M | planned in D-94 stage 2; sharing caches between Otties stays an idea |
 | Morning note step 3: **Plan it** on each free block, which offers the event card for the focus item | H | S | idea, after the planned note |
 
