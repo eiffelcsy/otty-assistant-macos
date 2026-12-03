@@ -59,7 +59,8 @@ test('a flowchart card opens big, copies as a picture and saves as PNG and PDF',
   await expect(lastAnswer(panel).getByText('A bill goes through a few rounds')).toBeVisible()
 
   // Show big opens its own window; Esc closes it.
-  await card.getByRole('button', { name: 'Show big' }).click()
+  // The picture is a Show big button too; the tooltip renames whichever the pointer is over, so take the icon button.
+  await card.getByRole('button', { name: 'Show big' }).last().click()
   const viewer = await otty.view('viewer')
   await expect(viewer.getByRole('img', { name: 'Drawing by Otty' })).toBeVisible()
   // Only the key going down: the window closes on it, so there's no page left for the key coming up.
