@@ -38,14 +38,19 @@ test('without Accessibility the banner offers Allow, and goes once it’s on', {
   await expect(panel.getByText('can’t read highlighted text')).toBeHidden()
 })
 
-test('without Screen Recording the banner offers Allow and Reopen Otty', { tag: ['@step-99'] }, async ({ otty }) => {
-  await otty.mac({ screen: false })
-  const panel = await otty.openPanel()
-  await refocusPanel(otty, panel)
-  await expect(banner(panel)).toContainText('Snips can only see your wallpaper')
-  await expect(banner(panel).getByRole('button', { name: 'Allow', exact: true })).toBeVisible()
-  // Not clicked: it really relaunches the app (✋ by hand).
-  await expect(banner(panel).getByRole('button', { name: 'Reopen Otty', exact: true })).toBeVisible()
+test.describe('once Otty has asked for Screen Recording', () => {
+  // Asked at the first snip (FIRST_RUN); before that the banner stays quiet about it.
+  test.use({ seed: { ...ONBOARDED, screenAsked: true } })
+
+  test('without Screen Recording the banner offers Allow and Reopen Otty', { tag: ['@step-99'] }, async ({ otty }) => {
+    await otty.mac({ screen: false })
+    const panel = await otty.openPanel()
+    await refocusPanel(otty, panel)
+    await expect(banner(panel)).toContainText('Snips can only see your wallpaper')
+    await expect(banner(panel).getByRole('button', { name: 'Allow', exact: true })).toBeVisible()
+    // Not clicked: it really relaunches the app (✋ by hand).
+    await expect(banner(panel).getByRole('button', { name: 'Reopen Otty', exact: true })).toBeVisible()
+  })
 })
 
 test.describe('a shortcut that can’t be registered', () => {

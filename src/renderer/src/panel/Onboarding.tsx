@@ -14,6 +14,7 @@ import { HomeLanguagePicker } from "../components/HomeLanguagePicker";
 import { Icon } from "../components/Icon";
 import { Cove, CoveOtty } from "../components/Cove";
 import { prettyKey } from "../lib/keys";
+import { PRACTICE } from "../../../shared/practice";
 
 /** Each step's words on the sky (Spec 08): the title, then one sentence. */
 const HERO: [title: string, sentence: string][] = [
@@ -25,7 +26,8 @@ const HERO: [title: string, sentence: string][] = [
     "Choose Otty’s brain",
     "Otty needs an AI service to think. Keys stay locked in your Mac’s Keychain.",
   ],
-  ["Two quick permissions", "Otty only looks when you ask."],
+  ["One quick permission", "Otty only looks when you ask."],
+  ["Try it once", "This is how Otty works in any app."],
 ];
 
 export function Onboarding({
@@ -95,7 +97,7 @@ export function Onboarding({
             </div>
             <div className="onboarding__block">
               <div className="steps">
-                {[0, 1, 2].map((i) => (
+                {[0, 1, 2, 3].map((i) => (
                   <span
                     key={i}
                     className={`steps__dot ${i <= step ? "steps__dot--on" : ""}`}
@@ -170,32 +172,84 @@ export function Onboarding({
                       window.otty.openPermissionSettings("accessibility")
                     }
                   />
-                  <PermissionRow
-                    ok={perms?.screen}
-                    title="Screen Recording"
-                    why="Lets your snips and whole-screen captures include other apps’ windows. A whole-screen capture shows everything on it, and nothing is sent until you ask."
-                    onOpen={() => window.otty.openPermissionSettings("screen")}
-                  />
                   <p className="hint">
-                    Tip: macOS lists it as “Screen &amp; System Audio Recording”. Use
-                    the top list, then reopen Otty. After an update, if Otty is
-                    already on but snips still show only the wallpaper, remove it
-                    with − and add it again.
+                    Snips ask for Screen Recording the first time you take one.
                   </p>
                   <button
                     className="btn btn--primary btn--large btn--wide"
-                    onClick={finish}
+                    onClick={() => setStep(3)}
                   >
-                    {perms?.accessibility && perms?.screen
-                      ? "All set — let’s go!"
-                      : "Skip for now"}
+                    {perms?.accessibility ? "Next" : "Skip for now"}
                   </button>
                 </div>
+              )}
+
+              {step === 3 && (
+                <Practice hotkey={settings.askHotkey} onDone={finish} />
               )}
             </div>
           </div>
         </div>
       </main>
+    </div>
+  );
+}
+
+type PracticePhase = "ready" | "nudge" | "asked" | "done";
+
+const PRACTICE_SAYS: Record<Exclude<PracticePhase, "ready">, string> = {
+  nudge: "Highlight the sentence first, then press the keys again.",
+  asked: "Now pick Explain simply in the little window by your pointer.",
+  done: "That’s it. It works the same in any app.",
+};
+
+/**
+ * The practice card (FIRST_RUN): the gesture learnt by doing it. The user highlights Otty's own sentence and presses
+ * the hotkey; main answers it in the quick view at the cursor, as it would anywhere else.
+ */
+function Practice({ hotkey, onDone }: { hotkey: string; onDone: () => void }) {
+  const [phase, setPhase] = useState<PracticePhase>("ready");
+
+  useEffect(() => {
+    void window.otty.setPracticing(true);
+    const offKey = window.otty.onPracticeKey(() => {
+      const picked =
+        window.getSelection()?.toString().replace(/\s+/g, " ").trim() ?? "";
+      if (picked.length < 3 || !PRACTICE.includes(picked))
+        return setPhase("nudge");
+      setPhase("asked");
+      void window.otty.practiceAsk();
+    });
+    const offChat = window.otty.onChatEvent((e) => {
+      if (e.type === "done") setPhase((p) => (p === "asked" ? "done" : p));
+    });
+    return () => {
+      offKey();
+      offChat();
+      void window.otty.setPracticing(false);
+    };
+  }, []);
+
+  return (
+    <div className="onboarding__page">
+      <blockquote className="practice">{PRACTICE}</blockquote>
+      <p>
+        Highlight the sentence, then press <kbd>{prettyKey(hotkey)}</kbd>.
+      </p>
+      {phase !== "ready" && (
+        <div
+          className={phase === "done" ? "ok-card" : "hint"}
+          role="status"
+        >
+          {PRACTICE_SAYS[phase]}
+        </div>
+      )}
+      <button
+        className={`btn ${phase === "done" ? "btn--primary" : "btn--soft"} btn--large btn--wide`}
+        onClick={onDone}
+      >
+        {phase === "done" ? "Let’s go!" : "Skip for now"}
+      </button>
     </div>
   );
 }

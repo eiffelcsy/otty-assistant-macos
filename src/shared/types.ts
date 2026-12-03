@@ -200,6 +200,8 @@ export interface PublicSettings {
   capNoticed: string | null
   /** An answer has been asked for in the home language once, so the message box offers the language button (UX_REVIEW #7). */
   homeUsed: boolean
+  /** Otty has asked for Screen Recording, at the first snip (FIRST_RUN). Until then the health banner doesn't mention it. */
+  screenAsked: boolean
   /** The message box's language switch: shown or hidden by the user's choice, or null to show it once `homeUsed`. */
   languageSwitch: boolean | null
   /** Only the installed app can be a login item; a development build can't. */
@@ -1081,6 +1083,12 @@ export interface OttyApi {
   windowGlideReady(): void
   /** The app menu asking the window to go somewhere or do something on its screen. */
   onFrameCommand(cb: (command: FrameCommand) => void): () => void
+  /** Onboarding's practice card is on show (FIRST_RUN): the hotkey in Otty's own window is the practice. */
+  setPracticing(on: boolean): Promise<void>
+  /** The practice sentence was highlighted and the hotkey pressed: main opens the quick view with it. */
+  practiceAsk(): Promise<void>
+  /** The hotkey was pressed while the practice card is on show. */
+  onPracticeKey(cb: () => void): () => void
   /** The pool's speech box (D-87): its questions from main, and what the user said. Only the `say` view may use these. */
   onSay(cb: (page: SayPage) => void): () => void
   /** Read it or Skip, by the look-up's id. Main acts only if it's still waiting on the question the box was shown. */

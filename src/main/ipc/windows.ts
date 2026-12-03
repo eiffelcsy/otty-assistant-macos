@@ -1,7 +1,7 @@
 import { BrowserWindow, Menu, shell } from 'electron'
 import type { PanelOpenPayload, QuickState } from '../../shared/types'
 import { captureScreenshot, captureSelection, frontmostApp, MAX_TEXT } from '../capture'
-import { askAboutSelection } from '../captureRoute'
+import { askAboutSelection, practiceAsk, setPracticing } from '../captureRoute'
 import { dismissSay, poolOpens, sayFits } from '../notify'
 import { menuTemplate } from '../controls'
 import { closeViewer, exportDrawing, showDrawing, viewerContent } from '../draw'
@@ -55,6 +55,8 @@ export function registerWindows(): void {
   })
 
   handle('panel:close', () => getPanel()?.hide())
+  handle('practice:set', (_e, on: boolean) => setPracticing(on))
+  handle('practice:ask', () => practiceAsk())
   handle('quick:close', () => getQuick()?.hide())
   handle('quick:expand', () => {
     getPanel()?.webContents.send('panel:open', { context: null } satisfies PanelOpenPayload)

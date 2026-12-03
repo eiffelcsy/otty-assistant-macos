@@ -54,6 +54,11 @@ const NOTICES: Record<string, { title: string; body: string; kind?: 'accessibili
     body: 'To read the text you highlight, macOS needs you to let Otty use “Accessibility”. It only copies what you highlight, when you ask.',
     kind: 'accessibility'
   },
+  'ask-screen': {
+    title: 'Let Otty see your snips',
+    body: 'macOS asks first. Turn Otty on under “Screen & System Audio Recording”, then reopen Otty. Otty only looks at what you snip, when you snip it.',
+    kind: 'screen'
+  },
   'needs-screen': {
     title: 'Otty can only see your wallpaper',
     // Ad-hoc builds lose the grant on every update while Settings still shows Otty on (macOS ties it to the exact build).

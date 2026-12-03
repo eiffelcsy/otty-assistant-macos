@@ -151,6 +151,7 @@ const settings: PublicSettings = {
   monthlyCap: scene.startsWith('settings') || scene === 'cap' || scene === 'near' ? { unit: 'questions', limit: 300 } : null,
   capNoticed: null,
   homeUsed: q.get('home') !== 'unused',
+  screenAsked: true,
   languageSwitch: null,
   homeWidgets: ['calendar', 'today', 'after', 'tiles']
 }
@@ -1058,6 +1059,9 @@ const api: OttyApi = {
   sayDismiss: noop,
   sayOpen: noop,
   sayHeight: () => {},
+  setPracticing: async () => {},
+  practiceAsk: async () => {},
+  onPracticeKey: () => () => {},
   onBubbleState: () => () => {},
   // Spec 13, Part 5: the pool's scenes set its mood or badge once it has rendered.
   onBubbleMood: (cb: (mood: BubbleMood) => void) => {
