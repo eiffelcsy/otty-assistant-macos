@@ -989,7 +989,10 @@ const api: OttyApi = {
     const press = (sel: string, text?: string, tries = 20, exact = false): void => {
       if (pressed.has(sel + text)) return
       const el = [...document.querySelectorAll<HTMLElement>(sel)].find((e) => !text || (exact ? e.querySelector('.set-row__title')?.textContent === text : e.textContent?.includes(text)))
-      if (!el) return void (tries && setTimeout(() => press(sel, text, tries - 1, exact), 50))
+      if (!el) {
+        if (tries) setTimeout(() => press(sel, text, tries - 1, exact), 50)
+        return
+      }
       pressed.add(sel + text)
       el.click()
     }

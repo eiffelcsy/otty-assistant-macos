@@ -66,7 +66,9 @@ export function registerWindows(): void {
   handle('shell:open', (_e, url: string) => {
     if (/^https?:\/\//i.test(url)) return shell.openExternal(url)
   })
-  handle('clipboard:write', async (_e, text: string) => void (await copyText(text)))
+  handle('clipboard:write', async (_e, text: string) => {
+    await copyText(text)
+  })
 
   handle('pickup:open', (_e, dataUrl: string) => showPickup(dataUrl))
   handle('pickup:picture', () => pickupPicture())
