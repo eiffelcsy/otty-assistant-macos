@@ -31,6 +31,7 @@ async function decide(item: HomeNeed, c: LogControl, onOpenChat: (id: string) =>
   if (c.kind === 'resume') return window.otty.resumeActivity(id)
   if (c.kind === 'retry') return window.otty.retryActivity(id)
   if (c.kind === 'carry-on') return void (await window.otty.saveSettings({ workPaused: false }))
+  if (c.kind === 'open-work') return window.otty.openWork(id).then(() => onOpenChat(''))
   if (c.kind === 'open' && item.chatId && item.id.startsWith('card:')) return onOpenChat(item.chatId)
   if (c.kind === 'open') return window.otty.openActivity({ id }).then(() => onOpenChat(''))
   onOpenEntry(item.id)

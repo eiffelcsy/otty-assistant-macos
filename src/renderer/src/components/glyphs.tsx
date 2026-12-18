@@ -11,6 +11,14 @@ export const GLYPHS: Record<string, React.ReactNode> = {
       <path d="m18.6 18.6 2.4 2.4" />
     </>
   ),
+  // A doc (D-87): a page with three lines and a folded corner.
+  doc: (
+    <>
+      <path d="M14 3H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V9Z" />
+      <path d="M14 3v4a2 2 0 0 0 2 2h4" />
+      <path d="M8 12h8M8 15.5h8M8 19h5" />
+    </>
+  ),
   // The Pouch: a tied pouch with a pebble in it (was a gem).
   pouch: (
     <>

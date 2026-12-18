@@ -8,15 +8,26 @@ import { SlideView } from '../draw/SlideView'
 // One kept Pebble on the wall (D-77, Spec 12 Part 3). It's drawn when it scrolls into view, and one drawing runs at a
 // time, so a long Pouch never draws everything at once.
 
-export const GLYPH: Record<PebbleKind, string> = { chart: 'chart-histogram', diagram: 'diagram-project', deck: 'presentation', picture: 'picture' }
+export const GLYPH: Record<PebbleKind, string> = { chart: 'chart-histogram', diagram: 'diagram-project', deck: 'presentation', picture: 'picture', doc: 'doc' }
 
 /** Every drawing waits its turn: one at a time, like Mermaid itself (draw/render.ts). */
 let queue: Promise<unknown> = Promise.resolve()
 export function drawOne(drawing: PouchItem['drawing'], code: string): Promise<Drawn> {
+  // A doc is words, not a drawing (D-87): its stone shows its first lines instead.
+  if (drawing === 'doc') return Promise.resolve({ kind: 'error', error: 'doc' })
   const next = queue.then(() => import('../draw/render').then((r) => r.draw(drawing, code)))
   queue = next.catch(() => undefined)
   return next
 }
+
+/** A doc's opening words, without its Markdown marks, for its stone. */
+export const docLines = (code: string): string =>
+  code
+    .replace(/^#.*$/m, '')
+    .replace(/[#*_`>|[\]]|\(https?:[^)]*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240)
 
 /** The chat's name, or what the stone says once its chat is gone. */
 export const fromWords = (item: PouchItem): string => (item.chatId ? `From “${item.chatTitle}”` : 'From a deleted chat')
@@ -62,7 +73,9 @@ export function Stone({ item, onOpen }: { item: PouchItem; onOpen: () => void })
   return (
     <button ref={ref} className="stone" aria-label={`${item.title}, ${kind}, ${from}`} title={item.title} onClick={onOpen}>
       <span className="stone__pic">
-        {drawn?.kind === 'picture' ? (
+        {item.drawing === 'doc' ? (
+          <span className="stone__doc">{docLines(item.code)}</span>
+        ) : drawn?.kind === 'picture' ? (
           <img src={drawn.dataUrl} alt="" draggable={false} />
         ) : drawn?.kind === 'slides' ? (
           <SlideView page={drawn.pages[0]} className="stone__slide" />

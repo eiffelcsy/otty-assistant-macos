@@ -1,7 +1,8 @@
 import { BrowserWindow, Notification } from 'electron'
-import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PublicSettings } from '../shared/types'
+import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings } from '../shared/types'
 import { getStored } from './settings'
-import { getBubble, getPanel, getQuick, openPanel } from './windows'
+import { getBubble, getPanel, getQuick, openPanel, showSay, whenPanelShownOrHidden } from './windows'
+import { sayKey, sayQueue } from './say'
 
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
 // macOS notifications.
@@ -31,6 +32,8 @@ export function forward(e: ChatEvent): void {
   if (e.type === 'start') setBubbleState('thinking')
   if (e.type === 'reset') setBubbleState('idle')
   if (e.type === 'load') setBubbleState(e.streaming ? 'thinking' : 'idle')
+  // A chat now on show answers its own questions on its card, so the pool's box steps aside (D-87).
+  if (e.type === 'load' || e.type === 'reset') refreshSay()
   // The quick view hides when it loses focus, so an answer can finish with nobody looking.
   const seen = getPanel()?.isVisible() || getQuick()?.isVisible()
   if ((e.type === 'done' || e.type === 'error') && !seen) setBadge(true)
@@ -52,10 +55,54 @@ function notifyChanges(items: ActivityItem[]): void {
       item.state === 'done' ? `Ready: ${item.title}` : item.state === 'waiting' ? `${item.title} needs your OK to read a page.` : item.state === 'failed' ? `${item.title} couldn’t finish.` : null
     if (!body) continue
     const note = new Notification({ title: 'Otty', body, silent: false })
-    note.on('click', () => openPanel({ context: null, notice: 'open-activity' }, 'bubble'))
+    // D-87: a question from a look-up started in a chat opens that chat at its card; anything else, the Logbook.
+    const notice = item.state === 'waiting' && item.work ? `open-work:${item.id}` : 'open-activity'
+    note.on('click', () => openPanel({ context: null, notice }, 'bubble'))
     note.show()
   }
 }
+
+// D-87, Spec 14 Part 4: the pool's speech box. `sayQueue` chooses; this keeps what it needs to: the latest activity,
+// the questions the user said Not now to (memory only: after a restart a question may be asked once more), and which
+// chat the panel shows, which core tells it.
+let lastItems: ActivityItem[] = []
+const notNow = new Set<string>()
+let shownChat: () => string | null = () => null
+
+export function setShownChat(fn: () => string | null): void {
+  shownChat = fn
+}
+
+export function refreshSay(): void {
+  const panel = getPanel()
+  const showing = panel?.isVisible() ? shownChat() : null
+  const items = sayQueue(lastItems, showing, notNow, Boolean(getStored().workPaused))
+  asked = new Map(items.map((i) => [i.id, lastItems.find((l) => l.id === i.id)?.waitUrl]))
+  showSay(items)
+}
+whenPanelShownOrHidden(refreshSay)
+
+/** What the box was last shown, by look-up: an answer counts only for the question the user saw. */
+let asked = new Map<string, string | undefined>()
+
+/** Read it or Skip from the box. True when the look-up is still waiting on the question the box showed. */
+export function sayFits(id: string): boolean {
+  const item = lastItems.find((i) => i.id === id)
+  return Boolean(item && item.state === 'waiting' && asked.has(id) && asked.get(id) === item.waitUrl)
+}
+
+/** Not now: this question isn't asked from the pool again. It stays on its card, the Logbook and Home. */
+export function dismissSay(id: string): void {
+  const item = lastItems.find((i) => i.id === id)
+  if (item) notNow.add(sayKey(item))
+  refreshSay()
+}
+
+/** The look-up the pool's needs-you click opens (D-87): the oldest waiting on the user with a card in a chat. */
+let waitingWork: string | null = null
+
+/** What a click on the pool opens instead of asking about the selection, while a look-up waits in a chat. */
+export const poolOpens = (): PanelOpenPayload | null => (waitingWork && !getStored().workPaused ? { context: null, notice: `open-work:${waitingWork}` } : null)
 
 /** The otter's mood about its own work: paused by the user first, then waiting for an OK, then busy. */
 function bubbleMood(items: ActivityItem[]): BubbleMood {
@@ -75,6 +122,9 @@ export function tellLogbook(): void {
 }
 
 export function tellActivity(items: ActivityItem[], news: boolean): void {
+  lastItems = items
+  refreshSay()
+  waitingWork = items.find((i) => i.state === 'waiting' && i.work)?.id ?? null
   getPanel()?.webContents.send('activity:changed', items)
   getPanel()?.webContents.send('logbook:changed')
   getBubble()?.webContents.send('bubble:mood', bubbleMood(items))

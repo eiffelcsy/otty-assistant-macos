@@ -18,7 +18,7 @@ function listen<T>(channel: string, cb: (v: T) => void): () => void {
 const HELD = 4
 const held = new Map<string, unknown[]>()
 const subscribers = new Map<string, number>()
-for (const channel of ['quick:open', 'panel:open']) {
+for (const channel of ['quick:open', 'panel:open', 'say:show']) {
   held.set(channel, [])
   ipcRenderer.on(channel, (_e, v: unknown) => {
     if (subscribers.get(channel)) return
@@ -92,6 +92,7 @@ const api: OttyApi = {
   retryActivity: (id) => ipcRenderer.invoke('activity:retry', id),
   resumeActivity: (id) => ipcRenderer.invoke('activity:resume', id),
   openActivity: (item) => ipcRenderer.invoke('activity:open', item.id),
+  openWork: (id) => ipcRenderer.invoke('activity:open-work', id),
   seenActivity: () => ipcRenderer.invoke('activity:seen'),
   logbook: (view, search) => ipcRenderer.invoke('logbook:get', view, search),
   logbookEntry: (id) => ipcRenderer.invoke('logbook:entry', id),
@@ -158,7 +159,13 @@ const api: OttyApi = {
   onWindowState: (cb) => listen('window:state', cb),
   onWindowGlide: (cb) => listen('window:glide', cb),
   windowGlideReady: () => ipcRenderer.send('window:glide-ready'),
-  onFrameCommand: (cb) => listen('frame:command', cb)
+  onFrameCommand: (cb) => listen('frame:command', cb),
+
+  onSay: (cb) => listenHeld('say:show', cb),
+  sayDecide: (id, allow) => ipcRenderer.invoke('say:decide', id, allow),
+  sayDismiss: (id) => ipcRenderer.invoke('say:dismiss', id),
+  sayOpen: (id) => ipcRenderer.invoke('say:open', id),
+  sayHeight: (height) => ipcRenderer.send('say:height', height)
 }
 
 contextBridge.exposeInMainWorld('otty', api)

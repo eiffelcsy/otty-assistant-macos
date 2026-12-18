@@ -5,6 +5,7 @@ import { Panel } from './panel/Panel'
 import { Pickup } from './pickup/Pickup'
 import { Quick } from './quick/Quick'
 import { Viewer } from './viewer/Viewer'
+import { Say } from './say/Say'
 import { installTooltips } from './lib/tooltips'
 import { MotionRoot } from './lib/motion'
 import { coveGlass, coveTime, untilNextCove } from './lib/cove'
@@ -13,8 +14,8 @@ import './styles.css'
 const view = new URLSearchParams(location.search).get('view') ?? 'panel'
 document.documentElement.dataset.view = view
 
-// The bubble's window is the otter's size, too small for a tooltip of Otty's own.
-if (view !== 'bubble') installTooltips()
+// The bubble's and the speech box's windows are too small for a tooltip of Otty's own.
+if (view !== 'bubble' && view !== 'say') installTooltips()
 
 /** Spec 08: every window takes the hour's mist from the cove's clock (`data-time`, `data-glass` on the root). One timer. */
 function followHour(): void {
@@ -38,7 +39,7 @@ window.otty.onWindowVisible((visible) => document.documentElement.toggleAttribut
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MotionRoot>
-      {view === 'bubble' ? <Bubble /> : view === 'quick' ? <Quick /> : view === 'pickup' ? <Pickup /> : view === 'viewer' ? <Viewer /> : <Panel />}
+      {view === 'bubble' ? <Bubble /> : view === 'quick' ? <Quick /> : view === 'pickup' ? <Pickup /> : view === 'viewer' ? <Viewer /> : view === 'say' ? <Say /> : <Panel />}
     </MotionRoot>
   </StrictMode>
 )

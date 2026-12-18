@@ -116,7 +116,25 @@ function Detail({ card }: { card: Card }) {
 const clock = (at: number) => new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
 /** A card waiting for the user. `since` is when it appeared, for "waiting since" and the ring on return. */
-export function ConfirmCard({ confirmId, card, since }: { confirmId: string; card: Card; since: number }) {
+export function ConfirmCard({
+  confirmId,
+  card,
+  since,
+  onAnswer,
+  titleAfter,
+  detailAfter,
+  rowAfter
+}: {
+  confirmId: string
+  card: Card
+  since: number
+  /** Answers some other way than a chat's card: a look-up's question, by its id (D-87). */
+  onAnswer?: (allow: boolean) => Promise<void>
+  /** The speech box's extras (Spec 14 Part 4): "1 of 3", "for “Train times”", Open the chat. */
+  titleAfter?: React.ReactNode
+  detailAfter?: React.ReactNode
+  rowAfter?: React.ReactNode
+}) {
   const el = useRef<HTMLDivElement>(null)
   const armed = useArmed(el)
   const [pressed, setPressed] = useState<boolean | null>(null)
@@ -146,7 +164,8 @@ export function ConfirmCard({ confirmId, card, since }: { confirmId: string; car
     if ((!armed && e.detail > 0) || pressed !== null) return
     setPressed(allow)
     setFailed(false)
-    window.otty.respondConfirm(confirmId, allow).catch(() => {
+    // A look-up's question (D-87) goes back by the look-up's id, through the same channel as the Logbook's.
+    ;(onAnswer ? onAnswer(allow) : window.otty.respondConfirm(confirmId, allow)).catch(() => {
       setPressed(null)
       setFailed(true)
     })
@@ -168,9 +187,11 @@ export function ConfirmCard({ confirmId, card, since }: { confirmId: string; car
       <div className="ask__body">
         <div className="ask__title" id={`ask-${confirmId}`}>
           {card.title}
+          {titleAfter}
         </div>
         <div className="ask__detail">
           <Detail card={card} />
+          {detailAfter}
         </div>
         {card.unusual && (
           <div className="ask__unusual">
@@ -186,6 +207,7 @@ export function ConfirmCard({ confirmId, card, since }: { confirmId: string; car
             Skip
           </button>
           {late && <span className="ask__since">waiting since {clock(since)}</span>}
+          {rowAfter}
         </div>
         {failed && <div className="ask__failed">Couldn’t send that. Try again.</div>}
       </div>

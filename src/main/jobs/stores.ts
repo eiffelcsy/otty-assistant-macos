@@ -15,6 +15,7 @@ interface Row {
   status: JobStatus
   seed_urls: string
   denied_urls: string
+  decisions: string | null
   source_thread: string | null
   result_thread: string | null
   language: Job['language']
@@ -44,6 +45,7 @@ const toJob = (r: Row): Job => {
     status: r.status,
     seedUrls: JSON.parse(r.seed_urls),
     denied: JSON.parse(r.denied_urls),
+    ...(r.decisions && r.decisions !== '[]' ? { decisions: JSON.parse(r.decisions) } : {}),
     ...(r.source_thread ? { sourceThread: r.source_thread } : {}),
     ...(r.result_thread ? { resultThread: r.result_thread } : {}),
     language: r.language,
@@ -124,8 +126,8 @@ export class SqliteJobStore implements JobStore {
     const args: (string | number | null)[] = []
     for (const [key, value] of Object.entries(change)) {
       if (value === undefined) continue
-      if (key === 'seedUrls' || key === 'denied') {
-        sets.push(key === 'seedUrls' ? 'seed_urls = ?' : 'denied_urls = ?')
+      if (key === 'seedUrls' || key === 'denied' || key === 'decisions') {
+        sets.push(key === 'seedUrls' ? 'seed_urls = ?' : key === 'denied' ? 'denied_urls = ?' : 'decisions = ?')
         args.push(JSON.stringify(value))
       } else if (key === 'partial' || key === 'ranLate') {
         sets.push(key === 'partial' ? 'partial = ?' : 'ran_late = ?')

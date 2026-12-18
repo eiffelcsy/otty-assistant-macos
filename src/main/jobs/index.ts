@@ -6,6 +6,7 @@ import { JobRunner } from './runner'
 import { LIMITS } from './limits'
 import { compareWithQuestions, type UsageSummary } from '../usage'
 import { MemoryJobStore, SqliteJobStore } from './stores'
+import type { RunnerDeps } from './runner'
 import type { JobStore } from './types'
 import type { MonthlyCap } from '../../shared/types'
 
@@ -19,7 +20,7 @@ function store(): JobStore {
   return getStored().rememberChats ? (saved ??= new SqliteJobStore(database())) : inMemory
 }
 
-export function createRunner(onChange: (news: boolean) => void, overCap: () => MonthlyCap | null): JobRunner {
+export function createRunner(onChange: (news: boolean) => void, overCap: () => MonthlyCap | null, deliver?: RunnerDeps['deliver']): JobRunner {
   return new JobRunner({
     store,
     provider: activeProvider,
@@ -31,6 +32,7 @@ export function createRunner(onChange: (news: boolean) => void, overCap: () => M
     saveThread: async (thread) => {
       if (getStored().rememberChats) await chatStore().write(thread)
     },
+    deliver,
     onChange
   })
 }

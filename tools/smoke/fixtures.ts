@@ -18,7 +18,7 @@ const ENTRY = join(ROOT, 'out-smoke/smoke.js')
 /** The key the seeded settings hold. It only ever reaches the world. */
 export const SMOKE_KEY = 'sk-smoke-0000000000000000'
 
-export type View = 'panel' | 'quick' | 'bubble' | 'pickup' | 'viewer'
+export type View = 'panel' | 'quick' | 'bubble' | 'pickup' | 'viewer' | 'say'
 
 /** Saved settings to start from. `null` starts like a first launch. */
 export type Seed = Record<string, unknown> | null

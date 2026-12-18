@@ -25,10 +25,20 @@ The working plan: what's next, how we'll build it, and how to check it works.
 │ notify.ts      chat events, otter face, notifications  │
 │ update.ts      self-update from GitHub (Squirrel.Mac)  │
 │ windows.ts     bubble · quick view · panel · pickup    │
+│ roomy.ts       floating or roomy, in one window        │
+│ trayIcon.ts    the menu bar's otter, drawn in code     │
 │ capture.ts     selection (⌘C trick), snip, frontmost   │
 │ llm.ts         ChatSession: turns, background work     │
 │ loop.ts        the tool loop, shared by chats and jobs │
+│ prompts.ts     system prompt: settings only            │
+│ sessionDeps.ts what ChatSession reaches, for real      │
+│ toolSafety.ts  what each tool reads, sends and changes │
+│ compact.ts     makes room in a long chat, in code      │
+│ pause.ts       ToolPause: a job waiting for an answer  │
 │ jobs/          background work: store, runner, limits  │
+│ logbook/       the Logbook: one read-only query        │
+│ home/          Home: one read-only query, the widgets  │
+│ pebbles.ts     the Pouch: kept charts and drawings     │
 │ connections/   calendars, Canvas, Notion, own MCP      │
 │ calendar/      Otty's own events, the week's range     │
 │ act/           what step cards do: paste, menu, keys   │
@@ -40,6 +50,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 │ sent.ts        what left the Mac: one row per request  │
 │ net.ts         the one door out; local-only enforced   │
 │ log.ts         otty.log: warnings and errors, masked   │
+│ hiddenLines.ts where hidden keys were, in memory only  │
 │ diagnostics.ts Copy diagnostics' report                │
 │ install.ts     offers to move into Applications        │
 │ ledger.ts      what Otty changed, and how to undo it   │
@@ -70,7 +81,8 @@ The working plan: what's next, how we'll build it, and how to check it works.
 │ renderer (React), one bundle, five views               │
 │  ?view=bubble → <Bubble/>  otter button + badge        │
 │  ?view=quick  → <Quick/>   ask-at-cursor card          │
-│  ?view=panel  → <Panel/>   chat, Recent chats, settings│
+│  ?view=panel  → <Panel/>   Home, chats, Calendar,      │
+│                            Pouch, Logbook, settings    │
 │  ?view=pickup → <Pickup/>  a snip with selectable text │
 │  ?view=viewer → <Viewer/>  a drawing big, or slides    │
 └────────────────────────────────────────────────────────┘
@@ -91,9 +103,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
-| D-85 | Quiet chrome: icon buttons with tooltips and keys instead of word buttons, hover actions on rows, Otty's own glyphs and connectors' logos | 🔨 building on `feat/quiet-chrome-home-widgets` | — | M |
-| D-86 | Home widgets: Calendar (on by default), Today, Looking after and My tiles, chosen from a Customise menu; room for D-55's own widgets | 🔨 building on `feat/quiet-chrome-home-widgets` | D-73 (done), D-56 (done) | M |
-| D-87 | Long work stays in its chat: work card and strip, questions on the card and from a speech box over the pool, the report as a doc Pebble in the same chat (Spec 14) | 📐 spec | D-63 (done), D-77 (done), D-82 (done) | L |
+| D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. Must finish before the iOS app starts | ⏳ rules apply now; stages ride along | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
 | D-55 | Your features: a non-coder asks and Otty builds a feature on a separate, sandboxed feature host (Cordis-shaped: declared services, revertible), to keep, change, turn off or remove with no effect on core; the builder takes a "world", so Otty Code can be added later | ⏳ after the core services (moved down 2026-11-24) | D-56 (done); services from D-54, D-73 and D-77 | L (step 0: S) |
 | D-59 | Foundations: apply DESIGN.md's tokens and core components to today's panel and quick view, visual only | 🔨 built but the toast (no caller yet); screens and idle checks waiting | — | M |
@@ -103,6 +113,20 @@ The working plan: what's next, how we'll build it, and how to check it works.
 | D-1 | Context-aware intents (local encoder classifier); re-scored H → M on 2026-11-20 | ⏳ later | its step 0, OCR helper (`intent_feedback`, with embeddings, is in schema v1) | L |
 | D-14 | Otty's own snip: a cute paw cursor on a frozen screen and instant crop | ⏸ skipped for now, by choice | — | M |
 | D-25 | Fast and Best: two model slots | ⏸ much later, by choice | — | S |
+
+**Priority (2026-12-02): refine the product; the closed beta waits.** The owner postponed the closed beta to make Otty better first, so launch work (signing, notarization, the privacy notice, accounts) steps back and the next work is product. D-87 shipped (CHANGELOG), so long work now lives in its chat. Chosen from BRAINSTORM's scores, the first-run review (FIRST_RUN.md), the 2026-11-29 research, and a read of the code. The code is healthy (1,440 unit tests, 204 smoke tests, two `shortcut:` notes), but `llm.ts` (1,239 lines) and `Panel.tsx` (1,040) keep growing, and D-90's stage 3 is owed. Each item gets its D number and entry when it starts:
+1. **Typed API from one table** (D-90 stage 3; H, M). Owed by D-87, which added five channels without it. Every later channel rides on it, and it gates the iOS work. Its own branch.
+2. **The first minute** (H, S–M). FIRST_RUN's top picks together: a practice card in onboarding (highlight a line on Otty's own page, press the hotkey, get a real answer), and Screen Recording asked at the first snip instead of in onboarding. The time to "oh wow" is what a refined product is judged on.
+3. **Otty speaks** (M, S). Short words in D-87's speech box over the pool ("Copied", "Reminder set for 5 PM", a habit noticed, BRAINSTORM's micro-replies), never with buttons unless it asks. The window exists now, and Look after me needs Otty to speak.
+4. **Morning note** (H, M). The research's best next proactive step: an opt-in daily note from the calendar, reminders, deadlines and memories, as a scheduled look-up that ends in a doc on Home. Every part exists (D-34 repeats, D-73, D-86, doc Pebbles).
+5. **Tiny first step** (H, S–M). "I can't start the essay" becomes three to seven small steps, the first under five minutes, and **Start the first one** puts it on Otty's calendar. Students are the first persona, and they need help starting.
+6. **Split `ChatSession`, and electron out of it** (D-90 stage 1; M, S–M). Turns, reports, rewind and drafts become their own modules behind `ChatSession`, and `noElectron.test.ts` covers `llm.ts`. Done before the next feature lands there, not after.
+7. **Work beside me** (H, S–M). A body-doubling session: Otty paddles beside the work for 25 minutes, then asks how it went, and the answer goes in Today. Local, no model call while it runs; measure the paddling loop's idle cost first.
+8. **Accessibility pass** (M, S–M; LAUNCH_READINESS 15.8). VoiceOver through onboarding, the chat, the work card and the speech box; keyboard-only use; Reduce motion; larger text. A refined product is one everyone can use.
+9. **A look-up that ends in slides or a diagram** (M, S). Doc Pebbles made the report a thing to keep; the same path can end in a deck or a diagram when the brief asks for one.
+10. **Deadline nudge** (H, M). Canvas deadlines (D-54) and Otty's calendar meet in a gentle nudge a set time before, each with its undo. The research's students-first case.
+
+Kept back: D-55 Your features (still after the core services), Otty's den and Little promises (need painted art), the Brain dump (needs the multi-change card), and every LAUNCH_READINESS P0, which return when the beta does.
 
 **Priority (2026-11-24): core first, then the closed beta, then Your features.** The owner moved D-55 down: a person's features need something in Otty to connect to, and BRAINSTORM's own rule is that core features *offer* services and never move onto the host. So the order is:
 1. **D-54 Connections**, steps 1–3 (the layer, Canvas, Notion, Settings › Connections), then **Apple Calendar and Reminders through EventKit**, which is new to the plan. EventKit needs no OAuth client and no Google verification, and it also reads any Google calendar the person has already added to macOS Calendar. For most beta testers, that makes Google Calendar's OAuth step optional.
@@ -208,47 +232,62 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
 
 ---
 
-## D-87 · Long work stays in its chat 📐 spec
+## D-90 · One brain, many faces: the runtime apart from the UI ⏳
 
-**Goal.** A look-up started in a chat lives there: its progress and its questions in that chat, a question asked once from the pool when the user is elsewhere, and the report back in the same chat as a doc Pebble (Spec 14). The Logbook and Home's Needs you stay the index, and open the chat instead of deciding themselves.
+**Goal.** Otty's brain (the loop, providers, tools, jobs, memory, the ledger, `otty.db` and the secrets) runs as a headless Node process that doesn't care where it lives: inside the Mac app today, on an always-on household box (a Pi CM5 or similar, Linux) later, and serving the iPhone app. The Mac app becomes a face (the UI) and a pair of hands (capture, OCR, step cards, EventKit), offered to the brain while the Mac is awake. This must be done before the iOS app starts, because the iPhone is only a face.
 
-**Build (L).**
-1. Main: `ActivityItem.sourceChatId` and `asking` (card parts from `cards.ts`); chat events carry their work cards; the report appends to the source chat through `ChatSession` when it still exists, else a report chat as today.
-2. Work card and work strip in the chat (`useChat`, `Messages.tsx`), the nested confirm card reusing `ConfirmCard`.
-3. Logbook, Home and the pool: Open chat instead of Decide; the pool's needs-you click opens the chat.
-4. The `say` view: its window next to the bubble (`showInactive`), `say:show` and `say:decide` in `CHANNELS`, one question at a time, never while paused.
-5. Doc Pebbles: `PebbleKind` `doc`, the ` ```doc ` fence in the job prompt, the doc card, the viewer's `doc` scene, PDF export through `draw.ts`, the `doc` glyph.
-6. Scenes, smoke specs per path (card, speech box, Open chat; report lands in the same chat), eval case for the doc report.
+**Why stages, not a project.** Most of the design already holds: D-45 keeps electron out of the loop, tools and `JobRunner`; settings sit on `SettingsBackend`, secrets on one `keychain` interface, the Mac on `ToolContext.mac`; windows send ids and get `ChatEvent`s. What's left is a short list of seams, and each one lands best with the next feature that touches its area. Assessed 2026-11-27 by reading every main-process import.
 
-**Done when.** Spec 14's "Done when".
+**Decisions.**
+- **One writer.** The brain owns `otty.db`; faces never keep their own copy of chats, only window state, drafts and a read-only cache for when they're away. No two-database sync, so D-81 stays parked.
+- **Keys live with the brain.** Whoever calls the model holds the key; faces never get one (the rule today already says the renderer never sees a key).
+- **The Mac's hands are optional.** Every Mac ability is a capability that can be absent and fails politely, which jobs already assume (they get no `ToolContext.mac`).
+- **Where the brain runs is a shell's choice,** not the core's: the Mac shell runs it in-process until stage 6 proves the socket.
 
-## D-85 · Quiet chrome: icons, not fine print 🔨
+**Rules from now on (every feature, no extra work).** These keep the debt from growing while the stages wait:
+1. No new `electron` import outside the shell files (`index.ts`, `core.ts`, `windows.ts`, `roomy.ts`, `ipc/`, `captureRoute.ts`, `controls.ts`, `notify.ts`, `trayIcon.ts`, `capture.ts`, `permissions.ts`, `install.ts`, `draw.ts`, `macHands.ts`, `settingsOnMac.ts`). Anything new that needs the Mac goes through `MacHands` or another interface the shell plugs in.
+2. A new channel's arguments, replies and events are plain JSON: ids, strings, numbers, no `Buffer`, `NativeImage` or file paths, and nothing keyed off `e.sender` beyond which view it is.
+3. A new store or file takes its folder from whoever builds it, never `app.getPath`.
+4. A new Mac-only ability says what happens when it's missing (a `darwin` guard or an absent `MacHands` method), and is never assumed by a job.
 
-**Goal.** Chrome says less. Secondary actions are 28 px icon buttons whose tooltip names the action and its key; only primary actions and segmented controls keep a visible label of one or two words; list rows show their actions on hover or focus. Spec 03's action row already said this, and the code had drifted to a row of words under every answer.
+**Stages.** Each says which kind of feature it rides along with. Do the stage in that feature's branch, as its own commit.
 
-**Build (M).**
-- Tooltips show a keycap: any `title` element with `data-keys` gets the keys after its name (`lib/tooltips.ts`).
-- Answer action row: Copy (⇧⌘C), Try again (⌘R), Another way (a menu: Shorter, Simpler, More detail), Edit question, Explain the working, the language switch and the used marker, as icon buttons. The keys act on the latest answer. Older answers show the row on hover or focus (Spec 03).
-- Drawing cards: Show big, Present, Copy as picture, Save PNG, Save PDF and See the text become icon buttons; Keep keeps its word because it is the card's one primary.
-- Fine print: a sent picture's Pick up text is an icon on the picture; "Otty hid 1 key before sending" becomes "1 key hidden" (the tooltip keeps the long words); the Noted line's Edit becomes an icon, Undo stays a word (Spec 01, it is the control).
-- Chats' selection bar: Select all and Forget become icon buttons next to the clear button, and the count stays on one line, so the bar fits the narrowest side column (it overflowed before).
-- Logbook rows: Undo is a hover-revealed icon; waiting rows keep their word (Decide), because it needs you.
-- Otty's own glyphs (`components/glyphs.tsx`): inline SVG for what Flaticon has no good picture of, drawn on a 24 grid with 2 px round strokes so they sit with UIcons. `lookup` (a page under a magnifier) replaces the binoculars for looking into something, and `pouch` (a tied pouch) replaces the gem. `Icon` draws them by name, so glyph names from main need no new path.
+1. **Electron out of `ChatSession` (S).** Ride along with: the next change to attachments or step cards.
+   - `llm.ts`: replace `nativeImage` in `canSeeImages` with a fixed 32×32 PNG constant.
+   - `files/index.ts`: split the pure registry (`takeFiles`, `registerFiles`, `pendingFiles`) from the shell parts (`dialog`, `utilityProcess`, `nativeImage` thumbnails), which become a `FileHost` the shell plugs in.
+   - `act/index.ts`: `clipboard` and `shell` move behind `MacHands`.
+   - Done when: `noElectron.test.ts` also imports `llm.ts`.
+2. **Folders handed in (S).** Ride along with: the next migration or new store.
+   - `store/index.ts`, `settingsOnMac.ts`, `log.ts`'s start, `metrics.ts` and the helper paths in `ocr.ts` and `core.ts` take a data, logs or helper folder from the shell.
+   - Done when: `noElectron.test.ts` also imports `store/` and opens a database in a temp folder.
+3. **Typed API from one table (M).** BRAINSTORM's iOS step 1. Ride along with: the next feature that adds channels. D-87 added `say:*` and `activity:open-work` without it (2026-12-02): that branch was already L, so the stage is now its own branch, first in the priority list (2026-12-02), rather than waiting for another feature.
+   - `CHANNELS`, the preload and `api.d.ts` come from one schema that names each channel's views, argument guards, reply and events, so it can be served over IPC now and a socket later.
+   - Done when: `rules/ipc.test.ts` checks the preload and types against the table, and a test fails on a non-JSON argument or reply.
+4. **The core boundary (M).** BRAINSTORM's iOS step 2. Ride along with: any feature, a few modules at a time.
+   - `src/core/` holds everything that isn't the shell; move a module there when a feature touches it, starting with the ones already free of electron.
+   - A lint rule refuses `electron` inside `src/core/`. Later, an iOS-in-app core would also need `node:` behind interfaces; until (a) below is chosen, `node:sqlite` and `node:fs` may stay.
+   - Done when: every module outside the shell list in rule 1 is in `src/core/`.
+5. **A Node shell (M).** BRAINSTORM's iOS step 3. Ride along with: the next eval or smoke-harness change.
+   - `src/node/`: an entry that builds the core with `settingsOnNode.ts` (a data folder from `OTTY_HOME`, secrets locked by a key the box keeps: libsecret where there is one, else a file readable only by Otty's user), the providers, the stores and `JobRunner`, and no `MacHands`.
+   - The eval runs through it instead of its stubs; CI runs its tests on Linux (`ubuntu-latest`) as well as the Mac.
+   - Rule D-51 (keys only from the Keychain) is reread for the box: the box's locked file is its Keychain, and still no plain-text fallback.
+   - Done when: `node out/node/index.js` answers a question on Linux and a scheduled job runs there.
+6. **The socket (L).** Ride along with: nothing; this is its own branch once stages 1–5 are in. It's the new reach, so it ships with its attack tests (AUTONOMY).
+   - The table from stage 3 served over a WebSocket by the Node shell, plus a `window.otty` client for it, so the same renderer talks to a local or a remote brain.
+   - **Pairing:** a face pairs once, by a code shown on the brain, and gets its own device key. Every message says which device and which view; `CHANNELS`' view check runs against that instead of `webContents`. Unpair from any face.
+   - Local network only to start, over TLS with the brain's pinned certificate.
+   - The Mac shell proves it first by running its own brain in a child process and talking to it over the socket, with no box.
+   - Attack tests: an unpaired client, a replayed message, a view calling a channel it isn't allowed, a face sending a path.
+   - Done when: the Mac app works with its brain in a separate process, and smoke passes that way.
+7. **The Mac as hands (M–L).** Ride along with: the next Mac ability (the Swift helper in BRAINSTORM is the natural one).
+   - `MacHands` becomes a set of capabilities a face offers the brain over the socket while it's awake: capture, OCR, step cards, EventKit, `textutil`. The brain lists what's offered now, and a chat turn uses only those.
+   - A job that needs a missing hand waits, and asks on the Mac's next wake (a Needs you entry).
+   - Done when: with the brain on another machine, a highlight from the Mac is answered, and a step card runs on the Mac.
+8. **Choose where the iPhone's brain lives, then build iOS (L).** BRAINSTORM's iOS step 4 gains a third option: (a) a core in JavaScriptCore inside the app, (b) the hosted service, (c) the household box over stage 6's socket, with (b) as the relay when away from home. Decide with the owner.
 
-**Done when.** The `chat`, `drawing`, `chart` and `logbook` scenes show no word buttons in the action rows, every icon button has a tooltip and an accessible name, ⇧⌘C and ⌘R work on the latest answer, and the renderer rules and unit tests pass.
+**Gate for iOS.** Stages 1–6 done; stage 7 only if the iPhone needs the Mac's hands.
 
-## D-86 · Home widgets 🔨
-
-**Goal.** Home is never just a greeting over water. It is a set of widgets the user picks, with Today's calendar on by default, and room for a user's own features (D-55) to bring a widget later.
-
-**Build (M).**
-- `homeWidgets` setting (`SETTABLE`, a list of known ids, no repeats): `calendar`, `today`, `after`, `tiles`. Default: all four. Needs you and the What left your Mac line aren't in the list: they are the safety surface and always show when they have something.
-- **Calendar** (new): today's remaining events from `calendarRange`, Otty's own and connected, at most five, with a now line between past and next; a clear day says so with a 28 px add button. The header opens the Calendar (⌘5).
-- **My tiles** (new): the user's `any` tiles as one-tap rows that start a new chat with the tile's question, as typed. Empty, it offers to make one (opens Settings at My tiles).
-- **Customise:** a 28 px icon button at the end of the column opens a menu of checkable widgets. Order is fixed for now.
-- Later: a feature from D-55 adds a widget id `feature:<id>` drawn by the feature host; the setting's guard is the one place to widen.
-
-**Done when.** `home-quiet` shows the calendar widget, the menu turns widgets off and on and it sticks, `home-first` still shows Try asking, and the rules and unit tests pass.
+**Not now.** The box's hardware and OS image, a relay for faces away from home, a local model on the box (it can already be any `Profile` address), and moving off Electron on the Mac.
 
 ## D-59 · Foundations: tokens and core components 🔨
 
@@ -820,13 +859,13 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 82. Ask something long, then press ⌥Space on other text and ask that → both answers finish, and the first chat shows its full answer when reopened. Reopen a chat while it's still answering → the words carry on, and a confirm card comes back. A new question in the same chat replaces the answer. A background answer finishing sets the dot, and the otter only shows thinking for the chat on show. ✋ not automated yet: two answers running at once across chats.
 83. Ask for a big comparison → the card shows the whole brief → Allow → a chip, and the Logbook's Now card shows it with pages counted, and the otter's still marker. Deny → nothing runs.
 84. Quit mid-job and relaunch → it carries on. Sleep the Mac and wake it → it carries on. Turn the Wi-Fi off mid-job → it retries, then Paused, and **Keep going** works.
-85. When it's done → a dot on the otter → the Logbook entry's **Open the report** → a normal chat. Ask a follow-up. Search for it in Recent chats. A job that meets an unfamiliar address waits, and Allow works after a restart.
+85. When it's done → a dot on the otter → the Logbook entry's **Open the report** → the chat that asked, at the report (D-87). Ask a follow-up. Search for it in Recent chats. A job that meets an unfamiliar address waits, and after a restart the Logbook's **Open chat** leads to its card, where Read it works.
 86. Turn off **Remember my chats**, run a job, quit → no trace in `otty.db`. **Forget all chats** with a job running → it stops and is gone. Delete the chat that started a job → it stops.
 87. On a model on this Mac → Otty never offers a job. Measure idle with `OTTY_METRICS=1`: with a job running, and once nothing is → under NFR-3 when idle.
 88. `npm run build:mac`, open the `.dmg` → Otty's icon on the mounted disk and on the app, in Finder and in `/Applications` after dragging it there. ✋ the .dmg and its icon in Finder; the packaged app starting is checked by `npm run smoke:packaged`.
 89. Ask for a formula with inline math (a matrix, then "check: trace = 7") → every formula is drawn, none shows `$` or red text. A price like "$5 and $10" stays text.
 90. On a step card, press **Done** on step 1 → it ticks and step 2 becomes current. Press **Done, check it** → Otty looks at the screen and says whether it worked.
-91. Start a job, turn Wi-Fi off → within about 2 minutes the row says "Lost the connection. Trying again…", then Paused. Turn Wi-Fi on → Keep going continues from where it was. Stop a job → **Try again** carries on from its last step, and the report replaces the partial one.
+91. Start a job, turn Wi-Fi off → within about 2 minutes the row says "Lost the connection. Trying again…", then Paused. Turn Wi-Fi on → Keep going continues from where it was. Stop a job → **Try again** carries on from its last step, and one report arrives in the chat that asked.
 92. With "Let Otty learn about me" on and "Is learning Spanish" saved, ask "how do I say thank you in Spanish?" → a bookmark button in the answer's action row, "Used 1 note from your Notebook". Ask "what's the capital of France?" → none. Reopen the chat → the first answer still has it. Its menu lists the note and **Open the Notebook**. Turn learning off → no line on a new answer.
 93. Ask "check the Tokyo rail pass price tomorrow at 9" → a card saying **Tomorrow at 9:00 AM, Otty will look this up… It won't send or change anything. Otty has to be running then.** Press No → nothing is scheduled. Ask again and say yes → the Logbook's Coming up shows **Will look into “…”**, tomorrow at 9:00 AM, with Cancel. Cancel → the entry goes.
 94. Schedule something for 2 minutes from now (say "in 2 minutes") and leave Otty running → at that time the look-up starts, and finishes as a normal chat with only the dot set, no popup. Check Activity Monitor: no extra wake-ups while it waits.
@@ -895,7 +934,7 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 157. Drag the panel wider: at about 700 px a rail appears with Chats beside the chat, at about 1000 the sidebar, and the chat and the box's words stay where they were. **⌘3** opens the Logbook, selected in the sidebar. ✋ also by hand: the rail and sidebar at 100% and 200% zoom, and that nothing jumps while dragging.
 158. Ask something long and press **Expand** while it answers → the window grows into the roomy window with traffic lights, the answer keeps coming, and the box's words stay; no Dock icon appears. **⇧⌘E** → back to floating. ✋ also by hand: the app behind never flashes forward, and full screen from the green button, which Shrink leaves first.
 159. Close the roomy window (the red button or ⌘W) → it goes. Click the bubble → the floating window, beside it. ✋ also by hand: open Otty from Applications while it runs → the roomy window; each state reopens where it was left.
-160. Start a look-up that meets a page it hasn't been given → **⌘1** opens Home: "One thing needs you.", and Needs you shows the page with **Read it** and **Skip**. Read it → the look-up carries on, the item goes, and Today shows it. ✋ also by hand: the item folding into its receipt, and the now dot stepping only while something runs.
+160. Start a look-up that meets a page it hasn't been given → **⌘1** opens Home: "One thing needs you.", and Needs you shows the page with **Open chat** (D-87). Open chat → the look-up's card in its chat asks; Read it there → the look-up carries on, the item goes from Home, and Today shows it. ✋ also by hand: the item folding into its receipt, and the now dot stepping only while something runs.
 161. On a first open, Home says good morning, afternoon or evening, "Nothing needs you. Ask me anything." and "Nothing has left your Mac today.", with no empty blocks; a Try asking row fills the box and sends nothing.
 162. Open the Pause menu (the pause button in the header or the rail) and press **Esc** → the menu closes and the window stays open. ✋ the window closing on Esc is main's, which the preview can't show; `invariants.screens.ts` checks the menu closes.
 163. Ask "why does my Mac fan get loud?" → the answer ends without a **Good to know** card. Reopen an older chat whose answer had one → the card is still there. ✋ needs a real model (whether it still adds tips unasked); `prompts.test.ts` covers the prompt and `Markdown.test.tsx` the old card.
@@ -950,3 +989,8 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 212. Make a tile for "Anything" in Settings › My tiles → it shows in Home's My tiles; click it → a new chat asks the tile's question
 213. ✋ Updates (D-88), on a Mac with an installed release: put an older signed release in /Applications, open it, and wait a minute → a notification says a new Otty is ready, and the menu bar menu shows **Restart to update Otty**. Click it → Otty reopens as the new version, and Accessibility and Screen Recording are still on. **Check for updates…** on the newest version says you have it. With a local model it says Otty isn't looking. A person must check it because it needs a real signed release on GitHub, and smoke runs the unpackaged build, where updates are off
 214. Connect Apple Calendar while its reads are slow, then open the Calendar: "Reading your calendars…" shows with a tinted column per day (placeholder rows in the list, a placeholder chip per day in the month), never "Nothing this week"; when the read answers, the events show and the placeholders go. With only Otty's own events, nothing flickers. ✋ also by eye: the placeholders step twice and then hold, and hold still with Reduce motion
+215. ✋ In a long chat, scroll up, then scroll down a little by hand → a round ↓ button shows above the message box; stop scrolling or scroll up → it fades; hover it → it stays; click it → the chat glides to its end. (✋ because it hangs on the timing of a hand scroll, which the fake world can't reproduce reliably.)
+216. Ask Otty to look into something across several sites › Start it → a card under that answer shows the look-up's title and its progress; when it's done the card folds to "Looked into it · N pages · the report is below", and the report arrives at the end of the same chat as a doc card (title, sources, reading time). Read it all opens it in the viewer. Ask a follow-up → it's answered with the report in mind. Chats shows no separate report chat
+217. A look-up that comes across a page it hasn't seen → its card asks "Read this page?" inside the chat. Logbook › Needs you → its row says **Open chat**, which opens the chat at the card. Read it → the card keeps a receipt and carries on, and the report arrives in the chat
+218. Start a look-up, then close the window before it reaches a page it hasn't seen → a speech box over the pool asks "Can I read this page?" for that look-up, without taking the focus. Read it → it carries on, and the report is in the chat when you open it. ✋ also by eye: the box sits just above the pool with its tail at Otty's head (or below it near the top of the screen), Not now closes it, and clicking the pool while something needs you opens the chat at its card
+219. ✋ A doc card's **Save PDF** saves an A4 PDF with the title, tables and sources, and the doc's Keep puts it in the Pouch, where its stone shows the first lines. (✋ because the save dialog and the printed pages need a person to look.)

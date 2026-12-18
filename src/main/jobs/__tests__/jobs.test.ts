@@ -32,7 +32,7 @@ const say = (text: string): ProviderEvent[] => [{ type: 'text', text }, { type: 
 const search = (id: string, query = 'q') => [call('search_web', { query }, id), { type: 'done', stop: 'tools' } as ProviderEvent]
 const read = (id: string, url: string) => [call('read_page', { url }, id), { type: 'done', stop: 'tools' } as ProviderEvent]
 
-function rig(store: JobStore = new MemoryJobStore(), overrides: { limits?: Limits; now?: () => number } = {}) {
+function rig(store: JobStore = new MemoryJobStore(), overrides: { limits?: Limits; now?: () => number; deliver?: (job: Job, report: string) => Promise<boolean> } = {}) {
   const turns: (ProviderEvent[] | (() => never))[] = []
   const requests: ChatRequest[] = []
   const saved: Thread[] = []
@@ -79,6 +79,13 @@ describe.each([
     expect(await s.get('a')).toMatchObject({ status: 'waiting', waitUrl: 'https://x.example/', rounds: 2, partial: true, denied: ['d'], seedUrls: ['u'], note: 'only JR' })
     await s.update('a', { waitUrl: null })
     expect(await s.get('a')).not.toHaveProperty('waitUrl')
+  })
+
+  it('keeps what the user said to each page, in order (D-87)', async () => {
+    const s = make()
+    await s.add(sample('a'))
+    await s.update('a', { decisions: [{ url: 'https://a.example/', allowed: true }, { url: 'https://b.example/', allowed: false }] })
+    expect((await s.get('a'))!.decisions).toEqual([{ url: 'https://a.example/', allowed: true }, { url: 'https://b.example/', allowed: false }])
   })
 
   it('lists oldest first', async () => {
@@ -605,5 +612,64 @@ describe('stopping and forgetting', () => {
     expect(JSON.stringify(items)).not.toContain('Secret report')
     await r.runner.markSeen()
     expect((await r.runner.list())[0].unseen).toBe(false)
+  })
+})
+
+describe('work in its chat (D-87)', () => {
+  const page = 'https://brief.example/x'
+  const inChat = { ...job, sourceThread: 'chat-1' }
+
+  it('adds the report to the chat that asked, instead of a chat of its own', async () => {
+    const delivered: [string, string][] = []
+    const r = rig(undefined, { deliver: async (j, report) => (delivered.push([j.sourceThread!, report]), true) })
+    r.turns.push(say('Two lines.\n\n```doc\n# Flights\nDetail\n```'))
+    await r.runner.start(inChat)
+    expect(await settled(r)).toMatchObject({ status: 'done', resultThread: 'chat-1' })
+    expect(delivered).toEqual([['chat-1', 'Two lines.\n\n```doc\n# Flights\nDetail\n```']])
+    expect(r.saved).toEqual([])
+    expect((await r.runner.list())[0].work?.ended).toEqual({ tone: 'done', line: 'Looked into it · 0 pages · the report is below', reportHere: true })
+  })
+
+  it('makes a report chat as before when the chat is gone, or the delivery fails', async () => {
+    for (const deliver of [async () => false, async () => Promise.reject(new Error('disk'))]) {
+      const r = rig(undefined, { deliver })
+      await r.runner.start(inChat)
+      const done = await settled(r)
+      expect(done.status).toBe('done')
+      expect(done.resultThread).toBe(r.saved[0].id)
+      expect((await r.runner.list())[0].work?.ended?.line).toContain('the report is in its own chat')
+    }
+  })
+
+  it('never adds a regular check’s run to its chat, and gives it no card', async () => {
+    const deliver = vi.fn(async () => true)
+    const r = rig(undefined, { deliver })
+    await r.store.add({ id: 'run', title: 'Prices', brief: 'b', status: 'queued', seedUrls: [], denied: [], sourceThread: 'chat-1', seriesId: 's', language: 'en', rounds: 0, lookups: 0, workedMs: 0, partial: false, createdAt: Date.now(), updatedAt: Date.now() })
+    await r.runner.launch()
+    expect(await settled(r)).toMatchObject({ status: 'done' })
+    expect(deliver).not.toHaveBeenCalled()
+    expect((await r.runner.list())[0].work).toBeUndefined()
+  })
+
+  it('words its card from the job: the question as a card, then the receipts, whichever window answered', async () => {
+    const r = rig()
+    r.turns.push(read('1', page))
+    await r.runner.start(inChat)
+    const waiting = await settled(r)
+    const asking = (await r.runner.list())[0]
+    expect(asking.work).toMatchObject({ chatId: 'chat-1', line: 'Needs your OK', asking: { kind: 'read', title: 'Read this page?', host: 'brief.example', rest: '/x' }, receipts: [] })
+    r.turns.push(say('Report'))
+    await r.runner.answer(waiting.id, false)
+    await settled(r)
+    expect((await r.runner.list())[0].work?.receipts).toEqual([{ allowed: false, verb: 'Skipped', what: 'brief.example' }])
+  })
+
+  it('says how far it got when stopped', async () => {
+    const r = rig()
+    r.turns.push(read('1', page))
+    await r.runner.start(inChat)
+    const waiting = await settled(r)
+    await r.runner.stop(waiting.id)
+    expect((await r.runner.list())[0].work?.ended).toMatchObject({ tone: 'stopped', line: 'Stopped after 0 pages' })
   })
 })

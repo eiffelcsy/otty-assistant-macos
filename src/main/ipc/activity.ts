@@ -15,11 +15,18 @@ export function registerActivity(): void {
     if (item) await (item.kind === 'job' ? jobs.stop(id) : chat.stopChat(id))
   })
   handle('activity:open', async (_e, id: string) => {
-    const chatId = (await find(id))?.chatId
+    const item = await find(id)
+    const chatId = item?.chatId
     if (!chatId) return
+    if (item.work?.chatId === chatId) return void (await chat.openWork(chatId, id))
     const report = jobs.report(chatId)
     if (report && !getStored().rememberChats) chat.showThread(report)
     else await chat.open(chatId)
+  })
+  // D-87: the chat a look-up started in, at its card or report. Main finds the chat from the job; the window sends its id.
+  handle('activity:open-work', async (_e, id: string) => {
+    const chatId = (await find(id))?.work?.chatId
+    if (chatId) await chat.openWork(chatId, id)
   })
   handle('activity:answer', (_e, id: string, allow: boolean) => jobs.answer(id, allow))
   handle('activity:retry', (_e, id: string) => jobs.retry(id))

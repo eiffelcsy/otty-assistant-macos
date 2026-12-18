@@ -27,7 +27,7 @@ test('first open: the greeting, nothing left the Mac, things to try that fill th
   expect(otty.world.turnRequests()).toEqual([])
 })
 
-test('a look-up waiting on a page: Home says one thing needs you, Read it reads it, and the item goes', { tag: ['@step-160'] }, async ({ otty, world }) => {
+test('a look-up waiting on a page: Home says one thing needs you, Open chat goes to its card, and once read the item goes', { tag: ['@step-160'] }, async ({ otty, world }) => {
   world.reply(LOOK.question, { calls: [{ name: 'start_job', args: { title: LOOK.title, brief: LOOK.brief } }] }, { say: LOOK.after })
   world.reply(LOOK.brief, { calls: [{ name: 'read_page', args: { url: BLOG } }] }, { say: 'Report: the blog says 50,000 yen.' })
   world.read(BLOG, { title: 'Rail pass review', content: 'The 7-day pass is 50,000 yen.' })
@@ -42,7 +42,10 @@ test('a look-up waiting on a page: Home says one thing needs you, Read it reads 
   const needs = home.getByRole('region', { name: 'Needs you' })
   await expect(needs).toContainText('Waiting: read travel-blog.example?')
   await expect(needs).toContainText(BLOG)
-  await needs.getByRole('button', { name: 'Read it' }).click()
+  // Home sends the question to its card in the chat that asked (D-87), where it's answered.
+  await needs.getByRole('button', { name: 'Open chat' }).click()
+  await panel.getByRole('group', { name: LOOK.title }).getByRole('button', { name: 'Read it' }).click()
+  await panel.keyboard.press('Meta+1')
   await expect(home.getByRole('region', { name: 'Needs you' })).toHaveCount(0, { timeout: 20_000 })
   await expect(home.getByRole('region', { name: 'Today' })).toContainText(LOOK.title)
   await expect(home.getByText(/left your Mac/)).toBeVisible()

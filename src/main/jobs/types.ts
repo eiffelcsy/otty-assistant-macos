@@ -17,6 +17,8 @@ export interface Job {
   seedUrls: string[]
   /** Addresses the user said no to. */
   denied: string[]
+  /** Every Allow or Don't Allow, in order, for the receipts on its card in the chat (D-87). */
+  decisions?: { url: string; allowed: boolean }[]
   sourceThread?: string
   /** The chat holding the report. */
   resultThread?: string

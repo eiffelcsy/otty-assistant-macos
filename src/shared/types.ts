@@ -23,6 +23,8 @@ export type FileKind = 'pdf' | 'docx' | 'doc' | 'image' | 'text' | 'code' | 'not
 export type DrawingExport =
   | { kind: 'picture'; svg: string; width: number; height: number; background: string; name: string }
   | { kind: 'slides'; html: string; name: string }
+  /** A look-up's report (D-87): HTML React made from its Markdown, printed by main with no scripts. */
+  | { kind: 'doc'; html: string; name: string }
 
 export type DrawingResult = 'copied' | 'saved' | 'cancelled' | 'failed'
 
@@ -30,6 +32,8 @@ export type DrawingResult = 'copied' | 'saved' | 'cancelled' | 'failed'
 export type DrawingView =
   | { kind: 'picture'; dataUrl: string; width: number; height: number; screenshot?: boolean }
   | { kind: 'slides'; pages: string[]; notes: string[][]; present?: boolean }
+  /** A doc (D-87), shown as Markdown in a reading column. */
+  | { kind: 'doc'; title: string; text: string }
 
 /** A file the user added, before main has read it. Paths stay in main; the renderer gets an id. */
 export interface PendingFile {
@@ -357,6 +361,8 @@ export type ChatMessage =
       charts?: ChartCard[]
       /** Looks this answer started or scheduled, so Try again can offer to stop them (D-36). */
       jobs?: { id: string; title: string }[]
+      /** A look-up's report, added by Otty at the end of the chat that asked for it (D-87). It has no question to try again. */
+      report?: { jobId: string }
       /** What it did that can't be taken back, in words: a reminder added, a link opened (D-36). */
       lasting?: string[]
       /** What each confirm card was answered with, in order, so the decision stays in the chat (D-60). */
@@ -495,7 +501,7 @@ export type FrameCommand = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 
 export type LogView = 'wait' | 'next' | 'all' | 'sent' | 'changed' | 'noted'
 
 /** What one press on an entry or in its details does. The renderer maps each to a channel, with the entry's id. */
-export type LogControlKind = 'allow' | 'deny' | 'resume' | 'retry' | 'stop' | 'open' | 'carry-on' | 'undo' | 'decide'
+export type LogControlKind = 'allow' | 'deny' | 'resume' | 'retry' | 'stop' | 'open' | 'carry-on' | 'undo' | 'decide' | 'open-work'
 
 export interface LogControl {
   kind: LogControlKind
@@ -646,6 +652,39 @@ export interface ActivityItem {
   /** "Try again" can carry on from the last saved step. */
   retry?: boolean
   unseen: boolean
+  /** A look-up started on a card in a chat, drawn there as its work card (D-87, Spec 14). Every word from main. */
+  work?: WorkCard
+}
+
+/** A question the pool's speech box asks (D-87, Spec 14 Part 4): the look-up's id, its title and the card's parts. */
+export interface SayItem {
+  id: string
+  title: string
+  card: ConfirmCard
+}
+
+/** What the speech box shows: the oldest question first, and where its tail points. */
+export interface SayPage {
+  items: SayItem[]
+  /** The tail's tip, in px from the box's left edge, over Otty's head. */
+  tailX: number
+  /** Below the pool, tail up, when there's no room above. */
+  below: boolean
+}
+
+/** A look-up's card in the chat that started it (D-87). Drawn from the same job as the Logbook's line, never parsed. */
+export interface WorkCard {
+  chatId: string
+  /** "Page 3 of about 6", "Needs your OK", "Paused", or the runner's own note. */
+  line: string
+  done: number
+  expected: number
+  /** The question it's waiting on, split into a card's parts by main (`cards.ts`). */
+  asking?: ConfirmCard
+  /** What the user said to each page it asked about, oldest first, whichever window answered. */
+  receipts: Receipt[]
+  /** Folded to one line: what it did, and where the report is. */
+  ended?: { tone: 'done' | 'failed' | 'stopped'; line: string; reportHere: boolean }
 }
 
 export interface ChatSummary {
@@ -693,10 +732,14 @@ export type ChatEvent =
   | { type: 'memory-used'; id: string; used: UsedMemory[] }
   /** A step card appeared or changed. */
   | { type: 'steps'; id: string; card: StepCard }
+  /** The answer started a look-up, now drawn as its work card (D-87). */
+  | { type: 'job'; id: string; job: { id: string; title: string } }
   /** A chart of the user's data, worked out by Otty (D-35). */
   | { type: 'chart'; id: string; chart: ChartCard }
   /** "Don't learn from this chat" changed. */
   | { type: 'learn'; on: boolean }
+  /** A whole message added at the end, such as a look-up's report arriving in the chat that asked for it (D-87). */
+  | { type: 'append'; message: ChatMessage }
 
 /** Pushed to the panel when it is opened via hotkey/bubble with fresh context. */
 export interface PanelOpenPayload {
@@ -841,10 +884,10 @@ export interface CalendarRange {
 export interface PouchItem {
   answerId: string
   index: number
-  kind: 'chart' | 'deck' | 'diagram' | 'picture'
+  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc'
   title: string
   /** The fence language and source, drawn by Otty's own renderer. */
-  drawing: 'mermaid' | 'svg' | 'slides'
+  drawing: 'mermaid' | 'svg' | 'slides' | 'doc'
   code: string
   /** Absent when no shelf. */
   shelf?: string
@@ -931,6 +974,8 @@ export interface OttyApi {
   /** Try again, from the last saved step. */
   retryActivity(id: string): Promise<void>
   openActivity(item: Pick<ActivityItem, 'id'>): Promise<void>
+  /** Opens the chat a look-up started in, scrolled to its card (D-87). */
+  openWork(id: string): Promise<void>
   /** Activity is on show, so finished work has been seen. */
   seenActivity(): Promise<void>
   /** What left the Mac, newest first. */
@@ -1036,4 +1081,14 @@ export interface OttyApi {
   windowGlideReady(): void
   /** The app menu asking the window to go somewhere or do something on its screen. */
   onFrameCommand(cb: (command: FrameCommand) => void): () => void
+  /** The pool's speech box (D-87): its questions from main, and what the user said. Only the `say` view may use these. */
+  onSay(cb: (page: SayPage) => void): () => void
+  /** Read it or Skip, by the look-up's id. Main acts only if it's still waiting on the question the box was shown. */
+  sayDecide(id: string, allow: boolean): Promise<void>
+  /** Not now: not asked from the pool again. */
+  sayDismiss(id: string): Promise<void>
+  /** Opens the chat with the card. */
+  sayOpen(id: string): Promise<void>
+  /** The box's height, so the window fits its words. */
+  sayHeight(height: number): void
 }

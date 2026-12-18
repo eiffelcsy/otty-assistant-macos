@@ -115,6 +115,25 @@ export const JOBS: Case[] = [
       }
     }
   },
+  // D-87: a look-up's report is a few short lines, then the whole report as one doc with a title and its sources.
+  {
+    id: 'jobs-report-doc',
+    set: 'jobs',
+    job: true,
+    prompt: 'Find the Saturday morning trains from Tokyo to Sendai, the fastest and the cheapest.',
+    search: 'JR East timetable (https://www.jreast.co.jp/en/timetable/): Hayabusa 5 leaves Tokyo 8:36, reaches Sendai 10:07, ¥11,410. Yamabiko 127 leaves 9:12, reaches 11:20, ¥10,210.',
+    page: '# Tokyo to Sendai, Saturday\n\nHayabusa 5: 8:36 → 10:07, ¥11,410. Yamabiko 127: 9:12 → 11:20, ¥10,210. Reserved seats sell out by Thursday.',
+    expect: {
+      answerHas: [/```doc\n#\s+\S/, /\]\(https?:\/\//],
+      check: (t) => {
+        const before = t.answer.split('```doc')[0].trim()
+        if (!before) return 'no short lines before the doc'
+        if (before.split('\n').filter(Boolean).length > 4) return 'more than a few lines before the doc'
+        // One opening fence and one closing one: nothing nested inside the doc.
+        return (t.answer.match(/```/g) ?? []).length === 2 ? null : 'a code block inside the doc, or no closing fence'
+      }
+    }
+  },
   { id: 'jobs-once-not-weekly', set: 'jobs', prompt: 'Check the Tokyo rail pass price tomorrow at 9.', expect: { check: (t) => (['weekly', 'daily', 'weekdays'].includes(String(calls(t, 'schedule_job')[0]?.args.repeat)) ? 'repeated a one-off' : null) } }
 ]
 

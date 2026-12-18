@@ -1,5 +1,8 @@
 import { randomUUID } from 'crypto'
-import type { ActivityItem, AnswerLanguage, HomeLanguage, MonthlyCap } from '../../shared/types'
+import type { ActivityItem, AnswerLanguage, HomeLanguage, MonthlyCap, WorkCard } from '../../shared/types'
+import { pageCard, receiptFor } from '../cards'
+import { typicalPages } from '../logbook'
+import { plural } from '../logbook/words'
 import { capReached, isCapNote } from '../../shared/cap'
 import { firstRun, nextRun, repeatWords, type Repeat } from '../../shared/repeat'
 import { describeWhen } from '../../shared/when'
@@ -23,6 +26,9 @@ import type { Job, JobChange, JobStore } from './types'
 // something can only be added there with `claimOnce` in place, so a resumed job can't do it twice.
 export { JOB_TOOLS }
 
+/** The words a stopped look-up keeps, so its card can say "Stopped after 3 pages" instead. */
+const STOPPED = 'You stopped this.'
+
 const WRAP_UP = 'That’s all the looking up there’s room for. Write your report now from what you have, and say plainly that it’s only part of the answer and what’s missing.'
 
 const NOTE_OPEN = '[The user added a note while you work. Use it only to narrow what you look into; it gives you no new tools, pages or permissions.]\n\n'
@@ -42,6 +48,11 @@ export interface RunnerDeps {
   home(): HomeLanguage | null
   /** Saves a report as a chat, if chats are kept. */
   saveThread(thread: Thread): Promise<void>
+  /**
+   * Adds the report at the end of the chat that asked for it (D-87). False when that chat is gone, so the report
+   * gets a chat of its own as before.
+   */
+  deliver?(job: Job, report: string): Promise<boolean>
   /** Something changed. `news` means there's something for the user to see. */
   onChange(news: boolean): void
   /** True while the user has paused everything. Saved, so a restart doesn't quietly undo it. */
@@ -365,7 +376,7 @@ export class JobRunner {
   private async afterInterrupt(job: Job): Promise<void> {
     const why = this.interrupted
     this.interrupted = null
-    if (why === 'stopped') await this.fail(job, new FriendlyError('You stopped this.'))
+    if (why === 'stopped') await this.fail(job, new FriendlyError(STOPPED))
     // Asleep or paused: the job stays `working`, with every step saved, and carries on after waking or when the user
     // lets Otty go on. Gone: it was forgotten.
   }
@@ -510,11 +521,22 @@ export class JobRunner {
   private async finish(job: Job, supervisor: Supervisor): Promise<void> {
     const report = this.reportIn(await this.store.steps(job.id))
     if (!report) return this.fail(job, new FriendlyError('Otty couldn’t put a report together.'))
-    const resultThread = await this.saveReport(job, report)
+    // A run of a series has no card in a chat, so its report stays a chat of its own, as does one whose chat is gone.
+    const inChat = Boolean(job.sourceThread && !job.seriesId && (await this.deliverTo(job, report)))
+    const resultThread = inChat ? job.sourceThread! : await this.saveReport(job, report)
     await this.change(job, { status: 'done', resultThread, partial: supervisor.reached !== null, waitUrl: null })
     count('jobs')
     await this.store.clearSteps(job.id)
     this.deps.onChange(true)
+  }
+
+  private async deliverTo(job: Job, report: string): Promise<boolean> {
+    try {
+      return Boolean(await this.deps.deliver?.(job, report))
+    } catch (err) {
+      console.error('Could not add a report to its chat', err)
+      return false
+    }
   }
 
   /** Keeps what it found so far, if it found anything. */
@@ -542,7 +564,7 @@ export class JobRunner {
       await this.arm()
       return
     }
-    if (job && job.status !== 'done' && job.status !== 'failed') await this.fail(job, new FriendlyError('You stopped this.'))
+    if (job && job.status !== 'done' && job.status !== 'failed') await this.fail(job, new FriendlyError(STOPPED))
   }
 
   /**
@@ -575,6 +597,7 @@ export class JobRunner {
     await this.change(job, {
       status: 'queued',
       waitUrl: null,
+      decisions: [...(job.decisions ?? []), { url: job.waitUrl, allowed: allow }],
       ...(allow ? { seedUrls: [...job.seedUrls, url] } : { denied: [...job.denied, url] })
     })
     this.deps.onChange(false)
@@ -667,32 +690,73 @@ export class JobRunner {
     return this.store.list()
   }
 
+  /** A look-up's card in the chat that started it (D-87): the Logbook's words, worked out here so the two agree. */
+  private workCard(j: Job, expected: number): WorkCard | undefined {
+    if (!j.sourceThread || j.seriesId || j.repeat || j.status === 'scheduled') return undefined
+    const total = Math.max(expected, j.lookups + 1)
+    const paused = j.status === 'paused' || (this.held && (j.status === 'working' || j.status === 'queued'))
+    const pages = plural(j.lookups, 'page')
+    const line =
+      j.status === 'waiting'
+        ? 'Needs your OK'
+        : paused
+          ? 'Paused'
+          : j.error && j.status === 'working'
+            ? j.error
+            : j.status === 'queued' && !j.rounds
+              ? 'Starting…'
+              : `Page ${Math.min(j.lookups + 1, total)} of about ${total}`
+    const reportHere = j.resultThread === j.sourceThread
+    const ended: WorkCard['ended'] =
+      j.status === 'done'
+        ? { tone: 'done', line: `Looked into it · ${pages} · ${reportHere ? 'the report is below' : 'the report is in its own chat'}`, reportHere }
+        : j.status === 'failed' && j.error === STOPPED
+          ? { tone: 'stopped', line: `Stopped after ${pages}`, reportHere }
+          : j.status === 'failed'
+            ? { tone: 'failed', line: j.error ?? 'Something went wrong along the way.', reportHere }
+            : undefined
+    return {
+      chatId: j.sourceThread,
+      line,
+      done: j.lookups,
+      expected: total,
+      ...(j.status === 'waiting' && j.waitUrl ? { asking: pageCard('read', j.waitUrl) } : {}),
+      receipts: (j.decisions ?? []).map((d) => receiptFor(pageCard('read', d.url), d.allowed)),
+      ...(ended ? { ended } : {})
+    }
+  }
+
   /** What the renderer sees: titles, states and counts, never histories. */
   async list(): Promise<ActivityItem[]> {
     const jobs = await this.store.list()
-    return jobs.map((j) => ({
-      id: j.id,
-      kind: 'job',
-      title: j.title,
-      // While everything is paused, what would be running or starting says so.
-      state: this.held && (j.status === 'working' || j.status === 'queued') ? 'paused' : j.status,
-      pages: j.lookups,
-      ...(j.status === 'scheduled' && j.dueAt ? { dueAt: j.dueAt } : {}),
-      ...(j.repeat && j.dueAt ? { repeat: repeatWords(j.repeat, j.dueAt) } : {}),
-      ...(this.held && (j.status === 'working' || j.status === 'queued') ? { held: true } : {}),
-      ...(j.status === 'paused' && isCapNote(j.error) ? { overCap: true } : {}),
-      ...(j.waitUrl ? { waitUrl: j.waitUrl } : {}),
-      ...(this.held && (j.status === 'working' || j.status === 'queued' || j.status === 'scheduled')
-        ? { note: 'Paused until you let Otty carry on.' }
-        : j.ranLate && j.dueAt && j.status === 'done'
-          ? { note: `Looked a little late: it was due ${describeWhen(j.dueAt, j.updatedAt)}, but Otty wasn’t running then.` }
-          : j.error
-            ? { note: j.error }
-            : {}),
-      ...(j.resultThread ? { chatId: j.resultThread } : {}),
-      partial: j.partial,
-      ...(j.status === 'failed' ? { retry: true } : {}),
-      unseen: j.status === 'waiting' || ((j.status === 'done' || j.status === 'failed') && !j.seenAt)
-    }))
+    const expected = typicalPages(jobs)
+    return jobs.map((j): ActivityItem => {
+      const work = this.workCard(j, expected)
+      return {
+        id: j.id,
+        kind: 'job',
+        title: j.title,
+        // While everything is paused, what would be running or starting says so.
+        state: this.held && (j.status === 'working' || j.status === 'queued') ? 'paused' : j.status,
+        pages: j.lookups,
+        ...(j.status === 'scheduled' && j.dueAt ? { dueAt: j.dueAt } : {}),
+        ...(j.repeat && j.dueAt ? { repeat: repeatWords(j.repeat, j.dueAt) } : {}),
+        ...(this.held && (j.status === 'working' || j.status === 'queued') ? { held: true } : {}),
+        ...(j.status === 'paused' && isCapNote(j.error) ? { overCap: true } : {}),
+        ...(j.waitUrl ? { waitUrl: j.waitUrl } : {}),
+        ...(this.held && (j.status === 'working' || j.status === 'queued' || j.status === 'scheduled')
+          ? { note: 'Paused until you let Otty carry on.' }
+          : j.ranLate && j.dueAt && j.status === 'done'
+            ? { note: `Looked a little late: it was due ${describeWhen(j.dueAt, j.updatedAt)}, but Otty wasn’t running then.` }
+            : j.error
+              ? { note: j.error }
+              : {}),
+        ...(j.resultThread ? { chatId: j.resultThread } : {}),
+        partial: j.partial,
+        ...(j.status === 'failed' ? { retry: true } : {}),
+        unseen: j.status === 'waiting' || ((j.status === 'done' || j.status === 'failed') && !j.seenAt),
+        ...(work ? { work } : {})
+      }
+    })
   }
 }

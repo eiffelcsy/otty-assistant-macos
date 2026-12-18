@@ -2,6 +2,7 @@ import { BrowserWindow, Menu, shell } from 'electron'
 import type { PanelOpenPayload, QuickState } from '../../shared/types'
 import { captureScreenshot, captureSelection, frontmostApp, MAX_TEXT } from '../capture'
 import { askAboutSelection } from '../captureRoute'
+import { dismissSay, poolOpens, sayFits } from '../notify'
 import { menuTemplate } from '../controls'
 import { closeViewer, exportDrawing, showDrawing, viewerContent } from '../draw'
 import { pendingFiles } from '../files'
@@ -19,6 +20,7 @@ import {
   pickupPicture,
   readPickup,
   resizeQuick,
+  resizeSay,
   setQuickState,
   showPanelAtCursor,
   shrinkPanel,
@@ -27,6 +29,7 @@ import {
   webPreferences
 } from '../windows'
 import { glideReady } from '../roomy'
+import { jobs } from '../core'
 import { handle, on } from './check'
 
 export function registerWindows(): void {
@@ -77,7 +80,11 @@ export function registerWindows(): void {
 
   on('bubble:drag', (_e, phase: 'start' | 'end') => {
     if (phase === 'start') return startBubbleDrag()
-    if (!endBubbleDrag()) void askAboutSelection('bubble') // a click, not a drag
+    if (endBubbleDrag()) return
+    // A click, not a drag: while a look-up waits in a chat, the pool opens that chat at its card (D-87).
+    const work = poolOpens()
+    if (work) openPanel(work, 'bubble')
+    else void askAboutSelection('bubble')
   })
   // D-37: files dropped on the otter start a new chat with them in the tray, in the window beside it.
   handle('bubble:feed', (_e, ids: string[]) => {
@@ -89,6 +96,15 @@ export function registerWindows(): void {
     const text = dropped.trim().slice(0, MAX_TEXT)
     if (text) openPanel({ context: { kind: 'text', text }, app: await frontmostApp() }, 'bubble')
   })
+  // D-87: the pool's speech box. It sends a look-up's id; main acts only on the question the box was shown.
+  handle('say:decide', async (_e, id: string, allow: boolean) => {
+    if (sayFits(id)) await jobs.answer(id, allow)
+  })
+  handle('say:dismiss', (_e, id: string) => dismissSay(id))
+  handle('say:open', (_e, id: string) => {
+    if (sayFits(id)) openPanel({ context: null, notice: `open-work:${id}` }, 'bubble')
+  })
+  on('say:height', (_e, height: number) => resizeSay(height))
   on('bubble:menu', () => {
     const b = getBubble()
     if (b) Menu.buildFromTemplate(menuTemplate()).popup({ window: b })

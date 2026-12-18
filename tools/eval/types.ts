@@ -59,6 +59,8 @@ export interface Case {
   /** The calendar's answer, and Notion's page text, when the case needs them. */
   calendar?: string
   notion?: string
+  /** Run as a background look-up (D-87): the prompt is the brief, under the researcher's prompt and read-only tools. */
+  job?: true
   expect: Expect
 }
 

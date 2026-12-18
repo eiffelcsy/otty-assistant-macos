@@ -41,6 +41,8 @@ async function chatSettled(world: World, panel: Page, look: Look = RAIL): Promis
 /** A look-up under way, in the Logbook's Now card. */
 const nowCard = (panel: Page, title: string = RAIL.title) => panel.locator('.log-now').filter({ hasText: title })
 const look = (panel: Page, title: string = RAIL.title) => lookEntry(panel, title)
+/** Its card in the chat that started it (D-87). */
+const workCard = (panel: Page, title: string = RAIL.title) => panel.getByRole('group', { name: title })
 
 /** The model requests a job sent, by its brief. */
 const jobRequests = (world: World, look: Look = RAIL) => world.turnRequests().filter((b) => (b.messages ?? []).some((m) => m.role === 'user' && textOf(m.content).includes(look.brief)))
@@ -131,9 +133,11 @@ test.describe('a job that meets trouble', () => {
     await expect(bubble).toHaveAttribute('title', /needs your OK/)
 
     // Allowed with the Wi-Fi off: the page can't be read, the next round can't be sent, and the Now card says so.
+    // The Logbook sends the question to its card in the chat (D-87), so it's answered there.
     await otty.control((c) => c.offline(true))
-    await details.getByRole('button', { name: 'Allow', exact: true }).click()
-    await panel.locator('.log-details__back').click()
+    await details.getByRole('button', { name: 'Open chat' }).click()
+    await workCard(panel).getByRole('button', { name: 'Read it' }).click()
+    await openLogbook(panel)
     await expect(nowCard(panel)).toContainText('Lost the connection. Trying again…', { timeout: 15_000 })
     await expect(bubble.locator('.bubble__working:not(.bubble__working--waiting)')).toBeVisible()
     await expect(bubble).toHaveAttribute('title', /looking into something/)
@@ -164,9 +168,10 @@ test.describe('a job that meets trouble', () => {
     await expect(details).toContainText(`Looked into “${RAIL.title}”`)
     await details.getByRole('button', { name: 'Open the report' }).click()
     await expect(panel.getByText('Full report: 50,000 yen for 7 days.')).toBeVisible()
-    // One report chat, under the job's title.
+    // One report, at the end of the chat that asked (D-87), and no chat of its own.
+    await expect(panel.getByText('Full report: 50,000 yen for 7 days.')).toHaveCount(1)
     await otty.go(panel, 'Chats')
-    await expect(panel.locator('.history__title').filter({ hasText: RAIL.title })).toHaveCount(1)
+    await expect(panel.locator('.history__title').filter({ hasText: RAIL.title })).toHaveCount(0)
   })
 })
 
@@ -238,7 +243,8 @@ test.describe('when it’s done', () => {
 
     await otty.go(again, 'Chats')
     await again.getByPlaceholder('Search your chats').fill('Kintetsu')
-    await expect(again.locator('.history__title').filter({ hasText: RAIL.title }).first()).toBeVisible()
+    // The report is in the chat that asked for it (D-87), so that's the chat found.
+    await expect(again.locator('.history__title')).toHaveCount(1)
   })
 
   test('a job waiting on an unfamiliar address can be allowed after a restart', { tag: ['@step-85'] }, async ({ otty, world }) => {
@@ -260,8 +266,9 @@ test.describe('when it’s done', () => {
     await openLogbook(again, 'Needs you')
     const details = await openEntry(again.locator('li.log-entry').filter({ hasText: 'Waiting: read travel-blog.example?' }))
     await expect(details.locator('code')).toHaveText(BLOG)
-    await details.getByRole('button', { name: 'Allow', exact: true }).click()
-    await expect(details).toContainText(`Looked into “${RAIL.title}”`)
+    await details.getByRole('button', { name: 'Open chat' }).click()
+    await workCard(again).getByRole('button', { name: 'Read it' }).click()
+    await expect(workCard(again)).toContainText('Looked into it')
     expect(toolText(world)).toContain('The 7-day pass is 50,000 yen.')
   })
 })
