@@ -6,6 +6,7 @@ import { getViewer } from './draw'
 import { readText } from './ocr'
 import { getStored, saveBubblePosition } from './settings'
 import { closeRoomy, expand, floatingSize, FLOATING, remember, sendState, shrink, windowState, SPACES, prepareStandIn, LIGHTS } from './roomy'
+import { currentOttyMood } from './notify'
 
 /** The pool (Spec 13): a 112 × 68 water in a 128 × 96 window, with room above for Otty’s head, the window's size for every place the bubble is measured. */
 const POOL = { width: 128, height: 96 }
@@ -75,9 +76,39 @@ export function createBubble(): BrowserWindow {
   bubble.setVisibleOnAllWorkspaces(true, SPACES)
   secure(bubble)
   load(bubble, 'bubble')
+  bubble.webContents.on('did-finish-load', () => bubble?.webContents.send('otty:mood', currentOttyMood()))
   bubble.once('ready-to-show', () => getStored().showBubble && bubble?.showInactive())
+  followPointer(bubble)
   bubble.on('closed', () => (bubble = null))
   return bubble
+}
+
+/**
+ * Otty looks at the pointer anywhere on the screen (D-95), but a page only hears it inside its own window, so while
+ * the pool shows main reads where it is and sends it, as the page's own coordinates, only when it moved.
+ */
+function followPointer(win: BrowserWindow): void {
+  let timer: NodeJS.Timeout | null = null
+  let last = ''
+  const tick = (): void => {
+    const nowMood = currentOttyMood()
+    if (nowMood.paused || nowMood.asleep) return
+    const p = screen.getCursorScreenPoint()
+    const b = win.getContentBounds()
+    const at = { x: p.x - b.x, y: p.y - b.y }
+    const key = `${at.x},${at.y}`
+    if (key === last) return
+    last = key
+    win.webContents.send('bubble:look', at)
+  }
+  const stop = (): void => {
+    if (timer) clearInterval(timer)
+    timer = null
+  }
+  // 20 a second is plenty: the rig eases toward each point, so the gaze moves smoothly between them.
+  win.on('show', () => (timer ??= setInterval(tick, 50)))
+  win.on('hide', stop)
+  win.on('closed', stop)
 }
 
 export function createPanel(): BrowserWindow {
@@ -119,9 +150,15 @@ export function createPanel(): BrowserWindow {
   })
   win.on('moved', () => remember(win))
   win.on('resized', () => remember(win))
-  win.webContents.on('did-finish-load', () => sendState(win))
+  win.webContents.on('did-finish-load', () => {
+    sendState(win)
+    win.webContents.send('otty:mood', currentOttyMood())
+  })
   win.on('closed', () => (panel = null))
-  win.on('show', () => panelSeen.forEach((fn) => fn()))
+  win.on('show', () => {
+    win.webContents.send('otty:mood', currentOttyMood())
+    panelSeen.forEach((fn) => fn())
+  })
   win.on('hide', () => panelSeen.forEach((fn) => fn()))
   // The move's stand-in picture (Spec 06) is made once the panel has been seen, so the first Expand has it ready.
   win.once('show', () => void prepareStandIn().catch(() => {}))

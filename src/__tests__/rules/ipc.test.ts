@@ -41,7 +41,7 @@ describe('a checked handler', () => {
   const calls = new Map<Channel, unknown[][]>()
   for (const c of channels) {
     const spy = (_e: unknown, ...args: unknown[]) => void calls.set(c, [...(calls.get(c) ?? []), args])
-    if (c === 'quick:resize' || c === 'quick:state' || c === 'bubble:drag' || c === 'bubble:menu') on(c, spy)
+    if (c === 'quick:resize' || c === 'quick:state' || c === 'bubble:drag' || c === 'bubble:menu' || c === 'pet:interact') on(c, spy)
     else handle(c, spy)
   }
   const send = (c: Channel, sender: object, senderFrame: object | null, args: unknown[]) => registered.get(c)!({ sender, senderFrame }, ...args)

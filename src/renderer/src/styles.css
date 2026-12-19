@@ -581,6 +581,24 @@ html[data-view='bubble'] body {
   display: block;
   width: 100%;
 }
+/* D-95: the rig draws over its painted frame, which keeps the size and shows until the rig is ready. */
+.rig-otty {
+  position: relative;
+  display: block;
+}
+/* The rig's artboard (768 × 512) has room for props around Otty, so the canvas is larger than the frame and
+   placed so the rig's Otty (102, 85 to 701, 419) lands on the painted one (25, 24 to 743, 423 of 768 × 447). */
+.rig-otty__canvas {
+  position: absolute;
+  left: -12.64%;
+  top: -17.38%;
+  width: 119.7%;
+  aspect-ratio: 768 / 512;
+  pointer-events: none;
+}
+.rig-otty--ready .rig-otty__frame {
+  visibility: hidden;
+}
 .pool__swap:not(.pool__swap--rest) {
   position: absolute;
   inset: 0;
