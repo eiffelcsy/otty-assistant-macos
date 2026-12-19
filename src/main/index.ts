@@ -8,8 +8,13 @@ import { openChat } from './captureRoute'
 import { checkPause, createTray, openRoomy, registerHotkeys } from './controls'
 import { jobs, startServices } from './core'
 import { registerIpc } from './ipc'
-import { setBadge } from './notify'
-import { createBubble, createPanel, createQuick, getPanel } from './windows'
+import { currentOttyMood, setBadge, signalOtty } from './notify'
+import { createAfkTracker, type AfkTracker } from './pet/afk'
+import { createPetSensor, type PetSensor } from './pet/sensor'
+import { createBubble, createPanel, createQuick, getBubble, getPanel } from './windows'
+
+let petSensor: PetSensor | null = null
+let afkTracker: AfkTracker | null = null
 
 // The app's lifecycle. What it starts lives elsewhere (D-45): the chat and jobs in `core.ts`, the windows' messages
 // in `ipc/`, where captures go in `captureRoute.ts`, the menu bar and hotkeys in `controls.ts`, and what the user is
@@ -30,7 +35,39 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc()
     createPanel().on('show', () => setBadge(false))
     createQuick().on('show', () => setBadge(false))
-    createBubble()
+    petSensor = createPetSensor()
+    afkTracker = createAfkTracker()
+    createBubble(petSensor)
+
+    let dragHungry = false
+    petSensor.onDrag((ev) => {
+      if (ev.active && (ev.hasFiles || ev.hasText)) {
+        if (!dragHungry) {
+          dragHungry = true
+          signalOtty({ kind: 'drag-global', active: true })
+        }
+      } else if (!ev.active && dragHungry) {
+        dragHungry = false
+        signalOtty({ kind: 'drag-global', active: false })
+      }
+    })
+    petSensor.onClick((ev) => {
+      const win = getBubble()
+      if (!win || !win.isVisible() || !currentOttyMood().asleep) return
+      const b = win.getContentBounds()
+      const cx = b.x + b.width / 2
+      const cy = b.y + b.height / 2
+      if (Math.hypot(ev.x - cx, ev.y - cy) <= 120) {
+        signalOtty({ kind: 'interact', action: 'poke' })
+      }
+    })
+    let lastAsleep = afkTracker.snapshot().asleep
+    if (lastAsleep) signalOtty({ kind: 'afk', asleep: true })
+    afkTracker.onChange((snap) => {
+      if (snap.asleep === lastAsleep) return
+      lastAsleep = snap.asleep
+      signalOtty({ kind: 'afk', asleep: snap.asleep, morning: snap.morning })
+    })
     registerHotkeys()
     setImmediate(startServices)
     powerMonitor.on('suspend', () => jobs.suspend())
@@ -50,6 +87,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', openRoomy)
   app.on('activate', openRoomy)
   app.on('will-quit', () => {
+    petSensor?.stop()
+    petSensor = null
+    afkTracker?.stop()
+    afkTracker = null
     globalShortcut.unregisterAll()
     closeStore()
   })
