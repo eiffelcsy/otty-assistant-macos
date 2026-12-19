@@ -97,6 +97,8 @@ interface RigOttyProps {
   lookMode?: 'global' | 'window' | 'none'
   /** Class applied to the fallback `<img>` (defaults to `pool__frame`). */
   frameClassName?: string
+  /** Face center on the artboard (0..1), used as the origin for pointer gaze. */
+  faceCenter?: { x: number; y: number }
   /** Optional class override for the `<canvas>` (defaults to `rig-otty__canvas`). */
   canvasClassName?: string
   /** Optional inline style for the `<canvas>`. */
@@ -120,6 +122,7 @@ export function RigOtty({
   numbers,
   lookMode = 'global',
   frameClassName = 'pool__frame',
+  faceCenter,
   canvasClassName = 'rig-otty__canvas',
   canvasStyle,
   onCaps
@@ -134,6 +137,7 @@ export function RigOtty({
   const moodRef = useRef(mood)
   const numbersRef = useRef(numbers)
   const onCapsRef = useRef(onCaps)
+  const faceCenterRef = useRef(faceCenter ?? FACE)
   const lastEmoteId = useRef(0)
   // shortcut: read once at mount; a change of the Mac's setting applies from the next mount.
   const [on] = useState(() => typeof window.matchMedia === 'function' && !window.matchMedia(REDUCED).matches)
@@ -143,6 +147,7 @@ export function RigOtty({
     moodRef.current = mood
     numbersRef.current = numbers
     onCapsRef.current = onCaps
+    faceCenterRef.current = faceCenter ?? FACE
   })
 
   useEffect(() => {
@@ -189,7 +194,8 @@ export function RigOtty({
 
     const lookAt = (x: number, y: number) => {
       const box = el.getBoundingClientRect()
-      const to = gaze({ x: box.left + box.width * FACE.x, y: box.top + box.height * FACE.y }, x, y)
+      const fc = faceCenterRef.current
+      const to = gaze({ x: box.left + box.width * fc.x, y: box.top + box.height * fc.y }, x, y)
       rig?.look(to.x, to.y)
     }
     const look = (e: PointerEvent) => lookAt(e.clientX, e.clientY)
