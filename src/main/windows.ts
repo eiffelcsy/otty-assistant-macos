@@ -6,6 +6,7 @@ import { getViewer } from './draw'
 import { readText } from './ocr'
 import { getStored, saveBubblePosition } from './settings'
 import { closeRoomy, expand, floatingSize, FLOATING, remember, sendState, shrink, windowState, SPACES, prepareStandIn, LIGHTS } from './roomy'
+import { DEFAULT_PET_STATE, type PetStateSnapshot } from '../shared/ottyPet'
 import { currentOttyMood } from './notify'
 import type { PetSensor } from './pet/sensor'
 
@@ -18,6 +19,25 @@ const GAP = 14
 let bubble: BrowserWindow | null = null
 let panel: BrowserWindow | null = null
 let quick: BrowserWindow | null = null
+
+export interface BubblePetHooks {
+  onVisibility(visible: boolean): void
+  onDragState(dragging: boolean): void
+  onHomeMoved(pos: { x: number; y: number }): void
+  getPetState(): PetStateSnapshot
+}
+
+let petHooks: BubblePetHooks | null = null
+export function setBubblePetHooks(hooks: BubblePetHooks | null): void {
+  petHooks = hooks
+}
+
+/** Resolves the docked pool's top-left position on screen. */
+export function defaultPoolPosition(): { x: number; y: number } {
+  const wa = screen.getPrimaryDisplay().workArea
+  const saved = getStored().bubblePosition
+  return saved && onSomeDisplay(saved) ? saved : { x: wa.x + wa.width - POOL.width - 24, y: wa.y + wa.height - POOL.height - 24 }
+}
 
 export function load(win: BrowserWindow, view: 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say'): void {
   // So main can tell which view sent a message, and refuse one a view has no business sending (D-44).
@@ -51,9 +71,7 @@ export const webPreferences = {
 }
 
 export function createBubble(sensor?: PetSensor): BrowserWindow {
-  const wa = screen.getPrimaryDisplay().workArea
-  const saved = getStored().bubblePosition
-  const pos = saved && onSomeDisplay(saved) ? saved : { x: wa.x + wa.width - POOL.width - 24, y: wa.y + wa.height - POOL.height - 24 }
+  const pos = defaultPoolPosition()
 
   bubble = new BrowserWindow({
     x: pos.x,
@@ -77,10 +95,18 @@ export function createBubble(sensor?: PetSensor): BrowserWindow {
   bubble.setVisibleOnAllWorkspaces(true, SPACES)
   secure(bubble)
   load(bubble, 'bubble')
-  bubble.webContents.on('did-finish-load', () => bubble?.webContents.send('otty:mood', currentOttyMood()))
+  bubble.webContents.on('did-finish-load', () => {
+    bubble?.webContents.send('otty:mood', currentOttyMood())
+    bubble?.webContents.send('pet:state', petHooks?.getPetState() ?? DEFAULT_PET_STATE)
+  })
+  bubble.on('show', () => petHooks?.onVisibility(true))
+  bubble.on('hide', () => petHooks?.onVisibility(false))
   bubble.once('ready-to-show', () => getStored().showBubble && bubble?.showInactive())
   followPointer(bubble, sensor)
-  bubble.on('closed', () => (bubble = null))
+  bubble.on('closed', () => {
+    petHooks?.onVisibility(false)
+    bubble = null
+  })
   return bubble
 }
 
@@ -192,11 +218,11 @@ export function shrinkPanel(): void {
 /** Where the floating window goes for a size: beside the bubble if it's showing, otherwise by the cursor. */
 function floatingSpot({ width: w, height: h }: { width: number; height: number }): { x: number; y: number } {
   if (bubble?.isVisible()) {
-    const [bx, by] = bubble.getPosition()
-    const wa = screen.getDisplayNearestPoint({ x: bx, y: by }).workArea
-    let x = bx - w - GAP
-    if (x < wa.x) x = bx + POOL.width + GAP
-    const y = Math.max(wa.y + GAP, Math.min(by + POOL.height - h, wa.y + wa.height - h - GAP))
+    const bb = bubble.getContentBounds()
+    const wa = screen.getDisplayNearestPoint({ x: bb.x, y: bb.y }).workArea
+    let x = bb.x - w - GAP
+    if (x < wa.x) x = bb.x + bb.width + GAP
+    const y = Math.max(wa.y + GAP, Math.min(bb.y + bb.height - h, wa.y + wa.height - h - GAP))
     return { x: Math.round(Math.max(wa.x + GAP, Math.min(x, wa.x + wa.width - w - GAP))), y: Math.round(y) }
   }
   const c = screen.getCursorScreenPoint()
@@ -464,14 +490,14 @@ export function showPanelAtCursor(): void {
 export function showPanelByBubble(): void {
   if (roomyForward()) return
   if (!bubble || !bubble.isVisible()) return showPanelAtCursor()
-  const [bx, by] = bubble.getPosition()
+  const bb = bubble.getContentBounds()
   // Prefer opening above-left of the bubble since it usually sits bottom-right.
   if (!panel) return
-  const wa = screen.getDisplayNearestPoint({ x: bx, y: by }).workArea
+  const wa = screen.getDisplayNearestPoint({ x: bb.x, y: bb.y }).workArea
   const [w, h] = panel.getSize()
-  let x = bx - w - GAP
-  if (x < wa.x) x = bx + POOL.width + GAP
-  let y = by + POOL.height - h
+  let x = bb.x - w - GAP
+  if (x < wa.x) x = bb.x + bb.width + GAP
+  let y = bb.y + bb.height - h
   y = Math.max(wa.y + GAP, Math.min(y, wa.y + wa.height - h - GAP))
   x = Math.max(wa.x + GAP, Math.min(x, wa.x + wa.width - w - GAP))
   panel.setPosition(Math.round(x), Math.round(y))
@@ -487,6 +513,7 @@ let dragMoved = false
 
 export function startBubbleDrag(): void {
   if (!bubble) return
+  petHooks?.onDragState(true)
   const c = screen.getCursorScreenPoint()
   const [wx, wy] = bubble.getPosition()
   dragOrigin = { cx: c.x, cy: c.y, wx, wy }
@@ -509,7 +536,9 @@ export function endBubbleDrag(): boolean {
   if (dragMoved && bubble) {
     const [x, y] = bubble.getPosition()
     saveBubblePosition({ x, y })
+    petHooks?.onHomeMoved({ x, y })
   }
+  petHooks?.onDragState(false)
   const moved = dragMoved
   dragMoved = false
   return moved

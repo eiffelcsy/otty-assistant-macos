@@ -24,6 +24,7 @@ import type {
 import { searchThreads } from '../../src/main/store/search'
 import { draw } from '../../src/renderer/src/draw/render'
 import type { BubbleMood, BubbleState, DrawingView } from '../../src/shared/types'
+import { DEFAULT_PET_STATE } from '../../src/shared/ottyPet'
 import type { Thread } from '../../src/main/store/types'
 import { entryDetails, logbook, type LogSources } from '../../src/main/logbook'
 import { home } from '../../src/main/home'
@@ -126,6 +127,8 @@ const settings: PublicSettings = {
   model: 'deepseek-flash',
   thinking: false,
   showBubble: true,
+  petMode: 'roam',
+  petCaretPeek: false,
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
@@ -1080,6 +1083,7 @@ const api: OttyApi = {
   // The preview's page hears the pointer itself, so there is no screen-wide one to send (D-95).
   onBubbleLook: () => () => {},
   petInteract: () => {},
+  petRecall: noop,
   onOttyMood: (cb) => {
     const base = {
       mood: scene === 'pool-working' ? 'working' : scene === 'pool-waiting' ? 'waiting' : scene === 'pool-paused' ? 'sleepy' : 'idle',
@@ -1100,6 +1104,10 @@ const api: OttyApi = {
       setTimeout(() => cb({ ...base, mood: 'idle', emote: null }), 2500)
     }, 4000)
     return () => clearInterval(t)
+  },
+  onPetState: (cb) => {
+    setTimeout(() => cb({ ...DEFAULT_PET_STATE }), 50)
+    return () => {}
   },
   onWindowVisible: () => () => {},
   // D-65: `&state=roomy` draws the roomy window's header and traffic-light row.

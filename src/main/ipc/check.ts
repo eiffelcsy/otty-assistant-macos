@@ -66,7 +66,9 @@ export const SETTABLE = {
   monthlyCap: checkedLater,
   capNoticed: (x) => typeof x === 'string' && /^\d{4}-\d{2}$/.test(x),
   myTiles: validTiles,
-  homeWidgets: validWidgets
+  homeWidgets: validWidgets,
+  petMode: oneOf('roam', 'pool', 'quiet'),
+  petCaretPeek: bool
 } as const satisfies Record<SettableKey, Guard>
 
 /**
@@ -220,7 +222,8 @@ export const CHANNELS = {
   'bubble:drag': { views: ['bubble'], args: [oneOf('start', 'end')] },
   'bubble:feed': { views: ['bubble'], args: [list(id, 5)] },
   'bubble:feed-text': { views: ['bubble'], args: [text(200_000)] },
-  'pet:interact': { views: ['bubble', 'panel'], args: [oneOf('pat', 'tickle', 'poke', 'feed-over', 'feed-leave', 'feed-drop', 'carry-start', 'carry-end')] }
+  'pet:interact': { views: ['bubble', 'panel'], args: [oneOf('pat', 'tickle', 'poke', 'feed-over', 'feed-leave', 'feed-drop', 'carry-start', 'carry-end')] },
+  'pet:recall': { views: ['bubble', 'panel'], args: [] }
 } as const satisfies Record<string, { views: readonly View[]; args: readonly Guard[] }>
 
 export type Channel = keyof typeof CHANNELS

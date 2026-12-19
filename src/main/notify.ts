@@ -19,7 +19,16 @@ let turnStartedAt = 0
 /** Returns the latest mood snapshot without replaying a one-shot emote. */
 export const currentOttyMood = (): OttyMoodSnapshot => moodArbiter.snapshot()
 
+const moodListeners = new Set<(snapshot: OttyMoodSnapshot) => void>()
+
+/** Subscribes main-process modules to semantic Otty mood/safety changes. */
+export function onOttyMoodChange(fn: (snapshot: OttyMoodSnapshot) => void): () => void {
+  moodListeners.add(fn)
+  return () => moodListeners.delete(fn)
+}
+
 function broadcastOttyMood(snapshot: OttyMoodSnapshot): void {
+  for (const fn of Array.from(moodListeners)) fn(snapshot)
   const bubble = getBubble()
   if (bubble && !bubble.isDestroyed()) bubble.webContents.send('otty:mood', snapshot)
   const panel = getPanel()

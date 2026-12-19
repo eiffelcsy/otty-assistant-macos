@@ -33,7 +33,7 @@ vi.mock('../windows', () => ({
   whenPanelShownOrHidden: vi.fn()
 }))
 
-import { celebrate, currentOttyMood, forward, signalOtty, tellActivity, tellSettings } from '../notify'
+import { celebrate, currentOttyMood, forward, onOttyMoodChange, signalOtty, tellActivity, tellSettings } from '../notify'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -105,5 +105,16 @@ describe('notify & mood arbiter bridge', () => {
 
     celebrate('happy')
     vi.advanceTimersByTime(2_500)
+  })
+
+  it('notifies main-process mood subscribers via onOttyMoodChange and cleans up on unsubscribe', () => {
+    const seen: { mood: string; asleep: boolean }[] = []
+    const off = onOttyMoodChange((next) => seen.push({ mood: next.mood, asleep: next.asleep }))
+    signalOtty({ kind: 'turn-start' })
+    expect(seen).toEqual([{ mood: 'thinking', asleep: false }])
+
+    off()
+    signalOtty({ kind: 'turn-reset' })
+    expect(seen).toHaveLength(1)
   })
 })

@@ -65,6 +65,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 │ knownUrls.ts   which addresses read_page may open      │
 │ copyFormats.ts tables on the clipboard as HTML + tabs  │
 │ ocr.ts         runs the otty-ocr Swift helper          │
+│ pet/           desktop-pet sensor, AFK, brain, loop    │
 │ explainCache   explain cards, warmed after an answer   │
 │ language.ts    which language each answer uses         │
 │ settings.ts    settings over a backend; keys per service│
@@ -103,7 +104,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
-| D-95 | Otty, alive: one full-body Otty rigged in Rive (breath, blinks, looking, moods, emotes), replacing the swapped frames and the bust everywhere | 🔨 step 1 player and v2/v8 `otty.riv` wired on `feat/otty-rig` (watermarked free-plan export); idle cost and smoke checks next | D-71's float art, the Rive CLI | L in all (spike: M) |
+| D-95 | Otty, alive & desktop pet: full-body Otty rigged in Rive (`Float`, `Tread`, `Swim`, `Sit`), `ottyMood` arbiter, and roaming desktop pet with metadata-only sensor and safety suppression | 🔨 `otty-rig`, `pet-sensor`, `Tread`/`Swim`/`Sit`, and desktop-pet roaming wired across pool, Cove, settings, and tray; free-plan watermarked `.riv` export only remaining | D-71's float art, the Rive CLI | L in all (spike: M) |
 | D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. Must finish before the iOS app starts | ⏳ rules apply now; stages ride along | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
 | D-55 | Your features: a non-coder asks and Otty builds a feature on a separate, sandboxed feature host (Cordis-shaped: declared services, revertible), to keep, change, turn off or remove with no effect on core; the builder takes a "world", so Otty Code can be added later | ⏳ after the core services (moved down 2026-11-24) | D-56 (done); services from D-54, D-73 and D-77 | L (step 0: S) |
@@ -290,21 +291,18 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
 
 **Not now.** The box's hardware and OS image, a relay for faces away from home, a local model on the box (it can already be any `Profile` address), and moving off Electron on the Mac.
 
-## D-95 · Otty, alive: a full-body Rive rig 🔨
+## D-95 · Otty, alive: a full-body Rive rig & desktop pet 🔨
 
-**Goal.** Otty stops being a set of swapped paintings and becomes one full-body creature that breathes, blinks, looks at you, and has moods, so it feels like it lives in the laptop. Research, v2/v8 rebuild notes, and tool choice: [rig-research](design/rig-research.md).
+**Goal.** Otty stops being a set of swapped paintings and becomes one full-body creature that breathes, blinks, looks at you, carries continuous moods and emotes everywhere (pool, Cove, onboarding), and optionally swims across your desktop while staying strictly metadata-only and non-intrusive. Research, v2/v8 rebuild notes, pose builds, and tool choice: [rig-research](design/rig-research.md).
 
 **Design.**
-- **Art & rig (`tools/otty-rig/`).** The `Float` artboard (`768 × 512`), `Otty` state machine, and `Otty` ViewModel (`lookX`, `lookY`, `mood` enum: `idle`, `thinking`, `happy`, `oops`, `sleepy`, `hungry`, `munch`, `caught`, `working`, `waiting`; triggers: `heart`, `laugh`, `aha`, `curious`, `frustrated`, `celebrate`, `eat`, `drink`, `tickle`, `music`, `shy`, `sweat`) are authored as text in `tools/otty-rig/scene.rml` with `tools/otty-rig/mesh.py` and verified headless with `rive tools/otty-rig --verify` (0 errors, 0 warnings). No scripts are embedded in the `.riv` file.
-- **In the pool (`feat/otty-rig`).** `src/renderer/src/lib/rig.ts` loads `@rive-app/canvas-lite` and `src/renderer/src/assets/otty/otty.riv` lazily as inline bytes (`setWasmBinary`), so nothing is fetched remotely; `csp.config.ts` adds `'wasm-unsafe-eval'` and `img-src blob:`. `components/RigOtty.tsx` renders over the painted fallback frame (kept for reduced motion, load failure, inactive states, and `data-asleep`), copies frames to the underwater layer, maps pool states via `poolToMood`, and detects `mood` enum support at load time so older stand-in `.riv` files still work cleanly for resting + gaze + `heart` while falling back to painted frames for other moods.
-- **Desktop gaze.** While the pool is shown, `followPointer` in `src/main/windows.ts` sends `bubble:look` (page coordinates) when the cursor moves (20 Hz). `gaze()` in `RigOtty.tsx` eases toward the pointer.
-- **Preview.** `?view=bubble&scene=pool-happy` fires `happy` every 4 s in `tools/ui-preview`.
+- **Art & rig (`tools/otty-rig/`).** Four artboards in `otty.riv`: `Float` (`768 × 512`), `Tread` (`512 × 512`), `Swim` (`768 × 512`, with `swimSpeed`/`turn` 1D blends), and `Sit` (`512 × 512`), built cleanly with `tools/otty-rig/mesh.py`, `scene.rml`, and `build_poses.py` (0 verify errors/warnings, no embedded scripts), driven by `Otty` ViewModel (`lookX`, `lookY`, `mood` enum, `swimSpeed`, `turn`, and 12 emote triggers).
+- **In the UI (`src/renderer/src/components/RigOtty.tsx`, `Cove.tsx`, `Bubble.tsx`).** `src/shared/ottyMood.ts` arbitrates continuous moods, tickle detection, cooldowns, and safety lockouts across main (`notify.ts`) and renderer; `RigOtty` caches `otty.riv` bytes in `lib/rig.ts`, auto-pauses when hidden by layout, and falls back to painted frames under `prefers-reduced-motion` or `data-asleep`.
+- **Sensors & desktop pet (`tools/otty-pet-sensor/`, `src/main/pet/`).** A universal Swift helper streams JSON-lines pointer, click, drag, visible-window-bounds, and typing-cadence metadata without ever reading keystrokes, text, or passwords (skipping `AXSecureTextField`). `afk.ts`, `brain.ts`, and `controller.ts` coordinate roaming velocity, active-window-edge perching, drag/click avoidance, opt-in `petCaretPeek`, `petMode` (`roam` / `pool` / `quiet`), and `"Send Otty back to the pool"` recall (`controls.ts`, `windows.ts`, `Bubble.tsx`).
+- **Settings & Preview.** Settings › You & Otty exposes **Desktop pet** (`Roam screen` / `Stay in pool` / `Quiet`) and opt-in **Peek while I type** (`petCaretPeek`, off by default, disabled when not roaming).
 
 **Still to do:**
-- Re-publish without the watermark on a paid plan (`rive tools/otty-rig --publish` and copy `tools/otty-rig/build/otty.riv` to `src/renderer/src/assets/otty/otty.riv`); the current 322 KB v2/v8 export is a free-plan build with Rive's splash screen.
-- Measure idle CPU with `OTTY_METRICS=1` against NFR-3 and step down if needed.
-- Handle smoke's frozen pose and verify desktop gaze by eye in the real app.
-- Build the future `tread`, `swim`, and `sit` poses.
+- Re-publish `src/renderer/src/assets/otty/otty.riv` without the Rive splash screen on a paid plan (`rive tools/otty-rig --publish`).
 
 ## D-59 · Foundations: tokens and core components 🔨
 
@@ -1011,3 +1009,6 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 217. A look-up that comes across a page it hasn't seen → its card asks "Read this page?" inside the chat. Logbook › Needs you → its row says **Open chat**, which opens the chat at the card. Read it → the card keeps a receipt and carries on, and the report arrives in the chat
 218. Start a look-up, then close the window before it reaches a page it hasn't seen → a speech box over the pool asks "Can I read this page?" for that look-up, without taking the focus. Read it → it carries on, and the report is in the chat when you open it. ✋ also by eye: the box sits just above the pool with its tail at Otty's head (or below it near the top of the screen), Not now closes it, and clicking the pool while something needs you opens the chat at its card
 219. ✋ A doc card's **Save PDF** saves an A4 PDF with the title, tables and sources, and the doc's Keep puts it in the Pouch, where its stone shows the first lines. (✋ because the save dialog and the printed pages need a person to look.)
+220. Settings › You & Otty › **Desktop pet** switches between `Roam screen`, `Stay in pool`, and `Quiet`, **Peek while I type** starts off and disables when not roaming, and the choice persists after Otty restarts
+221. **Send Otty back to the pool** recalls a roaming otter back into its floating pool and resets roaming without closing the bubble or raising errors
+222. ✋ On macOS with a full-desktop workspace: clicking and dragging files steers a roaming Otty clear of the pointer, it perches beside another app's window edge, respects **Quiet** / Pause everything / open panels by returning to dock, and **Peek while I type** peeks only after opt-in and Accessibility permission (while ignoring `AXSecureTextField` password fields). (✋ because live window-server drags and third-party Accessibility focus cannot run inside the hermetic Electron smoke fixture.)

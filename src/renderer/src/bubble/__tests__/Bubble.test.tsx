@@ -252,4 +252,16 @@ describe('the water (D-83)', () => {
     fireEvent.pointerEnter(pool(container))
     expect(container.querySelectorAll('.pool__ring').length).toBe(1)
   })
+
+  it('morphs into roaming posture on pet:state and returns to pool when docked', () => {
+    let petCb: (s: { posture: 'in-pool' | 'swimming' | 'perched' | 'peeking'; facing: 'left' | 'right'; swimSpeed: number; turn: number; roaming: boolean }) => void = () => {}
+    Object.assign(window.otty, { onPetState: (cb: typeof petCb) => ((petCb = cb), () => {}) })
+    const { container } = render(<Bubble />)
+    act(() => petCb({ posture: 'swimming', facing: 'left', swimSpeed: 75, turn: -20, roaming: true }))
+    expect(pool(container).classList.contains('pool--roaming')).toBe(true)
+    expect(container.querySelector('.pool__otty--roam')).not.toBeNull()
+    act(() => petCb({ posture: 'in-pool', facing: 'right', swimSpeed: 0, turn: 0, roaming: false }))
+    expect(pool(container).classList.contains('pool--roaming')).toBe(false)
+    expect(container.querySelector('.pool__otty--roam')).toBeNull()
+  })
 })
