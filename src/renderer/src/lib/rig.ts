@@ -19,6 +19,9 @@ export interface StartRigOptions {
   idleFps?: number
 }
 
+let cachedWasm: ArrayBuffer | null = null
+let cachedRiv: ArrayBuffer | null = null
+
 function bytes(dataUrl: string): ArrayBuffer {
   const text = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
   const out = new Uint8Array(text.length)
@@ -26,7 +29,11 @@ function bytes(dataUrl: string): ArrayBuffer {
   return out.buffer
 }
 
-RuntimeLoader.setWasmBinary(bytes(wasm))
+function rivBuffer(): ArrayBuffer {
+  return (cachedRiv ??= bytes(riv)).slice(0)
+}
+
+RuntimeLoader.setWasmBinary((cachedWasm ??= bytes(wasm)))
 
 export interface Rig {
   /** Where Otty should look, -1..1 each way from the face; eased here, a little late, like attention. */
@@ -58,6 +65,7 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
   let pendingEmote: RigEmote | null = null
   const pendingNumbers: Record<string, number> = {}
   let paused = false
+  let loaded = false
   let stopped = false
   let boostUntil = 0
   let swimSpeed = 0
@@ -82,7 +90,7 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
 
   const wakeActive = (ms = ACTIVE_BOOST_MS): void => {
     boostUntil = Math.max(boostUntil, Date.now() + ms)
-    if (!paused && !stopped) {
+    if (loaded && !effectivelyPaused() && !stopped) {
       clearThrottle()
       rive.startRendering()
     }
@@ -99,14 +107,25 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
   }
 
   let ro: ResizeObserver | null = null
+  let hiddenByLayout = canvas.clientWidth === 0 || canvas.clientHeight === 0
+  let lastW = 0
+  let lastH = 0
+  let resizeRaf: number | null = null
   const syncSize = (): void => {
-    if (stopped || canvas.clientWidth === 0 || canvas.clientHeight === 0) return
+    const w = canvas.clientWidth
+    const h = canvas.clientHeight
+    hiddenByLayout = w === 0 || h === 0
+    if (stopped || hiddenByLayout || (w === lastW && h === lastH)) return
+    lastW = w
+    lastH = h
     rive.resizeDrawingSurfaceToCanvas()
   }
 
+  const effectivelyPaused = (): boolean => paused || hiddenByLayout
+
   const rive = new Rive({
     canvas,
-    buffer: bytes(riv),
+    buffer: rivBuffer(),
     artboard,
     stateMachines: stateMachine,
     autoplay: true,
@@ -115,11 +134,25 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     layout: new Layout({ fit: Fit.Contain }),
     onLoad: () => {
       if (stopped) return
+      loaded = true
       syncSize()
+      if (effectivelyPaused()) rive.stopRendering()
       if (typeof ResizeObserver === 'function') {
         ro = new ResizeObserver(() => {
+          const wasHidden = hiddenByLayout
           syncSize()
-          if (!paused && !stopped) rive.drawFrame()
+          if (hiddenByLayout) {
+            clearThrottle()
+            if (loaded) rive.stopRendering()
+            return
+          }
+          if (wasHidden && !paused && !stopped) wakeActive(400)
+          else if (loaded && !effectivelyPaused() && !stopped && resizeRaf === null) {
+            resizeRaf = requestAnimationFrame(() => {
+              resizeRaf = null
+              if (loaded && !effectivelyPaused() && !stopped) rive.drawFrame()
+            })
+          }
         })
         ro.observe(canvas)
       }
@@ -149,16 +182,16 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
       if (ly) ly.value = now.y * 100
     }
     if (dt > 0) frame?.()
-    if (dt > 0 && !paused && !isActive()) {
+    if (dt > 0 && !effectivelyPaused() && !isActive()) {
       // Stop the 60 Hz rAF loop right after draw() finishes and schedule the next low-rate idle tick.
       queueMicrotask(() => {
-        if (stopped || paused || isActive()) return
+        if (stopped || effectivelyPaused() || isActive()) return
         rive.stopRendering()
         if (!throttleTimer) {
           const interval = Math.max(16, Math.round(1000 / Math.max(1, idleFps)))
           throttleTimer = setTimeout(() => {
             throttleTimer = null
-            if (!stopped && !paused) rive.startRendering()
+            if (!stopped && !effectivelyPaused()) rive.startRendering()
           }, interval)
         }
       })
@@ -199,16 +232,16 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
       pendingNumbers[name] = value
       if (name === 'swimSpeed') {
         swimSpeed = value
-        if (value > 0.5 && !paused && !stopped) wakeActive(400)
+        if (value > 0.5 && !effectivelyPaused() && !stopped) wakeActive(400)
       }
       applyNumber(name, value)
     },
     onFrame: (fn) => (frame = fn),
     pause: (next) => {
       paused = next
-      if (next) {
+      if (effectivelyPaused()) {
         clearThrottle()
-        rive.stopRendering()
+        if (loaded) rive.stopRendering()
       } else if (!stopped) {
         wakeActive(800)
       }
@@ -217,6 +250,10 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
       stopped = true
       ro?.disconnect()
       ro = null
+      if (resizeRaf !== null) {
+        cancelAnimationFrame(resizeRaf)
+        resizeRaf = null
+      }
       clearThrottle()
       rive.cleanup()
     }
