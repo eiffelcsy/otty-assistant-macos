@@ -7,12 +7,13 @@ import { expect, test, type Otty } from '../fixtures'
 async function size(otty: Otty, panel: Page, width: number, height = 760): Promise<void> {
   await otty.app.evaluate(({ BrowserWindow }, [w, h]) => {
     const win = BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('view=panel'))
-    win!.setSize(w, h)
     // These steps sample motion frame by frame; on CI's unattended Mac the background-only app's panel counts as in the
     // background, and Chromium throttles its frames, so animations froze and jumped (steps 178, 179).
     win!.webContents.setBackgroundThrottling(false)
+    win!.setSize(w, h)
   }, [width, height])
-  await expect.poll(() => panel.evaluate(() => window.innerWidth)).toBe(width)
+  // Cold shard-2 startup on CI's Mac can exceed 10 s while Electron + Rive initialize before the first resize lands.
+  await expect.poll(() => panel.evaluate(() => window.innerWidth), { timeout: 25_000 }).toBe(width)
   // The window is wide before React has drawn the nav for it; specs that click `.nav-btn` in page code need it there.
   if (width >= 640) await expect(panel.locator('.frame__nav')).toBeVisible()
 }
