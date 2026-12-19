@@ -103,6 +103,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
+| D-95 | Otty, alive: one full-body Otty rigged in Rive (breath, blinks, looking, moods, emotes), replacing the swapped frames and the bust everywhere | 🔨 step 1 player and v2/v8 `otty.riv` wired on `feat/otty-rig` (watermarked free-plan export); idle cost and smoke checks next | D-71's float art, the Rive CLI | L in all (spike: M) |
 | D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. Must finish before the iOS app starts | ⏳ rules apply now; stages ride along | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
 | D-55 | Your features: a non-coder asks and Otty builds a feature on a separate, sandboxed feature host (Cordis-shaped: declared services, revertible), to keep, change, turn off or remove with no effect on core; the builder takes a "world", so Otty Code can be added later | ⏳ after the core services (moved down 2026-11-24) | D-56 (done); services from D-54, D-73 and D-77 | L (step 0: S) |
@@ -288,6 +289,22 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
 **Gate for iOS.** Stages 1–6 done; stage 7 only if the iPhone needs the Mac's hands.
 
 **Not now.** The box's hardware and OS image, a relay for faces away from home, a local model on the box (it can already be any `Profile` address), and moving off Electron on the Mac.
+
+## D-95 · Otty, alive: a full-body Rive rig 🔨
+
+**Goal.** Otty stops being a set of swapped paintings and becomes one full-body creature that breathes, blinks, looks at you, and has moods, so it feels like it lives in the laptop. Research, v2/v8 rebuild notes, and tool choice: [rig-research](design/rig-research.md).
+
+**Design.**
+- **Art & rig (`tools/otty-rig/`).** The `Float` artboard (`768 × 512`), `Otty` state machine, and `Otty` ViewModel (`lookX`, `lookY`, `mood` enum: `idle`, `thinking`, `happy`, `oops`, `sleepy`, `hungry`, `munch`, `caught`, `working`, `waiting`; triggers: `heart`, `laugh`, `aha`, `curious`, `frustrated`, `celebrate`, `eat`, `drink`, `tickle`, `music`, `shy`, `sweat`) are authored as text in `tools/otty-rig/scene.rml` with `tools/otty-rig/mesh.py` and verified headless with `rive tools/otty-rig --verify` (0 errors, 0 warnings). No scripts are embedded in the `.riv` file.
+- **In the pool (`feat/otty-rig`).** `src/renderer/src/lib/rig.ts` loads `@rive-app/canvas-lite` and `src/renderer/src/assets/otty/otty.riv` lazily as inline bytes (`setWasmBinary`), so nothing is fetched remotely; `csp.config.ts` adds `'wasm-unsafe-eval'` and `img-src blob:`. `components/RigOtty.tsx` renders over the painted fallback frame (kept for reduced motion, load failure, inactive states, and `data-asleep`), copies frames to the underwater layer, maps pool states via `poolToMood`, and detects `mood` enum support at load time so older stand-in `.riv` files still work cleanly for resting + gaze + `heart` while falling back to painted frames for other moods.
+- **Desktop gaze.** While the pool is shown, `followPointer` in `src/main/windows.ts` sends `bubble:look` (page coordinates) when the cursor moves (20 Hz). `gaze()` in `RigOtty.tsx` eases toward the pointer.
+- **Preview.** `?view=bubble&scene=pool-happy` fires `happy` every 4 s in `tools/ui-preview`.
+
+**Still to do:**
+- Re-publish without the watermark on a paid plan (`rive tools/otty-rig --publish` and copy `tools/otty-rig/build/otty.riv` to `src/renderer/src/assets/otty/otty.riv`); the current 322 KB v2/v8 export is a free-plan build with Rive's splash screen.
+- Measure idle CPU with `OTTY_METRICS=1` against NFR-3 and step down if needed.
+- Handle smoke's frozen pose and verify desktop gaze by eye in the real app.
+- Build the future `tread`, `swim`, and `sit` poses.
 
 ## D-59 · Foundations: tokens and core components 🔨
 

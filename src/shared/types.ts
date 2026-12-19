@@ -1,6 +1,7 @@
 import type { ServiceId } from './services'
 import type { MyTile } from './tiles'
 import type { HomeWidget } from './homeWidgets'
+import type { OttyMoodSnapshot, PetInteraction } from './ottyMood'
 
 // Types shared by main, preload and renderer. Type-only: no runtime code here.
 
@@ -1063,6 +1064,10 @@ export interface OttyApi {
   feedOtty(ids: string[]): Promise<void>
   /** Text dragged onto the otter: a new chat with it as a highlight from the app it came from (D-37 step 2). */
   feedOttyText(text: string): Promise<void>
+  /** Playful or feeding interaction with Otty (pat, tickle, poke, drag, carry). */
+  petInteract(action: PetInteraction): void
+  /** Current mood, safety lock, and any newly triggered emote from main's mood arbiter. */
+  onOttyMood(cb: (snapshot: OttyMoodSnapshot) => void): () => void
 
   onChatEvent(cb: (e: ChatEvent) => void): () => void
   onPanelOpen(cb: (p: PanelOpenPayload) => void): () => void
@@ -1072,6 +1077,8 @@ export interface OttyApi {
   onBubbleMood(cb: (mood: BubbleMood) => void): () => void
   /** True while an answer is waiting that the user hasn't seen. */
   onBubbleBadge(cb: (on: boolean) => void): () => void
+  /** Where the pointer is on the screen, in the pool's own page coordinates, while the pool shows (D-95). */
+  onBubbleLook(cb: (at: { x: number; y: number }) => void): () => void
   /** Whether this window is on screen. */
   onWindowVisible(cb: (visible: boolean) => void): () => void
   /** Which state the Otty window is in: on load and after every Expand or Shrink. */

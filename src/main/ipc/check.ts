@@ -219,7 +219,8 @@ export const CHANNELS = {
   'bubble:menu': { views: ['bubble'], args: [] },
   'bubble:drag': { views: ['bubble'], args: [oneOf('start', 'end')] },
   'bubble:feed': { views: ['bubble'], args: [list(id, 5)] },
-  'bubble:feed-text': { views: ['bubble'], args: [text(200_000)] }
+  'bubble:feed-text': { views: ['bubble'], args: [text(200_000)] },
+  'pet:interact': { views: ['bubble', 'panel'], args: [oneOf('pat', 'tickle', 'poke', 'feed-over', 'feed-leave', 'feed-drop', 'carry-start', 'carry-end')] }
 } as const satisfies Record<string, { views: readonly View[]; args: readonly Guard[] }>
 
 export type Channel = keyof typeof CHANNELS

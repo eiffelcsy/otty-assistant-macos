@@ -10,6 +10,7 @@ const otty = {
   onBubbleState: () => () => {},
   onBubbleBadge: () => () => {},
   onBubbleMood: () => () => {},
+  onBubbleLook: () => () => {},
   dropFiles: vi.fn(async (files: File[]) => files.map((f, i) => ({ id: `id${i}`, name: f.name }))),
   feedOtty: vi.fn(async () => {}),
   feedOttyText: vi.fn(async () => {}),

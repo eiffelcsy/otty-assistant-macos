@@ -8,6 +8,7 @@ import { contentSecurityPolicy } from '../../csp.config'
 export default defineConfig({
   root: __dirname,
   plugins: [react(), contentSecurityPolicy],
+  assetsInclude: ['**/*.riv', '**/*.wasm'],
   build: { outDir: resolve(__dirname, '../../out/ui-preview'), emptyOutDir: true },
   server: { port: 5199, strictPort: true, fs: { allow: [resolve(__dirname, '../..')] } },
   preview: { port: 5198, strictPort: true }
