@@ -20,4 +20,5 @@ tools/otty-art/tries/
 tools/otty-rig/check.png
 tools/otty-rig/shapes.png
 tools/otty-rig/build/
+tools/otty-rig/__pycache__/
 tools/otty-art/__pycache__/
