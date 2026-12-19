@@ -98,6 +98,12 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     if (prop) prop.value = value
   }
 
+  let ro: ResizeObserver | null = null
+  const syncSize = (): void => {
+    if (stopped || canvas.clientWidth === 0 || canvas.clientHeight === 0) return
+    rive.resizeDrawingSurfaceToCanvas()
+  }
+
   const rive = new Rive({
     canvas,
     buffer: bytes(riv),
@@ -109,7 +115,14 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     layout: new Layout({ fit: Fit.Contain }),
     onLoad: () => {
       if (stopped) return
-      rive.resizeDrawingSurfaceToCanvas()
+      syncSize()
+      if (typeof ResizeObserver === 'function') {
+        ro = new ResizeObserver(() => {
+          syncSize()
+          if (!paused && !stopped) rive.drawFrame()
+        })
+        ro.observe(canvas)
+      }
       vm = rive.viewModelInstance
       const hasMood = !!vm?.enum('mood')
       if (hasMood) applyMood(wantedMood)
@@ -202,6 +215,8 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     },
     stop: () => {
       stopped = true
+      ro?.disconnect()
+      ro = null
       clearThrottle()
       rive.cleanup()
     }

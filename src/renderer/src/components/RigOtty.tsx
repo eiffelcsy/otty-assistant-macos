@@ -60,7 +60,7 @@ export function RigGroup({ children }: { children: ReactNode }) {
 
 function copyFrame(store: RigGroupStore): void {
   const source = store.canvas
-  if (!source) return
+  if (!source || source.width === 0 || source.height === 0) return
   for (const [to, drawn] of store.copies) {
     if (to.width !== source.width) to.width = source.width
     if (to.height !== source.height) to.height = source.height
