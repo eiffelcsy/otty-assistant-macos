@@ -7,6 +7,7 @@ import { readText } from './ocr'
 import { getStored, saveBubblePosition } from './settings'
 import { closeRoomy, expand, floatingSize, FLOATING, remember, sendState, shrink, windowState, SPACES, prepareStandIn, LIGHTS } from './roomy'
 import { currentOttyMood } from './notify'
+import type { PetSensor } from './pet/sensor'
 
 /** The pool (Spec 13): a 112 × 68 water in a 128 × 96 window, with room above for Otty’s head, the window's size for every place the bubble is measured. */
 const POOL = { width: 128, height: 96 }
@@ -49,7 +50,7 @@ export const webPreferences = {
   sandbox: true
 }
 
-export function createBubble(): BrowserWindow {
+export function createBubble(sensor?: PetSensor): BrowserWindow {
   const wa = screen.getPrimaryDisplay().workArea
   const saved = getStored().bubblePosition
   const pos = saved && onSomeDisplay(saved) ? saved : { x: wa.x + wa.width - POOL.width - 24, y: wa.y + wa.height - POOL.height - 24 }
@@ -78,35 +79,44 @@ export function createBubble(): BrowserWindow {
   load(bubble, 'bubble')
   bubble.webContents.on('did-finish-load', () => bubble?.webContents.send('otty:mood', currentOttyMood()))
   bubble.once('ready-to-show', () => getStored().showBubble && bubble?.showInactive())
-  followPointer(bubble)
+  followPointer(bubble, sensor)
   bubble.on('closed', () => (bubble = null))
   return bubble
 }
 
 /**
  * Otty looks at the pointer anywhere on the screen (D-95), but a page only hears it inside its own window, so while
- * the pool shows main reads where it is and sends it, as the page's own coordinates, only when it moved.
+ * the pool shows main subscribes to the native pointer sensor (or falls back to cursor polling) and sends page coords.
  */
-function followPointer(win: BrowserWindow): void {
+function followPointer(win: BrowserWindow, sensor?: PetSensor): void {
+  let unsub: (() => void) | null = null
   let timer: NodeJS.Timeout | null = null
   let last = ''
-  const tick = (): void => {
+  const sendLook = (p: { x: number; y: number }): void => {
     const nowMood = currentOttyMood()
-    if (nowMood.paused || nowMood.asleep) return
-    const p = screen.getCursorScreenPoint()
+    if (nowMood.paused || nowMood.asleep || win.isDestroyed()) return
     const b = win.getContentBounds()
-    const at = { x: p.x - b.x, y: p.y - b.y }
+    const at = { x: Math.round(p.x - b.x), y: Math.round(p.y - b.y) }
     const key = `${at.x},${at.y}`
     if (key === last) return
     last = key
     win.webContents.send('bubble:look', at)
   }
   const stop = (): void => {
-    if (timer) clearInterval(timer)
-    timer = null
+    if (unsub) {
+      unsub()
+      unsub = null
+    }
+    if (timer) {
+      clearInterval(timer)
+      timer = null
+    }
   }
   // 20 a second is plenty: the rig eases toward each point, so the gaze moves smoothly between them.
-  win.on('show', () => (timer ??= setInterval(tick, 50)))
+  win.on('show', () => {
+    if (sensor) unsub ??= sensor.onPointer((ev) => sendLook(ev))
+    else timer ??= setInterval(() => sendLook(screen.getCursorScreenPoint()), 50)
+  })
   win.on('hide', stop)
   win.on('closed', stop)
 }
