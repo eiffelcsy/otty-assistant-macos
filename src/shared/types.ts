@@ -2,6 +2,7 @@ import type { ServiceId } from './services'
 import type { MyTile } from './tiles'
 import type { HomeWidget } from './homeWidgets'
 import type { OttyMoodSnapshot, PetInteraction } from './ottyMood'
+import type { PetMode, PetStateSnapshot } from './ottyPet'
 
 // Types shared by main, preload and renderer. Type-only: no runtime code here.
 
@@ -172,6 +173,10 @@ export interface PublicSettings {
   model: string
   thinking: boolean
   showBubble: boolean
+  /** Desktop-pet roaming behavior (`roam`, `pool`, or `quiet`). */
+  petMode?: PetMode
+  /** Whether Otty peeks out near the text caret while typing. */
+  petCaretPeek?: boolean
   askHotkey: string
   snapHotkey: string
   screenHotkey: string
@@ -297,6 +302,8 @@ export type SettableKey =
   | 'capNoticed'
   | 'myTiles'
   | 'homeWidgets'
+  | 'petMode'
+  | 'petCaretPeek'
 
 export interface Permissions {
   platform: string
@@ -1066,8 +1073,12 @@ export interface OttyApi {
   feedOttyText(text: string): Promise<void>
   /** Playful or feeding interaction with Otty (pat, tickle, poke, drag, carry). */
   petInteract(action: PetInteraction): void
+  /** Recalls Otty back to its pool and resets roaming. */
+  petRecall(): Promise<void>
   /** Current mood, safety lock, and any newly triggered emote from main's mood arbiter. */
   onOttyMood(cb: (snapshot: OttyMoodSnapshot) => void): () => void
+  /** Current desktop-pet posture, facing, swim parameters, and roaming state. */
+  onPetState(cb: (state: PetStateSnapshot) => void): () => void
 
   onChatEvent(cb: (e: ChatEvent) => void): () => void
   onPanelOpen(cb: (p: PanelOpenPayload) => void): () => void

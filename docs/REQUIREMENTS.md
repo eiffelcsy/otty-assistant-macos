@@ -243,6 +243,11 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-27.2 Settings › Help has How do I…, Send feedback (the note shown in full, the log attached only if chosen) and Open the log folder. A taken shortcut gets a free one offered.
 - FR-27.3 The installed app updates itself from GitHub releases signed like the running copy, and never checks while nothing may leave the Mac.
 
+### FR-28 Desktop-pet Otty (P1, D-95)
+- FR-28.1 Users can switch **Desktop pet** in Settings › You & Otty (`Roam screen`, `Stay in pool`, `Quiet`) or use **Send Otty back to the pool** from the tray/bubble menu; `Quiet` and **Stay in pool** dock Otty immediately and persist across restarts.
+- FR-28.2 When roaming, Otty yields to pointer clicks and drags, perches lightly near active window edges, returns to its pool during Pause everything or safety confirmation prompts, and obeys `prefers-reduced-motion`.
+- FR-28.3 `tools/otty-pet-sensor` emits metadata-only pointer, drag, visible-window-bounds, and typing-cadence events (never keystrokes, text contents, paths, or `AXSecureTextField` focus); **Peek while I type** (`petCaretPeek`) is off by default and disabled unless roaming is active.
+
 ### FR-11 Later (P2)
 See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice input · choosing an answer language (shipped, D-2) · inserting text back into the source app (shipped, D-11) · launch at login (shipped, D-28) · auto-update (shipped, D-88) · signed and notarized builds (self-signed so far, D-88) · a custom app icon (shipped, D-71) · a cursor-following mini otter · local OCR fallback for non-vision models · full computer-use actions.
 
@@ -264,7 +269,7 @@ See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice
 
 | Permission | Needed for | How the user is asked |
 | --- | --- | --- |
-| Accessibility | Simulating ⌘C to read the selection | A friendly onboarding card, then the system prompt |
+| Accessibility | Simulating ⌘C to read the selection, plus optional caret-rect lookup for Desktop pet peek | A friendly onboarding card, then the system prompt |
 | Screen Recording | Snips that include other apps' windows | A friendly onboarding card, with a deep link to System Settings |
 | Automation → Reminders / System Events / browsers | `create_reminder`, simulated copy, frontmost app and page address | The system prompt on first use. If a browser is refused, Otty just leaves out the address |
 

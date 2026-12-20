@@ -148,6 +148,7 @@ const api: OttyApi = {
   feedOtty: (ids) => ipcRenderer.invoke('bubble:feed', ids),
   feedOttyText: (text) => ipcRenderer.invoke('bubble:feed-text', text),
   petInteract: (action) => ipcRenderer.send('pet:interact', action),
+  petRecall: () => ipcRenderer.invoke('pet:recall'),
 
   // A draft this window typed comes back to every window; this one already has it (D-62).
   onChatEvent: (cb) => listen<ChatEvent>('chat:event', (e) => (e.type === 'draft' && e.from === DRAFTS_FROM ? undefined : cb(e))),
@@ -158,6 +159,7 @@ const api: OttyApi = {
   onBubbleBadge: (cb) => listen('bubble:badge', cb),
   onBubbleLook: (cb) => listen('bubble:look', cb),
   onOttyMood: (cb) => listen('otty:mood', cb),
+  onPetState: (cb) => listen('pet:state', cb),
   onWindowVisible: (cb) => listen('window:visible', cb),
   onWindowState: (cb) => listen('window:state', cb),
   onWindowGlide: (cb) => listen('window:glide', cb),

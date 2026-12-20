@@ -191,6 +191,13 @@ Replacing the seam-scarred cut-and-patch layers around Otty's chin, throat, and 
   - `body` (2 bones, 34v/50t, 10 px outside) and `tail` (3 bones, 50v/73t, 0 px outside).
 - **Verified (v8 headless Metal renders):** rest vs `float.webp`, 3×3 gaze grid, `Face Wash`, `Yawn`, `Nod Off`, `Celebrate`, `Eat`, `Drink`, plus 2.5× chin/neck/arm motion zooms. Zero hairline, zero double-chin crease, zero cream scarf gap, zero faded shoulder flap over the chin, zero elbow speckles; `Face Wash`, `Celebrate`, `Drink`, and `Eat` bend smoothly at shoulder, elbow, and wrist.
 
+## Roaming poses & desktop-pet locomotion (`Tread`, `Swim`, `Sit`)
+
+Following the Nano Banana 3 art + Rive pipeline (`tools/otty-rig/build_poses.py`, source art in `tools/otty-art/source/{tread,swim,sit}.webp`), `otty.riv` now exports four disjoint artboards (`Float` 768×512, `Tread` 512×512, `Swim` 768×512 with `swimSpeed` / `turn` 1D blends, and `Sit` 512×512), verified with 0 errors/warnings and checked headless on GPU:
+
+- **Shared sizing & artboard selection (`src/shared/ottyPet.ts`)**: `pool` (`128×96`, `Float` / `Tread`), `swim` (`144×112`, `Swim`), and `sit` (`144×112`, `Sit`), with `scaleX(-1)` horizontal flip driven by travel direction (`facing`).
+- **Locomotion & safety (`src/main/pet/`)**: `brain.ts` and `controller.ts` blend autonomous swimming, visible window-edge perching, drag/click avoidance, opt-in `caretPeek`, and instant docking when Pause everything, safety confirmations, or quiet mode activate.
+
 ## Sources
 
 - Rive: [meshes intro](https://rive.app/blog/intro-to-meshes), [meshes docs](https://rive.app/docs/editor/manipulating-shapes/meshes.md), [bones](https://rive.app/docs/editor/manipulating-shapes/bones), [canvas vs WebGL2](https://rive.app/docs/runtimes/web/canvas-vs-webgl), [best practices (pausing)](https://rive.app/docs/getting-started/best-practices), [Rive vs Spine (vendor)](https://rive.app/rive-vs-spine)

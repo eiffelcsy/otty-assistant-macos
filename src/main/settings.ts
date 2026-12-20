@@ -74,6 +74,8 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   model: 'deepseek-flash',
   thinking: false,
   showBubble: true,
+  petMode: 'roam',
+  petCaretPeek: false,
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',

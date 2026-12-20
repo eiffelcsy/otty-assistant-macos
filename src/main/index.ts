@@ -1,20 +1,22 @@
-import { app, BrowserWindow, globalShortcut, powerMonitor } from 'electron'
-import { getStored } from './settings'
+import { app, BrowserWindow, globalShortcut, powerMonitor, screen } from 'electron'
+import { getPublic, getStored } from './settings'
 import { startLog } from './log'
 import { offerMove } from './install'
 import { closeStore } from './store'
 import { startMetrics } from './metrics'
 import { openChat } from './captureRoute'
-import { checkPause, createTray, openRoomy, registerHotkeys } from './controls'
+import { checkPause, createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
 import { jobs, startServices } from './core'
 import { registerIpc } from './ipc'
-import { currentOttyMood, setBadge, signalOtty } from './notify'
+import { currentOttyMood, onOttyMoodChange, setBadge, signalOtty } from './notify'
 import { createAfkTracker, type AfkTracker } from './pet/afk'
+import { createPetController, type PetController } from './pet/controller'
 import { createPetSensor, type PetSensor } from './pet/sensor'
-import { createBubble, createPanel, createQuick, getBubble, getPanel } from './windows'
+import { createBubble, createPanel, createQuick, defaultPoolPosition, getBubble, getPanel, setBubblePetHooks } from './windows'
 
 let petSensor: PetSensor | null = null
 let afkTracker: AfkTracker | null = null
+let petController: PetController | null = null
 
 // The app's lifecycle. What it starts lives elsewhere (D-45): the chat and jobs in `core.ts`, the windows' messages
 // in `ipc/`, where captures go in `captureRoute.ts`, the menu bar and hotkeys in `controls.ts`, and what the user is
@@ -37,7 +39,32 @@ if (!app.requestSingleInstanceLock()) {
     createQuick().on('show', () => setBadge(false))
     petSensor = createPetSensor()
     afkTracker = createAfkTracker()
+    const displays = () => screen.getAllDisplays().map((d) => d.workArea)
+    petController = createPetController({
+      sensor: petSensor,
+      afk: afkTracker,
+      getBubble,
+      getSettings: getPublic,
+      getDisplays: displays,
+      getHomePool: defaultPoolPosition,
+      onMoodChange: onOttyMoodChange,
+      initialMood: currentOttyMood
+    })
+    setBubblePetHooks({
+      onVisibility: (v) => petController?.setVisible(v),
+      onDragState: (d) => petController?.setManualDrag(d),
+      onHomeMoved: (pos) => petController?.updateHomePool(pos),
+      getPetState: () => petController!.currentState()
+    })
+    setPetActions({
+      recall: () => petController?.recall(),
+      applySettings: (s) => petController?.applySettings(s)
+    })
     createBubble(petSensor)
+    const syncDisplays = (): void => petController?.setWorkAreas(displays())
+    screen.on('display-added', syncDisplays)
+    screen.on('display-removed', syncDisplays)
+    screen.on('display-metrics-changed', syncDisplays)
 
     let dragHungry = false
     petSensor.onDrag((ev) => {
@@ -87,6 +114,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', openRoomy)
   app.on('activate', openRoomy)
   app.on('will-quit', () => {
+    setBubblePetHooks(null)
+    setPetActions(null)
+    petController?.stop()
+    petController = null
     petSensor?.stop()
     petSensor = null
     afkTracker?.stop()
