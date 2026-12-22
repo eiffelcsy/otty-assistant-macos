@@ -36,6 +36,18 @@ async function media(page: Page, scheme: 'light' | 'dark'): Promise<void> {
 /** The mock's sample chats are dated from now, so the clock is fixed for "2 hours ago" to stay the same. */
 const NOW = new Date('2026-11-17T10:00:00+08:00')
 
+/** What a Pouch scene ends on: until it's there, there's nothing to wait for the drawings of. */
+const LATE: Record<string, string> = { pouch: '.stone', 'pouch-list': '.stone', 'pouch-card': '.pouch-card', 'pouch-search': '.pouch-ok' }
+
+/** Drawings on screen that haven't appeared yet. Mermaid is large, so on a busy runner they come well after the rest; a
+ * stone further down is only drawn once it's scrolled to, so it doesn't count. */
+const undrawn = (page: Page): Promise<number> =>
+  page.evaluate(async () => {
+    const waiting = [...document.querySelectorAll('.stone__pic:empty, .pouch-card__pic:empty, .drawing-card__wait')]
+    const seen = waiting.map((el) => new Promise<boolean>((done) => new IntersectionObserver(([e]) => done(e.isIntersecting)).observe(el)))
+    return (await Promise.all(seen)).filter(Boolean).length
+  })
+
 for (const scheme of ['light', 'dark'] as const) {
   for (const [view, scenes] of Object.entries(SCENES)) {
     for (const scene of scenes) {
@@ -51,6 +63,8 @@ for (const scheme of ['light', 'dark'] as const) {
         // glides to its last message at its own pace.
         await page.waitForLoadState('networkidle')
         await page.waitForTimeout(800)
+        if (LATE[scene]) await page.locator(LATE[scene]).first().waitFor()
+        await expect.poll(() => undrawn(page), { timeout: 15_000 }).toBe(0)
         let last = ''
         await expect.poll(async () => last === (last = await scrolled()), { intervals: [250], timeout: 5_000 }).toBe(true)
         // Every control says what it is to VoiceOver.
