@@ -66,13 +66,13 @@ if !app.isActive {
 }
 let root = AXUIElementCreateApplication(app.processIdentifier)
 
-// Browsers and Electron apps keep their trees off until something asks (Chromium and Electron docs).
+// Browsers and Electron apps keep their trees off until something asks (Chromium and Electron docs). Both answer the
+// asking with an error and switch on a second or two later all the same, so go by what the app is, not by the answer.
 let chromium: Set<String> = ["com.google.Chrome", "com.google.Chrome.beta", "com.microsoft.edgemac", "com.brave.Browser", "company.thebrowser.Browser", "com.vivaldi.Vivaldi", "com.operasoftware.Opera"]
-var switchedOn = false
-if let id = app.bundleIdentifier, chromium.contains(id) {
-  switchedOn = AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) == .success
-}
-if AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success { switchedOn = true }
+let browser = app.bundleIdentifier.map(chromium.contains) ?? false
+let electron = app.bundleURL.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent("Contents/Frameworks/Electron Framework.framework").path) } ?? false
+if browser { AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) }
+if electron { AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue) }
 
 // MARK: Reading elements
 
@@ -233,6 +233,9 @@ struct Candidate {
   let depth: Int
 }
 
+/// A page's own tree was there to search, so there's nothing left to wait for.
+var sawPage = false
+
 func search() -> Candidate? {
   var windows: [AXUIElement] = []
   if let w = attr(root, kAXFocusedWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID() { windows.append(w as! AXUIElement) }
@@ -246,6 +249,7 @@ func search() -> Candidate? {
     let (el, depth) = queue[seen]
     seen += 1
     let axRole = (attr(el, kAXRoleAttribute) as? String) ?? ""
+    if axRole == "AXWebArea" && !children(el).isEmpty { sawPage = true }
     if let n = name(el, axRole) {
       var score = match(n) * 4
       if score > 0 {
@@ -269,10 +273,13 @@ func search() -> Candidate? {
 }
 
 if let found = search() { answer(found.el, how: "ax") }
-if switchedOn {
-  // A tree that was just switched on fills in a moment later.
-  Thread.sleep(forTimeInterval: 0.6)
-  if let found = search() { answer(found.el, how: "ax") }
+if browser || electron {
+  // Main gives the helper six seconds in all.
+  let until = Date().addingTimeInterval(3.5)
+  while !sawPage && Date() < until {
+    Thread.sleep(forTimeInterval: 0.3)
+    if let found = search() { answer(found.el, how: "ax") }
+  }
 }
 var missing: [String: Any] = ["found": NSNull(), "why": "not-found"]
 let onNow = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
