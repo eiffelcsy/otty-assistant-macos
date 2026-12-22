@@ -45,11 +45,13 @@ export interface SmokeMac {
    * call each, in order (a menu path is one call per level); the last answer repeats.
    */
   hands: string[]
+  /** D-98: what the listening helper answers, as its JSON: the words it heard, or why there are none. */
+  voice: string
 }
 
 /** Something Otty did to the Mac, recorded instead of done. */
 export interface SmokeCall {
-  kind: 'osascript' | 'open-external' | 'open-path' | 'show-in-folder' | 'notify' | 'login-item' | 'dialog' | 'dock' | 'hands'
+  kind: 'osascript' | 'open-external' | 'open-path' | 'show-in-folder' | 'notify' | 'login-item' | 'dialog' | 'dock' | 'hands' | 'voice'
   detail: string[]
   at: number
 }
