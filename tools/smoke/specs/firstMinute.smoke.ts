@@ -5,7 +5,7 @@ import { expect, ONBOARDED, test } from '../fixtures'
 test.describe('onboarding', () => {
   test.use({ seed: { ...ONBOARDED, onboarded: false } })
 
-  test('the practice card: highlight the sentence, press the hotkey, and Otty answers at the pointer', { tag: ['@step-220'] }, async ({ otty, world }) => {
+  test('the practice card: highlight the sentence, press the hotkey, and Otty answers at the pointer', { tag: ['@step-223'] }, async ({ otty, world }) => {
     world.backgroundReply = 'Hi there, friend'
     world.reply(/thermoregulation/, { say: 'Otters stay warm with thick fur that traps air.' })
     const panel = await otty.view('panel')
@@ -35,7 +35,7 @@ test.describe('onboarding', () => {
   })
 })
 
-test('a snip without Screen Recording asks first, before the crosshair', { tag: ['@step-221'] }, async ({ otty }) => {
+test('a snip without Screen Recording asks first, before the crosshair', { tag: ['@step-224'] }, async ({ otty }) => {
   await otty.mac({ screen: false })
   await otty.press('Alt+Shift+Space')
   const panel = await otty.view('panel')
