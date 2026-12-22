@@ -8,7 +8,7 @@
 > - **Always for this site** (#1): waits for the policy decision (DEVLOG, priority 10).
 > - **One hotkey that works out what you mean** (#5): there are still three.
 > - **Step card buttons** (#9): still **Done**, **Done, check it** and I'm stuck. Settle it with D-94, which adds more.
-> - **First run**: ending with a real answer is built on `feat/first-minute`, not merged.
+> - **First run**: it ends with a real answer now (the practice card).
 >
 > The wording (#7), quick view (#11) and clock (#12) items weren't checked again. Once they are, move what's left to BRAINSTORM and delete this file.
 

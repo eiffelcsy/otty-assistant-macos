@@ -45,7 +45,7 @@ The five promoted on value per effort are in DEVLOG ("Priority, 2026-11-20").
 
 Read again after D-95 landed and OpenAI launched Skydive. The vision doesn't change. The order does:
 
-- **First:** what is already built and not merged (Show me stage 1, Otty speaks, Tiny first step, Morning note, the first minute, the typed API). An idea that sits on one Mac helps nobody.
+- **First:** landing what was already built (Show me stage 1, Otty speaks, Tiny first step, Morning note, the first minute, the typed API).
 - **Up:** Show me in browsers and Electron apps, and Guide me (Skydive makes pointing at the real button something people expect); voice, by a held key; one policy decision with saved grants (H, still M: every step past "one press, one action" needs it).
 - **New:** Press it for me, Do the rest, corrections that join running work ([Learning from Skydive](#learning-from-skydive-2026-12-22)).
 - **Down for now:** more floating fidgets and new art for the rig, until roaming's idle cost is measured; anything that only makes Otty faster at driving the Mac, because a rented model can't win that.
@@ -628,7 +628,7 @@ The plumbing that AUTONOMY.md's "shape to build towards" needs. The pillar for e
 | SQLite off the main thread for long searches: a worker with its own connection (WAL), and a latency budget for `chat_search` before `recall` and long-run memory search years of chats | M | M | idea, before `recall` |
 | Memory matching at scale: `forPrompt` scans every memory in JS (on purpose, for Chinese and short names). Time it at 5,000 memories, and add a prefilter if it passes a few milliseconds | L | S | idea |
 | One long-lived Swift helper instead of many one-off ones: OCR today, then Accessibility, EventKit, ScreenCaptureKit and app-switch events, behind one typed message channel. Electron keeps the UI and the runtime. `osascript` stays only where argv is enough. It settles the "go native?" question by going native only where it pays | H | L | idea, before Stage 3's AX helper |
-| Typed IPC from one table: channel names, input guards and `window.otty`'s types come from a single schema, so `index.ts`, the preload and `api.d.ts` can't drift | H | M | built as D-90 stage 3 on `feat/typed-api`, not merged |
+| Typed IPC from one table: channel names, input guards and `window.otty`'s types come from a single schema, so `index.ts`, the preload and `api.d.ts` can't drift | H | M | shipped (D-90 stage 3) |
 | Jobs in a utility process, like `fileWorker.js`, for isolation and so a stuck job can't slow the UI. Measure first, as AUTONOMY.md asks | M | M | idea, unblocked: the loop and `JobRunner` import no electron (D-45) |
 | The eval's Mac tools through a recording `MacHands` instead of stubbing `runTool`, so their confirm cards and argument checks run as in the app. Compare against the baseline when changing it, since the stub never asked | M | S | idea, possible since tools reach the Mac through `ToolContext.mac` |
 | Settings checked per field: `settings.update` cleans `monthlyCap` and `workPausedUntil` by hand. When tiles (D-56) add a third field from the renderer that needs checking, move them to one table of cleaners, so a new field can't skip its check | M | S | idea; D-56 used a guard in `SETTABLE` (`validTiles`) instead, so it's still two hand-cleaned fields |

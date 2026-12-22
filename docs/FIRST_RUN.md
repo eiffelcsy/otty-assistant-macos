@@ -4,8 +4,8 @@ A review of Otty as a new person meets it, on 2026-11-27 (0.6.1 plus D-85 and D-
 context switches stand between opening Otty and the first moment someone says "oh, that's cool", and how to bring that
 moment forward. Sizes are effort (S/M/L), never time.
 
-**Update, 2026-12-22:** the practice card, and asking for Screen Recording only at the first snip, are built on
-`feat/first-minute` and not merged (DEVLOG, priority 1). The path below is still what `main` does. New since the review:
+**Update, 2026-12-22:** the practice card, and asking for Screen Recording only at the first snip, are built. The path
+below is the one before that. New since the review:
 Otty roams the desktop from the first launch, and nothing in onboarding says so or offers **Stay in pool** (D-95).
 
 ## The moment worth reaching

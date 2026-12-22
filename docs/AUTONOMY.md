@@ -16,7 +16,7 @@ Where Otty's design is heading in the long run: from something you ask, to somet
 
 Otty already has most of the *safety* design for this: the levels and Rule of Two in Otty's chores, confirm cards, "the model proposes, code decides", `webOff` enforced inside `runTool`. Most of the *runtime* underneath is built too.
 
-**As of 2026-12-22, Stage 1 is done and Stage 2 is partly here.** turns belong to chats, the tool loop is shared (`loop.ts`), allowed tools are a real limit, jobs are saved step by step, and a confirm can wait until tomorrow. From Stage 2, Otty can look later or every week, ask before passing a monthly limit, start at login and undo much of what it changed. Recipes and chores aren't built, and nothing unprompted is on `main` (an opt-in Morning note, D-93, is on an unmerged branch). What's left:
+**As of 2026-12-22, Stage 1 is done and Stage 2 is partly here.** Turns belong to chats, the tool loop is shared (`loop.ts`), allowed tools are a real limit, jobs are saved step by step, and a confirm can wait until tomorrow. From Stage 2, Otty can look later or every week, ask before passing a monthly limit, start at login and undo much of what it changed. Recipes and chores aren't built, and the only unprompted words are an opt-in Morning note (D-93) and short lines from the pool (D-91). What's left:
 
 | Today | Why it matters |
 | --- | --- |
