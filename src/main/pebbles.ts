@@ -185,11 +185,3 @@ export function undoPutBack(store: PebbleStore, answerId: string, index: number)
   store.keep(found.row)
   return true
 }
-
-/** A shelf name: 1 to 40 characters once trimmed, or null for "Not on a shelf". Anything else is refused (undefined). */
-export function cleanShelf(x: unknown): string | null | undefined {
-  if (x === null) return null
-  if (typeof x !== 'string') return undefined
-  const name = x.trim()
-  return name.length >= 1 && name.length <= 40 ? name : undefined
-}

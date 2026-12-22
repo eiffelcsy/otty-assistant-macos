@@ -976,14 +976,14 @@ export interface OttyApi {
   /** "I'm stuck on this step": looks at the screen and asks. */
   stuckOnStep(answerId: string, index: number): Promise<void>
   listActivity(): Promise<ActivityItem[]>
-  stopActivity(item: Pick<ActivityItem, 'id'>): Promise<void>
+  stopActivity(id: string): Promise<void>
   /** Allow or Don't Allow, for an address a job came across. */
   answerActivity(id: string, allow: boolean): Promise<void>
   /** Keep going. */
   resumeActivity(id: string): Promise<void>
   /** Try again, from the last saved step. */
   retryActivity(id: string): Promise<void>
-  openActivity(item: Pick<ActivityItem, 'id'>): Promise<void>
+  openActivity(id: string): Promise<void>
   /** Opens the chat a look-up started in, scrolled to its card (D-87). */
   openWork(id: string): Promise<void>
   /** Activity is on show, so finished work has been seen. */

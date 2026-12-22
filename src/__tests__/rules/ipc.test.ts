@@ -6,12 +6,14 @@ import { findIn, read, sourceFiles } from './source'
 
 const registered = new Map<string, (e: unknown, ...args: unknown[]) => unknown>()
 vi.mock('electron', () => ({
+  app: { isPackaged: false },
   ipcMain: {
     handle: (channel: string, fn: (e: unknown, ...a: unknown[]) => unknown) => registered.set(channel, fn),
     on: (channel: string, fn: (e: unknown, ...a: unknown[]) => unknown) => registered.set(channel, fn)
   }
 }))
 const { CHANNELS, SETTABLE, handle, on, setView } = await import('../../main/ipc/check')
+const { EVENTS, plain } = await import('../../shared/api')
 type Channel = keyof typeof CHANNELS
 
 const channels = Object.keys(CHANNELS) as Channel[]
@@ -24,9 +26,41 @@ describe('IPC goes through one checked table', () => {
     expect(found, 'register through handle() or on() from ipc/check.ts').toEqual([])
   })
 
-  it('lists exactly the channels the preload uses', () => {
-    const used = [...read('src/preload/index.ts').matchAll(/ipcRenderer\.(?:invoke|send)\('([^']+)'/g)].map((m) => m[1])
-    expect([...new Set(used)].sort()).toEqual([...channels].sort())
+  it('sends main’s events only on channels the table lists', () => {
+    const sent = sourceFiles('src/main').flatMap((f) => [...read(f).matchAll(/\.send\('([a-z-]+:[a-z-]+)'/g)].map((m) => m[1]))
+    expect([...new Set(sent)].filter((c) => !Object.hasOwn(EVENTS, c))).toEqual([])
+  })
+})
+
+describe('the preload is built from the table (D-90 stage 3)', async () => {
+  const used: string[] = []
+  let exposed: Record<string, (...a: unknown[]) => unknown> = {}
+  vi.doMock('electron', () => ({
+    contextBridge: { exposeInMainWorld: (_: string, api: typeof exposed) => (exposed = api) },
+    ipcRenderer: {
+      invoke: (c: string) => void used.push(c),
+      send: (c: string) => void used.push(c),
+      on: (c: string) => void used.push(c),
+      removeListener: () => {}
+    },
+    webUtils: { getPathForFile: () => '/x' }
+  }))
+  vi.resetModules()
+  await import('../../preload/index')
+  vi.doUnmock('electron')
+
+  it('gives each channel and event its method, and nothing else', () => {
+    const methods = [...Object.values(CHANNELS), ...Object.values(EVENTS)].map((s) => s.method)
+    expect(Object.keys(exposed).sort()).toEqual([...methods].sort())
+  })
+
+  it('calls each method on its own channel', () => {
+    for (const [channel, spec] of [...Object.entries(CHANNELS), ...Object.entries(EVENTS)]) {
+      used.length = 0
+      const arg = spec.method.startsWith('on') ? () => {} : spec.method === 'dropFiles' ? [] : undefined
+      exposed[spec.method](arg)
+      expect(used, spec.method).toContain(channel)
+    }
   })
 })
 
@@ -53,7 +87,8 @@ describe('a checked handler', () => {
         calls.delete(c)
         const view = CHANNELS[c].views[0]
         expect(() => send(c, contents(view), frame, args)).not.toThrow()
-        const fits = args.length <= CHANNELS[c].args.length && CHANNELS[c].args.every((g: (x: unknown) => boolean, i: number) => g(args[i]))
+        const fits =
+          args.length <= CHANNELS[c].args.length && args.every((a) => plain(a)) && CHANNELS[c].args.every((g: (x: unknown) => boolean, i: number) => g(args[i]))
         expect(calls.has(c)).toBe(fits)
       }),
       { numRuns: 2_000 }
@@ -70,6 +105,30 @@ describe('a checked handler', () => {
     expect(calls.has('chats:clear')).toBe(false)
     send('chats:clear', panel, frame, [])
     expect(calls.get('chats:clear')).toEqual([[]])
+  })
+})
+
+describe('only plain JSON crosses (D-90)', () => {
+  it('refuses what a socket couldn’t carry', () => {
+    for (const bad of [Buffer.from('x'), new Uint8Array(1), new Date(), new Map(), NaN, Infinity, () => {}, { a: [new Date()] }, new (class Pic {})()])
+      expect(plain(bad), typeof bad).toBe(false)
+    let deep: unknown = 1
+    for (let i = 0; i < 40; i++) deep = [deep]
+    expect(plain(deep)).toBe(false)
+    for (const ok of [null, undefined, 'x', 0, -1.5, true, [], {}, { a: [1, { b: null }] }, Object.create(null)]) expect(plain(ok), JSON.stringify(ok)).toBe(true)
+  })
+
+  it('refuses a Buffer argument, and fails loudly on a reply that isn’t plain', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const frame = {}
+    const sender = { mainFrame: frame }
+    setView(sender as never, 'panel')
+    let ran = false
+    handle('memory:add', () => void (ran = true))
+    expect(registered.get('memory:add')!({ sender, senderFrame: frame }, Buffer.from('hi'))).toBeUndefined()
+    expect(ran).toBe(false)
+    handle('home:get', async () => ({ at: new Date() }))
+    await expect(registered.get('home:get')!({ sender, senderFrame: frame })).rejects.toThrow(/plain JSON/)
   })
 })
 

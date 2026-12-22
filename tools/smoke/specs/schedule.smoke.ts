@@ -121,9 +121,9 @@ test('left running, the runner’s own timer starts a due look; it finishes as a
   // (The real two-minute wait, and that nothing else wakes up meanwhile, stay by hand.)
   await otty.control((c) => c.shiftClock(3 * 60_000))
   await panel.evaluate(async (title) => {
-    const otty = (window as unknown as { otty: { listActivity(): Promise<{ title: string }[]>; stopActivity(i: unknown): Promise<void> } }).otty
+    const otty = (window as unknown as { otty: { listActivity(): Promise<{ id: string; title: string }[]>; stopActivity(id: string): Promise<void> } }).otty
     const item = (await otty.listActivity()).find((i) => i.title === title)
-    await otty.stopActivity(item)
+    await otty.stopActivity(item!.id)
   }, later.title)
 
   await expect(bubble.locator('.bubble__badge')).toBeVisible({ timeout: 15_000 })

@@ -1,6 +1,6 @@
 // D-54: what a window may send to connect. Anything outside these shapes is refused before main sees it.
 import { describe, expect, it } from 'vitest'
-import { connectRequest } from '../check'
+import { connectRequest } from '../../../shared/api'
 
 describe('connectRequest', () => {
   it('accepts each built-in and the own connection as the form sends it', () => {

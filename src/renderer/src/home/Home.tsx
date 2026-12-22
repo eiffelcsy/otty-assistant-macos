@@ -36,7 +36,7 @@ async function decide(item: HomeNeed, c: LogControl, onOpenChat: (id: string) =>
   }
   if (c.kind === 'open-work') return window.otty.openWork(id).then(() => onOpenChat(''))
   if (c.kind === 'open' && item.chatId && item.id.startsWith('card:')) return onOpenChat(item.chatId)
-  if (c.kind === 'open') return window.otty.openActivity({ id }).then(() => onOpenChat(''))
+  if (c.kind === 'open') return window.otty.openActivity(id).then(() => onOpenChat(''))
   onOpenEntry(item.id)
 }
 
