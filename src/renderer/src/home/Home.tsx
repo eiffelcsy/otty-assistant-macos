@@ -284,7 +284,7 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
   }, [load])
   if (!page) return <div className="home cove-scroll" />
   return (
-    <div className="home cove-scroll" role="main" aria-label="Home">
+    <div className="home cove-scroll">
       {/* The greeting on the sky and Otty in the water, over the frame's cove (D-74, Spec 07). */}
       <div className="cove-hero">
         <div className="cove-hero__words" data-shared="words">

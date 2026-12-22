@@ -4,6 +4,7 @@ import { validWidgets } from './homeWidgets'
 import { cleanShelf } from './pebbles'
 import { isMorningTime } from './morning'
 import { heldKeys, HOTKEYS } from './hotkeys'
+import { TEXT_SIZES } from './textSize'
 
 // D-90 stage 3: the one table of what a window may ask of main. Each channel names its method on `window.otty`, the
 // views that may use it and a guard per argument; each event names its method too. Main checks against it
@@ -70,6 +71,7 @@ export const SETTABLE = {
   // Held while talking (D-98), so it needs a key that can be.
   talkHotkey: (x) => hotkey(x) && heldKeys(x as string).length > 0,
   talkLanguage: oneOf('en', 'yue'),
+  textSize: oneOf(...TEXT_SIZES),
   monthlyCap: checkedLater,
   capNoticed: (x) => typeof x === 'string' && /^\d{4}-\d{2}$/.test(x),
   myTiles: validTiles,

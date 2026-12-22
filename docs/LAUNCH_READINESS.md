@@ -367,7 +367,7 @@ You can't see what happens on a tester's Mac today. Errors go to `console.error`
 | 15.5 | Help inside the app | S | ✅ Done (D-79): How do I… in Settings › Help. A "How do I…" page reachable from the otter menu: the three hotkeys, how to snip, how to stop Otty, how to see what was sent |
 | 15.6 | Interface language | M | Help answers can be in zh-HK, but is the interface itself? If the beta targets Cantonese speakers, the onboarding, Settings and error messages need translating too, with a way to keep strings in one place |
 | 15.7 | Feature count | — | The README lists twenty capabilities. For the persona, that's a lot. Consider surfacing them gradually (try-asking chips already help; BRAINSTORM's feature-teaching idea fits here) |
-| 15.8 | Accessibility audit | S–M | VoiceOver through onboarding, the panel and confirm cards; keyboard-only use; reduced motion; text size |
+| 15.8 | Accessibility audit | S–M | Mostly done (2026-12-22): names, headings, keyboard, Reduce motion and text size. Left: VoiceOver on a real Mac through onboarding, the panel and confirm cards |
 
 ---
 

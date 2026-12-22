@@ -3,16 +3,17 @@ import type { FrameCommand, PublicSettings, SettingsUpdate } from '../shared/typ
 import { pauseEnd, type PauseChoice } from '../shared/pauseUntil'
 import { describeWhen } from '../shared/when'
 import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
+import { nextTextSize } from '../shared/textSize'
 import * as settings from './settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
 import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, nudge, tidyOldChats } from './core'
-import { askFromPool, dropQuestion, setQuiet, tellLogbook, tellSettings } from './notify'
+import { answerPool, askedNow, askFromPool, dropQuestion, onAsking, setQuiet, tellLogbook, tellSettings } from './notify'
 import { Beside, BESIDE_ANSWERS, BESIDE_MINUTES } from './beside'
 import { signalOtty } from './mood'
 import { trayIcon } from './trayIcon'
 import { startUpdates, updateItems } from './update'
 import { setAppMenu } from './roomy'
-import { expandPanel, getBubble, getPanel, getQuick, openSettings, sayLineNow, shrinkPanel } from './windows'
+import { applyTextSize, expandPanel, getBubble, getPanel, getQuick, openSettings, sayLineNow, shrinkPanel } from './windows'
 
 // D-45: what the user controls Otty with outside its windows: the menu bar, the hotkeys, and applying settings.
 
@@ -71,6 +72,19 @@ export const beside = new Beside({
     sayLineNow('It’s in Today')
   }
 })
+
+/** What the pool is asking, so it can be answered from the menu bar with the keyboard or VoiceOver too. */
+function questionItems(): Item[] {
+  const q = askedNow()
+  if (!q) return []
+  return [
+    { label: `${q.title} ${q.detail}`, enabled: false },
+    ...q.answers.map((label, i) => ({ label, click: () => answerPool(i) })),
+    { label: 'Not now', click: () => answerPool(null) },
+    { type: 'separator' as const }
+  ]
+}
+onAsking(refreshTray)
 
 function besideItems(): Item[] {
   if (beside.until) return [{ label: `Working beside you until ${describeWhen(beside.until)}`, enabled: false }, { label: 'Stop working beside me', click: () => beside.stop() }]
@@ -171,6 +185,7 @@ export function refreshOtty(): void {
 export function menuTemplate(): Item[] {
   const s = settings.getStored()
   return [
+    ...questionItems(),
     { label: 'Ask about highlighted text', accelerator: s.askHotkey, click: () => void askAboutSelection('bubble') },
     { label: 'Snap part of my screen', accelerator: s.snapHotkey, click: () => void snipScreen() },
     { label: 'Capture the whole screen', accelerator: s.screenHotkey, click: () => void snapWholeScreen() },
@@ -266,6 +281,12 @@ export function appMenuTemplate(): Item[] {
         { type: 'separator' },
         { label: 'Hide sidebar', ...shown('Ctrl+Cmd+S'), click: () => frame('sidebar') },
         { type: 'separator' },
+        { label: 'Larger text', accelerator: 'Cmd+Plus', click: () => applySettings({ textSize: nextTextSize(s.textSize, 1) }) },
+        // ⌘+ without Shift, as every Mac app takes it.
+        { label: 'Larger text', accelerator: 'Cmd+=', visible: false, click: () => applySettings({ textSize: nextTextSize(s.textSize, 1) }) },
+        { label: 'Smaller text', accelerator: 'Cmd+-', click: () => applySettings({ textSize: nextTextSize(s.textSize, -1) }) },
+        { label: 'Usual text size', accelerator: 'Cmd+0', click: () => applySettings({ textSize: 1 }) },
+        { type: 'separator' },
         { label: 'Shrink to floating', ...shown('Shift+Cmd+E'), click: shrinkPanel },
         { role: 'togglefullscreen', label: 'Enter full screen' }
       ]
@@ -315,6 +336,7 @@ export function applySettings(u: SettingsUpdate) {
     void activityChanged(false)
     checkPause()
   }
+  if (u.textSize !== undefined) applyTextSize()
   if (u.morningNote !== undefined) morning.check()
   if (u.deadlineNudge !== undefined || u.workPaused !== undefined || u.petMode !== undefined) nudge.check()
   if (HOTKEYS.some((k) => u[k] !== undefined)) registerHotkeys()

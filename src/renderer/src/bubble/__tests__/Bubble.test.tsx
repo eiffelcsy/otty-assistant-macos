@@ -40,6 +40,14 @@ describe('the pool (D-82, Spec 13)', () => {
     expect(root.getAttribute('title')).toBe(root.getAttribute('aria-label'))
   })
 
+  it('opens on VoiceOver’s press, which has no pointer, and only once on a real click', () => {
+    const { container } = render(<Bubble />)
+    fireEvent.click(pool(container), { detail: 1 })
+    expect(otty.bubbleDrag).not.toHaveBeenCalled()
+    fireEvent.click(pool(container), { detail: 0 })
+    expect(otty.bubbleDrag.mock.calls).toEqual([['start'], ['end']])
+  })
+
   it('shows the working wake and the four-beat kick (three poses) while working', () => {
     let mood: (m: string) => void = () => {}
     Object.assign(window.otty, { onBubbleMood: (cb: (m: string) => void) => ((mood = cb), () => {}) })

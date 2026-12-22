@@ -5,6 +5,7 @@ import { lookupsGoTo, serviceAt, serviceById } from '../../../../shared/services
 import { findRanges, parseQuery } from '../../../../shared/match'
 import { MORNING_TIMES } from '../../../../shared/morning'
 import { HOTKEYS, type HotkeySetting } from '../../../../shared/hotkeys'
+import { TEXT_SIZES } from '../../../../shared/textSize'
 import { connectionReady, ConnectionFields } from '../../components/ConnectionFields'
 import { Icon } from '../../components/Icon'
 import { prettyKey } from '../../lib/keys'
@@ -49,6 +50,7 @@ const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
 /** Every row Find a setting can reach, with a few words people might use instead. */
 const FINDABLE: { id: string; section: SectionId; title: string; words?: string }[] = [
   { id: 'showBubble', section: 'you', title: 'Show the floating otter', words: 'bubble button' },
+  { id: 'textSize', section: 'you', title: 'Text size', words: 'bigger larger zoom font small read' },
   { id: 'petMode', section: 'you', title: 'Desktop pet', words: 'roam swim pool screen perch' },
   { id: 'petCaretPeek', section: 'you', title: 'Peek while I type', words: 'cursor caret typing peek' },
   { id: 'morningNote', section: 'you', title: 'Morning note', words: 'morning brief day ahead calendar summary' },
@@ -314,6 +316,16 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               disabled={!settings.canOpenAtLogin}
               on={shown.openAtLogin}
               onChange={(v) => void save('openAtLogin', v)}
+            />
+          </Group>
+          <Group label="Reading">
+            <ChoiceRow
+              {...row('textSize')}
+              title="Text size"
+              description="In Otty’s own windows. ⌘+ and ⌘− change it too."
+              value={String(shown.textSize)}
+              options={TEXT_SIZES.map((s, i) => ({ value: String(s), label: ['Usual', 'Large', 'Largest'][i] }))}
+              onChange={(v) => void save('textSize', Number(v))}
             />
           </Group>
           <Group label="Language">

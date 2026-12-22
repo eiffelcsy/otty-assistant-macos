@@ -15,7 +15,7 @@ interface Props {
 
 export function Days({ start, items, today, waiting, onOpen }: Props) {
   return (
-    <div className="cal-scroll cal-list">
+    <div className="cal-scroll cal-list" tabIndex={0}>
       {Array.from({ length: 7 }, (_, j) => {
         const day = addDays(start, j)
         const next = addDays(start, j + 1)

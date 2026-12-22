@@ -129,34 +129,43 @@ export function setQuiet(on: boolean): void {
   quiet = on
 }
 
-/** Whoever is waiting on the question the pool is asking, or null. */
-let onPick: ((index: number | null) => void) | null = null
+type Question = NonNullable<SayPage['ask']>
+/** The question the pool is asking, and whoever waits on it. */
+let pick: { question: Question; answer: (index: number | null) => void } | null = null
+export const askedNow = (): Question | null => pick?.question ?? null
+/** The menu bar shows the question too. */
+let tellAsking = (): void => {}
+export function onAsking(fn: () => void): void {
+  tellAsking = fn
+}
 
 /** Working beside the user, or already asking: nothing unprompted now (D-97). */
-export const busyAsking = (): boolean => quiet || onPick !== null
+export const busyAsking = (): boolean => quiet || pick !== null
 
 /**
  * The pool asks something with a few answers to pick from (D-96, D-97). `answer` hears the pick's place, or null for
  * Not now. With the pool hidden, macOS says `otherwise` instead, and there's nothing to answer.
  */
-export function askFromPool(question: NonNullable<SayPage['ask']>, otherwise: string, answer: (index: number | null) => void): void {
+export function askFromPool(question: Question, otherwise: string, answer: (index: number | null) => void): void {
   if (getBubble()?.isVisible()) {
-    onPick = answer
+    pick = { question, answer }
     sayAsk(question)
+    tellAsking()
   } else if (Notification.isSupported()) new Notification({ title: 'Otty', body: otherwise }).show()
 }
 
 /** Pause everything takes an open question back, and nobody hears an answer. */
 export function dropQuestion(): void {
-  onPick = null
+  pick = null
   sayAsk(null)
+  tellAsking()
 }
 
 /** The user picked an answer, or Not now (null). */
 export function answerPool(index: number | null): void {
-  const answer = onPick
+  const asked = pick
   dropQuestion()
-  answer?.(index)
+  asked?.answer(index)
 }
 
 /** What the box was last shown, by look-up: an answer counts only for the question the user saw. */

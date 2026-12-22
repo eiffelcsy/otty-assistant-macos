@@ -13,7 +13,7 @@ vi.mock('electron', () => ({
 vi.mock('../settings', () => ({ getStored: () => stored, update: vi.fn(), setTakenHotkeys: vi.fn() }))
 vi.mock('../captureRoute', () => ({}))
 vi.mock('../core', () => ({ activityChanged: vi.fn(), chat: {}, forgetAllChats: vi.fn(), jobs: {}, tidyOldChats: vi.fn() }))
-vi.mock('../notify', () => ({ askFromPool: vi.fn(), dropQuestion: vi.fn(), setQuiet: vi.fn(), tellLogbook: vi.fn(), tellSettings: vi.fn() }))
+vi.mock('../notify', () => ({ answerPool: vi.fn(), askedNow: () => null, askFromPool: vi.fn(), onAsking: vi.fn(), dropQuestion: vi.fn(), setQuiet: vi.fn(), tellLogbook: vi.fn(), tellSettings: vi.fn() }))
 vi.mock('../trayIcon', () => ({ trayIcon: vi.fn() }))
 vi.mock('../roomy', () => ({ setAppMenu: vi.fn() }))
 vi.mock('../windows', () => ({ expandPanel: vi.fn(), getBubble: vi.fn(), getPanel: vi.fn(), openSettings: vi.fn(), shrinkPanel: vi.fn() }))

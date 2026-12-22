@@ -21,6 +21,7 @@ const base: PublicSettings = {
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space', talkHotkey: 'Control+Alt+T',
   talkLanguage: 'en',
+  textSize: 1,
   takenHotkeys: [],
   databaseFailed: false,
   onboarded: true,

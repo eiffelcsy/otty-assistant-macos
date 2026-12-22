@@ -103,6 +103,13 @@ export function glideReady(): void {
   ready?.()
 }
 
+/** The page measures in its own pixels, which the text size makes larger than the screen's. */
+function sendGlide(win: BrowserWindow, g: WindowGlide): void {
+  const z = win.webContents.getZoomFactor()
+  const box = (b: Rectangle) => ({ x: b.x / z, y: b.y / z, width: b.width / z, height: b.height / z })
+  win.webContents.send('window:glide', { ...g, width: g.width / z, height: g.height / z, ...(g.from ? { from: box(g.from) } : {}), ...(g.to ? { to: box(g.to) } : {}) } satisfies WindowGlide)
+}
+
 /** Tells the page a step of the move, and waits until it has drawn it at that size (or READY_MS). */
 function step(win: BrowserWindow, g: WindowGlide): Promise<void> {
   return new Promise((resolve) => {
@@ -113,7 +120,7 @@ function step(win: BrowserWindow, g: WindowGlide): Promise<void> {
     }
     const timer = setTimeout(done, READY_MS)
     ready = done
-    win.webContents.send('window:glide', g)
+    sendGlide(win, g)
   })
 }
 
@@ -331,7 +338,7 @@ export function closeRoomy(win: BrowserWindow): void {
   const size = floatingSize()
   win.setSize(size.width, size.height)
   tell(win)
-  win.webContents.send('window:glide', size satisfies WindowGlide)
+  sendGlide(win, size)
 }
 
 /** A move or resize ended: remember the place for this state. */

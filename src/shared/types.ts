@@ -243,6 +243,8 @@ export interface PublicSettings {
   screenHotkey: string
   /** D-98: held while talking to Otty. */
   talkHotkey: string
+  /** How large Otty's words are, as a share of the usual size. */
+  textSize: number
   /** The language Otty listens for: English, or Cantonese. */
   talkLanguage: 'en' | 'yue'
   /** Shortcuts another app already owns, so they do nothing. */
@@ -375,6 +377,7 @@ export type SettableKey =
   | 'languageSwitch'
   | HotkeySetting
   | 'talkLanguage'
+  | 'textSize'
   | 'monthlyCap'
   | 'capNoticed'
   | 'myTiles'

@@ -195,7 +195,7 @@ Language users: **bilingual / multilingual people who work in English** and some
 | **Next language:** Taiwan 繁體中文 (`zh-TW`, Taiwan vocabulary such as 軟體／列印), defaulted for `zh-TW` Macs | M | S | considering, first after D-2 |
 | Quick-view action tiles: the panel's grid, but only 2–3 tiles, under the capture in the quick view | M | S | idea, after trying the ↵ default for a while |
 | Personal phrasebook: save word-help cards and review them later (a table in `otty.db`) | M | M | idea |
-| Full keyboard navigation audit and VoiceOver labels | M | M | idea |
+| Full keyboard navigation audit and VoiceOver labels | M | M | shipped (2026-12-22): an audit of every preview scene, with the names kept by the screens check; a pass with VoiceOver on a real Mac is left |
 | UI copy translated (a tiny `t()` dictionary) | L | M | idea: our users work in an English UI, so this is low priority |
 | Common mistakes: the proofread card notices what keeps coming up ("you often drop plurals") and offers a short lesson, with D-10's memory | H | M | idea, after D-10 |
 | Proofread in a tone: fix mistakes and also make it warmer, firmer or more formal, still as marked changes | M | S | idea |

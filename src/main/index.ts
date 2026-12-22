@@ -1,4 +1,4 @@
-import { app, BrowserWindow, globalShortcut, powerMonitor, screen } from 'electron'
+import { app, BrowserWindow, globalShortcut, powerMonitor, screen, systemPreferences } from 'electron'
 import { getPublic, getStored } from './settings'
 import { startLog } from './log'
 import { offerMove } from './install'
@@ -41,8 +41,9 @@ if (!app.requestSingleInstanceLock()) {
     createQuick().on('show', () => setBadge(false))
     petSensor = createPetSensor()
     afkTracker = createAfkTracker()
-    // Otty keeps to the pool until onboarding has introduced the swimming (D-95).
-    const petSettings = (s: PublicSettings): PublicSettings => (s.onboarded ? s : { ...s, petMode: 'pool' })
+    // Otty keeps to the pool until onboarding has introduced the swimming (D-95), and under Reduce motion.
+    const still = () => process.platform === 'darwin' && systemPreferences.getAnimationSettings().prefersReducedMotion
+    const petSettings = (s: PublicSettings): PublicSettings => ((s.onboarded && !still()) || s.petMode === 'quiet' ? s : { ...s, petMode: 'pool' })
     const displays = () => screen.getAllDisplays().map((d) => d.workArea)
     petController = createPetController({
       sensor: petSensor,
@@ -65,6 +66,8 @@ if (!app.requestSingleInstanceLock()) {
       recall: () => petController?.recall(),
       applySettings: (s) => petController?.applySettings(petSettings(s))
     })
+    if (process.platform === 'darwin')
+      systemPreferences.subscribeWorkspaceNotification('NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification', () => petController?.applySettings(petSettings(getPublic())))
     createBubble(petSensor)
     const syncDisplays = (): void => {
       petController?.setWorkAreas(displays())

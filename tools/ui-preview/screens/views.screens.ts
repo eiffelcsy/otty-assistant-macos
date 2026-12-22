@@ -53,6 +53,8 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.waitForTimeout(800)
         let last = ''
         await expect.poll(async () => last === (last = await scrolled()), { intervals: [250], timeout: 5_000 }).toBe(true)
+        // Every control says what it is to VoiceOver.
+        for (const role of ['button', 'link', 'textbox', 'checkbox', 'switch', 'combobox'] as const) await expect.soft(page.getByRole(role, { name: /^$/ })).toHaveCount(0)
         await expect(page).toHaveScreenshot(`${view}-${scene}-${scheme}.png`, CHINESE.has(`${view} ${scene}`) ? { maxDiffPixelRatio: 0.01 } : {})
       })
     }

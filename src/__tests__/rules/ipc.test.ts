@@ -153,6 +153,7 @@ describe('one setting at a time (D-61)', () => {
     screenHotkey: ['Command+Alt+⌘'],
     talkHotkey: ['F5', 'Control+Alt+T; rm', 7],
     talkLanguage: ['zh', null],
+    textSize: [0, 2, '1.3', null],
     monthlyCap: [],
     capNoticed: ['2026-1', 'November', null, 202611],
     myTiles: [
@@ -186,6 +187,7 @@ describe('one setting at a time (D-61)', () => {
     screenHotkey: 'Control+F5',
     talkHotkey: 'Control+Alt+T',
     talkLanguage: 'yue',
+    textSize: 1.3,
     monthlyCap: { unit: 'questions', limit: 300 },
     capNoticed: '2026-11',
     myTiles: [{ id: 'a', name: 'Make flashcards', icon: 'layers', prompt: 'Turn this into flashcards.', when: 'text' }],

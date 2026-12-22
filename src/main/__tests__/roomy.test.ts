@@ -23,6 +23,7 @@ vi.mock('../settings', () => ({getConnections: () => [], saveConnections: () => 
 
 const { closeRoomy, expand, fits, roomyBounds, shrink, windowState } = await import('../roomy')
 
+let zoom = 1
 function fakeWindow() {
   let bounds = { x: 900, y: 300, width: 420, height: 580 }
   let full = false
@@ -58,7 +59,7 @@ function fakeWindow() {
       if (!on) queueMicrotask(() => listeners.get('leave-full-screen')?.())
     },
     once: (e: string, f: () => void) => void listeners.set(e, f),
-    webContents: { send: (channel: string, v: unknown) => void calls.push(`${channel}:${typeof v === 'string' ? v : JSON.stringify(v)}`) }
+    webContents: { getZoomFactor: () => zoom, send: (channel: string, v: unknown) => void calls.push(`${channel}:${typeof v === 'string' ? v : JSON.stringify(v)}`) }
   }
   return { win: win as never, enterFull: () => (full = true) }
 }
@@ -146,6 +147,16 @@ describe('the two states (Spec 06)', () => {
     stored.windowBounds = { roomy: { x: 3000, y: 100, width: 1000, height: 700 } }
     expect(fits(stored.windowBounds.roomy)).toBe(false)
     expect(roomyBounds()).toEqual({ x: 80, y: 63, width: 1280, height: 800 })
+  })
+
+  it('tells the page sizes in the page’s own pixels when the text is larger', async () => {
+    const { win } = fakeWindow()
+    await settled(expand(win))
+    calls.length = 0
+    zoom = 1.25
+    closeRoomy(win)
+    zoom = 1
+    expect(calls.find((c) => c.startsWith('window:glide'))).toBe('window:glide:{"width":336,"height":464}')
   })
 
   it('closing the roomy window hides it and leaves it floating for next time', async () => {

@@ -1,6 +1,6 @@
 import { app, BrowserWindow, globalShortcut, nativeImage, screen, shell, systemPreferences } from 'electron'
 import type { FoundTarget, OcrLine, PanelOpenPayload, PickupPicture, PointPage, QuickState, SayItem, SayPage } from '../shared/types'
-import { setView } from './ipc/check'
+import { setView, type View } from './ipc/check'
 import { join } from 'path'
 import { getViewer } from './draw'
 import { readText } from './ocr'
@@ -40,12 +40,27 @@ export function defaultPoolPosition(): { x: number; y: number } {
   return saved && onSomeDisplay(saved) ? saved : { x: wa.x + wa.width - POOL.width - 24, y: wa.y + wa.height - POOL.height - 24 }
 }
 
-export function load(win: BrowserWindow, view: 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say' | 'point'): void {
+export function load(win: BrowserWindow, view: View): void {
   // So main can tell which view sent a message, and refuse one a view has no business sending (D-44).
   setView(win.webContents, view)
+  sizeText(win, view)
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   if (devUrl) win.loadURL(`${devUrl}?view=${view}`)
   else win.loadFile(join(__dirname, '../renderer/index.html'), { query: { view } })
+}
+
+/** How large Otty's words are. The otter and the paw keep their size, because theirs is measured on the screen. */
+const textSize = (): number => getStored().textSize
+const READ: View[] = ['panel', 'quick', 'viewer', 'say']
+
+/** A window whose words follow the text size. Chromium keeps a zoom per address, and each view has its own. */
+function sizeText(win: BrowserWindow, view: View): void {
+  if (READ.includes(view)) win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(textSize()))
+}
+
+/** The text size changed: the open windows follow, and the two with a fixed width are placed again when next shown. */
+export function applyTextSize(): void {
+  for (const win of [panel, quick, say, getViewer()]) if (win && !win.isDestroyed()) win.webContents.setZoomFactor(textSize())
 }
 
 /** Tells a window when it's hidden, so it can stop animating for nobody. */
@@ -312,11 +327,12 @@ function placeSay(): SayPage | null {
   const b = bubble.getBounds()
   const wa = screen.getDisplayMatching(b).workArea
   const tip = b.x + Math.round(b.width * 0.52)
-  const x = Math.max(wa.x + SAY_EDGE, Math.min(tip - SAY_W / 2, wa.x + wa.width - SAY_W - SAY_EDGE))
+  const w = Math.round(SAY_W * textSize())
+  const x = Math.max(wa.x + SAY_EDGE, Math.min(tip - w / 2, wa.x + wa.width - w - SAY_EDGE))
   const below = b.y - SAY_GAP - sayHeight < wa.y + SAY_EDGE
   const y = below ? Math.min(b.y + b.height + SAY_GAP, wa.y + wa.height - sayHeight - SAY_EDGE) : b.y - SAY_GAP - sayHeight
-  say.setBounds({ x: Math.round(x), y: Math.round(y), width: SAY_W, height: sayHeight })
-  return { items: sayItems, ...(sayItems.length ? {} : sayChoice ? { ask: sayChoice } : sayLine ? { line: sayLine } : {}), tailX: tip - Math.round(x), below }
+  say.setBounds({ x: Math.round(x), y: Math.round(y), width: w, height: sayHeight })
+  return { items: sayItems, ...(sayItems.length ? {} : sayChoice ? { ask: sayChoice } : sayLine ? { line: sayLine } : {}), tailX: (tip - Math.round(x)) / textSize(), below }
 }
 
 /** Shows the box with these questions, oldest first, or hides it when there are none. Never takes the focus. */
@@ -394,7 +410,7 @@ export function sayLineNow(text: string): void {
 
 /** The box says how tall its words are, so the window fits them. */
 export function resizeSay(height: number): void {
-  sayHeight = Math.max(80, Math.min(SAY_MAX_H, Math.ceil(height)))
+  sayHeight = Math.ceil(Math.max(80, Math.min(SAY_MAX_H, height)) * textSize())
   placeSay()
 }
 
@@ -710,18 +726,19 @@ export function prepareQuickAtCursor(): void {
 }
 
 export function resizeQuick(height: number): void {
-  placeQuick(height)
+  placeQuick(height * textSize())
   if (quickRevealTimer) revealQuick()
 }
 
 function placeQuick(height: number): void {
   if (!quick || !quickAnchor) return
   const wa = screen.getDisplayNearestPoint(quickAnchor).workArea
-  const h = Math.round(Math.max(60, Math.min(height, QUICK_MAX_H, wa.height - GAP * 2)))
-  const x = Math.max(wa.x + GAP, Math.min(quickAnchor.x, wa.x + wa.width - QUICK_W - GAP))
+  const h = Math.round(Math.max(60, Math.min(height, QUICK_MAX_H * textSize(), wa.height - GAP * 2)))
+  const w = Math.round(QUICK_W * textSize())
+  const x = Math.max(wa.x + GAP, Math.min(quickAnchor.x, wa.x + wa.width - w - GAP))
   // Grow downward from the cursor; slide up only when we'd run off the bottom of the screen.
   const y = Math.max(wa.y + GAP, Math.min(quickAnchor.y, wa.y + wa.height - h - GAP))
-  quick.setBounds({ x: Math.round(x), y: Math.round(y), width: QUICK_W, height: h })
+  quick.setBounds({ x: Math.round(x), y: Math.round(y), width: w, height: h })
 }
 
 /** Swap the quick view for the full panel at the same spot. */
