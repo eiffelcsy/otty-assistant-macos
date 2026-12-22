@@ -364,3 +364,17 @@ describe('web search on Claude', () => {
     expect((await collect()).at(-1)).toMatchObject({ type: 'done', stop: 'paused' })
   })
 })
+
+it('calls a reply that drops part way a lost connection', async () => {
+  const start = await sse([{ type: 'text', text: 'Half' }]).text()
+  let sentHalf = false
+  const body = new ReadableStream({
+    pull(c) {
+      if (sentHalf) return c.error(new TypeError('terminated'))
+      sentHalf = true
+      c.enqueue(new TextEncoder().encode(start.slice(0, start.indexOf('event: message_delta'))))
+    }
+  })
+  vi.stubGlobal('fetch', async () => new Response(body, { headers: { 'content-type': 'text/event-stream' } }))
+  await expect(collect()).rejects.toMatchObject({ kind: 'network' })
+})

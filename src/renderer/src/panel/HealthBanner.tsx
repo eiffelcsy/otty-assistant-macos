@@ -57,15 +57,17 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
   if (dismissed === id) return null
 
   const text =
-    problem.kind === 'accessibility'
-      ? `${prettyKey(settings.askHotkey)} can’t read highlighted text until Otty is allowed under Accessibility.`
-      : problem.kind === 'screen'
-        ? 'Snips can only see your wallpaper. Allow Screen Recording, then reopen Otty.'
-        : problem.kind === 'cap'
-          ? capPassed(problem.cap)
-          : problem.kind === 'near'
-            ? capNear(problem.cap)
-            : `Another app uses ${keyWords(problem.hotkey)}, so it won’t work for ${problem.what}.${problem.kind === 'hotkey' && problem.free ? ` ${keyWords(problem.free)} is free.` : ''}`
+    problem.kind === 'database'
+      ? 'Otty couldn’t open its saved chats, notes and calendar. Anything new will be lost when Otty quits.'
+      : problem.kind === 'accessibility'
+        ? `${prettyKey(settings.askHotkey)} can’t read highlighted text until Otty is allowed under Accessibility.`
+        : problem.kind === 'screen'
+          ? 'Snips can only see your wallpaper. Allow Screen Recording, then reopen Otty.'
+          : problem.kind === 'cap'
+            ? capPassed(problem.cap)
+            : problem.kind === 'near'
+              ? capNear(problem.cap)
+              : `Another app uses ${keyWords(problem.hotkey)}, so it won’t work for ${problem.what}.${problem.kind === 'hotkey' && problem.free ? ` ${keyWords(problem.free)} is free.` : ''}`
 
   return (
     <div className={`health${open ? ' health--open' : ''}`} role="status">
@@ -84,12 +86,12 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
           >
             {problem.kind === 'hotkey' ? 'Change it' : 'Change the limit'}
           </button>
-        ) : (
-          <button className="btn btn--primary btn--small" onClick={() => void window.otty.openPermissionSettings(problem.kind as 'accessibility' | 'screen')}>
+        ) : problem.kind !== 'database' ? (
+          <button className="btn btn--primary btn--small" onClick={() => void window.otty.openPermissionSettings(problem.kind)}>
             Allow
           </button>
-        )}
-        {problem.kind === 'screen' && (
+        ) : null}
+        {(problem.kind === 'screen' || problem.kind === 'database') && (
           <button className="btn btn--soft btn--small" onClick={() => void window.otty.relaunch()}>
             Reopen Otty
           </button>

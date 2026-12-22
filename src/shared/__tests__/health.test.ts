@@ -22,4 +22,8 @@ describe('healthProblem', () => {
   it('never asks for macOS permissions elsewhere', () => {
     expect(healthProblem({ platform: 'win32', accessibility: false, screen: false }, keys)).toBeNull()
   })
+
+  it('says first of all that nothing will be kept', () => {
+    expect(healthProblem(mac(false, false), { ...keys, databaseFailed: true })).toEqual({ kind: 'database' })
+  })
 })
