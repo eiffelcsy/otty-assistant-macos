@@ -10,7 +10,7 @@ Where the checks live:
 
 | Rule | Enforced by |
 | --- | --- |
-| Target is macOS | Prose only: it says where things run, not something code can get wrong. CI runs on macOS. |
+| Target is macOS | Prose only: it says where things run, not something code can get wrong. CI's unit tests run on Linux and its smoke tests on macOS. |
 | Electron 45 has an async | Typecheck: the old sync clipboard calls are gone from Electron 45's types. |
 | Electron 45 no longer | Rule test `boundaries.test.ts` "runs install-electron after npm install". |
 | The tool loop is src/main/loop | Test `allowedTools.test.ts` "refuses a tool the model calls without being offered it…" and "turns Claude's own search off unless search is allowed"; `anthropic.test.ts` "only searches when asked…". Rule test `boundaries.test.ts` (no electron in `loop.ts` or `runner.ts`). |
