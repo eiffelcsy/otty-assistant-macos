@@ -7801,6 +7801,10 @@ html[data-view='say'] body {
 .say__open {
   margin-left: auto;
 }
+/* D-96: clear of the close button. */
+.say__pick {
+  padding-right: var(--s-6);
+}
 
 /* D-87, Spec 14 Part 5: a look-up's report as a doc card, in the drawing card's frame. The preview is its first five
    lines, fading out over the last 24 px; the viewer reads it in a 680 px column. */

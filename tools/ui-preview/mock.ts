@@ -31,7 +31,7 @@ import { home } from '../../src/main/home'
 import type { Job } from '../../src/main/jobs/types'
 import type { ActionRow } from '../../src/main/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -1066,6 +1066,8 @@ const api: OttyApi = {
     if (scene === 'say-several') items.push({ id: 'w2', title: 'Compare three laptops', card }, { id: 'w3', title: 'Hotels near Ueno', card })
     // D-91: `say-line` is a short line Otty says, with no question waiting.
     if (scene === 'say-line') setTimeout(() => cb({ items: [], line: 'Reminder set: “Call mum” at 5:00 PM', tailX: 150, below: false }), 50)
+    // D-96: how a session beside the user went.
+    else if (scene === 'say-pick') setTimeout(() => cb({ items: [], ask: { title: 'How did it go?', detail: 'That’s 25 minutes of work.', answers: ['Went well', 'So-so', 'Got stuck'] }, tailX: 150, below: false }), 50)
     else setTimeout(() => cb({ items, tailX: 150, below: false }), 50)
     return () => {}
   },
@@ -1097,6 +1099,7 @@ const api: OttyApi = {
   stopShowing: async () => {},
   sayDecide: noop,
   sayDismiss: noop,
+  sayAnswer: noop,
   sayOpen: noop,
   sayHeight: () => {},
   setPracticing: async () => {},

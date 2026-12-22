@@ -59,6 +59,7 @@ export type OttySignal =
   | { kind: 'turn-load'; streaming: boolean }
   | { kind: 'activity'; waiting: boolean; working: boolean; completed?: boolean; failed?: boolean }
   | { kind: 'paused'; on: boolean }
+  | { kind: 'beside'; on: boolean }
   | { kind: 'afk'; asleep: boolean; morning?: boolean }
   | { kind: 'drag-global'; active: boolean }
   | { kind: 'capture' }
@@ -114,6 +115,7 @@ export function createMoodArbiter(opts?: { now?: () => number; hourlyBudget?: nu
   let carried = false
   let turnThinking = false
   let jobWorking = false
+  let besideOn = false
   let startled = false
   let asleep = false
   let celebrateFace: 'happy' | 'oops' | null = null
@@ -135,7 +137,7 @@ export function createMoodArbiter(opts?: { now?: () => number; hourlyBudget?: nu
     if (feeding) return 'hungry'
     if (carried) return 'caught'
     if (turnThinking) return 'thinking'
-    if (jobWorking) return 'working'
+    if (jobWorking || besideOn) return 'working'
     if (startled) return 'oops'
     if (asleep) return 'sleepy'
     if (celebrateFace) return celebrateFace
@@ -245,6 +247,9 @@ export function createMoodArbiter(opts?: { now?: () => number; hourlyBudget?: nu
         return null
       case 'paused':
         paused = s.on
+        return null
+      case 'beside':
+        besideOn = s.on
         return null
       case 'afk': {
         if (s.asleep) {

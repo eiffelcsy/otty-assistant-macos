@@ -294,6 +294,8 @@ const SAY_EDGE = 8
 
 let say: BrowserWindow | null = null
 let sayItems: SayItem[] = []
+/** A question with a few answers to pick from (D-96). It waits behind a look-up's question, and goes before a line. */
+let sayChoice: SayPage['ask'] | null = null
 /** A short line Otty is saying (D-91), until `LINE_MS` has passed. A question, when there is one, goes first. */
 let sayLine: string | null = null
 let lineTimer: ReturnType<typeof setTimeout> | null = null
@@ -314,13 +316,13 @@ function placeSay(): SayPage | null {
   const below = b.y - SAY_GAP - sayHeight < wa.y + SAY_EDGE
   const y = below ? Math.min(b.y + b.height + SAY_GAP, wa.y + wa.height - sayHeight - SAY_EDGE) : b.y - SAY_GAP - sayHeight
   say.setBounds({ x: Math.round(x), y: Math.round(y), width: SAY_W, height: sayHeight })
-  return { items: sayItems, ...(sayItems.length || !sayLine ? {} : { line: sayLine }), tailX: tip - Math.round(x), below }
+  return { items: sayItems, ...(sayItems.length ? {} : sayChoice ? { ask: sayChoice } : sayLine ? { line: sayLine } : {}), tailX: tip - Math.round(x), below }
 }
 
 /** Shows the box with these questions, oldest first, or hides it when there are none. Never takes the focus. */
 export function showSay(items: SayItem[]): void {
   sayItems = items
-  if ((!items.length && !sayLine) || !bubble?.isVisible()) return hideSay()
+  if ((!items.length && !sayChoice && !sayLine) || !bubble?.isVisible()) return hideSay()
   if (!say) {
     say = new BrowserWindow({
       width: SAY_W,
@@ -344,7 +346,7 @@ export function showSay(items: SayItem[]): void {
     sleepWhenHidden(win)
     load(win, 'say')
     win.webContents.on('did-finish-load', () => sendSay())
-    win.once('ready-to-show', () => (sayItems.length || sayLine) && win.showInactive())
+    win.once('ready-to-show', () => (sayItems.length || sayChoice || sayLine) && win.showInactive())
     win.on('closed', () => say === win && (say = null))
     return
   }
@@ -371,15 +373,21 @@ export function hideSay(): void {
   say?.hide()
 }
 
+/** Asks with a few answers to pick from (D-96), or takes the question away. */
+export function sayAsk(ask: SayPage['ask'] | null): void {
+  sayChoice = ask
+  showSay(sayItems)
+}
+
 /** Otty says a short line from the pool, without the focus, and it goes by itself. Never over a question. */
 export function sayLineNow(text: string): void {
-  if (sayItems.length) return
+  if (sayItems.length || sayChoice) return
   sayLine = text
   if (lineTimer) clearTimeout(lineTimer)
   lineTimer = setTimeout(() => {
     sayLine = null
     lineTimer = null
-    if (!sayItems.length) say?.hide()
+    if (!sayItems.length && !sayChoice) say?.hide()
   }, LINE_MS)
   showSay(sayItems)
 }

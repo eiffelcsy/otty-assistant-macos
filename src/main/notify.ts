@@ -2,7 +2,8 @@ import { BrowserWindow, Notification } from 'electron'
 import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings } from '../shared/types'
 import { onOttyMoodChange, signalOtty } from './mood'
 import { getStored } from './settings'
-import { getBubble, getPanel, getQuick, openPanel, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
+import { getBubble, getPanel, getQuick, openPanel, sayAsk, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
+import { BESIDE_ANSWERS } from './beside'
 import { sayKey, sayQueue } from './say'
 
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
@@ -118,9 +119,22 @@ whenPanelShownOrHidden(refreshSay)
  */
 export function speak(chatId: string, line: string): void {
   const s = getStored()
-  if (!s.speaks || !s.showBubble) return
+  if (quiet || !s.speaks || !s.showBubble) return
   const shown = shownChat() === chatId && (getPanel()?.isVisible() || getQuick()?.isVisible())
   if (!shown) sayLineNow(line)
+}
+
+/** While Otty works beside the user (D-96), it says nothing by itself. A question it needs answered still shows. */
+let quiet = false
+export function setQuiet(on: boolean): void {
+  quiet = on
+}
+
+/** The end of a session beside the user (D-96): the pool asks how it went, or macOS says it's over when the pool is hidden. */
+export function askHowItWent(minutes: number | null): void {
+  if (minutes === null) return sayAsk(null)
+  if (getBubble()?.isVisible()) return sayAsk({ title: 'How did it go?', detail: `That’s ${minutes} minutes of work.`, answers: BESIDE_ANSWERS })
+  if (Notification.isSupported()) new Notification({ title: 'Otty', body: `That’s ${minutes} minutes. Time for a break?` }).show()
 }
 
 /** What the box was last shown, by look-up: an answer counts only for the question the user saw. */

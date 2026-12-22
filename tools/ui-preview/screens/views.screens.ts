@@ -7,7 +7,7 @@ const SCENES: Record<string, string[]> = {
   pickup: ['reading', 'nowords', 'failed'],
   viewer: ['picture', 'slides', 'doc'],
   // D-87, Spec 14 Part 4: the pool's speech box.
-  say: ['say', 'say-unusual', 'say-several', 'say-line'],
+  say: ['say', 'say-unusual', 'say-several', 'say-line', 'say-pick'],
   // Spec 13, Part 5: the pool (asleep is left out: the mock can't start Otty asleep without a change to the app).
   bubble: ['pool', 'pool-working', 'pool-waiting', 'pool-answer', 'pool-paused', 'pool-night']
 }

@@ -219,6 +219,7 @@ export const CHANNELS = {
   'say:decide': { method: 'sayDecide', views: ['say'], args: [id, bool] },
   'say:dismiss': { method: 'sayDismiss', views: ['say'], args: [id] },
   'say:open': { method: 'sayOpen', views: ['say'], args: [id] },
+  'say:answer': { method: 'sayAnswer', views: ['say'], args: [optional(int(0, 9))] },
   'say:height': { method: 'sayHeight', send: true, views: ['say'], args: [num(0, 2000)] },
   // FIRST_RUN: onboarding's practice card. Main sends the practice sentence itself, never the window's words.
   'practice:set': { method: 'setPracticing', views: PANEL, args: [bool] },

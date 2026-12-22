@@ -5,7 +5,7 @@ import { offerMove } from './install'
 import { closeStore } from './store'
 import { startMetrics } from './metrics'
 import { openChat } from './captureRoute'
-import { checkPause, createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
+import { beside, checkPause, createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
 import { jobs, morning, startServices } from './core'
 import { registerIpc } from './ipc'
 import type { PublicSettings } from '../shared/types'
@@ -111,6 +111,7 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on('suspend', () => jobs.suspend())
     powerMonitor.on('resume', () => {
       checkPause()
+      beside.check()
       morning.check()
       setTimeout(() => void jobs.wake(), WAKE_DELAY)
     })

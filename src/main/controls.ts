@@ -4,8 +4,10 @@ import { pauseEnd, type PauseChoice } from '../shared/pauseUntil'
 import { describeWhen } from '../shared/when'
 import * as settings from './settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen } from './captureRoute'
-import { activityChanged, chat, forgetAllChats, jobs, morning, tidyOldChats } from './core'
-import { tellSettings } from './notify'
+import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, tidyOldChats } from './core'
+import { askHowItWent, setQuiet, tellLogbook, tellSettings } from './notify'
+import { Beside, BESIDE_MINUTES } from './beside'
+import { signalOtty } from './mood'
 import { trayIcon } from './trayIcon'
 import { startUpdates, updateItems } from './update'
 import { setAppMenu } from './roomy'
@@ -51,6 +53,25 @@ export function checkPause(): void {
   }
   // setTimeout's limit is about 24 days; a pause is two days at most, so this is one timer, not a poll.
   pauseTimer = setTimeout(checkPause, left)
+}
+
+/** D-96: work beside me, started from the menus. Otty keeps quiet meanwhile. */
+export const beside = new Beside({
+  changed: (on) => {
+    setQuiet(on)
+    signalOtty({ kind: 'beside', on })
+    refreshTray()
+  },
+  ask: askHowItWent,
+  save: (event) => {
+    eventStore().save(event)
+    tellLogbook()
+  }
+})
+
+function besideItems(): Item[] {
+  if (beside.until) return [{ label: `Working beside you until ${describeWhen(beside.until)}`, enabled: false }, { label: 'Stop working beside me', click: () => beside.stop() }]
+  return [{ label: 'Work beside me', enabled: !settings.getStored().workPaused, submenu: BESIDE_MINUTES.map((m) => ({ label: `For ${m} minutes`, click: () => beside.start(m) })) }]
 }
 
 export function registerHotkeys(): void {
@@ -151,6 +172,7 @@ export function menuTemplate(): Item[] {
     { label: 'Open chat', click: openChat },
     { label: 'Open the Otty window', click: openRoomy },
     { type: 'separator' },
+    ...besideItems(),
     ...pauseItems(),
     {
       label: s.showBubble ? 'Hide floating Otty' : 'Show floating Otty',
@@ -278,7 +300,10 @@ export function applySettings(u: SettingsUpdate) {
   if (u.rememberChats === false) void forgetAllChats()
   if (u.keepChats !== undefined) void tidyOldChats()
   if (u.workPaused !== undefined) {
-    if (u.workPaused) chat.stopAll()
+    if (u.workPaused) {
+      chat.stopAll()
+      beside.stop()
+    }
     void (u.workPaused ? jobs.hold() : jobs.release()).catch((err) => console.error('Could not change what Otty does on its own', err))
     tray?.setToolTip(pausedWords())
     void activityChanged(false)

@@ -746,6 +746,8 @@ export interface SayItem {
 /** What the speech box shows: the oldest question first, and where its tail points. */
 export interface SayPage {
   items: SayItem[]
+  /** A question with a few answers to pick from (D-96), shown only while no look-up's question is waiting. */
+  ask?: { title: string; detail: string; answers: string[] }
   /** A short line Otty says on its own (D-91), shown only while no question is waiting. */
   line?: string
   /** The tail's tip, in px from the box's left edge, over Otty's head. */
@@ -1197,6 +1199,8 @@ export interface OttyApi {
   sayDismiss(id: string): Promise<void>
   /** Opens the chat with the card. */
   sayOpen(id: string): Promise<void>
+  /** The answer picked, by its place in `SayPage.ask`, or null for Not now. */
+  sayAnswer(index: number | null): Promise<void>
   /** The box's height, so the window fits its words. */
   sayHeight(height: number): void
 }
