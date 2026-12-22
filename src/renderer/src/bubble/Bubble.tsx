@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BubbleMood, BubbleState } from '../../../shared/types'
 import { createTickleDetector, type OttyMoodSnapshot } from '../../../shared/ottyMood'
 import { DEFAULT_PET_STATE, petArtboardFor, type PetStateSnapshot } from '../../../shared/ottyPet'
@@ -208,15 +208,38 @@ export function Bubble() {
 
   const rigMood = arbiter ? arbiter.mood : poolToMood(pool, state)
   const rigEmote = arbiter ? arbiter.emote : fallbackEmote
-  const roaming = !reducedMotion && pet.roaming && pet.posture !== 'in-pool' && pool !== 'paused' && pool !== 'waiting' && pool !== 'carried'
+  const roaming = !reducedMotion && pet.roaming && pet.posture !== 'in-pool' && pool !== 'paused' && pool !== 'waiting'
   const roamNumbers = useMemo(() => ({ swimSpeed: pet.swimSpeed, turn: pet.turn }), [pet.swimSpeed, pet.turn])
-  const roamArtboard = petArtboardFor(pet.posture)
-  const roamFace =
-    pet.posture === 'swimming' ? { x: pet.facing === 'left' ? 0.22 : 0.78, y: 0.43 } : { x: 0.54, y: 0.33 }
-  const roamCanvasStyle = useMemo(
-    () => (pet.facing === 'left' ? { transform: 'scaleX(-1)' } : undefined),
-    [pet.facing]
-  )
+  const roamArtboard = pool === 'carried' ? 'Sit' : petArtboardFor(pet.posture)
+  const [prevRoaming, setPrevRoaming] = useState(roaming)
+  const [roamExiting, setRoamExiting] = useState(false)
+  const [swimReady, setSwimReady] = useState(false)
+  const [sitReady, setSitReady] = useState(false)
+  if (roaming !== prevRoaming) {
+    setPrevRoaming(roaming)
+    if (roaming) {
+      setRoamExiting(false)
+    } else {
+      setRoamExiting(true)
+      setRipples((n) => n + 1)
+    }
+  }
+  const roamMounted = roaming || roamExiting
+  useEffect(() => {
+    if (!roamExiting) return
+    const t = setTimeout(() => {
+      setRoamExiting(false)
+      setSwimReady(false)
+      setSitReady(false)
+    }, 300)
+    return () => clearTimeout(t)
+  }, [roamExiting])
+  const handleSwimReady = useCallback(() => setSwimReady(true), [])
+  const handleSitReady = useCallback(() => setSitReady(true), [])
+  const roamVisible = roaming && (roamArtboard === 'Swim' ? swimReady : sitReady)
+  const poolHidden = roamVisible
+  const swimFace = useMemo(() => ({ x: pet.facing === 'left' ? 0.22 : 0.78, y: 0.43 }), [pet.facing])
+  const sitFace = useMemo(() => ({ x: pet.facing === 'left' ? 0.46 : 0.54, y: 0.33 }), [pet.facing])
   const frame = pool === 'waiting' ? floatPebble : pool === 'asleep' ? floatDoze : pool === 'startled' ? floatStartled : pool === 'feeding' ? floatMouth : pool === 'munching' ? floatMunch : float
   // Working is a four-beat kick (rest, paddle, rest, paddle the other way), each beat a whole Otty (frame, tint and all),
   // so one pose's feet and tail never sit over another's — until a mood-capable rig takes over with its own loop (D-95).
@@ -243,6 +266,7 @@ export function Bubble() {
               mood={rigMood}
               emote={rigEmote}
               active={rigActive}
+              paused={part === 'above' && roaming}
               onCaps={part === 'above' ? setRigCaps : undefined}
             />
             {/* Asleep: a snot bubble from the nostril, riding the breath with Otty. Woken: it pops. */}
@@ -256,7 +280,7 @@ export function Bubble() {
 
   return (
     <div
-      className={`bubble pool pool--${pool}${roaming ? ' pool--roaming' : ''}${bobbing ? ' pool--bob' : ''}${dip ? ' pool--dip' : ''}`}
+      className={`bubble pool pool--${pool}${roaming ? ' pool--roaming' : ''}${poolHidden ? ' pool--hide-pool' : ''}${bobbing ? ' pool--bob' : ''}${dip ? ' pool--dip' : ''}`}
       role="button"
       aria-label={title}
       tabIndex={-1}
@@ -320,7 +344,7 @@ export function Bubble() {
         if (e.button !== 0) return
         pressedAt.current = null
         if (held) {
-          ripple()
+          if (!roaming) ripple()
           window.otty.petInteract?.('carry-end')
         }
         setHeld(false)
@@ -336,36 +360,59 @@ export function Bubble() {
         <div className="pool__water">
           <img src={WATER[time]} alt="" draggable={false} />
           {/* The submerged part, then the ripple on the surface: both inside the pool's clip (D-83). */}
-          {!roaming && (
-            <div className="pool__otty pool__otty--under">
-              {otty('under')}
-            </div>
-          )}
+          <div className="pool__otty pool__otty--under">
+            {otty('under')}
+          </div>
           <Ripple trigger={ripples} className="pool__ring" />
         </div>
         {!roaming && mood === 'working' && <span className="bubble__working" />}
         {!roaming && mood === 'waiting' && <span className="bubble__working bubble__working--waiting" />}
-        {roaming ? (
-          <div className="pool__otty pool__otty--roam">
-            <RigOtty
-              part="solo"
-              src={frame}
-              artboard={roamArtboard}
-              mood={rigMood}
-              emote={rigEmote}
-              active={rigActive}
-              idleFps={pet.posture === 'swimming' ? 30 : 14}
-              numbers={roamNumbers}
-              lookMode="global"
-              faceCenter={roamFace}
-              canvasClassName="pet-rig__canvas"
-              canvasStyle={roamCanvasStyle}
-              onCaps={setRigCaps}
-            />
-          </div>
-        ) : (
-          <div className="pool__otty">
-            {otty('above')}
+        <div className="pool__otty pool__otty--pool">
+          {otty('above')}
+        </div>
+        {roamMounted && (
+          <div className={`pool__otty ${roaming ? 'pool__otty--roam' : 'pool__otty--roam-exit'}${roamVisible ? ' pool__otty--roam-ready' : ''}`}>
+            <div className={`pet-rig__facing${pet.facing === 'left' ? ' pet-rig__facing--left' : ''}`}>
+              <div className={`pet-rig__layer${roamArtboard === 'Swim' ? ' pet-rig__layer--active' : ''}`}>
+                <RigOtty
+                  part="solo"
+                  src={frame}
+                  artboard="Swim"
+                  mood={rigMood}
+                  emote={rigEmote}
+                  active={rigActive}
+                  paused={!roaming || roamArtboard !== 'Swim'}
+                  idleFps={30}
+                  numbers={roamNumbers}
+                  lookMode="global"
+                  flipX={pet.facing === 'left'}
+                  faceCenter={swimFace}
+                  frameClassName="pet-rig__fallback"
+                  canvasClassName="pet-rig__canvas"
+                  onCaps={setRigCaps}
+                  onReady={handleSwimReady}
+                />
+              </div>
+              <div className={`pet-rig__layer pet-rig__layer--sit${roamArtboard === 'Sit' ? ' pet-rig__layer--active' : ''}`}>
+                <RigOtty
+                  part="solo"
+                  src={frame}
+                  artboard="Sit"
+                  mood={rigMood}
+                  emote={rigEmote}
+                  active={rigActive}
+                  paused={!roaming || roamArtboard !== 'Sit'}
+                  idleFps={14}
+                  lookMode="global"
+                  flipX={pet.facing === 'left'}
+                  faceCenter={sitFace}
+                  frameClassName="pet-rig__fallback"
+                  canvasClassName="pet-rig__canvas"
+                  onCaps={setRigCaps}
+                  onReady={handleSitReady}
+                />
+              </div>
+            </div>
           </div>
         )}
       </RigGroup>

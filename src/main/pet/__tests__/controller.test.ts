@@ -189,4 +189,60 @@ describe('createPetController', () => {
     ctrl.applySettings({ petMode: 'roam', petCaretPeek: true, showBubble: true, workPaused: false })
     expect(h.setTypingEnabled).toHaveBeenLastCalledWith(false)
   })
+
+  it('keeps roaming Otty perched when carried or clicked on its own bounds, and triggers caret peek after a typing pause', async () => {
+    const h = makeHarness()
+    const ctrl = h.getController({ launchGraceMs: 100, thinkIntervalMs: 5_000 })
+
+    // Enable caret peek and let think() perch Otty on the window
+    ctrl.applySettings({ petMode: 'roam', petCaretPeek: true, showBubble: true, workPaused: false })
+    await vi.advanceTimersByTimeAsync(5_100)
+    vi.advanceTimersByTime(2_500)
+    expect(ctrl.currentState().roaming).toBe(true)
+
+    // Typing emits a typing event, then after ~1.35s pause queries caret and swims to peek without waiting for 5s think
+    h.queryCaret.mockClear()
+    h.setCaret({ x: 350, y: 350, h: 18 })
+    h.emitTyping({ active: true, ts: Date.now() })
+    await vi.advanceTimersByTimeAsync(1_400)
+    expect(h.queryCaret).toHaveBeenCalled()
+    expect(ctrl.currentState().posture).toBe('swimming')
+    vi.advanceTimersByTime(2_000)
+    expect(ctrl.currentState().posture).toBe('peeking')
+
+    // Carried mood (safetyLocked: true, carried: true) keeps Otty roaming instead of docking in pool
+    h.emitMood(baseMood({ carried: true, safetyLocked: true, mood: 'caught' }))
+    expect(ctrl.currentState().roaming).toBe(true)
+    h.emitMood(baseMood())
+
+    // Dragging & dropping roaming Otty via placeRoaming() keeps Otty perched at the dropped position
+    ctrl.setManualDrag(true)
+    ctrl.placeRoaming({ x: 500, y: 420 })
+    ctrl.setManualDrag(false)
+    expect(ctrl.currentState().posture).toBe('perched')
+    expect(ctrl.currentState().roaming).toBe(true)
+    expect(h.setBounds).toHaveBeenLastCalledWith({ x: 500, y: 420, width: 144, height: 112 }, false)
+
+    // Clicking inside Otty's own bounds (500..644, 420..532) does NOT trigger click-avoidance dodge
+    h.emitClick({ x: 560, y: 470, ts: Date.now() })
+    expect(ctrl.currentState().posture).toBe('perched')
+
+    // Clicking just outside Otty's bounds (within 110px of center 572,476) DOES dodge
+    h.emitClick({ x: 660, y: 476, ts: Date.now() })
+    expect(ctrl.currentState().posture).toBe('swimming')
+
+    ctrl.stop()
+  })
+
+  it('brings the pool and Otty back when their display is unplugged', () => {
+    const h = makeHarness()
+    const ctrl = h.getController({ getHomePool: () => ({ x: 3000, y: 700 }) })
+    // What `index.ts` does on `display-removed`.
+    ctrl.setWorkAreas([{ x: 0, y: 0, width: 1440, height: 900 }])
+    ctrl.updateHomePool({ x: 1280, y: 700 })
+    ctrl.recall()
+    vi.advanceTimersByTime(20_000)
+    expect(h.setBounds.mock.lastCall![0]).toMatchObject({ x: 1280, y: 700 })
+    ctrl.stop()
+  })
 })

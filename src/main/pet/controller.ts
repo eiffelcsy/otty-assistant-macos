@@ -11,6 +11,7 @@ export interface PetController {
   applySettings(s: Pick<PublicSettings, 'petMode' | 'petCaretPeek' | 'showBubble' | 'workPaused'>): void
   setManualDrag(active: boolean): void
   updateHomePool(pos: Point): void
+  placeRoaming(pos: Point): void
   setWorkAreas(workAreas: Rect[]): void
   setVisible(visible: boolean): void
   currentState(): PetStateSnapshot
@@ -32,12 +33,17 @@ export interface PetControllerOptions {
   now?: () => number
 }
 
-const DEFAULT_MOTION_MS = 33
+const DEFAULT_MOTION_MS = 16
 const DEFAULT_THINK_MS = 5_000
 const DEFAULT_GRACE_MS = 15_000
+const TYPING_PEEK_DELAY_MS = 1_350
 
 function quantize(n: number): number {
-  return Math.round(n / 5) * 5
+  return Math.round(n / 2) * 2
+}
+
+function isPoolLocked(snap: OttyMoodSnapshot): boolean {
+  return snap.paused || snap.mood === 'waiting' || (snap.safetyLocked && !snap.carried)
 }
 
 function quantizeState(s: PetStateSnapshot): PetStateSnapshot {
@@ -65,7 +71,7 @@ function boundsEqual(a: Rect | null, b: Rect): boolean {
 }
 
 /**
- * Coordinates Otty's desktop-pet lifecycle: feeds sensor/AFK/mood events into the pure brain, drives 30 Hz
+ * Coordinates Otty's desktop-pet lifecycle: feeds sensor/AFK/mood events into the pure brain, drives 60 Hz
  * BrowserWindow bounds updates ONLY while moving (0 Hz when docked or perched), and emits quantized `pet:state`.
  */
 export function createPetController(opts: PetControllerOptions): PetController {
@@ -81,7 +87,7 @@ export function createPetController(opts: PetControllerOptions): PetController {
   const brain = createPetBrain({
     mode: s0.petMode ?? 'roam',
     caretPeek: Boolean(s0.petCaretPeek),
-    safetyLocked: mood0.safetyLocked,
+    safetyLocked: isPoolLocked(mood0),
     asleep: afk0.asleep,
     homePool: opts.getHomePool(),
     workAreas: opts.getDisplays()
@@ -98,6 +104,7 @@ export function createPetController(opts: PetControllerOptions): PetController {
   let motionTimer: ReturnType<typeof setInterval> | null = null
   let thinkTimer: ReturnType<typeof setInterval> | null = null
   let graceTimer: ReturnType<typeof setTimeout> | null = null
+  let typingPauseTimer: ReturnType<typeof setTimeout> | null = null
   let thinking = false
 
   const emitFrame = (bounds: Rect, state: PetStateSnapshot): void => {
@@ -126,6 +133,22 @@ export function createPetController(opts: PetControllerOptions): PetController {
     thinkTimer = null
   }
 
+  const clearTypingPause = (): void => {
+    if (typingPauseTimer === null) return
+    clearTimeout(typingPauseTimer)
+    typingPauseTimer = null
+  }
+
+  const runTypingPeek = async (): Promise<void> => {
+    typingPauseTimer = null
+    if (stopped || manualDrag || !visible || !currentSettings.petCaretPeek || (currentSettings.petMode ?? 'roam') !== 'roam') return
+    if (opts.afk.snapshot().asleep || isPoolLocked(opts.initialMood())) return
+    const caret = await opts.sensor.queryCaret()
+    if (stopped || manualDrag || !visible || !caret) return
+    brain.setInput({ caret })
+    syncFrame()
+  }
+
   const syncFrame = (): void => {
     if (stopped || manualDrag) return
     const t = now()
@@ -147,7 +170,7 @@ export function createPetController(opts: PetControllerOptions): PetController {
   const runThink = async (): Promise<void> => {
     if (stopped || thinking || manualDrag || !visible) return
     if ((currentSettings.petMode ?? 'roam') !== 'roam') return
-    if (opts.afk.snapshot().asleep || opts.initialMood().safetyLocked) return
+    if (opts.afk.snapshot().asleep || isPoolLocked(opts.initialMood())) return
     thinking = true
     try {
       const peek = Boolean(currentSettings.petCaretPeek)
@@ -173,7 +196,7 @@ export function createPetController(opts: PetControllerOptions): PetController {
       !currentSettings.workPaused &&
       (currentSettings.petMode ?? 'roam') === 'roam' &&
       !opts.afk.snapshot().asleep &&
-      !opts.initialMood().safetyLocked
+      !isPoolLocked(opts.initialMood())
 
     if (canRoam) {
       if (thinkTimer === null) {
@@ -186,7 +209,9 @@ export function createPetController(opts: PetControllerOptions): PetController {
   }
 
   const syncTyping = (s: Pick<PublicSettings, 'petMode' | 'petCaretPeek'>): void => {
-    opts.sensor.setTypingEnabled(Boolean(s.petCaretPeek) && (s.petMode ?? 'roam') === 'roam')
+    const enabled = Boolean(s.petCaretPeek) && (s.petMode ?? 'roam') === 'roam'
+    opts.sensor.setTypingEnabled(enabled)
+    if (!enabled) clearTypingPause()
   }
   syncTyping(s0)
 
@@ -205,13 +230,21 @@ export function createPetController(opts: PetControllerOptions): PetController {
   })
 
   const unsubClick = opts.sensor.onClick((ev) => {
-    if (!lastEmitted.roaming) return
+    if (!lastEmitted.roaming || manualDrag) return
+    const b = lastBounds ?? brain.snapshot().bounds
+    if (ev.x >= b.x && ev.x <= b.x + b.width && ev.y >= b.y && ev.y <= b.y + b.height) return
     brain.setInput({ recentClick: { x: ev.x, y: ev.y, at: ev.ts } })
     syncFrame()
   })
 
   const unsubTyping = opts.sensor.onTyping((ev) => {
     brain.setInput({ recentTypingAt: ev.ts })
+    if (stopped || manualDrag || !visible || !currentSettings.petCaretPeek || (currentSettings.petMode ?? 'roam') !== 'roam') {
+      return
+    }
+    clearTypingPause()
+    typingPauseTimer = setTimeout(() => void runTypingPeek(), TYPING_PEEK_DELAY_MS)
+    typingPauseTimer.unref?.()
   })
 
   const unsubAfk = opts.afk.onChange((snap) => {
@@ -221,7 +254,7 @@ export function createPetController(opts: PetControllerOptions): PetController {
   })
 
   const unsubMood = opts.onMoodChange((snap) => {
-    brain.setInput({ safetyLocked: snap.safetyLocked })
+    brain.setInput({ safetyLocked: isPoolLocked(snap) })
     syncFrame()
     refreshTimers()
   })
@@ -253,6 +286,9 @@ export function createPetController(opts: PetControllerOptions): PetController {
       if (active) {
         stopMotion()
         stopThink()
+        clearTypingPause()
+        const snap = brain.snapshot()
+        emitFrame(snap.bounds, snap.state)
       } else {
         syncFrame()
         refreshTimers()
@@ -263,6 +299,12 @@ export function createPetController(opts: PetControllerOptions): PetController {
       lastBounds = null
       syncFrame()
     },
+    placeRoaming(pos) {
+      if (stopped) return
+      const frame = brain.placeAt(pos)
+      lastBounds = null
+      emitFrame(frame.bounds, frame.state)
+    },
     setWorkAreas(workAreas) {
       brain.setInput({ workAreas })
       syncFrame()
@@ -272,6 +314,7 @@ export function createPetController(opts: PetControllerOptions): PetController {
       if (!visible) {
         stopMotion()
         stopThink()
+        clearTypingPause()
       } else {
         lastBounds = null
         syncFrame()
@@ -290,6 +333,7 @@ export function createPetController(opts: PetControllerOptions): PetController {
       }
       stopMotion()
       stopThink()
+      clearTypingPause()
       unsubDrag()
       unsubClick()
       unsubTyping()

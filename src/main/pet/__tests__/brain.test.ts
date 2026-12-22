@@ -189,14 +189,18 @@ describe('createPetBrain', () => {
     expect(arrival.state.facing).toBe('left')
   })
 
-  it('attracts to global file/text drag with +-95px horizontal clearance and faces the cursor', () => {
+  it('attracts to global file/text drag, holds still so the user can feed it, and stays perched when dropped on Otty', () => {
     const brain = createPetBrain(makeInput({ homePool: { x: 100, y: 700 } }))
 
     // Empty drag (neither files nor text) is ignored
     brain.setInput({ drag: { active: true, hasFiles: false, hasText: false, x: 700, y: 400 } })
     expect(brain.step(16, 16).state.posture).toBe('in-pool')
 
-    // File drag active -> Otty swims toward drag cursor with 95px clearance
+    // Drag starting right beside the pool stays docked so the user can drop directly into the pool
+    brain.setInput({ drag: { active: true, hasFiles: true, hasText: false, x: 170, y: 740 } })
+    expect(brain.step(16, 24).state.posture).toBe('in-pool')
+
+    // Distant file drag -> Otty swims toward drag cursor with 95px clearance and settles perched (waiting to be fed)
     brain.setInput({ drag: { active: true, hasFiles: true, hasText: false, x: 700, y: 400 } })
     const swimStart = brain.step(16, 32)
     expect(swimStart.state.posture).toBe('swimming')
@@ -206,21 +210,37 @@ describe('createPetBrain', () => {
     const settledDrag = stepFrames(brain, 150, 16, 32).pop()!
     const centerX = settledDrag.bounds.x + settledDrag.bounds.width / 2
     const centerY = settledDrag.bounds.y + settledDrag.bounds.height / 2
-    // Since Otty approached from left (100 < 700), settles 95px left of cursor and faces right toward cursor
+    // Approached from left (100 < 700) -> settles 95px left of cursor, perched & facing right
     expect(Math.abs(centerX - (700 - 95))).toBeLessThanOrEqual(2)
     expect(Math.abs(centerY - 400)).toBeLessThanOrEqual(2)
     expect(settledDrag.state.facing).toBe('right')
-    expect(settledDrag.state.posture).toBe('swimming')
+    expect(settledDrag.state.posture).toBe('perched')
+    expect(settledDrag.moving).toBe(false)
 
-    // Drag moves near left edge where -95px would clip -> flips to +95px right of cursor and faces left
+    // Moving the dragged file straight onto Otty's center keeps Otty completely still so the user can drop it
+    brain.setInput({ drag: { active: true, hasFiles: true, hasText: false, x: centerX, y: centerY } })
+    const waitingToCatch = brain.step(16, 2_500)
+    expect(waitingToCatch.bounds).toEqual(settledDrag.bounds)
+    expect(waitingToCatch.moving).toBe(false)
+    expect(waitingToCatch.state.posture).toBe('perched')
+
+    // Dropping the file directly ON Otty keeps Otty perched there to munch instead of bolting to the pool
+    brain.setInput({ drag: { active: false, hasFiles: false, hasText: false, x: centerX, y: centerY } })
+    const afterFeedDrop = brain.step(16, 2_550)
+    expect(afterFeedDrop.state.posture).toBe('perched')
+    expect(afterFeedDrop.moving).toBe(false)
+    expect(afterFeedDrop.bounds).toEqual(settledDrag.bounds)
+
+    // Drag moves far away (> 260px) near left edge -> swims to +95px right of cursor and faces left
     brain.setInput({ drag: { active: true, hasFiles: false, hasText: true, x: 60, y: 300 } })
     const flipped = stepFrames(brain, 200, 16, 3_000).pop()!
     const flippedCenterX = flipped.bounds.x + flipped.bounds.width / 2
     expect(Math.abs(flippedCenterX - (60 + 95))).toBeLessThanOrEqual(2)
     expect(flipped.state.facing).toBe('left')
+    expect(flipped.state.posture).toBe('perched')
     expectInsideRect(flipped.bounds, PRIMARY_DISPLAY)
 
-    // Drag ends -> swims back to homePool
+    // Drag ends away from Otty -> swims back to homePool
     brain.setInput({ drag: { active: false, hasFiles: false, hasText: false, x: 60, y: 300 } })
     const returned = stepFrames(brain, 200, 16, 7_000).pop()!
     expect(returned.state.posture).toBe('in-pool')
@@ -366,15 +386,95 @@ describe('createPetBrain', () => {
     expect(lockedDone.state.posture).toBe('in-pool')
     expect(lockedDone.moving).toBe(false)
 
-    // manualDrag: true stops immediately, posture in-pool, preserves homePool position
+    // manualDrag: true while roaming pauses in-place as perched (ROAM_SIZE) instead of snapping to pool;
+    // manualDrag: true while in-pool preserves homePool position
     const dragBrain = launchRoam()
-    dragBrain.setInput({ manualDrag: true, homePool: { x: 480, y: 390 } })
+    const beforeDrag = dragBrain.snapshot()
+    dragBrain.setInput({ manualDrag: true })
     const manualFrame = dragBrain.step(16, 6_000)
     expect(manualFrame).toEqual({
-      bounds: { x: 480, y: 390, width: 128, height: 96 },
-      state: { posture: 'in-pool', facing: manualFrame.state.facing, swimSpeed: 0, turn: 0, roaming: false },
+      bounds: { ...beforeDrag.bounds, width: ROAM_SIZE.width, height: ROAM_SIZE.height },
+      state: { posture: 'perched', facing: manualFrame.state.facing, swimSpeed: 0, turn: 0, roaming: true },
       moving: false
     })
+
+    const poolDragBrain = createPetBrain(makeInput({ homePool: { x: 150, y: 650 } }))
+    poolDragBrain.setInput({ manualDrag: true, homePool: { x: 480, y: 390 } })
+    const poolManualFrame = poolDragBrain.step(16, 6_000)
+    expect(poolManualFrame).toEqual({
+      bounds: { x: 480, y: 390, width: 128, height: 96 },
+      state: { posture: 'in-pool', facing: poolManualFrame.state.facing, swimSpeed: 0, turn: 0, roaming: false },
+      moving: false
+    })
+  })
+
+  it('holds user-placed roaming position and relocated pool across think() until frontmost app changes or recall()', () => {
+    const brain = createPetBrain(
+      makeInput({
+        homePool: { x: 100, y: 700 },
+        windows: [{ x: 300, y: 200, w: 900, h: 600, owner: 'Code', layer: 0 }]
+      })
+    )
+
+    // Roam to Code window, then user carries and drops Otty at (600, 450)
+    brain.think(4_000)
+    stepFrames(brain, 180, 16, 4_000)
+    const placed = brain.placeAt({ x: 600, y: 450 })
+    expect(placed.state.posture).toBe('perched')
+    expect(placed.state.roaming).toBe(true)
+    expect(placed.bounds).toEqual({ x: 600, y: 450, width: ROAM_SIZE.width, height: ROAM_SIZE.height })
+
+    // Subsequent think() while Code is still frontmost keeps Otty where the user dropped it
+    brain.think(9_000)
+    const stillHeld = brain.step(16, 9_016)
+    expect(stillHeld.bounds).toEqual({ x: 600, y: 450, width: ROAM_SIZE.width, height: ROAM_SIZE.height })
+    expect(stillHeld.moving).toBe(false)
+
+    // Switching to another app releases the user-perch hold and Otty swims to the new app
+    brain.setInput({ windows: [{ x: 200, y: 150, w: 800, h: 500, owner: 'Safari', layer: 0 }] })
+    brain.think(14_000)
+    const resumed = brain.step(16, 14_016)
+    expect(resumed.state.posture).toBe('swimming')
+    expect(resumed.moving).toBe(true)
+
+    // Recall returns Otty to the pool; dragging the pool while docked holds Otty in the relocated pool for the same app
+    brain.recall(15_000)
+    stepFrames(brain, 220, 16, 15_000)
+    expect(brain.snapshot().state.posture).toBe('in-pool')
+
+    brain.setInput({ homePool: { x: 420, y: 500 } })
+    brain.think(20_000)
+    const stayedInPool = brain.step(16, 20_016)
+    expect(stayedInPool.state.posture).toBe('in-pool')
+    expect(stayedInPool.bounds).toEqual({ x: 420, y: 500, width: 128, height: 96 })
+
+    // Switching apps again lets Otty swim out of the relocated pool
+    brain.setInput({ windows: [{ x: 250, y: 180, w: 900, h: 600, owner: 'Notes', layer: 0 }] })
+    brain.think(25_000)
+    expect(brain.step(16, 25_016).state.posture).toBe('swimming')
+  })
+
+  it('aligns center symmetrically when taking off from and docking back into the pool', () => {
+    const brain = createPetBrain(
+      makeInput({
+        homePool: { x: 100, y: 700 },
+        windows: [{ x: 300, y: 200, w: 900, h: 600, owner: 'Code', layer: 0 }]
+      })
+    )
+
+    brain.think(4_000)
+    const first = brain.step(16, 4_016)
+    // Departing from pool shifts top-left by (-8, -8) so the 144x112 window stays centered on the 128x96 pool
+    expect(first.bounds.x).toBeGreaterThanOrEqual(92)
+    expect(first.bounds.x).toBeLessThan(120)
+    expect(first.bounds.y).toBeLessThanOrEqual(692)
+
+    stepFrames(brain, 180, 16, 4_016)
+    brain.recall(8_000)
+    const returnFrames = stepFrames(brain, 220, 16, 8_000)
+    const lastMoving = returnFrames.find((_f, idx) => idx > 0 && !returnFrames[idx].moving) ?? returnFrames[returnFrames.length - 1]
+    expect(lastMoving.state.posture).toBe('in-pool')
+    expect(lastMoving.bounds).toEqual({ x: 100, y: 700, width: 128, height: 96 })
   })
 
   it('clamps targets and bounds inside the nearest display across multiple monitors and docks corner pools', () => {
