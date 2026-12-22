@@ -18,6 +18,8 @@ export default defineConfig({
   },
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
+    // Otty's rig and Rive's runtime (D-95), imported as bytes.
+    assetsInclude: ['**/*.riv', '**/*.wasm'],
     build: {
       outDir: resolve(__dirname, 'out/renderer'),
       rollupOptions: { input: resolve(__dirname, 'src/renderer/index.html') }

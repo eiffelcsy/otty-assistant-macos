@@ -14,15 +14,16 @@ Where Otty's design is heading in the long run: from something you ask, to somet
 
 ## Where Otty stands
 
-Otty already has most of the *safety* design for this: the levels and Rule of Two in Otty's chores, confirm cards, "the model proposes, code decides", `webOff` enforced inside `runTool`. What's missing is the *runtime* underneath.
+Otty already has most of the *safety* design for this: the levels and Rule of Two in Otty's chores, confirm cards, "the model proposes, code decides", `webOff` enforced inside `runTool`. Most of the *runtime* underneath is built too.
 
-Stage 1 is built ([D-22](DEVLOG.md)), so most of the runtime gap has closed: turns belong to chats, the tool loop is shared (`loop.ts`), allowed tools are a real limit, jobs are saved step by step, and a confirm can wait until tomorrow. What's left:
+**As of 2026-12-22, Stage 1 is done and Stage 2 is partly here.** turns belong to chats, the tool loop is shared (`loop.ts`), allowed tools are a real limit, jobs are saved step by step, and a confirm can wait until tomorrow. From Stage 2, Otty can look later or every week, ask before passing a monthly limit, start at login and undo much of what it changed. Recipes and chores aren't built, and nothing unprompted is on `main` (an opt-in Morning note, D-93, is on an unmerged branch). What's left:
 
 | Today | Why it matters |
 | --- | --- |
 | ~~Which tools are safe where is kept in hand-written lists~~ | Done: `toolSafety.ts` is the one table, and the Rule of Two is checked in code (D-26) |
-| ~~No timer or launch at login~~ | A timer, a stop control (D-27) and launch at login (D-28) exist. An unsigned build may not be allowed to register at login |
-| The only input is a person (hotkey, bubble, typing) | Otty can't react to anything else |
+| ~~No timer or launch at login~~ | A timer, a stop control (D-27) and launch at login (D-28) exist. Checking login on an installed build still waits |
+| The only inputs are a person and a clock (a scheduled look-up) | Otty can't react to anything else, such as a deadline or a changed page. There's no event log or attention budget yet |
+| What a tool may do is decided in several places | One policy decision with saved grants (BRAINSTORM, "Runtime") comes before any wider reach |
 
 ## The ideas, in general form
 
@@ -192,9 +193,9 @@ Each stage is useful alone, and Otty takes more initiative at each one. Move up 
 
 | Stage | Who starts it | Example | Needs |
 | --- | --- | --- | --- |
-| **0. Reactive** (today) | You, now | Answer this | — |
-| **1. Non-blocking** ([D-22](DEVLOG.md)) | You, now, and you walk away | Keep going after closing; ask something else meanwhile | Shared tool loop, jobs, Activity, sleep and wake |
-| **2. Standing** | You, ahead of time | Ask me later, Watch for me, first chores | Timer, launch at login, recipes, budgets, once-only checks for tools with side effects |
+| **0. Reactive** (built) | You, now | Answer this | — |
+| **1. Non-blocking** (built) | You, now, and you walk away | Keep going after closing; ask something else meanwhile | Shared tool loop, jobs, Activity, sleep and wake |
+| **2. Standing** (partly: later, repeating, limits, login) | You, ahead of time | Ask me later, Watch for me, first chores | Timer, launch at login, recipes, budgets, once-only checks for tools with side effects |
 | **3. Noticing** | The Mac, with nothing sent until you tap | Paw-raise on an error dialog | Local events, the gate, the attention budget, Swift AX helper |
 | **4. Anticipating** | An opted-in source | Prep note before a meeting | Calendar access, speculation rules, evals proving precision |
 | **5. Initiating** | Otty suggests, you agree | Offers a chore from your habits | D-10 habits, plus everything above |
@@ -245,15 +246,16 @@ This doesn't reopen "Watching". Context comes from connections and local signals
 
 **First foundations, cheapest first:**
 1. ✅ Move the tool loop out of `ChatSession.run` into a shared function that takes a history, the allowed tools, a `ToolContext` and a signal (`loop.ts`).
-2. ✅ An allowed list enforced in `runTool`, covering Claude's web search too. Tool safety labels are still to come, with jobs.
+2. ✅ An allowed list enforced in `runTool`, covering Claude's web search too. Tool safety labels followed in `toolSafety.ts` (D-26).
 3. ✅ A `jobs` migration and a `JobStore` interface, with confirm cards that can be saved.
-4. `powerMonitor` is in ✅. One timer set for the next due job comes with D-27. No polling, so NFR-3 holds. Re-measure anyway.
+4. ✅ `powerMonitor`, and one timer set for the next due job (D-27), with no polling.
+5. Next: one policy decision with saved grants, then the event log and the attention budget. The deadline nudge (DEVLOG, Priority 2026-12-22) is their first small user.
 
 **How the current roadmap feeds this:**
 - **D-10 memory (shipped):** the Global scope, with each memory's source chat and message kept for the chain in idea 6. A job gets no `learn` in its `ToolContext`, so it can't touch memories by default.
 - **D-11 step cards (shipped):** a job whose worker is the user. They kept their own simple state, since sharing job states would have cost more than it saved.
 - **D-1 intents:** its encoder is the gate's local judgement stage.
-- **D-13 history budget:** Inline & Spill for chats.
+- **D-78 long chats (shipped):** room is made in code when a request is too long. Doing it earlier is still open (EFFICIENCY 2).
 
 ## Beyond Look after me
 
@@ -272,6 +274,8 @@ The stages above measure who starts the work, not how much Otty takes on. By tha
 | **Act in your name** | It does what can't be taken back | Sending, booking, paying |
 
 Each action climbs separately, and only as its record earns it. **Prepare is the sweet spot:** it gives most of the value of acting, and it has nothing to undo. Acting in your name isn't a goal for now.
+
+**On the screen, the same ladder** (after [Skydive](design/skydive-research.md), 2026-12-22): the paw points (**Show**), Otty presses one control when you say so (**Press it for me**: your click, one action), and much later it finishes the steps left on a card (**Do the rest**). That last one is a new level of reach, so the trust ceiling's rule applies in full.
 
 **Where Otty grows:**
 - **Prepared, not done.** You sit down and the work is waiting, one tap from finished.
@@ -315,6 +319,8 @@ Each action climbs separately, and only as its record earns it. **Prepare is the
 
 ## What we're not taking
 
+- **Driving the Mac from a live feed of the screen.** Fast tools now do this. It sends everything visible to a third party, and hostile words on the screen or in a call can steer it. Otty finds controls on the Mac and acts one step at a time.
+- **An always-open microphone.** Voice comes by a held key, and never answers a card.
 - **Cloud compute.** It conflicts with privacy and bring-your-own-key, for a benefit (running while the Mac sleeps) that catch-up on wake mostly covers.
 - **A model in front of every message.** That adds latency and cost, and Otty's inputs are mostly unambiguous.
 - **Monitoring other people's conversations.** Fine for a team's agent, wrong for "without ever making you feel watched".

@@ -23,6 +23,7 @@ async function load() {
     write: (t) => {
       file = t
     },
+    setAside: () => {},
     keychain,
     systemLanguages: () => ['en-GB'],
     packaged: () => true,

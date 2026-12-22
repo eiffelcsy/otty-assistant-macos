@@ -1,5 +1,6 @@
 import { BrowserWindow, Notification } from 'electron'
 import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings } from '../shared/types'
+import { createMoodArbiter, type OttyMoodSnapshot, type OttySignal } from '../shared/ottyMood'
 import { getStored } from './settings'
 import { getBubble, getPanel, getQuick, openPanel, showSay, whenPanelShownOrHidden } from './windows'
 import { sayKey, sayQueue } from './say'
@@ -7,7 +8,55 @@ import { sayKey, sayQueue } from './say'
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
 // macOS notifications.
 
+const moodArbiter = createMoodArbiter()
+
 let happyTimer: NodeJS.Timeout | null = null
+let celebrateTimer: NodeJS.Timeout | null = null
+let munchTimer: NodeJS.Timeout | null = null
+let startleTimer: NodeJS.Timeout | null = null
+let turnStartedAt = 0
+
+/** Returns the latest mood snapshot without replaying a one-shot emote. */
+export const currentOttyMood = (): OttyMoodSnapshot => moodArbiter.snapshot()
+
+const moodListeners = new Set<(snapshot: OttyMoodSnapshot) => void>()
+
+/** Subscribes main-process modules to semantic Otty mood/safety changes. */
+export function onOttyMoodChange(fn: (snapshot: OttyMoodSnapshot) => void): () => void {
+  moodListeners.add(fn)
+  return () => moodListeners.delete(fn)
+}
+
+function broadcastOttyMood(snapshot: OttyMoodSnapshot): void {
+  for (const fn of Array.from(moodListeners)) fn(snapshot)
+  const bubble = getBubble()
+  if (bubble && !bubble.isDestroyed()) bubble.webContents.send('otty:mood', snapshot)
+  const panel = getPanel()
+  if (panel && !panel.isDestroyed() && panel.isVisible()) panel.webContents.send('otty:mood', snapshot)
+}
+
+/** Feed a semantic signal into Otty's mood arbiter, arm transient clear timers, and broadcast to live windows. */
+export function signalOtty(s: OttySignal): OttyMoodSnapshot {
+  const wasStartled = moodArbiter.snapshot().startled
+  const snap = moodArbiter.signal(s)
+  if (s.kind === 'turn-done' || s.kind === 'turn-error') {
+    if (celebrateTimer) clearTimeout(celebrateTimer)
+    celebrateTimer = setTimeout(() => signalOtty({ kind: 'celebrate-end' }), 2500)
+  } else if (s.kind === 'turn-start' || s.kind === 'turn-reset' || s.kind === 'turn-load') {
+    if (celebrateTimer) clearTimeout(celebrateTimer)
+    celebrateTimer = null
+  }
+  if (s.kind === 'interact' && s.action === 'feed-drop') {
+    if (munchTimer) clearTimeout(munchTimer)
+    munchTimer = setTimeout(() => signalOtty({ kind: 'munch-end' }), 900)
+  }
+  if (!wasStartled && snap.startled) {
+    if (startleTimer) clearTimeout(startleTimer)
+    startleTimer = setTimeout(() => signalOtty({ kind: 'startle-end' }), 900)
+  }
+  broadcastOttyMood(snap)
+  return snap
+}
 
 function setBubbleState(state: BubbleState): void {
   getBubble()?.webContents.send('bubble:state', state)
@@ -29,16 +78,37 @@ export function forward(e: ChatEvent): void {
   getPanel()?.webContents.send('chat:event', e)
   getQuick()?.webContents.send('chat:event', e)
   if (happyTimer) clearTimeout(happyTimer)
-  if (e.type === 'start') setBubbleState('thinking')
-  if (e.type === 'reset') setBubbleState('idle')
-  if (e.type === 'load') setBubbleState(e.streaming ? 'thinking' : 'idle')
+  if (e.type === 'start') {
+    turnStartedAt = Date.now()
+    setBubbleState('thinking')
+    signalOtty({ kind: 'turn-start' })
+  }
+  if (e.type === 'reset') {
+    setBubbleState('idle')
+    signalOtty({ kind: 'turn-reset' })
+  }
+  if (e.type === 'load') {
+    setBubbleState(e.streaming ? 'thinking' : 'idle')
+    signalOtty({ kind: 'turn-load', streaming: Boolean(e.streaming) })
+  }
+  if (e.type === 'tool' && e.status === 'error') signalOtty({ kind: 'tool-failed' })
   // A chat now on show answers its own questions on its card, so the pool's box steps aside (D-87).
   if (e.type === 'load' || e.type === 'reset') refreshSay()
   // The quick view hides when it loses focus, so an answer can finish with nobody looking.
   const seen = getPanel()?.isVisible() || getQuick()?.isVisible()
   if ((e.type === 'done' || e.type === 'error') && !seen) setBadge(true)
-  if (e.type === 'done') celebrate()
-  if (e.type === 'error') celebrate('oops')
+  if (e.type === 'done') {
+    if (happyTimer) clearTimeout(happyTimer)
+    setBubbleState('happy')
+    happyTimer = setTimeout(() => setBubbleState('idle'), 2500)
+    signalOtty({ kind: 'turn-done', slow: turnStartedAt > 0 && Date.now() - turnStartedAt > 6_000 })
+  }
+  if (e.type === 'error') {
+    if (happyTimer) clearTimeout(happyTimer)
+    setBubbleState('oops')
+    happyTimer = setTimeout(() => setBubbleState('idle'), 2500)
+    signalOtty({ kind: 'turn-error' })
+  }
 }
 
 /** What each job was last time, so a notification fires once, on the change. Null until the first look. */
@@ -114,6 +184,7 @@ function bubbleMood(items: ActivityItem[]): BubbleMood {
 /** Every window shows the same settings, whichever one (or the menu bar, or main) changed them. */
 export function tellSettings(now: PublicSettings): void {
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('settings:changed', now)
+  signalOtty({ kind: 'paused', on: Boolean(now.workPaused) })
 }
 
 /** Something was written to what left the Mac or what Otty changed: an open Logbook asks again. */
@@ -128,6 +199,17 @@ export function tellActivity(items: ActivityItem[], news: boolean): void {
   getPanel()?.webContents.send('activity:changed', items)
   getPanel()?.webContents.send('logbook:changed')
   getBubble()?.webContents.send('bubble:mood', bubbleMood(items))
+  const before = lastStates
+  const completed = Boolean(before && items.some((i) => i.kind === 'job' && i.state === 'done' && before.get(i.id) && before.get(i.id) !== 'done'))
+  const failed = Boolean(before && items.some((i) => i.kind === 'job' && i.state === 'failed' && before.get(i.id) && before.get(i.id) !== 'failed'))
   notifyChanges(items)
+  signalOtty({ kind: 'paused', on: Boolean(getStored().workPaused) })
+  signalOtty({
+    kind: 'activity',
+    waiting: items.some((i) => i.state === 'waiting'),
+    working: items.some((i) => i.state === 'working'),
+    completed,
+    failed
+  })
   if (news && !getPanel()?.isVisible()) setBadge(true)
 }

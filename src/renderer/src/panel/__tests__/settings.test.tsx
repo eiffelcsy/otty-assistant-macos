@@ -21,6 +21,7 @@ const base: PublicSettings = {
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
   takenHotkeys: [],
+  databaseFailed: false,
   onboarded: true,
   shareAppContext: true,
   rememberChats: true,
@@ -259,14 +260,32 @@ describe('Settings › Help (D-79)', () => {
 
 describe('a taken shortcut with a free one (D-80)', () => {
   it('names the free shortcut, and Use it saves it', async () => {
+    const orig = otty.setSetting.getMockImplementation()!
     otty.setSetting.mockImplementation(async (key: string, value: unknown) => ({ ...base, [key]: value, takenHotkeys: value === 'Alt+Command+K' ? ['Alt+Command+K'] : [] }))
     otty.suggestHotkey.mockResolvedValue('Alt+Shift+A')
-    open('keys')
-    fireEvent.click(screen.getByRole('button', { name: /^Ask about highlighted text/ }))
-    fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
-    expect(await screen.findByText('Another app uses this. ⌥⇧A is free.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Use it' }))
-    await waitFor(() => expect(otty.setSetting.mock.calls).toContainEqual(['askHotkey', 'Alt+Shift+A']))
+    try {
+      open('keys')
+      fireEvent.click(screen.getByRole('button', { name: /^Ask about highlighted text/ }))
+      fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
+      expect(await screen.findByText('Another app uses this. ⌥⇧A is free.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Use it' }))
+      await waitFor(() => expect(otty.setSetting.mock.calls).toContainEqual(['askHotkey', 'Alt+Shift+A']))
+    } finally {
+      otty.setSetting.mockImplementation(orig)
+    }
+  })
+})
+
+describe('desktop pet settings', () => {
+  it('saves desktop pet mode and disables caret peek when not roaming', async () => {
+    const onSaved = open('you')
+    fireEvent.change(screen.getByRole('combobox', { name: 'Desktop pet' }), { target: { value: 'pool' } })
+    await waitFor(() => expect(otty.setSetting).toHaveBeenCalledWith('petMode', 'pool'))
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ petMode: 'pool' }))
+
+    cleanup()
+    open('you', { ...base, petMode: 'pool' })
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /Peek while I type/ }).disabled).toBe(true)
   })
 })
 

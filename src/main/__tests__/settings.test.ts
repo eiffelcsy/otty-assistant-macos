@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -197,5 +197,22 @@ describe('a new install', () => {
     const s = await launch()
     expect(s.getPublic()).toMatchObject({ baseUrl: 'https://api.deepseek.com', apiFormat: 'auto', hasApiKey: false, needsKey: true, savedKeys: [] })
     expect(existsSync(file())).toBe(false)
+  })
+})
+
+describe('a settings file that goes wrong', () => {
+  it('is kept aside when damaged, not replaced', async () => {
+    writeFileSync(file(), '{"apiKeys": {"deepseek"')
+    const s = await launch()
+    s.update({ thinking: true })
+    expect(readFileSync(join(dir, 'settings.damaged.json'), 'utf8')).toBe('{"apiKeys": {"deepseek"')
+    expect(JSON.parse(readFileSync(file(), 'utf8'))).toMatchObject({ thinking: true })
+  })
+
+  it('is left whole when a save fails part way', async () => {
+    const s = await launch({ apiKeys: { deepseek: { enc: locked('key') } } })
+    mkdirSync(`${file()}.tmp`) // the new copy can't be written
+    expect(() => s.update({ thinking: true })).toThrow()
+    expect((await launch()).getApiKey()).toBe('key')
   })
 })
