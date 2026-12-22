@@ -34,6 +34,8 @@ guardRenderers()
 installNet(world)
 installMac(join(__dirname, '..'))
 installClock(Number(process.env['OTTY_SMOKE_CLOCK'] ?? 0))
+// Someone is at the Mac. Its real idle time put Otty to sleep on a CI runner nobody had touched for five minutes.
+powerMonitor.getSystemIdleTime = () => 0
 
 let ready = false
 
