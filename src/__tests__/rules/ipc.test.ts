@@ -207,6 +207,6 @@ describe('one setting at a time (D-61)', () => {
   it('pouch:shelf takes a shelf name or none, and nothing else', () => {
     const shelf = CHANNELS['pouch:shelf'].args[2]
     for (const ok of ['Biology', null]) expect(shelf(ok), String(ok)).toBe(true)
-    for (const bad of [5, {}, undefined]) expect(shelf(bad), String(bad)).toBe(false)
+    for (const bad of [5, {}, undefined]) expect(shelf(bad), JSON.stringify(bad)).toBe(false)
   })
 })
