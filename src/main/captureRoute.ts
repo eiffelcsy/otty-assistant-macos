@@ -2,7 +2,7 @@ import { screen } from 'electron'
 import type { PanelOpenPayload } from '../shared/types'
 import { PRACTICE } from '../shared/practice'
 import { captureScreenshot, captureSelection, captureWholeScreen, frontmostApp, withWindowsHidden } from './capture'
-import { celebrate, tellSettings } from './notify'
+import { celebrate, signalOtty, tellSettings } from './notify'
 import { getPublic, update } from './settings'
 import { getPanel, getQuick, openPanel, prepareQuickAtCursor, quickIsCollecting, shownWindows } from './windows'
 
@@ -31,6 +31,7 @@ function deliver(payload: PanelOpenPayload, target: Target, fresh: 'quick' | 'bu
   if ((payload.notice === 'ask-screen' || payload.notice === 'needs-screen') && !getPublic().screenAsked) {
     tellSettings(update({ screenAsked: true }))
   }
+  if (payload.context) signalOtty({ kind: 'capture' })
   if (target === 'panel') {
     // Added to its tray, leaving the panel where it is.
     const panel = getPanel()

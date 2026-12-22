@@ -168,4 +168,66 @@ describe('try again and edit (D-36)', () => {
       setLedger(() => null)
     }
   })
+
+  describe('after a question that got no answer', () => {
+    const users = (r: { messages: unknown[] }) => (r.messages as { role: string; content: string }[]).filter((m) => m.role === 'user').map((m) => m.content.split('\n')[0])
+
+    async function failedSecond() {
+      const r = rig()
+      await r.session.send('first', [], null)
+      const working = fetch
+      vi.stubGlobal('fetch', async () => new Response('', { status: 500 }))
+      await r.session.send('second', [], null)
+      vi.stubGlobal('fetch', working)
+      return r
+    }
+
+    it('Try again sends the failed question, and keeps the turn before it', async () => {
+      const r = await failedSecond()
+      await r.session.rewind(r.answers()[1], [], 'retry')
+      await vi.waitFor(() => expect(requests).toHaveLength(2))
+      expect(users(requests[1])).toEqual(['first', 'second'])
+    })
+
+    it('Try again works again when it fails twice', async () => {
+      const r = await failedSecond()
+      const working = fetch
+      vi.stubGlobal('fetch', async () => new Response('', { status: 500 }))
+      await r.session.rewind(r.answers()[1], [], 'retry')
+      await vi.waitFor(() => expect(r.events.filter((e) => e.type === 'error')).toHaveLength(2))
+      vi.stubGlobal('fetch', working)
+      await r.session.rewind(r.answers()[2], [], 'retry')
+      await vi.waitFor(() => expect(requests).toHaveLength(2))
+      expect(users(requests[1])).toEqual(['first', 'second'])
+    })
+
+    it('Edit after Stop takes back only the stopped question', async () => {
+      const r = rig()
+      await r.session.send('first', [], null)
+      const working = fetch
+      vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason))))
+      const second = r.session.send('second', [], null)
+      await vi.waitFor(() => expect(r.answers()).toHaveLength(2))
+      r.session.stop()
+      await second
+      vi.stubGlobal('fetch', working)
+      expect(await r.session.rewind(r.answers()[1], [], 'edit')).toMatchObject({ text: 'second' })
+      await r.session.send('third', [], null)
+      expect(users(requests[1])).toEqual(['first', 'third'])
+    })
+
+    it('Try again after a restart asks from what the chat shows, and says which files are gone', async () => {
+      const r = rig()
+      r.session.showThread({
+        id: 't', title: 't', createdAt: 1, updatedAt: 1, history: [],
+        messages: [
+          { id: 'q', role: 'user', text: 'sum this up', captures: [], app: null, at: 1, files: [{ id: 'f', name: 'plan.pdf', kind: 'pdf' }] },
+          { id: 'a', role: 'assistant', text: '', tools: [], at: 1, error: 'No connection' }
+        ]
+      })
+      await r.session.rewind('a', [], 'retry')
+      await vi.waitFor(() => expect(requests).toHaveLength(1))
+      expect(JSON.stringify(requests[0].messages)).toMatch(/sum this up.*can’t be read any more: plan\.pdf/)
+    })
+  })
 })

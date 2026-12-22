@@ -4,6 +4,10 @@ A review of Otty as a new person meets it, on 2026-11-27 (0.6.1 plus D-85 and D-
 context switches stand between opening Otty and the first moment someone says "oh, that's cool", and how to bring that
 moment forward. Sizes are effort (S/M/L), never time.
 
+**Update, 2026-12-22:** the practice card, and asking for Screen Recording only at the first snip, are built on
+`feat/first-minute` and not merged (DEVLOG, priority 1). The path below is still what `main` does. New since the review:
+Otty roams the desktop from the first launch, and nothing in onboarding says so or offers **Stay in pool** (D-95).
+
 ## The moment worth reaching
 
 Otty has several candidates, but one is the product: **highlight something confusing in any app, press ⌥Space, and a
@@ -20,7 +24,7 @@ Smaller, earlier delights exist and should be used as stepping stones, not mista
 
 | # | Step | Where | Notes |
 | --- | --- | --- | --- |
-| 1 | Download, drag to Applications, open; Gatekeeper and the move-to-Applications prompt | Finder | Unsigned today (LAUNCH_READINESS §19) |
+| 1 | Download, drag to Applications, open; Gatekeeper and the move-to-Applications prompt | Finder | Self-signed, not notarized, so macOS still warns (LAUNCH_READINESS §5) |
 | 2 | Onboarding 1: "Do you also speak another language?" → Let's get started | Otty | A question before any value |
 | 3 | Onboarding 2: choose a service and paste a key | Otty | |
 | 4 | Leave for the service's site: sign up, verify email, add a payment method or top up, create a key, copy it | Browser | **The wall.** Most non-technical people stop here |

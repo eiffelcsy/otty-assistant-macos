@@ -2,8 +2,8 @@ import { BrowserWindow, Menu, shell } from 'electron'
 import type { PanelOpenPayload, QuickState } from '../../shared/types'
 import { captureScreenshot, captureSelection, frontmostApp, MAX_TEXT } from '../capture'
 import { askAboutSelection, practiceAsk, setPracticing } from '../captureRoute'
-import { dismissSay, poolOpens, sayFits } from '../notify'
-import { menuTemplate } from '../controls'
+import { dismissSay, poolOpens, sayFits, signalOtty } from '../notify'
+import { menuTemplate, recallPet } from '../controls'
 import { closeViewer, exportDrawing, showDrawing, viewerContent } from '../draw'
 import { pendingFiles } from '../files'
 import { copyText } from '../macHands'
@@ -68,7 +68,9 @@ export function registerWindows(): void {
   handle('shell:open', (_e, url: string) => {
     if (/^https?:\/\//i.test(url)) return shell.openExternal(url)
   })
-  handle('clipboard:write', async (_e, text: string) => void (await copyText(text)))
+  handle('clipboard:write', async (_e, text: string) => {
+    await copyText(text)
+  })
 
   handle('pickup:open', (_e, dataUrl: string) => showPickup(dataUrl))
   handle('pickup:picture', () => pickupPicture())
@@ -111,4 +113,6 @@ export function registerWindows(): void {
     const b = getBubble()
     if (b) Menu.buildFromTemplate(menuTemplate()).popup({ window: b })
   })
+  on('pet:interact', (_e, action) => signalOtty({ kind: 'interact', action }))
+  handle('pet:recall', () => recallPet())
 }

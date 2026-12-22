@@ -199,7 +199,7 @@ type PracticePhase = "ready" | "nudge" | "asked" | "done";
 
 const PRACTICE_SAYS: Record<Exclude<PracticePhase, "ready">, string> = {
   nudge: "Highlight the sentence first, then press the keys again.",
-  asked: "Now pick Explain simply in the little window by your pointer.",
+  asked: "Now press ↵ in the little window by your pointer, and Otty explains it simply.",
   done: "That’s it. It works the same in any app.",
 };
 

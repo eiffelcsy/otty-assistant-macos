@@ -67,6 +67,22 @@ export function unanswered(history: Message[]): ToolCall[] {
   return reply.tool_calls.filter((c) => !answered.has(c.id))
 }
 
+const aborted = () => Object.assign(new Error('aborted'), { name: 'AbortError' })
+
+/** Gives up waiting for `work` as soon as `signal` aborts. */
+async function orAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  let stop = () => {}
+  const stopped = new Promise<never>((_, reject) => {
+    stop = () => reject(aborted())
+    signal.addEventListener('abort', stop)
+  })
+  try {
+    return await Promise.race([work, stopped])
+  } finally {
+    signal.removeEventListener('abort', stop)
+  }
+}
+
 export async function runLoop(o: LoopOptions): Promise<void> {
   const add = (m: Message) => {
     o.history.push(m)
@@ -78,13 +94,15 @@ export async function runLoop(o: LoopOptions): Promise<void> {
       const args = parseArgs(call)
       const { label, icon, show = 'running' } = toolLabel(call.function.name, args)
       if (show === 'running') o.onEvent({ type: 'tool', callId: call.id, label, icon, status: 'running' })
-      const out = await runTool(call.function.name, args, o.context, call.id)
-      if (o.signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' })
+      const safety = safetyOf(call.function.name)
+      const running = runTool(call.function.name, args, o.context, call.id)
+      // Stop doesn't wait for a slow page. A tool that changes something finishes first, so the ledger says what it did.
+      const out = await (safety?.changes === 'nothing' ? orAborted(running, o.signal) : running)
+      if (o.signal.aborted) throw aborted()
       if (show !== 'never') o.onEvent({ type: 'tool', callId: call.id, label: out.chip?.label ?? label, icon, status: out.status, ...(out.chip?.copy ? { copy: out.chip.copy } : {}) })
       if (out.status === 'done' && call.function.name === 'search_web') count('searches')
       if (out.status === 'done' && call.function.name === 'read_page') count('pages')
       // D-54: a connection's result is the user's own data and someone else's words at once.
-      const safety = safetyOf(call.function.name)
       if (out.status !== 'denied' && o.context.taint) {
         if (safety?.outside) o.context.taint.outside = true
         if (safety?.reads === 'private') o.context.taint.private = true

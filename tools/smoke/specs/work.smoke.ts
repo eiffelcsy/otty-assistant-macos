@@ -87,6 +87,23 @@ test('with no window on the chat, the pool asks in its speech box, Read it carri
   const say = await otty.view('say')
   await expect(say.getByRole('alertdialog')).toContainText('Can I read this page?', { timeout: 20_000 })
   await expect(say.getByRole('alertdialog')).toContainText(`for “${LOOK.title}”`)
+
+  // Otty swims, and the question stays over his head (D-95).
+  const gap = () =>
+    otty.app.evaluate(({ BrowserWindow }) => {
+      const at = (view: string) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes(`view=${view}`))!.getBounds()
+      return { x: at('say').x - at('bubble').x, y: at('say').y - at('bubble').y }
+    })
+  const moved = () =>
+    otty.app.evaluate(({ BrowserWindow }) => {
+      const b = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('view=bubble'))!
+      const { x, y } = b.getBounds()
+      b.setPosition(x - 300, y - 60)
+    })
+  await moved()
+  const before = await gap()
+  await moved()
+  await expect.poll(gap).toEqual(before)
   await say.getByRole('button', { name: 'Read it' }).click()
 
   // D-91: the report lands in a chat no window shows, so the pool says so, and the line goes by itself.

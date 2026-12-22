@@ -36,7 +36,7 @@ COVE_OUT = ROOT / 'src/renderer/src/assets/cove'
 HORIZON, FEATHER = 506, 8
 FLOAT_W = 768  # width of the floating Otty frames
 PIECES = ('reeds', 'stones', 'lilypad', 'cloud', 'waterline', 'ripple', 'dragonfly', 'leaf', 'birds')  # the cove's pieces
-LIGHTS = ('cloud', 'waterline', 'ripple')  # painted white on black: their brightness is their opacity
+LIGHTS = ('cloud', 'waterline', 'ripple', 'prop-steam')  # painted white on black: their brightness is their opacity
 PIECE_MAX = 768  # longest side of a piece
 JOIN_FROM = 0.45  # a sky is shifted onto its cove's top colour from here down (join)
 HAZE, HAZE_BLUR = (192, 128), 6  # the haze's size and its blur radius, in its own pixels
@@ -162,7 +162,7 @@ def whole(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return color, alpha
 
 
-def piece(f: Path) -> None:
+def piece(f: Path, out: Path = COVE_OUT, longest: int = PIECE_MAX) -> None:
     """A foreground piece of the cove (D-71 step 4), cut to its own box. Lights (clouds, the waterline, ripples)
     are painted white on black, so their opacity is their brightness; everything else is a whole figure on white."""
     rgb = load(f.name)
@@ -175,9 +175,9 @@ def piece(f: Path) -> None:
     m = 8
     img = Image.fromarray(np.dstack([color, alpha * 255]).astype(np.uint8), 'RGBA')
     img = img.crop((max(xs.min() - m, 0), max(ys.min() - m, 0), xs.max() + m, ys.max() + m))
-    img.thumbnail((PIECE_MAX, PIECE_MAX), Image.LANCZOS)
-    img.save(COVE_OUT / f'{f.stem}.webp', quality=85, method=6)
-    print('wrote', (COVE_OUT / f'{f.stem}.webp').relative_to(ROOT), img.size)
+    img.thumbnail((longest, longest), Image.LANCZOS)
+    img.save(out / f'{f.stem}.webp', quality=85, method=6)
+    print('wrote', (out / f'{f.stem}.webp').relative_to(ROOT), img.size)
 
 
 def floating() -> None:

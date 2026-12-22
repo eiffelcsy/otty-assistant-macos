@@ -5,6 +5,8 @@ import { nearCap } from './cap'
 // panel says plainly what's missing and offers the fix. Pure, so it's tested without a Mac.
 
 export type HealthProblem =
+  /** `otty.db` couldn't be opened: chats, notes and events made now are gone after a quit. */
+  | { kind: 'database' }
   | { kind: 'accessibility' }
   | { kind: 'screen' }
   /** `free` is a shortcut that works, asked by the panel with `hotkeys:suggest` (D-80). */
@@ -20,13 +22,14 @@ const WHAT: Record<'askHotkey' | 'snapHotkey' | 'screenHotkey', string> = {
   screenHotkey: 'capturing the whole screen'
 }
 
-/** The most important problem, or null when everything works. Accessibility first: without it, the main shortcut does nothing. */
+/** The most important problem, or null when everything works. Losing data comes first, then Accessibility: without it, the main shortcut does nothing. */
 export function healthProblem(
   perms: Permissions | null,
-  s: Pick<PublicSettings, 'takenHotkeys' | 'askHotkey' | 'snapHotkey' | 'screenHotkey'> & Partial<Pick<PublicSettings, 'capNoticed' | 'screenAsked'>>,
+  s: Pick<PublicSettings, 'takenHotkeys' | 'askHotkey' | 'snapHotkey' | 'screenHotkey'> & Partial<Pick<PublicSettings, 'capNoticed' | 'screenAsked' | 'databaseFailed'>>,
   cap: CapStatus | null = null,
   now = new Date()
 ): HealthProblem | null {
+  if (s.databaseFailed) return { kind: 'database' }
   if (perms?.platform === 'darwin' && !perms.accessibility) return { kind: 'accessibility' }
   for (const key of ['askHotkey', 'snapHotkey', 'screenHotkey'] as const) {
     if (s.takenHotkeys.includes(s[key])) return { kind: 'hotkey', hotkey: s[key], what: WHAT[key] }

@@ -22,6 +22,8 @@ export interface SettingsBackend {
   /** The saved settings file's text, or null on first run. */
   read(): string | null
   write(text: string): void
+  /** Moves a file that can't be read out of the way, so saving again doesn't replace it. */
+  setAside(): void
   keychain: Keychain
   /** The Mac's preferred languages, for the first home language. */
   systemLanguages(): string[]
@@ -53,7 +55,7 @@ interface SavedKey {
   plain?: boolean
 }
 
-export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain'> {
+export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain'> {
   /** One per service, so a key only ever goes to the service it belongs to. */
   apiKeys?: Partial<Record<ServiceId, SavedKey>>
   /** The single key from before 0.5, moved into `apiKeys` on load. */
@@ -74,6 +76,8 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   model: 'deepseek-flash',
   thinking: false,
   showBubble: true,
+  petMode: 'roam',
+  petCaretPeek: false,
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
@@ -103,13 +107,21 @@ export function setTakenHotkeys(hotkeys: string[]): void {
   takenHotkeys = hotkeys
 }
 
+let databaseFailed = false
+
+/** `otty.db` couldn't be opened, so nothing in it is kept after a quit and the panel says so. */
+export function setDatabaseFailed(): void {
+  databaseFailed = true
+}
+
 function load(): StoredSettings {
   if (cache) return cache
   let saved: Partial<StoredSettings> = {}
   try {
     saved = JSON.parse(using().read() ?? '{}')
-  } catch {
-    /* damaged: start again */
+  } catch (err) {
+    console.error('Settings are damaged, so Otty starts again and keeps the old file', err)
+    using().setAside()
   }
   // Missing means "never chosen", so follow the Mac's languages. A saved null means the user picked "None".
   const homeLanguage = saved.homeLanguage !== undefined ? saved.homeLanguage : defaultHomeLanguage(using().systemLanguages())
@@ -160,6 +172,7 @@ export function getPublic(): PublicSettings {
     needsKey: profileFor(rest.baseUrl, rest.apiFormat).needsKey,
     readsPages: profileFor(rest.baseUrl, rest.apiFormat).web !== 'off',
     takenHotkeys,
+    databaseFailed,
     keychain: using().keychain.available(),
     ...loginItem(),
     savedKeys: Object.keys(apiKeys ?? {}) as ServiceId[]
