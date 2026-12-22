@@ -1,7 +1,9 @@
 import { screen } from 'electron'
 import type { PanelOpenPayload } from '../shared/types'
+import { PRACTICE } from '../shared/practice'
 import { captureScreenshot, captureSelection, captureWholeScreen, frontmostApp, withWindowsHidden } from './capture'
-import { celebrate, signalOtty } from './notify'
+import { celebrate, signalOtty, tellSettings } from './notify'
+import { getPublic, update } from './settings'
 import { getPanel, getQuick, openPanel, prepareQuickAtCursor, quickIsCollecting, shownWindows } from './windows'
 
 // D-45: where a capture goes. The three ways in (highlight, snip, whole screen) share one `deliver`: the open
@@ -25,6 +27,10 @@ function openQuick(payload: PanelOpenPayload): void {
 }
 
 function deliver(payload: PanelOpenPayload, target: Target, fresh: 'quick' | 'bubble'): void {
+  // Screen Recording has now been asked for, so the health banner may say when it's still off (FIRST_RUN).
+  if ((payload.notice === 'ask-screen' || payload.notice === 'needs-screen') && !getPublic().screenAsked) {
+    tellSettings(update({ screenAsked: true }))
+  }
   if (payload.context) signalOtty({ kind: 'capture' })
   if (target === 'panel') {
     // Added to its tray, leaving the panel where it is.
@@ -42,8 +48,27 @@ function deliver(payload: PanelOpenPayload, target: Target, fresh: 'quick' | 'bu
   else openPanel(payload, 'bubble')
 }
 
+/** Onboarding's practice card is on show (FIRST_RUN), so the hotkey in Otty's own window is the practice. */
+let practicing = false
+
+export function setPracticing(on: boolean): void {
+  practicing = on
+}
+
+/** The practice highlight, answered in the quick view at the cursor like any other, over onboarding. */
+export function practiceAsk(): void {
+  if (!practicing) return
+  prepareQuickAtCursor()
+  getQuick()?.webContents.send('quick:open', { context: { kind: 'text', text: PRACTICE }, app: null } satisfies PanelOpenPayload)
+}
+
 export async function askAboutSelection(where: 'cursor' | 'bubble'): Promise<void> {
   const ownWindow = [getPanel(), getQuick()].find((w) => w?.isVisible() && w.isFocused())
+  if (ownWindow && practicing && ownWindow === getPanel() && where === 'cursor') {
+    // The page checks what's highlighted, then asks for the practice through `practice:ask`.
+    ownWindow.webContents.send('practice:key', null)
+    return
+  }
   if (ownWindow) {
     // One of our windows is frontmost, so ⌘C would copy from Otty itself. Treat the hotkey as a toggle.
     if (where === 'cursor') ownWindow.hide()

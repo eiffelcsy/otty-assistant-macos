@@ -213,6 +213,9 @@ export const CHANNELS = {
   'say:dismiss': { method: 'sayDismiss', views: ['say'], args: [id] },
   'say:open': { method: 'sayOpen', views: ['say'], args: [id] },
   'say:height': { method: 'sayHeight', send: true, views: ['say'], args: [num(0, 2000)] },
+  // FIRST_RUN: onboarding's practice card. Main sends the practice sentence itself, never the window's words.
+  'practice:set': { method: 'setPracticing', views: PANEL, args: [bool] },
+  'practice:ask': { method: 'practiceAsk', views: PANEL, args: [] },
   'quick:close': { method: 'closeQuick', views: ['quick'], args: [] },
   'quick:expand': { method: 'expandQuick', views: ['quick'], args: [] },
   'quick:resize': { method: 'quickResize', send: true, views: ['quick'], args: [num(0, 10_000)] },
@@ -257,7 +260,8 @@ export const EVENTS = {
   'window:visible': { method: 'onWindowVisible' },
   'window:state': { method: 'onWindowState' },
   'window:glide': { method: 'onWindowGlide' },
-  'frame:command': { method: 'onFrameCommand' }
+  'frame:command': { method: 'onFrameCommand' },
+  'practice:key': { method: 'onPracticeKey' }
 } as const satisfies Record<string, { method: keyof OttyApi; held?: true }>
 
 export type Event = keyof typeof EVENTS

@@ -4500,6 +4500,19 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   gap: var(--s-3);
   text-align: center;
 }
+/* The practice card's sentence (FIRST_RUN): text to highlight, so it selects as it would in another app. */
+.practice {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--fill);
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-align: left;
+  user-select: text;
+  cursor: text;
+}
 .onboarding__page p {
   margin: 0;
   font-size: var(--fs-body);

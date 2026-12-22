@@ -25,7 +25,7 @@ const WHAT: Record<'askHotkey' | 'snapHotkey' | 'screenHotkey', string> = {
 /** The most important problem, or null when everything works. Losing data comes first, then Accessibility: without it, the main shortcut does nothing. */
 export function healthProblem(
   perms: Permissions | null,
-  s: Pick<PublicSettings, 'takenHotkeys' | 'askHotkey' | 'snapHotkey' | 'screenHotkey'> & Partial<Pick<PublicSettings, 'capNoticed' | 'databaseFailed'>>,
+  s: Pick<PublicSettings, 'takenHotkeys' | 'askHotkey' | 'snapHotkey' | 'screenHotkey'> & Partial<Pick<PublicSettings, 'capNoticed' | 'screenAsked' | 'databaseFailed'>>,
   cap: CapStatus | null = null,
   now = new Date()
 ): HealthProblem | null {
@@ -34,7 +34,8 @@ export function healthProblem(
   for (const key of ['askHotkey', 'snapHotkey', 'screenHotkey'] as const) {
     if (s.takenHotkeys.includes(s[key])) return { kind: 'hotkey', hotkey: s[key], what: WHAT[key] }
   }
-  if (perms?.platform === 'darwin' && !perms.screen) return { kind: 'screen' }
+  // Only once Otty has asked, at the first snip: before then, nothing is broken.
+  if (perms?.platform === 'darwin' && !perms.screen && s.screenAsked) return { kind: 'screen' }
   if (cap?.over) return { kind: 'cap', cap: { unit: cap.unit, limit: cap.limit } }
   if (cap && nearCap(cap, s.capNoticed ?? null, now)) return { kind: 'near', cap }
   return null

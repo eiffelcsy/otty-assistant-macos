@@ -131,16 +131,20 @@ export async function captureWholeScreen(display: Display): Promise<PanelOpenPay
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize })
     const source = sources.find((s) => s.display_id === String(display.id)) ?? sources[0]
     if (!source || source.thumbnail.isEmpty()) return { context: null, notice: 'needs-screen' }
-    const notice = systemPreferences.getMediaAccessStatus('screen') === 'granted' ? undefined : 'needs-screen'
+    const notice = screenAllowed() ? undefined : 'needs-screen'
     return { context: { kind: 'image', wholeScreen: true, ...encodeImage(source.thumbnail, MAX_SCREEN_SIDE) }, notice }
   } catch {
     return { context: null, notice: 'needs-screen' }
   }
 }
 
+const screenAllowed = (): boolean => systemPreferences.getMediaAccessStatus('screen') === 'granted'
+
 /** Native crosshair snip (`screencapture -i`). Resolves with null context if the user presses Esc. */
 export async function captureScreenshot(): Promise<PanelOpenPayload> {
   if (!isMac) return { context: null, notice: 'snip-mac-only' }
+  // Asked here, at the first snip, rather than in onboarding (FIRST_RUN): a crosshair without it would only see the wallpaper.
+  if (!screenAllowed()) return { context: null, notice: 'ask-screen' }
 
   const path = join(tmpdir(), `otty-snip-${Date.now()}.png`)
   try {
@@ -153,8 +157,7 @@ export async function captureScreenshot(): Promise<PanelOpenPayload> {
   try {
     const img = nativeImage.createFromPath(path)
     if (img.isEmpty()) return { context: null }
-    const notice = systemPreferences.getMediaAccessStatus('screen') === 'granted' ? undefined : 'needs-screen'
-    return { context: { kind: 'image', ...encodeImage(img) }, notice }
+    return { context: { kind: 'image', ...encodeImage(img) } }
   } finally {
     try {
       unlinkSync(path)

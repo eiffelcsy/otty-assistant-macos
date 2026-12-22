@@ -156,6 +156,7 @@ const settings: PublicSettings = {
   monthlyCap: scene.startsWith('settings') || scene === 'cap' || scene === 'near' ? { unit: 'questions', limit: 300 } : null,
   capNoticed: null,
   homeUsed: q.get('home') !== 'unused',
+  screenAsked: true,
   languageSwitch: null,
   homeWidgets: ['calendar', 'today', 'after', 'tiles']
 }
@@ -1066,6 +1067,9 @@ const api: OttyApi = {
   sayDismiss: noop,
   sayOpen: noop,
   sayHeight: () => {},
+  setPracticing: async () => {},
+  practiceAsk: async () => {},
+  onPracticeKey: () => () => {},
   onBubbleState: (cb: (state: BubbleState) => void) => {
     if (scene !== 'pool-happy') return () => {}
     const t = setInterval(() => (cb('happy'), setTimeout(() => cb('idle'), 2500)), 4000)
