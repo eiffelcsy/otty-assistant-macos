@@ -102,6 +102,7 @@ export function createBubble(sensor?: PetSensor): BrowserWindow {
   })
   bubble.on('show', () => petHooks?.onVisibility(true))
   bubble.on('hide', () => petHooks?.onVisibility(false))
+  bubble.on('move', sayFollows)
   bubble.once('ready-to-show', () => getStored().showBubble && bubble?.showInactive())
   followPointer(bubble, sensor)
   bubble.on('closed', () => {
@@ -299,6 +300,9 @@ let lineTimer: ReturnType<typeof setTimeout> | null = null
 /** How long a line stays: long enough to read a few words, as `.say__box--line`'s fade in styles.css. */
 const LINE_MS = 3200
 let sayHeight = 160
+/** Where the tail was last drawn, so moving the box alone doesn't redraw it. */
+let sayTail = ''
+const tailOf = (p: SayPage): string => `${p.tailX} ${p.below}`
 
 /** Above the pool with the tail's tip over Otty's head (the pool's x + 52%), or below it when there's no room. */
 function placeSay(): SayPage | null {
@@ -350,7 +354,16 @@ export function showSay(items: SayItem[]): void {
 
 function sendSay(): void {
   const page = placeSay()
-  if (page) say?.webContents.send('say:show', page)
+  if (!page) return
+  sayTail = tailOf(page)
+  say?.webContents.send('say:show', page)
+}
+
+/** Otty swims about (D-95), and his words go with him. The page only hears when its tail has to move. */
+function sayFollows(): void {
+  if (!say?.isVisible()) return
+  const page = placeSay()
+  if (page && tailOf(page) !== sayTail) sendSay()
 }
 
 export function hideSay(): void {
