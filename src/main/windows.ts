@@ -7,7 +7,7 @@ import { readText } from './ocr'
 import { getStored, saveBubblePosition } from './settings'
 import { closeRoomy, expand, floatingSize, FLOATING, remember, sendState, shrink, windowState, SPACES, prepareStandIn, LIGHTS } from './roomy'
 import { DEFAULT_PET_STATE, type PetStateSnapshot } from '../shared/ottyPet'
-import { currentOttyMood } from './notify'
+import { currentOttyMood } from './mood'
 import type { PetSensor } from './pet/sensor'
 
 /** The pool (Spec 13): a 112 × 68 water in a 128 × 96 window, with room above for Otty’s head, the window's size for every place the bubble is measured. */

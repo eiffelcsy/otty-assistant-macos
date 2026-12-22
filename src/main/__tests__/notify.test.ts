@@ -33,7 +33,8 @@ vi.mock('../windows', () => ({
   whenPanelShownOrHidden: vi.fn()
 }))
 
-import { celebrate, currentOttyMood, forward, onOttyMoodChange, signalOtty, tellActivity, tellSettings } from '../notify'
+import { currentOttyMood, onOttyMoodChange, signalOtty } from '../mood'
+import { celebrate, forward, tellActivity, tellSettings } from '../notify'
 
 beforeEach(() => {
   vi.useFakeTimers()

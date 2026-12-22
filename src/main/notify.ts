@@ -1,6 +1,6 @@
 import { BrowserWindow, Notification } from 'electron'
 import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings } from '../shared/types'
-import { createMoodArbiter, type OttyMoodSnapshot, type OttySignal } from '../shared/ottyMood'
+import { onOttyMoodChange, signalOtty } from './mood'
 import { getStored } from './settings'
 import { getBubble, getPanel, getQuick, openPanel, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
 import { sayKey, sayQueue } from './say'
@@ -8,55 +8,15 @@ import { sayKey, sayQueue } from './say'
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
 // macOS notifications.
 
-const moodArbiter = createMoodArbiter()
-
 let happyTimer: NodeJS.Timeout | null = null
-let celebrateTimer: NodeJS.Timeout | null = null
-let munchTimer: NodeJS.Timeout | null = null
-let startleTimer: NodeJS.Timeout | null = null
 let turnStartedAt = 0
 
-/** Returns the latest mood snapshot without replaying a one-shot emote. */
-export const currentOttyMood = (): OttyMoodSnapshot => moodArbiter.snapshot()
-
-const moodListeners = new Set<(snapshot: OttyMoodSnapshot) => void>()
-
-/** Subscribes main-process modules to semantic Otty mood/safety changes. */
-export function onOttyMoodChange(fn: (snapshot: OttyMoodSnapshot) => void): () => void {
-  moodListeners.add(fn)
-  return () => moodListeners.delete(fn)
-}
-
-function broadcastOttyMood(snapshot: OttyMoodSnapshot): void {
-  for (const fn of Array.from(moodListeners)) fn(snapshot)
+onOttyMoodChange((snapshot) => {
   const bubble = getBubble()
   if (bubble && !bubble.isDestroyed()) bubble.webContents.send('otty:mood', snapshot)
   const panel = getPanel()
   if (panel && !panel.isDestroyed() && panel.isVisible()) panel.webContents.send('otty:mood', snapshot)
-}
-
-/** Feed a semantic signal into Otty's mood arbiter, arm transient clear timers, and broadcast to live windows. */
-export function signalOtty(s: OttySignal): OttyMoodSnapshot {
-  const wasStartled = moodArbiter.snapshot().startled
-  const snap = moodArbiter.signal(s)
-  if (s.kind === 'turn-done' || s.kind === 'turn-error') {
-    if (celebrateTimer) clearTimeout(celebrateTimer)
-    celebrateTimer = setTimeout(() => signalOtty({ kind: 'celebrate-end' }), 2500)
-  } else if (s.kind === 'turn-start' || s.kind === 'turn-reset' || s.kind === 'turn-load') {
-    if (celebrateTimer) clearTimeout(celebrateTimer)
-    celebrateTimer = null
-  }
-  if (s.kind === 'interact' && s.action === 'feed-drop') {
-    if (munchTimer) clearTimeout(munchTimer)
-    munchTimer = setTimeout(() => signalOtty({ kind: 'munch-end' }), 900)
-  }
-  if (!wasStartled && snap.startled) {
-    if (startleTimer) clearTimeout(startleTimer)
-    startleTimer = setTimeout(() => signalOtty({ kind: 'startle-end' }), 900)
-  }
-  broadcastOttyMood(snap)
-  return snap
-}
+})
 
 function setBubbleState(state: BubbleState): void {
   getBubble()?.webContents.send('bubble:state', state)
