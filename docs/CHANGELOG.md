@@ -2,7 +2,7 @@
 
 What has shipped, newest first. The plan for what's next is in [DEVLOG.md](DEVLOG.md).
 
-## 0.7.0 — Otty out on the desktop, showing you where to click, and updating itself (2026-12-22)
+## 0.7.0 — Otty out on the desktop, showing you where to click, and updating itself (2026-12-23)
 
 - **Refresh Otty always brings the chat back.** On a slow Mac the reloaded window could miss it and show an empty chat. The chat was never lost, only not shown.
 - **Always for this site (D-99).** The second time Otty asks to read or open a page on the same site, the card offers **Always for this site**. After that it doesn't ask there, in chats or look-ups. It covers one site and one action, only over https. It never counts when an answer already holds something private and words from the web, and Otty never opens a page in your browser by itself after reading one. Settings › Privacy lists your sites, each with **Ask again**. Underneath, whether a tool may go ahead is now decided in one place.
