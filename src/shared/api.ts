@@ -270,6 +270,7 @@ type Sent = Extract<Entry, { send: true }>['method']
 type Methods = Entry['method'] | (typeof EVENTS)[Event]['method']
 type Agrees = [Exclude<keyof OttyApi, Methods>, { [K in Asked]: ReturnType<OttyApi[K]> extends Promise<unknown> ? never : K }[Asked], { [K in Sent]: ReturnType<OttyApi[K]> extends void ? never : K }[Sent]]
 const agrees: Agrees extends [never, never, never] ? true : Agrees = true
+// oxlint-disable-next-line typescript/no-meaningless-void-operator -- `agrees` is only there for its type
 void agrees
 
 /**
