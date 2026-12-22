@@ -50,4 +50,11 @@ describe('turnHints', () => {
     expect(turnHints({ typed: 'How many moons does Mars have?' })).toEqual([])
     expect(turnHints({ typed: 'Is 2024 a good year for otters?' })).toEqual([])
   })
+
+  it('a how-to in an app whose version is known asks for that version’s own help, only with the web on', () => {
+    const at = { typed: 'How do I trim a clip?', app: 'DaVinci Resolve', version: '20.1' }
+    expect(turnHints({ ...at, web: true }).join()).toContain('I have DaVinci Resolve 20.1.')
+    expect(turnHints({ ...at, web: false })).toHaveLength(1)
+    expect(turnHints({ ...at, version: undefined, web: true })).toHaveLength(1)
+  })
 })
