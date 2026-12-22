@@ -137,7 +137,7 @@ export function ConfirmCard({
 }) {
   const el = useRef<HTMLDivElement>(null)
   const armed = useArmed(el)
-  const [pressed, setPressed] = useState<boolean | null>(null)
+  const [pressed, setPressed] = useState<'yes' | 'no' | 'always' | null>(null)
   const [failed, setFailed] = useState(false)
   const [said, setSaid] = useState('')
   const [ring, setRing] = useState(false)
@@ -159,13 +159,14 @@ export function ConfirmCard({
     }
   }, [card.title, what, since])
 
-  const answer = (allow: boolean) => (e: MouseEvent) => {
+  const answer = (how: 'yes' | 'no' | 'always') => (e: MouseEvent) => {
     // A pointer click before the card is armed does nothing; Enter and Space on a focused button (detail 0) always count.
     if ((!armed && e.detail > 0) || pressed !== null) return
-    setPressed(allow)
+    setPressed(how)
     setFailed(false)
+    const allow = how !== 'no'
     // A look-up's question (D-87) goes back by the look-up's id, through the same channel as the Logbook's.
-    ;(onAnswer ? onAnswer(allow) : window.otty.respondConfirm(confirmId, allow)).catch(() => {
+    ;(onAnswer ? onAnswer(allow) : how === 'always' ? window.otty.respondConfirm(confirmId, true, true) : window.otty.respondConfirm(confirmId, allow)).catch(() => {
       setPressed(null)
       setFailed(true)
     })
@@ -200,12 +201,17 @@ export function ConfirmCard({
           </div>
         )}
         <div className="confirm-card__row">
-          <button className="btn btn--primary" aria-label={what ? `${card.yes}: ${what}` : card.yes} aria-busy={pressed === true} disabled={pressed === false} onClick={answer(true)}>
+          <button className="btn btn--primary" aria-label={what ? `${card.yes}: ${what}` : card.yes} aria-busy={pressed === 'yes'} disabled={pressed !== null && pressed !== 'yes'} onClick={answer('yes')}>
             {card.yes}
           </button>
-          <button className="btn btn--soft" aria-busy={pressed === false} disabled={pressed === true} onClick={answer(false)}>
+          <button className="btn btn--soft" aria-busy={pressed === 'no'} disabled={pressed !== null && pressed !== 'no'} onClick={answer('no')}>
             Skip
           </button>
+          {card.always && (
+            <button className="btn btn--soft" title={`Otty won’t ask before ${card.kind === 'open' ? 'opening' : 'reading'} pages on ${card.host}. Take it back in Settings.`} aria-busy={pressed === 'always'} disabled={pressed !== null && pressed !== 'always'} onClick={answer('always')}>
+              Always for this site
+            </button>
+          )}
           {late && <span className="ask__since">waiting since {clock(since)}</span>}
           {rowAfter}
         </div>

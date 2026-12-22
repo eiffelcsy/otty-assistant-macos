@@ -145,7 +145,7 @@ describe('notion_search', () => {
     confirm.mockImplementation(async () => false)
     const out = await runTool('notion_search', { query: 'budget' }, ctx({ private: true, outside: true }))
     expect(out.status).toBe('denied')
-    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ kind: 'use', service: 'Notion', yes: 'Send' }))
+    expect(confirm.mock.lastCall).toMatchObject([{ kind: 'use', service: 'Notion', yes: 'Send' }, undefined])
     expect(mocks.notionSearch).not.toHaveBeenCalled()
   })
 
@@ -172,7 +172,7 @@ describe('the user’s own tools', () => {
     state.list = [ownConnection(false)]
     confirm.mockImplementation(async () => false)
     const out = await runTool(OWN_NAME, { title: 'x' }, ctx())
-    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ kind: 'use', service: 'mcp', yes: 'Go ahead' }))
+    expect(confirm.mock.lastCall).toMatchObject([{ kind: 'use', service: 'mcp', yes: 'Go ahead' }, undefined])
     expect(out.status).toBe('denied')
     expect(mocks.callTool).not.toHaveBeenCalled()
   })
@@ -183,7 +183,7 @@ describe('the user’s own tools', () => {
   })
 
   it('has safety rows that follow the server’s read-only hint', () => {
-    expect(ownSafety(OWN_NAME)).toEqual({ reads: 'private', outside: true, leaves: true, changes: 'nothing' })
+    expect(ownSafety(OWN_NAME)).toEqual({ reads: 'private', outside: true, leaves: true, changes: 'nothing', asks: 'mixed' })
     state.list = [ownConnection(false)]
     expect(ownSafety(OWN_NAME)?.changes).toBe('lasting')
   })

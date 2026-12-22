@@ -5,7 +5,7 @@
 > Written 2026-11-18 from the ui-preview scenes, the copy, and the confirm-card and Activity code. Not tested on a real Mac, so permissions, hotkeys and VoiceOver were not checked first-hand.
 
 > **Checked 2026-12-22: most of this shipped, though the boxes below weren't ticked as it did.** The Logbook (#4) is D-63; the frame, header and one message box (#10, A1–A3) are D-62, D-64 and D-65; Settings (#2) is D-61; look-ups (#8) are D-60, D-63 and D-87. What was checked in the code and is still open:
-> - **Always for this site** (#1): waits for the policy decision (DEVLOG, priority 10).
+> - **Always for this site** (#1): built (D-99, 2026-12-22).
 > - **One hotkey that works out what you mean** (#5): there are still three.
 > - **Step card buttons** (#9): still **Done**, **Done, check it** and I'm stuck. Settle it with D-94, which adds more.
 > - **First run**: it ends with a real answer now (the practice card).
@@ -51,7 +51,7 @@ The fix is **fewer cards**, not longer ones: more words on a card people already
 **Actions.**
 - [x] Show the address as host first, in bold ("**wikipedia.org** /wiki/HTTP_429"), so the one thing worth checking (and a lookalike domain) is what the eye lands on. Path and query in small text.
 - [x] Keep the card to one title plus that line. Add a consequence line, written in code, **only when it's unusual**: the request goes somewhere new, or the action can't be undone. No "why" line on every card.
-- [ ] Earned trust instead of a third button on every card: after the user allows the same tool and host a second time, the card offers **Always for this site** once. Grants are stored per host and per tool, enforced in `runTool`, findable (and revocable) in Activity and Settings. Never offered for `open_link` to a non-https address, or while `RunTaint` has outside words.
+- [x] Earned trust instead of a third button on every card: after the user allows the same tool and host a second time, the card offers **Always for this site** once. Grants are stored per host and per tool, enforced in `runTool`, findable (and revocable) in Activity and Settings. Never offered for `open_link` to a non-https address, or while `RunTaint` has outside words.
 - [ ] Attack tests: an injected page can't add a grant, and a grant for one host doesn't match a lookalike host.
 - [ ] Eval: count cards per real session before and after, aiming for fewer cards with no loss in the injection set.
 
@@ -188,7 +188,7 @@ See the note at the end on why this is **not** a plan to read before the work st
 
 - [ ] No "while you were away" card: a summary on every open turns into a "What's new" people close unread. Instead, finished look-ups appear as unread chats (the unseen dot already exists), and only something that **needs an OK or failed** gets a line at the top of the panel, with one button.
 - [ ] Undo where the news lands: a notification about something Otty changed carries Undo, not only the Logbook.
-- [ ] Earned trust is covered by #1 (offered once after the second allow, never by the model). No separate prompts.
+- [x] Earned trust is covered by #1 (offered once after the second allow, never by the model). No separate prompts.
 
 ---
 

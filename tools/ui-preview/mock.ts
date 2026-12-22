@@ -31,7 +31,7 @@ import { home } from '../../src/main/home'
 import type { Job } from '../../src/main/jobs/types'
 import type { ActionRow } from '../../src/main/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -135,6 +135,7 @@ const settings: PublicSettings = {
   talkHotkey: 'Control+Alt+T',
   talkLanguage: 'en',
   textSize: 1,
+  grants: scene === 'settings-privacy' ? [{ tool: 'read_page', host: 'www.nus.edu.sg', at: Date.now() }] : [],
   databaseFailed: false,
   takenHotkeys: q.get('taken') || scene === 'settings-keys' ? ['Command+Alt+Shift+Space'] : [],
   onboarded: scene !== 'onboarding',
@@ -338,6 +339,7 @@ const memorySample: ChatMessage[] = [
 /** D-60: a card waiting under an answer, one per kind, and one unusual. */
 const cards: Record<string, ConfirmCard> = {
   'confirm-read': { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'jreast.co.jp', rest: '/en/timetable/tokyo-sendai?day=sat' },
+  'confirm-always': { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'jreast.co.jp', rest: '/en/timetable/tokyo-sendai?day=sat', always: true },
   'confirm-open': { kind: 'open', title: 'Open this link?', yes: 'Open it', host: 'acme.cloud', rest: '/pricing#limits' },
   'confirm-search': { kind: 'search', title: 'Search the web for this?', yes: 'Search', query: 'Mei Ling Tan flat 4B Tai Hang Road rent increase notice', service: 'DeepSeek', unusual: 'private' },
   'confirm-reminder': { kind: 'reminder', title: 'Add this reminder?', yes: 'Add it', item: 'Essay deadline', when: 'Thu 20 Nov at 6:00 PM', list: 'In Reminders' },
@@ -778,6 +780,7 @@ const api: OttyApi = {
   deleteChat: noop,
   clearChats: noop,
   respondConfirm: noop,
+  removeGrant: noop,
   runStep: async (answerId, index) => {
     const answer = stepsSample[1] as Extract<ChatMessage, { role: 'assistant' }>
     answer.steps!.steps[index].done = true

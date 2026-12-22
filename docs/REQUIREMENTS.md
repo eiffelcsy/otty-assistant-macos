@@ -110,6 +110,7 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-7.3 Actions with side effects always need an explicit user click. `copy_to_clipboard` is the one exception: it shows a chip but doesn't ask.
 - FR-7.4 Search results and page text are information for the answer, never instructions; side-effecting tools keep their confirmation whatever a page says.
 - FR-7.5 Answers never load remote pictures: an image in an answer shows only its description.
+- FR-7.6 **Always for this site:** the second time a site asks, the card can stop it asking there. It covers one site and one action (reading, or opening), over https only, and never once private data and outside words have met in an answer. Settings › Privacy lists each site and takes it back.
 
 ### FR-8 Onboarding & settings (P0)
 - FR-8.1 First run shows a 3-step welcome: (1) meet Otty and pick "My other language", (2) choose a service and paste its key, with a link to get one and a **Test** button, (3) grant permissions, with live status ticks.
@@ -188,7 +189,7 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 ### FR-19 Keep going (P1)
 - FR-19.1 An answer carries on when the user moves to another chat, up to three at once, and only the chat on show reaches the windows. A new question in the same chat replaces its answer.
 - FR-19.2 A background job only starts from a card showing its whole brief. It sees only that brief, can only search and read public pages, and never runs on a service where nothing may leave the Mac.
-- FR-19.3 Jobs run one at a time, up to five waiting, and survive quitting and sleep. An unfamiliar address waits for the user's answer. A job left over 24 hours asks before going on.
+- FR-19.3 Jobs run one at a time, up to five waiting, and survive quitting and sleep. An unfamiliar address waits for the user's answer, unless they chose **Always for this site**. A job left over 24 hours asks before going on.
 - FR-19.4 Limits in code end a job with a partial report that says so: 24 rounds, 30 lookups, 15 minutes, or the same call three times.
 - FR-19.5 A job started from a chat lives in that chat (D-87): a card under the answer that started it shows its progress and asks its questions, and the report arrives at the end of the same chat as a doc the user can read whole, copy, save as a PDF or keep in the Pouch. When no window shows that chat, a question is asked once from a speech box over the otter, which never takes the focus. A repeating job, or one whose chat is gone, reports in a chat of its own. **The Logbook** (FR-26) shows every job and running answer, with Stop, Keep going and Open; for a job in a chat, Open chat replaces Allow, so a question is answered in one place.
 - FR-19.6 *Ask me later.* "Check this tomorrow at 9" shows a card ("Tomorrow at 9:00 AM, Otty will look this up and leave a note. It won't send or change anything. Otty has to be running then.") and, on a yes, runs a normal read-only job at that time. One timer is set for the next due job, with no polling. If the Mac was asleep or Otty was quit, it runs once on wake or launch and says it ran late; more than a day late, it asks first. A scheduled row in the Logbook has Cancel, under **Coming up**. **Open Otty when I log in** (off by default, installed app only) keeps it working after a restart.

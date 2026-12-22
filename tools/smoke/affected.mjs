@@ -73,7 +73,7 @@ export const AREAS = [
   [['src/main/explainCache.ts', 'src/renderer/src/panel/Markdown.tsx'], ['explain', 'proofread', 'drawings', 'charts', 'math', 'clipboard', 'pages', 'tiles']],
   [['src/main/pageReader.ts', 'src/main/web.ts', 'src/main/knownUrls.ts', 'src/main/tools/web.ts'], ['pages', 'web', 'ruleOfTwo', 'sent']],
   [['src/main/tools/chat.ts', 'src/main/hints.ts', 'src/main/prompts.ts', 'src/main/language.ts'], ['language', 'basics', 'memory', 'tiles']],
-  [['src/main/cards.ts', 'src/renderer/src/components/ConfirmCard.tsx'], ['decisions', 'basics']],
+  [['src/main/cards.ts', 'src/main/policy.ts', 'src/renderer/src/components/ConfirmCard.tsx'], ['decisions', 'basics', 'ruleOfTwo']],
   [['src/main/ledger.ts'], ['ledger', 'rewind']],
   [['src/main/sent.ts'], ['sent']],
   [['src/main/usage.ts', 'src/main/metrics.ts', 'src/main/permissions.ts', 'src/main/install.ts'], ['activity', 'health']],

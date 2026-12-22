@@ -1,4 +1,4 @@
-import type { PublicSettings, SettingsUpdate, WindowState } from '../shared/types'
+import type { Grant, PublicSettings, SettingsUpdate, WindowState } from '../shared/types'
 import { defaultHomeLanguage } from './language'
 import { profileFor } from './providers/profiles'
 import { serviceAt, type ServiceId } from '../shared/services'
@@ -89,6 +89,7 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   talkHotkey: 'Control+Alt+T',
   talkLanguage: 'en',
   textSize: 1,
+  grants: [],
   onboarded: false,
   shareAppContext: true,
   rememberChats: true,
@@ -247,6 +248,14 @@ export function saveMorningMade(day: string, chatId: string | null): void {
 
 export function saveNudge(state: NudgeState): void {
   load().nudge = state
+  persist()
+}
+
+export const hasGrant = (tool: Grant['tool'], host: string): boolean => load().grants.some((g) => g.tool === tool && g.host === host)
+
+export function saveGrant(tool: Grant['tool'], host: string, on: boolean): void {
+  const s = load()
+  s.grants = [...s.grants.filter((g) => g.tool !== tool || g.host !== host), ...(on ? [{ tool, host, at: Date.now() }] : [])]
   persist()
 }
 

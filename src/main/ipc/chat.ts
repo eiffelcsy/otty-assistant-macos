@@ -20,7 +20,7 @@ export function registerChat(): void {
   })
   handle('chat:stop', () => chat.stop())
   handle('chat:reset', () => resetChat())
-  handle('chat:confirm', (_e, id: string, allow: boolean) => chat.respondConfirm(id, allow))
+  handle('chat:confirm', (_e, id: string, allow: boolean, always?: boolean) => chat.respondConfirm(id, allow, always))
   handle('chat:undo-receipt', (_e, answerId: string, at: number) => chat.undoReceipt(answerId, at))
   handle('chat:rewind-plan', (_e, id: string) => chat.rewindPlan(id))
   handle('chat:rewind', (_e, id: string, undo: string[], mode: 'retry' | 'edit', twist?: Twist | null) => chat.rewind(id, undo, mode, twist ?? undefined))

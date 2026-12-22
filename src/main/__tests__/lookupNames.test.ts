@@ -21,7 +21,7 @@ vi.mock('../web', async (orig) => ({
 
 import { readPageTool, searchWebTool } from '../tools/web'  // eslint-disable-line no-restricted-imports -- the web tools, not the repo's tools/ folder
 
-const ctx = { knownUrl: () => true, confirm: async () => true, allowed: new Set<string>(), sent: { chatId: 'c1' } } as never
+const ctx = { knownUrl: () => true, confirm: async () => true, allowed: new Set(['search_web', 'read_page']), sent: { chatId: 'c1' } } as never
 const allowed = new Set([LOOKUP_PLACES.lookup, LOOKUP_PLACES.page, serviceById('deepseek').label])
 
 beforeEach(() => {

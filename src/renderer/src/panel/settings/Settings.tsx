@@ -513,6 +513,22 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
           onChange={(v) => void save('shareAppContext', v)}
         />
       </Group>
+      {settings.grants.length > 0 && (
+        <Group label="Always allowed">
+          {settings.grants.map((g) => (
+            <ValueRow
+              key={`${g.tool} ${g.host}`}
+              title={g.host}
+              description={g.tool === 'read_page' ? 'Otty reads pages here without asking, in chats and look-ups.' : 'Otty opens pages here in your browser without asking.'}
+              value={
+                <button className="btn btn--soft btn--small" aria-label={`Ask again for ${g.host}`} onClick={() => void window.otty.removeGrant(g.tool, g.host)}>
+                  Ask again
+                </button>
+              }
+            />
+          ))}
+        </Group>
+      )}
       <Group label="What leaves your Mac">
         <ValueRow
           title="Web look-ups"

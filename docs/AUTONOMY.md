@@ -23,7 +23,7 @@ Otty already has most of the *safety* design for this: the levels and Rule of Tw
 | ~~Which tools are safe where is kept in hand-written lists~~ | Done: `toolSafety.ts` is the one table, and the Rule of Two is checked in code (D-26) |
 | ~~No timer or launch at login~~ | A timer, a stop control (D-27) and launch at login (D-28) exist. Checking login on an installed build still waits |
 | The only inputs are a person and a clock (a scheduled look-up) | Otty can't react to anything else, such as a deadline or a changed page. The deadline nudge (D-97) is the first thing Otty brings up by itself, under the attention budget. There's no event log yet |
-| What a tool may do is decided in several places | One policy decision with saved grants (BRAINSTORM, "Runtime") comes before any wider reach |
+| ~~What a tool may do is decided in several places~~ | Done (D-99): `decide` in `src/main/policy.ts`. Any wider reach is a new kind of grant |
 
 ## The ideas, in general form
 
@@ -249,7 +249,7 @@ This doesn't reopen "Watching". Context comes from connections and local signals
 2. ✅ An allowed list enforced in `runTool`, covering Claude's web search too. Tool safety labels followed in `toolSafety.ts` (D-26).
 3. ✅ A `jobs` migration and a `JobStore` interface, with confirm cards that can be saved.
 4. ✅ `powerMonitor`, and one timer set for the next due job (D-27), with no polling.
-5. Next: one policy decision with saved grants, then the event log. The attention budget is built (`src/shared/attention.ts`), with the deadline nudge (D-97) as its first user.
+5. One policy decision with saved grants is built (`src/main/policy.ts`, D-99). Next: the event log. The attention budget is built (`src/shared/attention.ts`), with the deadline nudge (D-97) as its first user.
 
 **How the current roadmap feeds this:**
 - **D-10 memory (shipped):** the Global scope, with each memory's source chat and message kept for the chain in idea 6. A job gets no `learn` in its `ToolContext`, so it can't touch memories by default.

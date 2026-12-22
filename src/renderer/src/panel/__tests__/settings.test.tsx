@@ -22,6 +22,7 @@ const base: PublicSettings = {
   screenHotkey: 'Command+Alt+Shift+Space', talkHotkey: 'Control+Alt+T',
   talkLanguage: 'en',
   textSize: 1,
+  grants: [],
   takenHotkeys: [],
   databaseFailed: false,
   onboarded: true,

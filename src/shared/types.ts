@@ -243,6 +243,8 @@ export interface PublicSettings {
   screenHotkey: string
   /** D-98: held while talking to Otty. */
   talkHotkey: string
+  /** Sites the user said "Always" to. A window can only take one back (`removeGrant`). */
+  grants: Grant[]
   /** How large Otty's words are, as a share of the usual size. */
   textSize: number
   /** The language Otty listens for: English, or Cantonese. */
@@ -467,6 +469,13 @@ export type Unusual = 'alphabet' | 'http' | 'private' | 'cap'
  * A confirm card, already split into its parts by main, so the renderer never parses an address and the host shown
  * is the host the tool will use (D-60).
  */
+/** "Always for this site": reading or opening pages there no longer asks. Added by the user on a card, taken back in Settings. */
+export interface Grant {
+  tool: 'read_page' | 'open_url'
+  host: string
+  at: number
+}
+
 export interface ConfirmCard {
   /** `use`: a tool of a connection of the user's own (D-54). */
   kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event'
@@ -489,6 +498,8 @@ export interface ConfirmCard {
   /** job: the card's longer words. */
   detail?: string
   unusual?: Unusual
+  /** Offers "Always for this site" beside the yes. Main decides, and only counts it for a card that offered it. */
+  always?: true
 }
 
 /** A confirm card once answered: one line that stays in the chat (D-60). The words come from main. */
@@ -498,7 +509,7 @@ export interface Receipt {
   verb: string
   /** The host, query or title, shown stronger. */
   what: string
-  /** Why it was skipped, when it wasn't the user's Skip: "you asked something else". */
+  /** Why it was skipped, when it wasn't the user's Skip ("you asked something else"), or "always from now on". */
   why?: string
   /** How to take it back, when Otty can (a reminder, a look). The renderer only sends the receipt's place. */
   undo?: { kind: 'reminder' | 'job' | 'event'; ref: string; label: string }
@@ -1049,7 +1060,9 @@ export interface OttyApi {
   searchChats(q: string): Promise<ChatSearchHit[]>
   deleteChat(id: string): Promise<void>
   clearChats(): Promise<void>
-  respondConfirm(confirmId: string, allow: boolean): Promise<void>
+  respondConfirm(confirmId: string, allow: boolean, always?: boolean): Promise<void>
+  /** Takes back "Always for this site". */
+  removeGrant(tool: Grant['tool'], host: string): Promise<void>
   /** The message box's words for the chat on show, kept in main so another window or chat switch doesn't lose them. */
   setDraft(text: string): void
   /** Undo on a receipt: takes back the reminder or look it records. False when it couldn't. */

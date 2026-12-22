@@ -11,6 +11,7 @@ import { isKnownUrl } from '../knownUrls'
 import { turnNote, withNote } from '../language'
 import { runLoop } from '../loop'
 import { ToolPause } from '../pause'
+import type { PolicyRun } from '../policy'
 import { count } from '../usage'
 import { JOB_TOOLS, ruleOfTwo } from '../toolSafety'
 import { jobPrompt } from '../prompts'
@@ -57,6 +58,8 @@ export interface RunnerDeps {
   onChange(news: boolean): void
   /** True while the user has paused everything. Saved, so a restart doesn't quietly undo it. */
   held?(): boolean
+  /** The user pressed "Always for this site" (`policy.ts`). */
+  granted?: PolicyRun['granted']
   /** The month's limit, when it has been reached (D-33). Work Otty starts by itself then waits for a yes. */
   overCap?(): MonthlyCap | null
   now?(): number
@@ -438,9 +441,11 @@ export class JobRunner {
           sent: { group: job.id, ...(job.sourceThread ? { chatId: job.sourceThread } : {}) },
           knownUrl: known,
           // Nobody is there to answer, so the question is saved and the job stops here until someone does.
+          denied: (url) => job.denied.includes(normalized(url)),
+          granted: this.deps.granted,
           confirm: async (_card, url) => {
             // Only read_page asks in a job (JOB_TOOLS are read-only), with the address it would read.
-            if (!url || job.denied.includes(normalized(url))) return false
+            if (!url) return false
             throw new ToolPause(url)
           }
         },

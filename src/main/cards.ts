@@ -69,9 +69,9 @@ export function connectionCard(service: string, item: string, args: string, read
   }
 }
 
-/** The line a card leaves behind. `why` is set when the card ended without the user's Skip. */
+/** The line a card leaves behind. `why`: how it ended without the user's Skip, or that it's allowed from now on. */
 export function receiptFor(card: ConfirmCard, allowed: boolean, why?: string): Receipt {
   const what = card.kind === 'use' ? `${card.service}: ${card.item}` : card.host ?? (card.query !== undefined ? `“${cut(card.query, 60)}”` : `“${card.item ?? ''}”`)
   const verb = !allowed ? 'Skipped' : card.kind === 'job' && card.yes === 'Schedule it' ? 'Scheduled' : DONE[card.kind]
-  return { allowed, verb, what, ...(why && !allowed ? { why } : {}) }
+  return { allowed, verb, what, ...(why ? { why } : {}) }
 }

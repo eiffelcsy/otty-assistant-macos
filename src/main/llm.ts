@@ -1,10 +1,11 @@
 import { randomUUID } from 'crypto'
 import { pebblesOf, type Pebble } from '../shared/pebbles'
-import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepTarget, Twist } from '../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, Grant, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepTarget, Twist } from '../shared/types'
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
 import { receiptFor } from './cards'
 import { guide } from './guide'
+import { grantFor } from './policy'
 import { riskyTarget, showMe } from './showMe'
 import { cleanFields } from './calendar/fields'
 import type { EventStore } from './calendar/store'
@@ -53,7 +54,7 @@ interface LiveTurn {
   abort: AbortController
   answer: Answer
   /** Each waiting card's answer. `why` says why it ended, when it wasn't the user's choice. */
-  confirms: Map<string, (ok: boolean, why?: string) => void>
+  confirms: Map<string, (ok: boolean, why?: string, always?: boolean) => void>
   /** The confirm card on show, so coming back to the chat shows it again. */
   asking?: { confirmId: string; card: ConfirmCard }
   /** The receipt of a card just allowed, which gets its Undo once the tool says how (D-60). */
@@ -115,6 +116,8 @@ export interface SessionDeps {
   mac: MacHands
   /** D-73: Otty's own calendar. Always the database's, whatever "Remember my chats" says. */
   eventStore(): EventStore
+  /** "Always for this site". Left out, every card asks every time. */
+  grants?: { has(tool: Grant['tool'], host: string): boolean; add(tool: Grant['tool'], host: string): void }
 }
 
 export class ChatSession {
@@ -393,13 +396,13 @@ export class ChatSession {
     for (const id of [...this.live.keys()]) this.stopChat(id)
   }
 
-  respondConfirm(id: string, allow: boolean): void {
+  respondConfirm(id: string, allow: boolean, always = false): void {
     for (const turn of this.live.values()) {
       const resolve = turn.confirms.get(id)
       if (!resolve) continue
       turn.confirms.delete(id)
       turn.asking = undefined
-      resolve(allow)
+      resolve(allow, undefined, always)
     }
   }
 
@@ -617,7 +620,8 @@ export class ChatSession {
           taint,
           cause: { chatId: thread.id, answerId: id },
           sent: { chatId: thread.id, group: id },
-          confirm: (card) => this.askConfirm(live, card),
+          confirm: (card, url) => this.askConfirm(live, card, grantFor(card.kind === 'read' ? 'read_page' : card.kind === 'open' ? 'open_url' : '', url, taint), !taint.outside),
+          granted: (tool, host) => this.deps.grants?.has(tool, host) ?? false,
           knownUrl: (url) => isKnownUrl(url, history),
           mac: this.deps.mac,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app),
@@ -719,12 +723,21 @@ export class ChatSession {
     }
   }
 
+  /** Sites allowed once since Otty opened, by tool: the next card offers "Always for this site", once. */
+  private sites = new Map<string, 'yes' | 'offered'>()
+
   /** Shows a card and waits. However it ends, it leaves a receipt in the answer, saved with the turn (D-60). */
-  private askConfirm(turn: LiveTurn, card: ConfirmCard): Promise<boolean> {
+  private askConfirm(turn: LiveTurn, asked: ConfirmCard, grant: Omit<Grant, 'at'> | null = null, mayOffer = false): Promise<boolean> {
     const confirmId = randomUUID()
+    const site = grant && `${grant.tool} ${grant.host}`
+    const card: ConfirmCard = site && mayOffer && this.deps.grants && this.sites.get(site) === 'yes' ? { ...asked, always: true } : asked
+    if (site && card.always) this.sites.set(site, 'offered')
     return new Promise((resolve) => {
-      turn.confirms.set(confirmId, (allowed, why) => {
-        const receipt = receiptFor(card, allowed, why)
+      turn.confirms.set(confirmId, (allowed, why, always) => {
+        const keep = allowed && always && card.always && grant
+        if (keep) this.deps.grants?.add(keep.tool, keep.host)
+        if (site && allowed && !this.sites.has(site)) this.sites.set(site, 'yes')
+        const receipt = receiptFor(card, allowed, keep ? 'always from now on' : why)
         const at = (turn.answer.receipts = [...(turn.answer.receipts ?? []), receipt]).length - 1
         turn.undoable = allowed && (card.kind === 'reminder' || card.kind === 'job' || card.kind === 'event') ? { at, kind: card.kind } : undefined
         this.tell(turn.thread, { type: 'receipt', id: turn.answerId, at, receipt })

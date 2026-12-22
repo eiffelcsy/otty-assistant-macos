@@ -2,6 +2,7 @@ import { compactHistory } from './compact'
 import { ConnectionError, FriendlyError } from './providers/errors'
 import type { ChatRequest, Message, Provider, ProviderReplay, ToolCall, Usage } from './providers/types'
 import { runTool, toolLabel, type ToolContext, type ToolOutcome } from './tools'
+import { decide } from './policy'
 import { safetyOf } from './toolSafety'
 import { count } from './usage'
 import { record } from './sent'
@@ -116,7 +117,7 @@ export async function runLoop(o: LoopOptions): Promise<void> {
 
   // Claude's own search isn't in the tool list, so an allowed list has to switch it off separately. It can't be shown
   // a card call by call either, so it stays off once private data and outside words meet (D-41).
-  const serverSearch = () => o.context.allowed.has('search_web') && !(o.context.taint?.private && o.context.taint.outside)
+  const serverSearch = () => decide('search_web', o.context) === 'allow'
 
   // A retry after a stop or failure may already hold the wrap-up note; saying it twice would cost tokens for nothing.
   let wrapped = Boolean(o.wrapUp && o.history.some((m) => m.role === 'user' && m.content === o.wrapUp))

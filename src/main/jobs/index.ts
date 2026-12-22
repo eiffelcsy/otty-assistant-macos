@@ -1,5 +1,5 @@
 import { activeProfile, activeProvider } from '../providers'
-import { getStored } from '../settings'
+import { getStored, hasGrant } from '../settings'
 import { chatStore, database } from '../store'
 import { toolDefs } from '../tools'
 import { JobRunner } from './runner'
@@ -28,6 +28,7 @@ export function createRunner(onChange: (news: boolean) => void, overCap: () => M
     webOff: () => activeProfile().web === 'off',
     home: () => getStored().homeLanguage,
     held: () => getStored().workPaused,
+    granted: (tool, host) => hasGrant(tool, host),
     overCap,
     saveThread: async (thread) => {
       if (getStored().rememberChats) await chatStore().write(thread)

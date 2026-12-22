@@ -1,7 +1,7 @@
 import { app, screen, shell } from 'electron'
 import { randomUUID } from 'crypto'
 import { join } from 'path'
-import type { ActivityItem, Capture } from '../shared/types'
+import type { ActivityItem, Capture, Grant } from '../shared/types'
 import * as settings from './settings'
 import { macSettings } from './settingsOnMac'
 import { captureWholeScreen, withWindowsHidden } from './capture'
@@ -214,6 +214,12 @@ export async function activityChanged(news: boolean): Promise<void> {
   tellActivity(await activity(), news)
 }
 
+/** "Always for this site", said on a card or taken back in Settings. */
+export function setGrant(tool: Grant['tool'], host: string, on: boolean): void {
+  settings.saveGrant(tool, host, on)
+  tellSettings(settings.getPublic())
+}
+
 export const chat = new ChatSession(forward, {
   onTurn: (unseen) => void activityChanged(unseen),
   startJob: (job) => (job.dueAt ? jobs.schedule({ ...job, dueAt: job.dueAt }) : jobs.start(job)),
@@ -226,7 +232,7 @@ export const chat = new ChatSession(forward, {
     tellSettings(settings.getPublic())
   },
   onSpoken: (chatId, line) => speak(chatId, line)
-}, liveDeps)
+}, { ...liveDeps, grants: { has: settings.hasGrant, add: (tool, host) => setGrant(tool, host, true) } })
 export const jobs = createRunner((news) => void activityChanged(news), overCap, async (job, report) => {
   const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
   if (delivered) speak(job.sourceThread!, reportLine(job.title))
