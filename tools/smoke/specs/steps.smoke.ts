@@ -275,7 +275,7 @@ test('a tiny first step: Start the first one puts it on Otty’s calendar now, a
   await expect(panel.getByText(/^On your calendar until /)).toBeVisible()
 
   await otty.go(panel, 'Calendar')
-  await expect(panel.getByText('Open a blank doc and write the title').first()).toBeVisible()
+  await expect(panel.getByRole('button', { name: /^Open a blank doc and write the title, / })).toBeVisible()
   await otty.go(panel, 'Chat')
   await panel.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(panel.getByRole('button', { name: 'Start the first one · 5 min' })).toBeVisible()
