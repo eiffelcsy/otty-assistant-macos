@@ -21,6 +21,7 @@ const base: PublicSettings = {
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
   takenHotkeys: [],
+  databaseFailed: false,
   onboarded: true,
   shareAppContext: true,
   rememberChats: true,

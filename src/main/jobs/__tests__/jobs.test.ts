@@ -673,3 +673,19 @@ describe('work in its chat (D-87)', () => {
     expect((await r.runner.list())[0].work?.ended).toMatchObject({ tone: 'stopped', line: 'Stopped after 0 pages' })
   })
 })
+
+describe('a save that fails', () => {
+  it('waits for the next request instead of trying for ever', async () => {
+    const store = new MemoryJobStore()
+    const update = vi.spyOn(store, 'update')
+    // Works again after many tries, so a runaway loop fails this test rather than hanging it.
+    for (let i = 0; i < 100; i++) update.mockRejectedValueOnce(new Error('database or disk is full'))
+    const r = rig(store)
+    await r.runner.start(job)
+    expect((await settled(r)).status).toBe('queued')
+    expect(update).toHaveBeenCalledTimes(1)
+    update.mockReset()
+    await r.runner.wake()
+    expect((await settled(r)).status).toBe('done')
+  })
+})

@@ -141,6 +141,10 @@ describe('reconcile', () => {
     expect(r.changed).toBeUndefined()
     expect(r.on).toBe(false)
   })
+  it('keeps asking when a tool that is on turns read-only later', () => {
+    expect(reconcile([tool({ on: true, readOnly: false })], [listed()])[0]).toMatchObject({ on: true, readOnly: false })
+    expect(reconcile([tool({ on: false, readOnly: false })], [listed()])[0].readOnly).toBe(true)
+  })
   it('re-pins an off tool whose listing changed, without changed', () => {
     const [r] = reconcile([tool({ on: false, pin: 'old' })], [listed({ description: 'new' })])
     expect(r.on).toBe(false)
@@ -324,4 +328,13 @@ describe('OAuth connections', () => {
       await srv.close()
     }
   })
+})
+
+it('says a server that takes too long can’t be reached', async () => {
+  vi.stubGlobal('fetch', async () => {
+    throw new DOMException('Timed out', 'TimeoutError')
+  })
+  const slow = { id: 'mcp-slow', kind: 'mcp', label: 'Slow', url: 'https://slow.example/mcp', auth: 'none', added: 1 } as const
+  await expect(listTools(slow)).rejects.toMatchObject({ kind: 'network' })
+  vi.unstubAllGlobals()
 })
