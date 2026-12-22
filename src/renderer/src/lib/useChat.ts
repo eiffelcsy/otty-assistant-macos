@@ -33,6 +33,8 @@ export type UiMessage =
       used?: UsedMemory[]
       calc?: { expression: string; result: string }
       steps?: StepCard
+      /** Guide me is following its step card. */
+      guiding?: boolean
       charts?: ChartCard[]
       /** Look-ups it started, drawn as work cards (D-87). */
       jobs?: { id: string; title: string }[]
@@ -74,7 +76,7 @@ export function useChat(onReset?: () => void) {
         }
         if (e.type === 'load') {
           // Coming back to an answer still running: it picks up from here.
-          setMessages(e.messages.map((m) => (m.role === 'assistant' ? { ...m, streaming: m.id === e.streaming } : m)))
+          setMessages(e.messages.map((m) => (m.role === 'assistant' ? { ...m, streaming: m.id === e.streaming, guiding: m.id === e.guiding } : m)))
           setFocusId(e.focusMessageId ?? null)
           setLearn(e.learn !== false)
           setDraft((d) => ({ text: e.draft ?? '', n: d.n + 1 }))
@@ -111,6 +113,9 @@ export function useChat(onReset?: () => void) {
             break
           case 'steps':
             patch((m) => ({ ...m, steps: e.card }))
+            break
+          case 'guide':
+            patch((m) => ({ ...m, guiding: e.on }))
             break
           case 'job':
             patch((m) => ({ ...m, jobs: [...(m.jobs ?? []).filter((j) => j.id !== e.job.id), e.job] }))

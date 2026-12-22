@@ -5,7 +5,7 @@ import { copyFormats } from './copyFormats'
 import type { MacHands } from './tools'
 import { act } from './act'
 import { captureWindow } from './capture'
-import { findWords, locate, press } from './hands'
+import { findWords, locate, press, watch } from './hands'
 import { readText } from './ocr'
 import { hidePoint, showPoint } from './windows'
 
@@ -76,6 +76,7 @@ export const macHands: MacHands = {
     return lines ? findWords(lines, target, result.window) : result
   },
   press: (target, was) => press(target, was, process.pid),
+  watch: (target, was, timeoutMs, signal) => watch(target, was, process.pid, timeoutMs, signal),
   point: showPoint,
   unpoint: hidePoint
 }

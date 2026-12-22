@@ -14,7 +14,7 @@ export function setHandsHelper(path: () => string): void {
 }
 
 /** The app's front window, handed back when nothing in it goes by the label, so its words can be read instead. */
-export type HandsWindow = Pick<FoundTarget, 'x' | 'y' | 'width' | 'height'> & { id: number }
+export type HandsWindow = Pick<FoundTarget, 'x' | 'y' | 'width' | 'height' | 'pid'> & { id: number }
 
 export type LocateResult = { found: FoundTarget } | { found: null; why: 'no-access' | 'no-app' | 'not-found' | 'twice' | 'timeout' | 'failed'; window?: HandsWindow }
 
@@ -53,7 +53,7 @@ export function readFound(stdout: string): LocateResult {
   return {
     found: null,
     why: WHY.has(data.why as string) ? (data.why as 'not-found') : 'failed',
-    ...(isBox(w) && Number.isInteger(w.id) ? { window: { id: w.id as number, x: w.x, y: w.y, width: w.width, height: w.height } } : {})
+    ...(isBox(w) && Number.isInteger(w.id) ? { window: { id: w.id as number, x: w.x, y: w.y, width: w.width, height: w.height, ...(Number.isInteger(w.pid) ? { pid: w.pid as number } : {}) } } : {})
   }
 }
 
@@ -77,7 +77,7 @@ export function findWords(lines: OcrLine[], target: StepTarget, window: HandsWin
   if (hits.length > 1 && !near.length) return { found: null, why: 'twice' }
   const hit = hits.reduce((best, l) => (gap(l) < gap(best) ? l : best))
   const { x, y, w, h } = hit.box
-  return { found: { x: window.x + x * window.width, y: window.y + y * window.height, width: w * window.width, height: h * window.height, how: 'words', name: hit.text.slice(0, 80) } }
+  return { found: { x: window.x + x * window.width, y: window.y + y * window.height, width: w * window.width, height: h * window.height, how: 'words', name: hit.text.slice(0, 80), ...(window.pid ? { pid: window.pid } : {}) } }
 }
 
 /**
@@ -99,12 +99,42 @@ export function locate(target: StepTarget, app: StepApp | null, skipPid: number,
   return ask('locate', request, wait !== undefined ? 17_000 : 6_000).then(readFound)
 }
 
-/** What the helper prints, or nothing when it failed. */
-function ask(command: 'locate' | 'press', request: object, timeout: number): Promise<string> {
+/** What the helper prints, or nothing when it failed or was called off. */
+function ask(command: 'locate' | 'press' | 'watch', request: object, timeout: number, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve) => {
     // Callback style rather than `promisify`, so the smoke harness's fake `execFile` works the same.
-    execFile(helper(), [command, JSON.stringify(request)], { timeout, maxBuffer: 100_000 }, (err, out) => resolve(err ? '' : String(out)))
+    execFile(helper(), [command, JSON.stringify(request)], { timeout, maxBuffer: 100_000, signal }, (err, out) => resolve(err ? '' : String(out)))
   })
+}
+
+/** How a guided step ended: used, moved from under the paw, gone, or the user went to another app. */
+export type WatchState = 'done' | 'moved' | 'gone' | 'away' | 'timeout' | 'failed'
+const STATES = new Set<unknown>(['done', 'moved', 'gone', 'away', 'timeout'])
+
+export function readWatched(stdout: string): WatchState {
+  try {
+    const { state } = JSON.parse(stdout) as { state?: unknown }
+    return STATES.has(state) ? (state as WatchState) : 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
+/** Guide me (D-94): waits until the user has used the control `locate` found. Only that it happened comes back. */
+export async function watch(target: StepTarget, was: FoundTarget, skipPid: number, timeoutMs: number, signal: AbortSignal): Promise<WatchState> {
+  if (process.platform !== 'darwin' || !helper() || !was.pid) return 'failed'
+  const { name, role, x, y, width, height } = was
+  const request = {
+    label: target.label,
+    ...(target.role ? { role: target.role } : {}),
+    ...(was.how === 'menu' ? { menu: target.menu } : {}),
+    ...(target.near ? { near: target.near } : {}),
+    pid: was.pid,
+    skipPid,
+    was: { name, role, x, y, width, height },
+    timeoutMs
+  }
+  return readWatched(await ask('watch', request, timeoutMs + 5_000, signal))
 }
 
 /** What the step says after Press it for me. Anything but a clear yes leaves the step to the user. */

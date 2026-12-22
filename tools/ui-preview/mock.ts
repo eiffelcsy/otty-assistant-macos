@@ -536,9 +536,10 @@ const stepsSample: ChatMessage[] = [
       steps: [
         { text: 'Click the empty cell under column B', done: true },
         // D-94: `steps-show` gives a step a target, so its card has Show me.
-        ...(scene === 'steps-show' ? [{ text: 'Turn on Wrap Text', target: { label: 'Wrap Text', role: 'button' as const, near: 'Home tab' } }] : []),
+        // `steps-guide` has two, and Otty is guiding.
+        ...(scene === 'steps-show' || scene === 'steps-guide' ? [{ text: 'Turn on Wrap Text', target: { label: 'Wrap Text', role: 'button' as const, near: 'Home tab' } }] : []),
         { text: 'Paste the formula', action: { kind: 'paste', text: '=SUM(B:B)', mode: 'replace' } },
-        { text: 'Export the sheet', action: { kind: 'menu', path: ['File', 'Export To', 'PDF…'] } },
+        { text: 'Export the sheet', ...(scene === 'steps-guide' ? { target: { label: 'PDF…', menu: ['File', 'Export To', 'PDF…'] } } : {}), action: { kind: 'menu', path: ['File', 'Export To', 'PDF…'] } },
         { text: 'Take a screenshot of the result', action: { kind: 'keys', combo: '⌘⇧4' } },
         { text: 'Delete the old copy', risky: true, action: { kind: 'menu', path: ['File', 'Delete'] } },
         { text: 'Check the privacy settings', action: { kind: 'open', target: 'x-apple.systempreferences:com.apple.preference.security' }, manual: true, note: 'Otty couldn’t find that menu.' }
@@ -932,7 +933,7 @@ const api: OttyApi = {
     chatCbs.add(cb)
     if (scene === 'proofread') setTimeout(() => cb({ type: 'load', messages: proofreadSample }), 50)
     if (scene === 'connect-card') setTimeout(() => cb({ type: 'load', messages: connectSample } as unknown as ChatEvent), 50)
-    if (scene === 'steps' || scene === 'steps-show') setTimeout(() => cb({ type: 'load', messages: stepsSample }), 50)
+    if (scene === 'steps' || scene === 'steps-show' || scene === 'steps-guide') setTimeout(() => cb({ type: 'load', messages: stepsSample, ...(scene === 'steps-guide' ? { guiding: stepsSample.at(-1)!.id } : {}) }), 50)
     if (scene === 'math') setTimeout(() => cb({ type: 'load', messages: mathSample }), 50)
     if (scene === 'code') setTimeout(() => cb({ type: 'load', messages: codeSample }), 50)
     if (scene === 'drawing') setTimeout(() => cb({ type: 'load', messages: drawingSample }), 50)

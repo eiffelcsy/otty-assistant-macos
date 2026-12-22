@@ -144,3 +144,43 @@ test('Press it for me presses the control the paw is on, once, asks twice when i
   await otty.go(panel, 'Logbook')
   await expect(panel.getByText(/Pressed “Night Shift”/).first()).toBeVisible()
 })
+
+test('Guide me: the paw goes from step to step as each is done, a step with nowhere to point waits for the user, and Stop ends it', { tag: ['@step-238'] }, async ({ otty }) => {
+  const done = '{"state":"done"}'
+  // One answer per call: find and watch the first step, find the second, whose watch then says nothing it knows.
+  await otty.mac({ hands: [found(400, 300, { name: 'Displays', role: 'AXButton', pid: 4242 }), done, found(500, 340, { name: 'Night Shift…', role: 'AXButton', pid: 4242 })] })
+  const panel = await cardWith(otty, 'how do I turn on night shift', [
+    { text: 'Click Displays', target: { label: 'Displays', role: 'button' } },
+    { text: 'Click Night Shift…', target: { label: 'Night Shift…', role: 'button' } },
+    { text: 'Pick a schedule you like' }
+  ])
+  await panel.getByRole('button', { name: 'Guide me' }).click()
+  const point = await otty.view('point')
+  await expect(panel.getByRole('checkbox', { name: 'Step 1: done' })).toBeVisible()
+  await expect(point.getByRole('status')).toHaveText('Click Night Shift…')
+  await expect(panel.getByText('Otty is guiding you. You do the steps.')).toBeVisible()
+  const watched = (await helperCalls(otty)).filter((c) => c.detail[0] === 'watch')
+  expect(JSON.parse(watched[0].detail[1])).toMatchObject({ pid: 4242, was: { name: 'Displays', role: 'AXButton', x: 400, y: 300 } })
+  // Otty never presses while it guides.
+  expect((await helperCalls(otty)).some((c) => c.detail[0] === 'press')).toBe(false)
+
+  await panel.getByRole('checkbox', { name: 'Step 2: not done' }).click()
+  await expect.poll(async () => (await pointWindow(otty))?.visible).toBe(false)
+  await expect(panel.getByText('Otty is guiding you. You do the steps.')).toBeVisible()
+  await panel.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(panel.getByText('Otty is guiding you. You do the steps.')).toHaveCount(0)
+})
+
+test('Otty’s own window moves aside when it covers the control', { tag: ['@step-238'] }, async ({ otty }) => {
+  const panel = await cardWith(otty, 'how do I turn on night shift', [{ text: 'Turn on Night Shift', target: { label: 'Night Shift', role: 'switch' } }])
+  const bounds = () => otty.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('view=panel'))!.getBounds())
+  const was = await bounds()
+  const at = { x: was.x + 60, y: was.y + 60 }
+  await otty.mac({ hands: [found(at.x, at.y)] })
+  await panel.getByRole('button', { name: 'Show me' }).click()
+  await otty.view('point')
+  await expect.poll(async () => {
+    const b = await bounds()
+    return at.x + 80 <= b.x || at.x >= b.x + b.width
+  }).toBe(true)
+})

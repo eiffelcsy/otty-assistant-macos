@@ -806,7 +806,7 @@ export interface ChatSearchHit {
 export type ChatEvent =
   | { type: 'reset' }
   /** A saved chat was reopened: replace everything shown with these messages. */
-  | { type: 'load'; messages: ChatMessage[]; focusMessageId?: string; learn?: false; streaming?: string; draft?: string }
+  | { type: 'load'; messages: ChatMessage[]; focusMessageId?: string; learn?: false; streaming?: string; draft?: string; guiding?: string }
   /** The words waiting in the message box for the chat on show, typed in another window (D-62). */
   | { type: 'draft'; text: string; from?: string }
   | ({ type: 'user' } & Omit<Extract<ChatMessage, { role: 'user' }>, 'role'>)
@@ -826,6 +826,8 @@ export type ChatEvent =
   | { type: 'memory-used'; id: string; used: UsedMemory[] }
   /** A step card appeared or changed. */
   | { type: 'steps'; id: string; card: StepCard }
+  /** Guide me started or ended on a step card (D-94). */
+  | { type: 'guide'; id: string; on: boolean }
   /** The answer started a look-up, now drawn as its work card (D-87). */
   | { type: 'job'; id: string; job: { id: string; title: string } }
   /** A chart of the user's data, worked out by Otty (D-35). */
@@ -1062,6 +1064,8 @@ export interface OttyApi {
   /** D-94: presses the one control Show me just found. Nothing when the paw isn't on it any more. */
   pressStep(answerId: string, index: number, sure?: boolean): Promise<void>
   stopShowing(): Promise<void>
+  /** Guide me (D-94): the paw goes from step to step as you do them. `stopShowing` ends it. */
+  guideMe(answerId: string): Promise<void>
   /** "I've done this step": ticks it, looks at the screen and has Otty check it worked. */
   checkStep(answerId: string, index: number): Promise<void>
   /** "I'm stuck on this step": looks at the screen and asks. */

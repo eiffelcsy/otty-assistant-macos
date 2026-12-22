@@ -16,7 +16,7 @@ A cute otter AI companion for macOS. It floats in a little pool on your screen a
 - **Summarize this page** in one tap, and **Check my writing** with each fix marked and explained
 - **Gets to know you,** in the open: it shows what it notes, with Undo, and Settings lists all of it
 - **Math that's right:** a typed sum is answered instantly on your Mac, and equations render properly
-- **Do it with me:** steps become a checklist whose buttons paste, click menus and press shortcuts, only when you press them. **Show me** points Otty's paw at the button to press next, in the real app. Stuck starting? "I can't start the essay" gets small steps, and the first one goes on your calendar
+- **Do it with me:** steps become a checklist whose buttons paste, click menus and press shortcuts, only when you press them. **Show me** points Otty's paw at the button to press next, in the real app, and **Guide me** walks you through them all. Stuck starting? "I can't start the essay" gets small steps, and the first one goes on your calendar
 - **A morning note,** if you want one: your day from your calendars and Otty's look-ups, waiting on Home
 - **Otty speaks:** short lines over the floating otter, like "Copied!" or "Reminder set", when the chat isn't open
 - **Lives on your desktop:** Otty is a whole otter that looks at your pointer, naps, and can swim about and sit on your windows, or stay in its pool. It moves out of the way when you click or drag, and never reads what you type

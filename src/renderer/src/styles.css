@@ -5441,7 +5441,8 @@ button.menu__item:hover {
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
-/* Start the first one (D-92): a row under the steps, its Undo beside the time once it's on the calendar. */
+/* A row under the steps: Start the first one (D-92), its Undo beside the time once it's on the calendar; and Guide me
+   (D-94), or that it's guiding, with Stop. */
 .step-card__start {
   display: flex;
   align-items: center;

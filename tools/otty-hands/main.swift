@@ -1,14 +1,17 @@
 // Otty's hands on the Mac (D-94): finds a control by its words in an app's Accessibility tree, or walks a menu path,
 // and answers with where it is, as JSON on stdout. `locate` only reads; the one thing it changes is which app is in
 // front, so the control it finds is the one the user will see. `press` presses one control, through Accessibility: it
-// finds it again first, and refuses unless it's the same app, words and kind of control `locate` found. Neither ever
-// moves the pointer or types.
+// finds it again first, and refuses unless it's the same app, words and kind of control `locate` found. `watch` waits
+// for the user to use the control `locate` found and says only that they did: no words, no value, no keys, no pointer
+// path. None of them ever moves the pointer or types.
 //
 //   otty-hands locate '<json>'
 //   otty-hands press '<json>'     the same request, with pid, and was: { name, role }
+//   otty-hands watch '<json>'     the same request as press, with its box as was: { x, y, width, height } too
 //   json: { label, role?, menu?, near?, app?, pid?, skipPid?, wait?, timeoutMs? }
 //   answer: { found: { x, y, width, height, how, name?, role?, pid?, press?, shortcut?, level? } } or { found: null, why, window? }, where
-//   `press` says it can be pressed; or, for press, { pressed: true } or { pressed: false, why }
+//   `press` says it can be pressed; or, for press, { pressed: true } or { pressed: false, why }; or, for watch,
+//   { state: done | moved | gone | away | timeout }
 //   `window` is the app's front window ({ id, x, y, width, height }), so main can look for the words in it instead
 
 import AppKit
@@ -24,10 +27,11 @@ func emit(_ object: [String: Any]) -> Never {
 
 let args = CommandLine.arguments
 let pressing = args.count > 1 && args[1] == "press"
+let watching = args.count > 1 && args[1] == "watch"
 
-func fail(_ why: String) -> Never { emit(pressing ? ["pressed": false, "why": why] : ["found": NSNull(), "why": why]) }
+func fail(_ why: String) -> Never { emit(watching ? ["state": why] : pressing ? ["pressed": false, "why": why] : ["found": NSNull(), "why": why]) }
 
-guard args.count > 2, pressing || args[1] == "locate", let input = args[2].data(using: .utf8),
+guard args.count > 2, pressing || watching || args[1] == "locate", let input = args[2].data(using: .utf8),
   let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any]
 else { fail("failed") }
 
@@ -58,7 +62,7 @@ func frontmostOther() -> NSRunningApplication? {
 
 func pickApp() -> NSRunningApplication? {
   // Only the very app the paw was on: never one picked by name.
-  if pressing { return wantedPid.flatMap { $0 == skipPid ? nil : NSRunningApplication(processIdentifier: $0) } }
+  if pressing || watching { return wantedPid.flatMap { $0 == skipPid ? nil : NSRunningApplication(processIdentifier: $0) } }
   if let name = appName?.lowercased(), !name.isEmpty {
     let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
     if let app = apps.first(where: { $0.localizedName?.lowercased() == name || $0.bundleIdentifier?.lowercased() == name }) { return app }
@@ -68,7 +72,8 @@ func pickApp() -> NSRunningApplication? {
 }
 
 guard let app = pickApp() else { fail("no-app") }
-if !app.isActive {
+let appPid = app.processIdentifier
+if !app.isActive && !watching {
   app.activate(options: [.activateIgnoringOtherApps])
   // The menu bar and the focused window switch over a moment after activation.
   Thread.sleep(forTimeInterval: 0.25)
@@ -240,7 +245,7 @@ func answer(_ el: AXUIElement, how: String, keys: String? = nil, level: Int? = n
   emit(["found": found])
 }
 
-if !menuPath.isEmpty {
+if !menuPath.isEmpty && !watching {
   let deadline = Date().addingTimeInterval(timeout)
   repeat {
     if let (level, el, keys) = walkMenu() {
@@ -301,6 +306,116 @@ func search() -> Candidate? {
   return top.flatMap { $0.score >= 4 ? $0 : nil }
 }
 
+// MARK: Watching
+
+func sameControl(_ el: AXUIElement) -> Bool {
+  let role = (attr(el, kAXRoleAttribute) as? String) ?? ""
+  return name(el, role).map { String($0.prefix(80)) } == was?["name"] as? String && role == was?["role"] as? String
+}
+
+/// The user using one control, seen by a click on it, its value changing, or a field being filled in and left. Ends
+/// with the first thing that happens. shortcut: a menu item picked with the keyboard isn't seen (macOS doesn't say), so
+/// the user ticks that step.
+final class Watcher {
+  let el: AXUIElement?
+  let start: CGRect
+  let role: String
+  let field: Bool
+  /// Its press only opens a list, so only a new value counts.
+  let list: Bool
+  let value: AnyObject?
+  var last: CGRect
+  var still = 0
+  var missing = 0
+  var elsewhere = 0
+  var visited = false
+  var down = false
+  let end: Date
+
+  init(_ el: AXUIElement?, box: CGRect) {
+    self.el = el
+    start = box
+    last = box
+    role = (was?["role"] as? String) ?? ""
+    field = ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox"].contains(role)
+    list = ["AXPopUpButton", "AXSlider"].contains(role)
+    value = el.flatMap { attr($0, kAXValueAttribute) }
+    end = Date().addingTimeInterval(timeout)
+  }
+
+  func finish(_ state: String) -> Never { emit(["state": state]) }
+
+  /// Where the control is now; a menu's item only while its menu is open.
+  func now() -> CGRect? {
+    guard let el else { return start }
+    if !menuPath.isEmpty { return walkMenu().flatMap { $0.level == menuPath.count - 1 ? frame($0.el) : nil } }
+    return frame(el)
+  }
+
+  /// Otty's own window is over that spot, so the click was for Otty. The paw's window lets clicks through.
+  func onOtty(_ p: CGPoint) -> Bool {
+    let list = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+    return list.contains { w in
+      guard w[kCGWindowOwnerPID as String] as? Int32 == skipPid, ((w[kCGWindowLayer as String] as? Int) ?? 0) < Int(CGWindowLevelForKey(.screenSaverWindow)),
+        let b = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: b) else { return false }
+      return r.contains(p)
+    }
+  }
+
+  func mouse(_ event: NSEvent) {
+    guard let p = event.cgEvent?.location, !field, !list else { return }
+    let inside = last.insetBy(dx: -2, dy: -2).contains(p)
+    if event.type == .leftMouseDown { down = inside && !onOtty(p) } else if down && inside { finish("done") } else { down = false }
+  }
+
+  func look() {
+    if Date() >= end { finish("timeout") }
+    let front = NSWorkspace.shared.frontmostApplication
+    elsewhere = front.map { $0.processIdentifier != appPid && $0.processIdentifier != skipPid && $0.activationPolicy == .regular } == true ? elsewhere + 1 : 0
+    if elsewhere > 4 { finish("away") }
+    if let el {
+      if field {
+        let here = (attr(el, kAXFocusedAttribute) as? Bool) == true
+        let secure = (attr(el, kAXSubroleAttribute) as? String) == "AXSecureTextField"
+        if visited && !here && (secure || string(el, kAXValueAttribute) != nil) { finish("done") }
+        visited = here
+      } else if menuPath.isEmpty, NSEvent.pressedMouseButtons == 0, let before = value, let after = attr(el, kAXValueAttribute), !before.isEqual(after) {
+        finish("done")
+      }
+    }
+    guard let r = now() else {
+      missing += 1
+      if missing > 4 { finish("gone") }
+      return
+    }
+    missing = 0
+    still = r == last ? still + 1 : 0
+    last = r
+    // Scrolled, or its window moved: the paw goes after it once it settles.
+    if still > 1 && (abs(r.minX - start.minX) > 3 || abs(r.minY - start.minY) > 3) { finish("moved") }
+  }
+}
+
+func watch(_ el: AXUIElement?, _ box: CGRect) -> Never {
+  let watcher = Watcher(el, box: box)
+  let ns = NSApplication.shared
+  ns.setActivationPolicy(.prohibited)
+  let monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { watcher.mouse($0) }
+  let timer = Timer(timeInterval: 0.2, repeats: true) { _ in watcher.look() }
+  RunLoop.main.add(timer, forMode: .common)
+  withExtendedLifetime(monitor) { ns.run() }
+  exit(0)
+}
+
+if watching {
+  guard let was, let x = was["x"] as? Double, let y = was["y"] as? Double, let w = was["width"] as? Double, let h = was["height"] as? Double else { fail("failed") }
+  let box = CGRect(x: x, y: y, width: w, height: h)
+  // Found by its words in a picture: there's only the place to go by.
+  guard was["role"] != nil else { watch(nil, box) }
+  guard let el = menuPath.isEmpty ? search()?.el : walkMenu()?.el, sameControl(el) else { fail("gone") }
+  watch(el, box)
+}
+
 func done(_ el: AXUIElement) -> Never { pressing ? press(el) : answer(el, how: "ax") }
 
 if let found = search() { done(found.el) }
@@ -318,6 +433,6 @@ let onNow = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopEle
 if let w = onNow.first(where: { ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowOwnerPID as String] as? Int32) == app.processIdentifier }),
   let id = w[kCGWindowNumber as String] as? Int, let bounds = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: bounds)
 {
-  missing["window"] = ["id": id, "x": r.minX, "y": r.minY, "width": r.width, "height": r.height]
+  missing["window"] = ["id": id, "pid": Int(app.processIdentifier), "x": r.minX, "y": r.minY, "width": r.width, "height": r.height]
 }
 emit(missing)

@@ -328,6 +328,7 @@ export function applySettings(u: SettingsUpdate) {
   if (u.workPaused !== undefined) {
     if (u.workPaused) {
       chat.stopAll()
+      chat.stopShowing()
       beside.stop()
       dropQuestion()
     }

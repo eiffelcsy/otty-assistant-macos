@@ -139,9 +139,10 @@ function StartFirst({ answerId, start }: { answerId: string; start: NonNullable<
 }
 
 /** A checklist under an answer. The model proposes; nothing happens until the user presses a button. */
-export function StepCard({ answerId, card, stuck = true }: { answerId: string; card: Card; stuck?: boolean }) {
+export function StepCard({ answerId, card, guiding = false, stuck = true }: { answerId: string; card: Card; guiding?: boolean; stuck?: boolean }) {
   const done = card.steps.filter((s) => s.done).length
   const current = card.steps.findIndex((s) => !s.done)
+  const left = card.steps.filter((s) => !s.done && s.target).length
   return (
     <div className="step-card">
       <div className="step-card__head">
@@ -155,6 +156,26 @@ export function StepCard({ answerId, card, stuck = true }: { answerId: string; c
           <StepRow key={i} answerId={answerId} step={s} index={i} current={i === current} app={card.app?.name} stuck={stuck} />
         ))}
       </ol>
+      {/* D-94: one place to point at is Show me's; two or more, Otty can follow along. */}
+      {guiding ? (
+        <div className="step-card__start" role="status">
+          <Icon name="paw" />
+          <span className="step-card__start-text">Otty is guiding you. You do the steps.</span>
+          <button className="btn btn--small btn--soft" onClick={() => void window.otty.stopShowing()}>
+            Stop
+          </button>
+        </div>
+      ) : (
+        left > 1 &&
+        stuck && (
+          <div className="step-card__start">
+            <button className="btn btn--small btn--soft" title="Otty’s paw points at each step in turn, as you do them" onClick={() => void window.otty.guideMe(answerId)}>
+              <Icon name="paw" />
+              Guide me
+            </button>
+          </div>
+        )
+      )}
       {card.start && !card.steps[0].done && <StartFirst answerId={answerId} start={card.start} />}
     </div>
   )

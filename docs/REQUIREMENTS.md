@@ -183,6 +183,7 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-18.3 Steps that can't be undone ask a second time, decided in code. Paste never sends Return and never goes into a password field. `open` only reaches web pages, installed apps, a list of Settings panes, and revealing files in the home folder.
 - FR-18.4 **I'm stuck** looks at the screen and asks, and the card updates in place. A menu that can't be found becomes a step to do by hand.
 - FR-18.5 The quick view stays open while there are steps to do, and takes follow-ups.
+- FR-18.6 A step can name its control: **Show me** points at it, **Press it for me** presses that one control from the user's click, and **Guide me** follows the user from step to step, ticking what they've done. Guiding never presses, and learns only that a control was used.
 
 ### FR-19 Keep going (P1)
 - FR-19.1 An answer carries on when the user moves to another chat, up to three at once, and only the chat on show reaches the windows. A new question in the same chat replaces its answer.

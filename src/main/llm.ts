@@ -1,9 +1,10 @@
 import { randomUUID } from 'crypto'
 import { pebblesOf, type Pebble } from '../shared/pebbles'
-import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, Twist } from '../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepTarget, Twist } from '../shared/types'
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
 import { receiptFor } from './cards'
+import { guide } from './guide'
 import { riskyTarget, showMe } from './showMe'
 import { cleanFields } from './calendar/fields'
 import type { EventStore } from './calendar/store'
@@ -227,6 +228,7 @@ export class ChatSession {
   async rewind(messageId: string, undoIds: string[], mode: 'retry' | 'edit', twist?: Twist): Promise<EditDraft | null> {
     const turn = this.latestTurn(messageId)
     if (!turn || (mode === 'retry' && turn.answers.some((a) => a.calc))) return null
+    if (this.guiding) this.stopShowing()
     const { thread, user, userAt, historyAt, asked, answers } = turn
     await undoChosen({ deps: this.deps, hooks: this.hooks }, thread.id, answers, new Set(undoIds))
     if (mode === 'edit' && user.text.trim()) this.drafts.set(thread.id, user.text)
@@ -255,6 +257,7 @@ export class ChatSession {
 
   /** Starts a new conversation. The old one stays in Recent chats, and carries on if it's still answering. */
   reset(): void {
+    if (this.guiding) this.stopShowing()
     this.thread = newThread()
   }
 
@@ -295,6 +298,7 @@ export class ChatSession {
   }
 
   private show(thread: Thread, focusMessageId?: string, turn?: LiveTurn): void {
+    if (this.guiding && thread.id !== this.thread.id) this.stopShowing()
     this.thread = thread
     const draft = this.drafts.get(thread.id)
     this.emit({
@@ -303,7 +307,8 @@ export class ChatSession {
       focusMessageId,
       ...(draft ? { draft } : {}),
       ...(thread.learn === false ? { learn: false as const } : {}),
-      ...(turn ? { streaming: turn.answerId } : {})
+      ...(turn ? { streaming: turn.answerId } : {}),
+      ...(this.guiding ? { guiding: this.guiding.answerId } : {})
     })
     if (turn?.asking) this.emit({ type: 'confirm', id: turn.answerId, ...turn.asking })
   }
@@ -846,6 +851,7 @@ export class ChatSession {
   private saveCard(answerId: string, at: number, card: StepCard): void {
     this.persist(this.thread, { messages: at, history: this.thread.history.length })
     this.emit({ type: 'steps', id: answerId, card })
+    if (this.guiding?.answerId === answerId) this.guiding.changed()
   }
 
   /** D-94: which Show me is pointing. A new one, or Stop, makes the last one let go. */
@@ -862,22 +868,79 @@ export class ChatSession {
     const found = this.card(answerId, index)
     const step = found?.card.steps[index]
     if (!found || !step?.target) return null
+    this.endGuide()
     const token = ++this.pointing
     this.pointed = null
-    const mac = this.deps.mac
-    const { on, note } =
-      mac.locate && mac.point
-        ? await showMe({ locate: (t, a, w) => mac.locate!(t, a, w), point: (f, w, r) => mac.point!(f, w, r) }, step.target, found.card.app ?? null, () => token === this.pointing, step.text)
-        : { note: 'Show me needs Otty on your Mac.' }
+    const { on, note } = await this.pointAt(step, found.card)
     if (token !== this.pointing) return null
-    if (note !== step.note) {
-      if (note) step.note = note
-      else delete step.note
-      if (this.card(answerId, index)?.card === found.card) this.saveCard(answerId, found.at, found.card)
-    }
-    if (!on?.press || !mac.press) return null
+    this.noteStep(answerId, index, note)
+    if (!on?.press || !this.deps.mac.press) return null
     this.pointed = { answerId, index, on }
     return riskyTarget(step.target, on) ? 'ask' : 'press'
+  }
+
+  private pointAt(step: Step, card: StepCard, onEsc?: () => void): Promise<{ on?: FoundTarget; note?: string }> {
+    const mac = this.deps.mac
+    const token = this.pointing
+    if (!step.target) return Promise.resolve({ note: '' })
+    if (!mac.locate || !mac.point) return Promise.resolve({ note: 'Show me needs Otty on your Mac.' })
+    const hands = { locate: (t: StepTarget, a: StepApp | null, w?: number) => mac.locate!(t, a, w), point: (f: FoundTarget, w: string, r: boolean) => mac.point!(f, w, r, onEsc) }
+    return showMe(hands, step.target, card.app ?? null, () => token === this.pointing, step.text)
+  }
+
+  /** What a step says about itself, saved only when it changed. */
+  private noteStep(answerId: string, index: number, note?: string): void {
+    const found = this.card(answerId, index)
+    const step = found?.card.steps[index]
+    if (!found || !step || (note || undefined) === step.note) return
+    if (note) step.note = note
+    else delete step.note
+    this.saveCard(answerId, found.at, found.card)
+  }
+
+  /** The card Guide me is following. */
+  private guiding: { answerId: string; stop: AbortController; changed: () => void } | null = null
+
+  /** Guide me (D-94): the paw goes from step to step as the user does them. It points and waits, and never presses. */
+  async guideMe(answerId: string): Promise<void> {
+    const card = this.card(answerId, 0)?.card
+    if (!card) return
+    this.stopShowing()
+    const waiting: (() => void)[] = []
+    const mine = { answerId, stop: new AbortController(), changed: () => waiting.splice(0).forEach((go) => go()) }
+    this.guiding = mine
+    this.emit({ type: 'guide', id: answerId, on: true })
+    const thread = this.thread
+    await guide(
+      {
+        next: () => {
+          const i = this.card(answerId, 0)?.card.steps.findIndex((s) => !s.done) ?? -1
+          return i < 0 ? null : i
+        },
+        point: (i) => this.pointAt(card.steps[i], card, () => this.stopShowing()),
+        leave: (i, note) => {
+          this.deps.mac.unpoint?.()
+          if (note) this.noteStep(answerId, i, note)
+          else this.hooks.onSpoken?.(thread.id, card.steps[i].text)
+        },
+        watch: async (i, on, ms, signal) => this.deps.mac.watch?.(card.steps[i].target!, on, ms, signal) ?? 'failed',
+        tick: (i) => {
+          delete card.steps[i].note
+          this.tickStep(answerId, i, true)
+        },
+        changed: () => new Promise((resolve) => waiting.push(resolve))
+      },
+      mine.stop.signal
+    )
+    if (this.guiding === mine) this.stopShowing()
+  }
+
+  private endGuide(): void {
+    const was = this.guiding
+    if (!was) return
+    this.guiding = null
+    was.stop.abort()
+    this.emit({ type: 'guide', id: was.answerId, on: false })
   }
 
   /** Press it for me (D-94): one press of the control the paw just found, from the user's click, written down first. */
@@ -897,6 +960,7 @@ export class ChatSession {
   }
 
   stopShowing(): void {
+    this.endGuide()
     this.pointing++
     this.pointed = null
     this.deps.mac.unpoint?.()

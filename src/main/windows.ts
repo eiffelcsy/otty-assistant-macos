@@ -426,20 +426,34 @@ const POINT_MS = 20_000
 /** The paw's ebb (`.point--leaving`, two-thirds of --t-settle), then the window hides. */
 const LEAVE_MS = 360
 const ESC = 'Escape'
+/** Who hears Esc while Guide me keeps the paw up. */
+let pointEsc: (() => void) | null = null
 
 /** Esc puts the paw away. Held only while it shows, because it takes Esc from the app in front; an open menu keeps its own Esc. */
 function holdEsc(hold: boolean): void {
   if (hold && !globalShortcut.isRegistered(ESC)) {
     try {
-      globalShortcut.register(ESC, hidePoint)
+      globalShortcut.register(ESC, () => (pointEsc ? pointEsc() : hidePoint()))
     } catch {
       // Taken by another app: the paw still lets go by itself.
     }
   } else if (!hold && globalShortcut.isRegistered(ESC)) globalShortcut.unregister(ESC)
 }
 
-export function showPoint(found: FoundTarget, words: string, risky: boolean): void {
+/** Otty's floating windows sit above every app, so one over the control moves to the other side of the screen. */
+function stepAside(found: FoundTarget, wa: Electron.Rectangle): void {
+  for (const win of [windowState() === 'floating' ? panel : null, quick]) {
+    if (!win?.isVisible()) continue
+    const b = win.getBounds()
+    if (found.x >= b.x + b.width || found.x + found.width <= b.x || found.y >= b.y + b.height || found.y + found.height <= b.y) continue
+    const left = found.x + found.width / 2 > wa.x + wa.width / 2
+    win.setPosition(left ? wa.x + GAP : wa.x + wa.width - b.width - GAP, b.y)
+  }
+}
+
+export function showPoint(found: FoundTarget, words: string, risky: boolean, onEsc?: () => void): void {
   const display = screen.getDisplayMatching({ x: Math.round(found.x), y: Math.round(found.y), width: Math.round(found.width), height: Math.round(found.height) })
+  stepAside(found, display.workArea)
   const d = display.bounds
   const b = bubble?.isVisible() ? bubble.getBounds() : null
   // A fresh paw swims from the pool; one already pointing on this display hops from its last spot (the window knows it).
@@ -492,7 +506,9 @@ export function showPoint(found: FoundTarget, words: string, risky: boolean): vo
   if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send)
   else send()
   if (pointTimer) clearTimeout(pointTimer)
-  pointTimer = setTimeout(hidePoint, POINT_MS)
+  pointEsc = onEsc ?? null
+  // Guide me keeps it until the step is done.
+  pointTimer = onEsc ? null : setTimeout(hidePoint, POINT_MS)
   holdEsc(true)
 }
 
