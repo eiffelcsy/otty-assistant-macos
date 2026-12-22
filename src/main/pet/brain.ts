@@ -36,21 +36,30 @@ export interface PetBrain {
   step(dtMs: number, nowMs: number): PetBrainFrame
   think(nowMs: number): void
   setInput(patch: Partial<PetBrainInput>): void
+  placeAt(pos: Point): PetBrainFrame
   recall(nowMs?: number): PetBrainFrame
   snapshot(): PetBrainFrame
 }
 
-type GoalKind = 'pool' | 'drag' | 'avoid-click' | 'peek' | 'perch'
+type GoalKind = 'pool' | 'drag' | 'avoid-click' | 'peek' | 'perch' | 'user-perch'
 
 const ARRIVAL_EPS_PX = 3
 const RECALL_IMMEDIATE_EPS_PX = 4
 const MIN_DT_MS = 1
 const MAX_DT_MS = 100
-const CRUISE_SPEED_PX_S = 420
+const CRUISE_SPEED_PX_S = 440
 const DRAG_SPEED_PX_S = 580
-const SLOW_RADIUS_PX = 90
-const VELOCITY_TAU_S = 0.08
+const SLOW_RADIUS_PX = 120
+const VELOCITY_TAU_S = 0.11
+const TELEMETRY_TAU_S = 0.09
+const FACING_HYSTERESIS_PX_S = 18
+const ROAM_POOL_OFFSET_X = (ROAM_SIZE.width - POOL_SIZE.width) / 2
+const ROAM_POOL_OFFSET_Y = (ROAM_SIZE.height - POOL_SIZE.height) / 2
 const DRAG_CLEARANCE_PX = 95
+const DRAG_CATCH_RADIUS_PX = 80
+const DRAG_POOL_STAY_RADIUS_PX = 140
+const DRAG_REFOLLOW_RADIUS_PX = 260
+const DRAG_FACE_DEADZONE_PX = 16
 const CLICK_AVOID_WINDOW_MS = 2_500
 const CLICK_AVOID_RADIUS_PX = 110
 const CLICK_AVOID_DISTANCE_PX = 160
@@ -218,6 +227,8 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
   let facing: PetFacing = 'right'
   let swimSpeed = 0
   let turn = 0
+  let swimSpeedSmooth = 0
+  let turnSmooth = 0
   let moving = false
 
   let goalKind: GoalKind = 'pool'
@@ -225,6 +236,8 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
   let lastReactedClickAt = -1
   let lastPeekedTypingAt = 0
   let manualRecallActive = false
+  let heldOwner: string | null = null
+  let dragHolding = false
 
   const isRoamAllowed = (): boolean =>
     input.mode === 'roam' && !input.safetyLocked && !input.asleep && !input.manualDrag
@@ -232,23 +245,58 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
   const isDragAttracted = (): boolean =>
     isRoamAllowed() && input.drag.active && (input.drag.hasFiles || input.drag.hasText)
 
-  const dockInPool = (): void => {
-    pos = { x: input.homePool.x, y: input.homePool.y }
+  const frontWindowOwner = (): string | null =>
+    input.windows.find((w) => w.w > 0 && w.h > 0)?.owner ?? null
+
+  const isPointInsideRoamBounds = (pt: Point): boolean =>
+    pt.x >= pos.x && pt.x <= pos.x + ROAM_SIZE.width && pt.y >= pos.y && pt.y <= pos.y + ROAM_SIZE.height
+
+  const resetMotion = (): void => {
     vel = { x: 0, y: 0 }
-    posture = 'in-pool'
     swimSpeed = 0
     turn = 0
+    swimSpeedSmooth = 0
+    turnSmooth = 0
     moving = false
+  }
+
+  const poolSwimTarget = (): Point => ({
+    x: input.homePool.x - ROAM_POOL_OFFSET_X,
+    y: input.homePool.y - ROAM_POOL_OFFSET_Y
+  })
+
+  const dockInPool = (preserveHold = false): void => {
+    pos = { x: input.homePool.x, y: input.homePool.y }
+    resetMotion()
+    posture = 'in-pool'
     goalKind = 'pool'
     target = { x: input.homePool.x, y: input.homePool.y }
     manualRecallActive = false
+    dragHolding = false
+    if (!preserveHold) heldOwner = null
+  }
+
+  const freezeManualDrag = (): void => {
+    resetMotion()
+    manualRecallActive = false
+    dragHolding = false
+    if (posture === 'in-pool') {
+      pos = { x: input.homePool.x, y: input.homePool.y }
+      target = { x: input.homePool.x, y: input.homePool.y }
+    } else if (posture === 'swimming') {
+      posture = 'perched'
+    }
   }
 
   const startSwimTo = (kind: GoalKind, dest: Point): void => {
+    if (posture === 'in-pool') {
+      pos = { x: pos.x - ROAM_POOL_OFFSET_X, y: pos.y - ROAM_POOL_OFFSET_Y }
+    }
     goalKind = kind
-    target = { x: dest.x, y: dest.y }
+    target = kind === 'pool' ? poolSwimTarget() : { x: dest.x, y: dest.y }
     posture = 'swimming'
     moving = true
+    dragHolding = false
   }
 
   const faceTowardX = (targetX: number): void => {
@@ -278,14 +326,21 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
   }
 
   const applyImmediateRules = (nowMs: number): boolean => {
-    if (input.manualDrag || input.mode === 'quiet') {
+    if (input.mode === 'quiet') {
       dockInPool()
+      return true
+    }
+
+    if (input.manualDrag) {
+      freezeManualDrag()
       return true
     }
 
     if (!isRoamAllowed()) {
       manualRecallActive = false
-      if (posture !== 'in-pool' || distBetween(pos, input.homePool) > ARRIVAL_EPS_PX) {
+      heldOwner = null
+      const poolTarget = posture === 'in-pool' ? input.homePool : poolSwimTarget()
+      if (posture !== 'in-pool' || distBetween(pos, poolTarget) > ARRIVAL_EPS_PX) {
         startSwimTo('pool', input.homePool)
       } else {
         dockInPool()
@@ -295,6 +350,27 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
 
     if (isDragAttracted()) {
       manualRecallActive = false
+      heldOwner = null
+      const currentSize = posture === 'in-pool' ? POOL_SIZE : ROAM_SIZE
+      const currentCenter = centerOf(pos, currentSize)
+      const distToCursor = distBetween(currentCenter, input.drag)
+
+      if (posture === 'in-pool' && distToCursor <= DRAG_POOL_STAY_RADIUS_PX) {
+        return false
+      }
+
+      if (goalKind === 'drag' && ((dragHolding && distToCursor <= DRAG_REFOLLOW_RADIUS_PX) || (!dragHolding && distToCursor <= DRAG_CATCH_RADIUS_PX))) {
+        dragHolding = true
+        resetMotion()
+        posture = 'perched'
+        target = { x: pos.x, y: pos.y }
+        if (Math.abs(input.drag.x - currentCenter.x) > DRAG_FACE_DEADZONE_PX) {
+          faceTowardX(input.drag.x)
+        }
+        return true
+      }
+
+      dragHolding = false
       const dragDest = computeDragTarget(
         { x: input.drag.x, y: input.drag.y },
         centerOf(pos, ROAM_SIZE),
@@ -306,6 +382,14 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
     }
 
     if (goalKind === 'drag') {
+      dragHolding = false
+      if (posture !== 'in-pool' && isPointInsideRoamBounds(input.drag)) {
+        resetMotion()
+        goalKind = 'perch'
+        posture = 'perched'
+        target = { x: pos.x, y: pos.y }
+        return true
+      }
       startSwimTo('pool', input.homePool)
       return false
     }
@@ -323,7 +407,8 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
         if (distToClick <= CLICK_AVOID_RADIUS_PX) {
           lastReactedClickAt = click.at
           manualRecallActive = false
-          const escapeDest = computeClickEscapeTarget(click, pos, input.homePool, input.workAreas)
+          heldOwner = null
+          const escapeDest = computeClickEscapeTarget(click, pos, poolSwimTarget(), input.workAreas)
           startSwimTo('avoid-click', escapeDest)
           return false
         }
@@ -333,6 +418,7 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
     if (
       !manualRecallActive &&
       goalKind !== 'avoid-click' &&
+      goalKind !== 'user-perch' &&
       input.caretPeek &&
       input.caret !== null &&
       input.recentTypingAt > 0 &&
@@ -341,6 +427,7 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
       const pauseMs = nowMs - input.recentTypingAt
       if (pauseMs >= TYPING_PAUSE_MIN_MS && pauseMs <= TYPING_PAUSE_MAX_MS) {
         lastPeekedTypingAt = input.recentTypingAt
+        heldOwner = null
         const peekDest = computePeekTarget(input.caret, input.workAreas)
         if (distBetween(pos, peekDest) > ARRIVAL_EPS_PX) {
           startSwimTo('peek', peekDest)
@@ -359,10 +446,7 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
   }
 
   const settleAtGoal = (): void => {
-    vel = { x: 0, y: 0 }
-    swimSpeed = 0
-    turn = 0
-    moving = false
+    resetMotion()
 
     if (goalKind === 'pool') {
       dockInPool()
@@ -371,7 +455,8 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
 
     pos = { x: target.x, y: target.y }
     if (goalKind === 'drag') {
-      posture = 'swimming'
+      dragHolding = true
+      posture = 'perched'
       if (isDragAttracted()) faceTowardX(input.drag.x)
       return
     }
@@ -395,11 +480,11 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
       }
 
       if (goalKind === 'pool') {
-        target = { x: input.homePool.x, y: input.homePool.y }
         if (posture === 'in-pool') {
-          dockInPool()
+          dockInPool(heldOwner !== null)
           return buildFrame()
         }
+        target = poolSwimTarget()
       }
 
       const dx = target.x - pos.x
@@ -412,7 +497,7 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
       }
 
       const maxSpeed = goalKind === 'drag' ? DRAG_SPEED_PX_S : CRUISE_SPEED_PX_S
-      const desiredSpeed = dist < SLOW_RADIUS_PX ? maxSpeed * Math.max(0.15, dist / SLOW_RADIUS_PX) : maxSpeed
+      const desiredSpeed = dist < SLOW_RADIUS_PX ? maxSpeed * Math.max(0.1, dist / SLOW_RADIUS_PX) : maxSpeed
       const desiredVx = (dx / dist) * desiredSpeed
       const desiredVy = (dy / dist) * desiredSpeed
 
@@ -471,12 +556,18 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
 
       const actualSpeed = Math.hypot(vel.x, vel.y)
       moving = true
-      swimSpeed = Math.round(clamp((actualSpeed / maxSpeed) * 100, 0, 100))
-      turn = Math.round(clamp((vel.y / maxSpeed) * 100, -100, 100))
+      const rawSwimSpeed = clamp((actualSpeed / maxSpeed) * 100, 0, 100)
+      const arrivalLevel = remaining < SLOW_RADIUS_PX ? clamp(remaining / SLOW_RADIUS_PX, 0, 1) : 1
+      const rawTurn = clamp((vel.y / maxSpeed) * 100, -100, 100) * arrivalLevel
+      const telAlpha = 1 - Math.exp(-dt / TELEMETRY_TAU_S)
+      swimSpeedSmooth += (rawSwimSpeed - swimSpeedSmooth) * telAlpha
+      turnSmooth += (rawTurn - turnSmooth) * telAlpha
+      swimSpeed = Math.round(clamp(swimSpeedSmooth, 0, 100))
+      turn = Math.round(clamp(turnSmooth, -100, 100))
 
       if (goalKind === 'drag') {
         faceTowardX(input.drag.x)
-      } else if (Math.abs(vel.x) > 0.5) {
+      } else if (Math.abs(vel.x) > FACING_HYSTERESIS_PX_S) {
         facing = vel.x >= 0 ? 'right' : 'left'
       }
 
@@ -484,13 +575,20 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
     },
 
     think(_nowMs: number): void {
-      if (input.manualDrag || input.mode === 'quiet') {
+      if (input.mode === 'quiet') {
         dockInPool()
         return
       }
 
+      if (input.manualDrag) {
+        freezeManualDrag()
+        return
+      }
+
       if (!isRoamAllowed()) {
-        if (posture !== 'in-pool' || distBetween(pos, input.homePool) > ARRIVAL_EPS_PX) {
+        heldOwner = null
+        const poolTarget = posture === 'in-pool' ? input.homePool : poolSwimTarget()
+        if (posture !== 'in-pool' || distBetween(pos, poolTarget) > ARRIVAL_EPS_PX) {
           startSwimTo('pool', input.homePool)
         }
         return
@@ -504,17 +602,20 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
         return
       }
 
+      if (heldOwner !== null) {
+        const currentOwner = frontWindowOwner() ?? ''
+        if (currentOwner === heldOwner) return
+        heldOwner = null
+      }
+
       if (input.caretPeek && input.caret !== null) {
         const peekDest = computePeekTarget(input.caret, input.workAreas)
-        target = peekDest
         goalKind = 'peek'
         if (distBetween(pos, peekDest) <= ARRIVAL_EPS_PX) {
+          target = peekDest
           pos = peekDest
-          vel = { x: 0, y: 0 }
+          resetMotion()
           posture = 'peeking'
-          swimSpeed = 0
-          turn = 0
-          moving = false
           faceTowardX(input.caret.x)
         } else {
           startSwimTo('peek', peekDest)
@@ -525,22 +626,19 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
       const frontWindow = input.windows.find((w) => w.w > 0 && w.h > 0)
       if (frontWindow) {
         const perchDest = computePerchTarget(frontWindow, input.workAreas)
-        target = perchDest
         goalKind = 'perch'
         if (distBetween(pos, perchDest) <= ARRIVAL_EPS_PX) {
+          target = perchDest
           pos = perchDest
-          vel = { x: 0, y: 0 }
+          resetMotion()
           posture = 'perched'
-          swimSpeed = 0
-          turn = 0
-          moving = false
         } else {
           startSwimTo('perch', perchDest)
         }
         return
       }
 
-      if (posture !== 'in-pool' || distBetween(pos, input.homePool) > ARRIVAL_EPS_PX) {
+      if (posture !== 'in-pool' || distBetween(pos, poolSwimTarget()) > ARRIVAL_EPS_PX) {
         startSwimTo('pool', input.homePool)
       } else {
         dockInPool()
@@ -548,6 +646,7 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
     },
 
     setInput(patch: Partial<PetBrainInput>): void {
+      const prevHome = input.homePool
       input = {
         ...input,
         ...patch,
@@ -560,18 +659,50 @@ export function createPetBrain(initial?: Partial<PetBrainInput>): PetBrain {
           patch.recentClick !== undefined ? (patch.recentClick ? { ...patch.recentClick } : null) : input.recentClick
       }
 
-      if (input.manualDrag || input.mode === 'quiet' || (posture === 'in-pool' && goalKind === 'pool')) {
+      if (input.mode === 'quiet') {
         dockInPool()
+        return
+      }
+      if (input.manualDrag) {
+        freezeManualDrag()
+        return
+      }
+      if (posture === 'in-pool' && goalKind === 'pool') {
+        const homeMoved =
+          patch.homePool !== undefined && (patch.homePool.x !== prevHome.x || patch.homePool.y !== prevHome.y)
+        if (homeMoved) heldOwner = frontWindowOwner() ?? ''
+        dockInPool(homeMoved || heldOwner !== null)
       }
     },
 
+    placeAt(dest: Point): PetBrainFrame {
+      const area = nearestWorkArea(centerOf(dest, ROAM_SIZE), input.workAreas)
+      const clamped = clampRectToArea(dest, ROAM_SIZE, area)
+      pos = clamped
+      target = clamped
+      resetMotion()
+      posture = 'perched'
+      goalKind = 'user-perch'
+      manualRecallActive = false
+      dragHolding = false
+      heldOwner = frontWindowOwner() ?? ''
+      return buildFrame()
+    },
+
     recall(_nowMs?: number): PetBrainFrame {
-      if (input.manualDrag || input.mode === 'quiet') {
+      heldOwner = null
+      dragHolding = false
+      if (input.mode === 'quiet') {
         dockInPool()
         return buildFrame()
       }
+      if (input.manualDrag) {
+        freezeManualDrag()
+        return buildFrame()
+      }
 
-      const dist = distBetween(pos, input.homePool)
+      const checkTarget = posture === 'in-pool' ? input.homePool : poolSwimTarget()
+      const dist = distBetween(pos, checkTarget)
       if (dist <= RECALL_IMMEDIATE_EPS_PX) {
         dockInPool()
         return buildFrame()

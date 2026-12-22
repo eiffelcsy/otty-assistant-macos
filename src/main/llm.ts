@@ -47,10 +47,9 @@ import { count } from './usage'
 import { instantAnswer } from './math'
 import { act, isRisky } from './act'
 import { stepCard } from './act/card'
-import { urlsIn } from './knownUrls'
 import { forget as forgetMemory, MEMORY_NOTE, observe, remember, undo, type LearnTurn, type MemoryStore } from './memory'
-import { isKnownUrl } from './knownUrls'
-import { activeProvider, FriendlyError, NoVisionError, type ContentPart, type Profile, type Provider, type SentTag } from './providers'
+import { isKnownUrl, urlsIn, withoutUrls } from './knownUrls'
+import { activeProvider, FriendlyError, NoVisionError, type ContentPart, type Message, type Profile, type Provider, type SentTag } from './providers'
 import { liveDeps } from './sessionDeps'
 
 // The conversation: what's sent, what comes back and what's saved. Talking to the model service is `providers/`.
@@ -245,6 +244,16 @@ export function userContent(text: string, captures: Capture[], app: AppInfo | nu
   return [...pictures.map((url): ContentPart => ({ type: 'image_url', image_url: { url } })), { type: 'text', text: body }]
 }
 
+/** Saved chats keep no pictures, so a snip from before a restart can't come back. */
+const keptCaptures = (captures: Capture[]): Capture[] => captures.filter((c) => c.context.kind === 'text' || c.context.dataUrl)
+
+/** A failed question from before a restart, put together again from what the chat shows. Its files are gone, so the model is told. */
+function askedAgain(user: Extract<ChatMessage, { role: 'user' }>, home: HomeLanguage | null): Message {
+  const files = user.files?.length ? `[These files can’t be read any more: ${user.files.map((f) => f.name).join(', ')}. Ask the user to attach them again if they’re needed.]` : ''
+  const note = [turnNote(user.language ?? 'en', home), files].filter(Boolean).join('\n')
+  return { role: 'user', content: withNote(userContent(user.text, keptCaptures(user.captures), user.app), note) }
+}
+
 export function titleFor(text: string, captures: Capture[], fileName?: string): string {
   const q = text.trim().replace(/[.?!]$/, '')
   const highlighted = capturedText(captures.slice(0, 1))
@@ -298,6 +307,8 @@ export class ChatSession {
   private tables = new Map<string, Table[]>()
   /** Words left in a chat's message box, by chat (D-62). Memory only: a restart starts each box empty. */
   private drafts = new Map<string, string>()
+  /** A failed or stopped question, exactly as it was sent: it's out of the history, and Try again puts it back. */
+  private dropped = new Map<string, Message>()
 
   constructor(
     private emit: (e: ChatEvent) => void,
@@ -360,14 +371,18 @@ export class ChatSession {
   private latestTurn(messageId: string) {
     const thread = this.thread
     const userAt = thread.messages.map((m) => m.role).lastIndexOf('user')
-    const historyAt = thread.history.map((m) => m.role).lastIndexOf('user')
     const user = thread.messages[userAt]
-    if (user?.role !== 'user' || historyAt < 0 || this.live.has(thread.id)) return null
+    if (user?.role !== 'user' || this.live.has(thread.id)) return null
     if (!thread.messages.slice(userAt).some((m) => m.id === messageId)) return null
     // A report that arrived since (D-87) sits after this question in the history, so cutting there would lose it.
     if (thread.messages.slice(userAt + 1).some((m) => m.role === 'assistant' && m.report)) return null
     const answers = thread.messages.slice(userAt + 1).filter((m): m is Answer => m.role === 'assistant')
-    return { thread, user, userAt, historyAt, answers }
+    // A failed, stopped or never answered question isn't in the history, whose last question is then an earlier turn's.
+    const unanswered = answers.every((a) => a.error || a.stopped)
+    const historyAt = unanswered ? thread.history.length : thread.history.map((m) => m.role).lastIndexOf('user')
+    if (historyAt < 0) return null
+    const asked = unanswered ? (this.dropped.get(thread.id) ?? askedAgain(user, this.deps.settings().homeLanguage)) : thread.history[historyAt]
+    return { thread, user, userAt, historyAt, asked, answers }
   }
 
   /** What Try again or Edit would take back, so the user decides before the answer goes. */
@@ -405,7 +420,7 @@ export class ChatSession {
   async rewind(messageId: string, undoIds: string[], mode: 'retry' | 'edit', twist?: Twist): Promise<EditDraft | null> {
     const turn = this.latestTurn(messageId)
     if (!turn || (mode === 'retry' && turn.answers.some((a) => a.calc))) return null
-    const { thread, user, userAt, historyAt, answers } = turn
+    const { thread, user, userAt, historyAt, asked, answers } = turn
     const wanted = new Set(undoIds)
     for (const a of answers) {
       for (const n of a.memories ?? []) {
@@ -429,20 +444,19 @@ export class ChatSession {
         console.error('Could not remove a reminder', err)
       }
     }
-    const asked = thread.history[historyAt]
     if (mode === 'edit' && user.text.trim()) this.drafts.set(thread.id, user.text)
-    const keep = mode === 'retry' ? 1 : 0
-    thread.messages.length = userAt + keep
-    thread.history.length = historyAt + keep
+    const retry = mode === 'retry'
+    thread.messages.length = userAt + (retry ? 1 : 0)
+    thread.history.length = historyAt
+    if (retry) thread.history.push(asked)
+    this.dropped.delete(thread.id)
     thread.updatedAt = Date.now()
     if (thread.messages.length) this.persist(thread, { messages: thread.messages.length, history: thread.history.length })
     else if (this.deps.settings().rememberChats) void this.deps.chats().delete(thread.id).catch((err) => console.error('Could not remove an emptied chat', err))
     this.show(thread)
 
     if (mode === 'edit') {
-      // Saved chats keep no pictures, so a snip from before a restart can't come back.
-      const captures = user.captures.filter((c) => c.context.kind === 'text' || c.context.dataUrl)
-      return { text: user.text, captures, files: (user.files ?? []).map((f) => f.name) }
+      return { text: user.text, captures: keptCaptures(user.captures), files: (user.files ?? []).map((f) => f.name) }
     }
 
     const typed = user.text
@@ -545,6 +559,7 @@ export class ChatSession {
     this.forgotten.add(id)
     this.tables.delete(id)
     this.drafts.delete(id)
+    this.dropped.delete(id)
     this.stopChat(id)
     if (this.thread.id === id) this.reset()
   }
@@ -571,7 +586,7 @@ export class ChatSession {
       const message: Answer = { id: randomUUID(), role: 'assistant', text: report, tools: [], language, at, report: { jobId } }
       thread.messages.push(message)
       // Otty's words, not the user's: the model hears where the report came from if the chat carries on.
-      thread.history.push({ role: 'user', content: `[Otty finished looking into “${title}” in the background. Its report follows.]` }, { role: 'assistant', content: report })
+      thread.history.push({ role: 'user', content: `[Otty finished looking into “${withoutUrls(title)}” in the background. Its report follows.]` }, { role: 'assistant', content: report })
       thread.updatedAt = at
       this.tell(thread, { type: 'append', message })
       this.persist(thread, from)
@@ -698,6 +713,7 @@ export class ChatSession {
 
   /** A question that's only a sum is answered right here. Anything else goes to the model. */
   private async answer(thread: Thread, turn: Turn): Promise<void> {
+    this.dropped.delete(thread.id)
     const tier = mathTier(turn.typed, turn.captures.length > 0)
     const local = tier === 'expression' && !turn.action && !turn.captures.length && !turn.files.length
     const calc = local ? await instantAnswer(turn.typed).catch(() => null) : null
@@ -875,6 +891,7 @@ export class ChatSession {
       finished = true
     } catch (err) {
       // Drop the unfinished turn so a dangling tool call can't break the next request.
+      if (!this.forgotten.has(thread.id)) this.dropped.set(thread.id, history[turnStart])
       history.length = turnStart
       if ((err as Error).name === 'AbortError') {
         if (live.stopped) answer.stopped = true
@@ -1144,7 +1161,7 @@ export class ChatSession {
     if (result.manual) step.manual = true
     if (!result.ok) {
       const notes = this.stepNotes.get(thread.id) ?? []
-      this.stepNotes.set(thread.id, [...notes, `[The step “${step.text}” didn't work: ${result.message}]`])
+      this.stepNotes.set(thread.id, [...notes, `[The step “${withoutUrls(step.text)}” didn't work: ${result.message}]`])
     }
     if (thread === this.thread) this.saveCard(answerId, found.at, found.card)
   }

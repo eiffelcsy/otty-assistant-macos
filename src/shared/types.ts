@@ -182,6 +182,8 @@ export interface PublicSettings {
   screenHotkey: string
   /** Shortcuts another app already owns, so they do nothing. */
   takenHotkeys: string[]
+  /** True when `otty.db` couldn't be opened, so nothing new is kept after a quit. */
+  databaseFailed: boolean
   onboarded: boolean
   /** Send the frontmost app's name, window title and page address with each question. */
   shareAppContext: boolean
@@ -268,7 +270,7 @@ export interface SentItem {
   group?: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'canOpenAtLogin' | 'keychain'>> {
+export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'canOpenAtLogin' | 'keychain'>> {
   /** Plaintext key from the settings form; main encrypts it. Empty string clears it. */
   apiKey?: string
 }

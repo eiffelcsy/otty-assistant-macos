@@ -524,6 +524,9 @@ html[data-asleep] *::after {
     transition-property: opacity, color, background-color, border-color !important;
     transition-duration: 200ms !important;
   }
+  html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--moving) {
+    transform: none;
+  }
 }
 
 /* ---------- Bubble: the pool (D-82, Spec 13): the cove's water at the hour, with Otty floating in it ---------- */
@@ -560,6 +563,7 @@ html[data-view='bubble'] body {
   border-radius: 50%;
   overflow: hidden;
   box-shadow: var(--pool-rim);
+  transition: opacity var(--t-quick) var(--glide), transform var(--t-quick) var(--glide);
 }
 .pool__water img {
   display: block;
@@ -613,24 +617,62 @@ html[data-view='bubble'] body {
 .rig-otty--ready .rig-otty__frame {
   visibility: hidden;
 }
-.pool--roaming .pool__water {
+.pool__otty--pool {
+  transition: opacity var(--t-quick) var(--glide), transform var(--t-quick) var(--glide);
+}
+.pool--hide-pool .pool__water,
+.pool--hide-pool .pool__otty--pool {
   opacity: 0;
+  transform: scale(0.92);
   pointer-events: none;
 }
-.pool__otty--roam {
+.pool__otty--roam,
+.pool__otty--roam-exit {
   inset: 0;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity var(--t-quick) var(--glide), transform var(--t-quick) var(--glide);
 }
-.pool__otty--roam .rig-otty {
+.pool__otty--roam-ready {
+  opacity: 1;
+  transform: none;
+}
+.pet-rig__facing {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--t-quick) var(--glide);
+}
+.pet-rig__facing--left {
+  transform: scaleX(-1);
+}
+.pet-rig__layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(0.95);
+  transition: opacity var(--t-quick) var(--glide), transform var(--t-quick) var(--glide);
+}
+.pet-rig__layer--sit {
+  transform: translateY(-4px) scale(0.95);
+}
+.pet-rig__layer--active {
+  opacity: 1;
+  transform: none;
+}
+.pet-rig__layer .rig-otty {
   width: 100%;
   height: 100%;
 }
-.pool__otty--roam .pool__frame {
+.pet-rig__fallback {
+  display: block;
+  width: 100%;
   height: 100%;
   object-fit: contain;
+  opacity: 0;
 }
 .pet-rig__canvas {
   position: absolute;
@@ -930,6 +972,11 @@ html[data-view='bubble'] body {
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius);
   overflow: hidden;
+  transition: opacity var(--t-quick) var(--glide), transform var(--t-quick) var(--glide);
+}
+html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--moving) {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
 }
 /* Header: 44 high, 32px icon buttons 4 apart. Everything that isn't a control drags the window. */
 .panel__header {

@@ -24,6 +24,7 @@ export interface BubblePetHooks {
   onVisibility(visible: boolean): void
   onDragState(dragging: boolean): void
   onHomeMoved(pos: { x: number; y: number }): void
+  onRoamMoved(pos: { x: number; y: number }): void
   getPetState(): PetStateSnapshot
 }
 
@@ -491,13 +492,14 @@ export function showPanelByBubble(): void {
   if (roomyForward()) return
   if (!bubble || !bubble.isVisible()) return showPanelAtCursor()
   const bb = bubble.getContentBounds()
-  // Prefer opening above-left of the bubble since it usually sits bottom-right.
+  // Prefer opening above-left of the bubble since it usually sits bottom-right; top-align when perched high on screen.
   if (!panel) return
   const wa = screen.getDisplayNearestPoint({ x: bb.x, y: bb.y }).workArea
   const [w, h] = panel.getSize()
   let x = bb.x - w - GAP
   if (x < wa.x) x = bb.x + bb.width + GAP
-  let y = bb.y + bb.height - h
+  const upperHalf = bb.y + bb.height / 2 < wa.y + wa.height / 2
+  let y = upperHalf ? bb.y : bb.y + bb.height - h
   y = Math.max(wa.y + GAP, Math.min(y, wa.y + wa.height - h - GAP))
   x = Math.max(wa.x + GAP, Math.min(x, wa.x + wa.width - w - GAP))
   panel.setPosition(Math.round(x), Math.round(y))
@@ -510,9 +512,11 @@ export function showPanelByBubble(): void {
 let dragTimer: NodeJS.Timeout | null = null
 let dragOrigin: { cx: number; cy: number; wx: number; wy: number } | null = null
 let dragMoved = false
+let dragStartedRoaming = false
 
 export function startBubbleDrag(): void {
   if (!bubble) return
+  dragStartedRoaming = Boolean(petHooks?.getPetState().roaming)
   petHooks?.onDragState(true)
   const c = screen.getCursorScreenPoint()
   const [wx, wy] = bubble.getPosition()
@@ -535,9 +539,14 @@ export function endBubbleDrag(): boolean {
   dragOrigin = null
   if (dragMoved && bubble) {
     const [x, y] = bubble.getPosition()
-    saveBubblePosition({ x, y })
-    petHooks?.onHomeMoved({ x, y })
+    if (dragStartedRoaming) {
+      petHooks?.onRoamMoved({ x, y })
+    } else {
+      saveBubblePosition({ x, y })
+      petHooks?.onHomeMoved({ x, y })
+    }
   }
+  dragStartedRoaming = false
   petHooks?.onDragState(false)
   const moved = dragMoved
   dragMoved = false

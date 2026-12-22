@@ -56,6 +56,22 @@ func isSecureElement(_ element: AXUIElement) -> Bool {
   return false
 }
 
+func isTextInputElement(_ element: AXUIElement) -> Bool {
+  if isSecureElement(element) { return false }
+  var roleObj: CFTypeRef?
+  if AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &roleObj) == .success,
+     let role = roleObj as? String {
+    switch role {
+    case "AXTextArea", "AXTextField", "AXComboBox", "AXSearchField", "AXWebArea":
+      return true
+    default:
+      break
+    }
+  }
+  var rangeObj: CFTypeRef?
+  return AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeObj) == .success
+}
+
 func focusedAXElement() -> AXUIElement? {
   let systemWide = AXUIElementCreateSystemWide()
   var focusedObj: CFTypeRef?
@@ -128,34 +144,65 @@ func handleCaret() {
 
   var rangeObj: CFTypeRef?
   let rangeErr = AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeObj)
-  guard rangeErr == .success, let rangeVal = rangeObj else {
+  if rangeErr == .success, let rangeVal = rangeObj {
+    var boundsObj: CFTypeRef?
+    let boundsErr = AXUIElementCopyParameterizedAttributeValue(
+      element,
+      kAXBoundsForRangeParameterizedAttribute as CFString,
+      rangeVal,
+      &boundsObj
+    )
+    if boundsErr == .success,
+       let boundsVal = boundsObj,
+       CFGetTypeID(boundsVal) == AXValueGetTypeID() {
+      let axVal = unsafeBitCast(boundsVal, to: AXValue.self)
+      var rect = CGRect.zero
+      if AXValueGetValue(axVal, .cgRect, &rect),
+         rect.origin.x.isFinite,
+         rect.origin.y.isFinite,
+         rect.size.width.isFinite,
+         rect.size.height.isFinite,
+         rect.size.height > 0 {
+        emit([
+          "t": "caret",
+          "ok": true,
+          "x": Double(rect.origin.x),
+          "y": Double(rect.origin.y),
+          "h": Double(rect.size.height)
+        ])
+        return
+      }
+    }
+  }
+
+  guard isTextInputElement(element) else {
     emitCaretFail()
     return
   }
 
-  var boundsObj: CFTypeRef?
-  let boundsErr = AXUIElementCopyParameterizedAttributeValue(
-    element,
-    kAXBoundsForRangeParameterizedAttribute as CFString,
-    rangeVal,
-    &boundsObj
-  )
-  guard boundsErr == .success,
-        let boundsVal = boundsObj,
-        CFGetTypeID(boundsVal) == AXValueGetTypeID()
+  var posObj: CFTypeRef?
+  var sizeObj: CFTypeRef?
+  guard AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &posObj) == .success,
+        AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &sizeObj) == .success,
+        let posVal = posObj,
+        let sizeVal = sizeObj,
+        CFGetTypeID(posVal) == AXValueGetTypeID(),
+        CFGetTypeID(sizeVal) == AXValueGetTypeID()
   else {
     emitCaretFail()
     return
   }
 
-  let axVal = unsafeBitCast(boundsVal, to: AXValue.self)
-  var rect = CGRect.zero
-  guard AXValueGetValue(axVal, .cgRect, &rect),
-        rect.origin.x.isFinite,
-        rect.origin.y.isFinite,
-        rect.size.width.isFinite,
-        rect.size.height.isFinite,
-        rect.size.height > 0
+  var pos = CGPoint.zero
+  var size = CGSize.zero
+  guard AXValueGetValue(unsafeBitCast(posVal, to: AXValue.self), .cgPoint, &pos),
+        AXValueGetValue(unsafeBitCast(sizeVal, to: AXValue.self), .cgSize, &size),
+        pos.x.isFinite,
+        pos.y.isFinite,
+        size.width.isFinite,
+        size.height.isFinite,
+        size.width > 0,
+        size.height > 0
   else {
     emitCaretFail()
     return
@@ -164,9 +211,9 @@ func handleCaret() {
   emit([
     "t": "caret",
     "ok": true,
-    "x": Double(rect.origin.x),
-    "y": Double(rect.origin.y),
-    "h": Double(rect.size.height)
+    "x": Double(pos.x + min(size.width, 240)),
+    "y": Double(pos.y + min(size.height / 2, 24)),
+    "h": Double(min(size.height, 24))
   ])
 }
 
@@ -176,6 +223,7 @@ final class TypingMonitor {
   private var enabled = false
   private var observer: AXObserver?
   private var observedPid: pid_t = 0
+  private var observedFocusElement: AXUIElement?
   private var workspaceObserver: NSObjectProtocol?
   private var lastEmitMs: Int64 = 0
 
@@ -190,11 +238,6 @@ final class TypingMonitor {
       return
     }
 
-    guard AXIsProcessTrusted() else {
-      teardownObserver()
-      return
-    }
-
     if workspaceObserver == nil {
       workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
         forName: NSWorkspace.didActivateApplicationNotification,
@@ -205,20 +248,45 @@ final class TypingMonitor {
       }
     }
 
+    guard AXIsProcessTrusted() else {
+      teardownObserver()
+      return
+    }
+
     attachToFrontmostApp()
   }
 
+  private func detachFocusedElement() {
+    if let obs = observer, let focusEl = observedFocusElement {
+      AXObserverRemoveNotification(obs, focusEl, kAXValueChangedNotification as CFString)
+      AXObserverRemoveNotification(obs, focusEl, kAXSelectedTextChangedNotification as CFString)
+    }
+    observedFocusElement = nil
+  }
+
   private func teardownObserver() {
+    detachFocusedElement()
     if let obs = observer {
       let source = AXObserverGetRunLoopSource(obs)
       CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .defaultMode)
       if observedPid != 0 {
         let appEl = AXUIElementCreateApplication(observedPid)
         AXObserverRemoveNotification(obs, appEl, kAXValueChangedNotification as CFString)
+        AXObserverRemoveNotification(obs, appEl, kAXSelectedTextChangedNotification as CFString)
+        AXObserverRemoveNotification(obs, appEl, kAXFocusedUIElementChangedNotification as CFString)
       }
       observer = nil
       observedPid = 0
     }
+  }
+
+  private func attachFocusedElement() {
+    detachFocusedElement()
+    guard enabled, let obs = observer, let focusEl = focusedAXElement(), !isSecureElement(focusEl) else { return }
+    let refcon = Unmanaged.passUnretained(self).toOpaque()
+    AXObserverAddNotification(obs, focusEl, kAXValueChangedNotification as CFString, refcon)
+    AXObserverAddNotification(obs, focusEl, kAXSelectedTextChangedNotification as CFString, refcon)
+    observedFocusElement = focusEl
   }
 
   private func attachToFrontmostApp() {
@@ -229,28 +297,39 @@ final class TypingMonitor {
     guard pid != excludedPid, pid != getpid() else { return }
 
     var newObserver: AXObserver?
-    let createErr = AXObserverCreate(pid, { _, element, _, refcon in
+    let createErr = AXObserverCreate(pid, { _, element, notification, refcon in
       guard let refcon else { return }
       let monitor = Unmanaged<TypingMonitor>.fromOpaque(refcon).takeUnretainedValue()
-      monitor.handleValueChanged(element: element)
+      monitor.handleNotification(element: element, notification: notification as String)
     }, &newObserver)
 
     guard createErr == .success, let obs = newObserver else { return }
 
     let appElement = AXUIElementCreateApplication(pid)
     let refcon = Unmanaged.passUnretained(self).toOpaque()
-    let addErr = AXObserverAddNotification(obs, appElement, kAXValueChangedNotification as CFString, refcon)
-    guard addErr == .success || addErr == .notificationAlreadyRegistered else { return }
+    let valErr = AXObserverAddNotification(obs, appElement, kAXValueChangedNotification as CFString, refcon)
+    let selErr = AXObserverAddNotification(obs, appElement, kAXSelectedTextChangedNotification as CFString, refcon)
+    let focErr = AXObserverAddNotification(obs, appElement, kAXFocusedUIElementChangedNotification as CFString, refcon)
+    guard valErr == .success || valErr == .notificationAlreadyRegistered ||
+          selErr == .success || selErr == .notificationAlreadyRegistered ||
+          focErr == .success || focErr == .notificationAlreadyRegistered
+    else { return }
 
     CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .defaultMode)
     observer = obs
     observedPid = pid
+    attachFocusedElement()
   }
 
-  private func handleValueChanged(element: AXUIElement) {
+  private func handleNotification(element: AXUIElement, notification: String) {
     guard enabled else { return }
+    if notification == (kAXFocusedUIElementChangedNotification as String) {
+      attachFocusedElement()
+      return
+    }
     if isSecureElement(element) { return }
     if let focused = focusedAXElement(), isSecureElement(focused) { return }
+    guard isTextInputElement(element) else { return }
 
     let nowMs = currentTimestampMs()
     if nowMs - lastEmitMs < 500 { return }

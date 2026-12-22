@@ -165,6 +165,10 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
         pendingEmote = null
         wakeActive()
       }
+      if (effectivelyPaused() && !hiddenByLayout) {
+        rive.drawFrame()
+        rive.stopRendering()
+      }
       ready({ mood: hasMood })
     },
     onLoadError: failed

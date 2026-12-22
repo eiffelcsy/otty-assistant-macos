@@ -54,6 +54,7 @@ if (!app.requestSingleInstanceLock()) {
       onVisibility: (v) => petController?.setVisible(v),
       onDragState: (d) => petController?.setManualDrag(d),
       onHomeMoved: (pos) => petController?.updateHomePool(pos),
+      onRoamMoved: (pos) => petController?.placeRoaming(pos),
       getPetState: () => petController!.currentState()
     })
     setPetActions({
@@ -61,9 +62,15 @@ if (!app.requestSingleInstanceLock()) {
       applySettings: (s) => petController?.applySettings(s)
     })
     createBubble(petSensor)
-    const syncDisplays = (): void => petController?.setWorkAreas(displays())
+    const syncDisplays = (): void => {
+      petController?.setWorkAreas(displays())
+      petController?.updateHomePool(defaultPoolPosition()) // the pool may have been on a display that's gone
+    }
     screen.on('display-added', syncDisplays)
-    screen.on('display-removed', syncDisplays)
+    screen.on('display-removed', () => {
+      syncDisplays()
+      petController?.recall() // and so may Otty
+    })
     screen.on('display-metrics-changed', syncDisplays)
 
     let dragHungry = false

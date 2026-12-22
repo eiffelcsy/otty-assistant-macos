@@ -6,8 +6,10 @@ import type { Message, Provider, ProviderEvent } from '../providers/types'
 vi.mock('electron', () => ({ app: { isPackaged: true } }))
 vi.mock('../tools', () => ({
   toolLabel: () => ({ label: 'x', icon: 'x' }),
-  runTool: async () => ({ result: 'ok', status: 'done' })
+  runTool: (name: string) => runTool(name)
 }))
+
+const runTool = vi.fn(async (_name: string) => ({ result: 'ok', status: 'done' }))
 
 const tooLong = () => new FriendlyError('This chat has grown too long. Please start a new one.', 'too-long')
 const say = (text: string): ProviderEvent[] => [{ type: 'text', text }, { type: 'done', stop: 'end' }]
@@ -73,4 +75,28 @@ describe('runLoop making room (D-78)', () => {
     expect(r.requests).toHaveLength(1)
     expect(r.rooms).toEqual([])
   })
+})
+
+describe('Stop while a tool runs', () => {
+  async function stopDuring(name: string) {
+    const stop = new AbortController()
+    let finish = () => {}
+    runTool.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve({ result: 'ok', status: 'done' }))))
+    const r = rig([[{ type: 'tool', call: { id: 'c', type: 'function', function: { name, arguments: '{}' } } }, { type: 'done', stop: 'tools' }]], [{ role: 'user', content: 'hi' }])
+    let ended = false
+    const run = runLoop({ ...r.opts, signal: stop.signal }).catch((err: Error) => {
+      ended = true
+      return err.name
+    })
+    await vi.waitFor(() => expect(runTool).toHaveBeenLastCalledWith(name))
+    stop.abort()
+    await new Promise((resolve) => setImmediate(resolve))
+    const endedAtOnce = ended
+    finish()
+    expect(await run).toBe('AbortError')
+    return endedAtOnce
+  }
+
+  it('leaves a tool that only reads', async () => expect(await stopDuring('read_page')).toBe(true))
+  it('lets a tool that changes something finish', async () => expect(await stopDuring('create_reminder')).toBe(false))
 })

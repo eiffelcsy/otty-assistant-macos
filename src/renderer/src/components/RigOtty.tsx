@@ -89,12 +89,16 @@ interface RigOttyProps {
   emote?: RigEmoteEvent | null
   /** False keeps the rig mounted (no reload or splash replay) while pausing and showing the painted fallback frame. */
   active?: boolean
+  /** Pauses Rive rendering while keeping the canvas visible (used when crossfading between mounted artboards). */
+  paused?: boolean
   /** Idle frame rate cap when resting (NFR-3). Defaults to 18. */
   idleFps?: number
   /** Numeric ViewModel inputs (e.g., energy, swimSpeed, turn). */
   numbers?: Record<string, number>
   /** Where gaze tracks the pointer from: global desktop IPC + window, window only, or none. */
   lookMode?: 'global' | 'window' | 'none'
+  /** Negates horizontal gaze when the canvas is mirrored via CSS `scaleX(-1)`. */
+  flipX?: boolean
   /** Class applied to the fallback `<img>` (defaults to `pool__frame`). */
   frameClassName?: string
   /** Face center on the artboard (0..1), used as the origin for pointer gaze. */
@@ -105,6 +109,8 @@ interface RigOttyProps {
   canvasStyle?: CSSProperties
   /** Reports which ViewModel features the loaded `.riv` supports. */
   onCaps?: (caps: RigCapabilities) => void
+  /** Fires once the artboard is ready to display (or immediately when canvas/motion is disabled). */
+  onReady?: () => void
 }
 
 /**
@@ -118,14 +124,17 @@ export function RigOtty({
   mood = 'idle',
   emote = null,
   active = true,
+  paused = false,
   idleFps = 18,
   numbers,
   lookMode = 'global',
+  flipX = false,
   frameClassName = 'pool__frame',
   faceCenter,
   canvasClassName = 'rig-otty__canvas',
   canvasStyle,
-  onCaps
+  onCaps,
+  onReady
 }: RigOttyProps) {
   const groupStore = useContext(RigGroupContext)
   const fallbackStore = useMemo(() => createRigGroupStore(), [])
@@ -134,9 +143,12 @@ export function RigOtty({
   const [ready, setReady] = useState(false)
   const [mountedRig, setMountedRig] = useState<Rig | null>(null)
   const activeRef = useRef(active)
+  const pausedRef = useRef(paused)
+  const flipXRef = useRef(flipX)
   const moodRef = useRef(mood)
   const numbersRef = useRef(numbers)
   const onCapsRef = useRef(onCaps)
+  const onReadyRef = useRef(onReady)
   const faceCenterRef = useRef(faceCenter ?? FACE)
   const lastEmoteId = useRef(0)
   // shortcut: read once at mount; a change of the Mac's setting applies from the next mount.
@@ -144,15 +156,21 @@ export function RigOtty({
 
   useEffect(() => {
     activeRef.current = active
+    pausedRef.current = paused
+    flipXRef.current = flipX
     moodRef.current = mood
     numbersRef.current = numbers
     onCapsRef.current = onCaps
+    onReadyRef.current = onReady
     faceCenterRef.current = faceCenter ?? FACE
   })
 
   useEffect(() => {
     const el = canvas.current
-    if (!on || !el || !el.getContext('2d')) return
+    if (!on || !el || !el.getContext('2d')) {
+      onReadyRef.current?.()
+      return
+    }
     if (part === 'under') {
       store.copies.set(el, () => setReady(true))
       return () => {
@@ -161,7 +179,7 @@ export function RigOtty({
     }
     let rig: Rig | null = null
     let gone = false
-    const syncPause = () => rig?.pause(!activeRef.current || !!document.documentElement.dataset.asleep)
+    const syncPause = () => rig?.pause(!activeRef.current || pausedRef.current || !!document.documentElement.dataset.asleep)
     import('../lib/rig')
       .then(({ startRig }) => {
         if (gone) return
@@ -176,8 +194,12 @@ export function RigOtty({
             syncPause()
             onCapsRef.current?.(caps)
             setReady(true)
+            onReadyRef.current?.()
           },
-          () => setReady(false),
+          () => {
+            setReady(false)
+            onReadyRef.current?.()
+          },
           { artboard, idleFps }
         )
         rig.mood(moodRef.current)
@@ -190,13 +212,16 @@ export function RigOtty({
         setMountedRig(rig)
         syncPause()
       })
-      .catch(() => setReady(false))
+      .catch(() => {
+        setReady(false)
+        onReadyRef.current?.()
+      })
 
     const lookAt = (x: number, y: number) => {
       const box = el.getBoundingClientRect()
       const fc = faceCenterRef.current
       const to = gaze({ x: box.left + box.width * fc.x, y: box.top + box.height * fc.y }, x, y)
-      rig?.look(to.x, to.y)
+      rig?.look(flipXRef.current ? -to.x : to.x, to.y)
     }
     const look = (e: PointerEvent) => lookAt(e.clientX, e.clientY)
     // Main sends the pointer from anywhere on the screen; the page's own events cover window-only and preview views.
@@ -231,8 +256,8 @@ export function RigOtty({
 
   useEffect(() => {
     if (part === 'under' || !mountedRig) return
-    mountedRig.pause(!active || !!document.documentElement.dataset.asleep)
-  }, [active, part, mountedRig])
+    mountedRig.pause(!active || paused || !!document.documentElement.dataset.asleep)
+  }, [active, paused, part, mountedRig])
 
   useEffect(() => {
     if (!emote || part === 'under' || !mountedRig || emote.id === lastEmoteId.current) return
