@@ -27,7 +27,8 @@ export const mac: SmokeMac = {
   screenImage: null,
   script: { stdout: '' },
   cursor: null,
-  hands: ['{"found":null,"why":"not-found"}']
+  hands: ['{"found":null,"why":"not-found"}'],
+  voice: '{"why":"nothing"}'
 }
 
 export const calls: SmokeCall[] = []
@@ -54,6 +55,11 @@ export function macProcess(file: string, args: string[]): Promise<{ stdout: stri
     return mac.snip ? ok() : Promise.reject(new Error('cancelled'))
   }
   if (file.endsWith('/otty-calendar')) return calendarHelper(args)
+  if (file.endsWith('/otty-voice')) {
+    record('voice', args)
+    // Nobody speaks in no time: the box has saved what was typed by then.
+    return new Promise((resolve) => setTimeout(() => resolve(ok(mac.voice)), 500))
+  }
   if (file.endsWith('/otty-hands')) {
     // D-94: what was asked for is recorded; the answer is the next scripted one.
     record('hands', args)
@@ -205,6 +211,7 @@ export function installMac(appRoot: string): void {
     }),
     systemPreferences: overlay(electron.systemPreferences, {
       isTrustedAccessibilityClient: () => mac.accessibility,
+      askForMediaAccess: async () => true,
       getMediaAccessStatus: (kind: string) => (kind === 'screen' ? (mac.screen ? 'granted' : 'denied') : 'granted')
     }),
     // Electron takes the app's path from the entry it was started with, which is out-smoke/ here. The app it runs is

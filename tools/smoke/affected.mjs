@@ -80,6 +80,8 @@ export const AREAS = [
   [['src/main/diagnostics.ts', 'src/main/log.ts'], ['help']],
   [['src/main/compact.ts'], ['long']],
   [['src/main/beside.ts', 'src/renderer/src/say/**'], ['beside']],
+  [['src/main/talk.ts', 'src/shared/hotkeys.ts', 'tools/otty-voice/**'], ['talk']],
+  [['src/main/nudge.ts', 'src/shared/attention.ts'], ['nudge']],
   [['src/main/say.ts', 'src/renderer/src/say/**', 'src/renderer/src/panel/WorkCard.tsx', 'src/renderer/src/lib/useWork.ts', 'src/shared/doc.ts', 'src/renderer/src/draw/DocCard.tsx'], ['work', 'jobs']],
   [['src/main/pebbles.ts', 'src/main/ipc/pouch.ts', 'src/renderer/src/pouch/**', 'src/shared/pebbles.ts'], ['pouch', 'tiles']],
   [['src/renderer/src/panel/settings/**', 'src/main/ipc/settings.ts'], ['settings', 'privacy', 'health', 'tiles', 'pet']],
