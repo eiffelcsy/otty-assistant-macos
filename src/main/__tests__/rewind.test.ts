@@ -18,6 +18,7 @@ vi.mock('../store', () => ({ chatStore: () => ({ write: async () => {}, delete: 
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../llm')
+const { liveDeps } = await import('../sessionDeps')
 const { MemoryLedger, canUndo, setLedger } = await import('../ledger')
 
 let requests: { messages: unknown[] }[] = []
@@ -53,7 +54,7 @@ function rig() {
       jobLive: async (id) => started.includes(id) && !withdrawn.includes(id),
       withdrawJob: async (id) => void withdrawn.push(id)
     }
-  )
+  , liveDeps)
   const answers = () => events.flatMap((e) => (e.type === 'start' ? [e.id] : []))
   const settle = () => vi.waitFor(() => expect(events.filter((e) => e.type === 'done').length).toBe(answers().length))
   return { session, events, started, withdrawn, answers, settle }

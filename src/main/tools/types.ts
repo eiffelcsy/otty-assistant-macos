@@ -1,6 +1,7 @@
 import type { UndoKind } from '../ledger'
 import type { RunTaint } from '../toolSafety'
-import type { ConfirmCard, ConnectionKind } from '../../shared/types'
+import type { ConfirmCard, ConnectionKind, StepAction, StepApp } from '../../shared/types'
+import type { ActResult } from '../act'
 
 // What every tool is made of. A tool is one entry in `TOOLS` (`index.ts`), next to its row in `toolSafety.ts`: the
 // definition the model sees and when it's offered, its chip, how the ledger can undo it, and how it runs.
@@ -55,6 +56,8 @@ export interface MacHands {
   remind(title: string, due: Date | null): Promise<string>
   /** Removes a reminder Otty added. */
   unremind(id: string): Promise<void>
+  /** Runs a step card's button in another app (`act/`). Absent off the Mac, where a step says it needs the Mac. */
+  act?(action: StepAction, app: StepApp | null): Promise<ActResult>
 }
 
 /** Calls already made by work that can be resumed. `claim` is true only the first time for a run and call. */

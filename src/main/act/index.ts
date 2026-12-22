@@ -6,8 +6,6 @@ import { snapshotClipboard, restoreClipboard } from '../capture'
 import { parseCombo } from './keys'
 import { openTarget } from './open'
 
-export { isRisky } from './risk'
-
 // The hands of a step card. Everything here runs because the user pressed a button, and only in the app they asked from.
 // Anything from the model goes through argv, never into the text of a script.
 

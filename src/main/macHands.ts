@@ -3,6 +3,7 @@ import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { copyFormats } from './copyFormats'
 import type { MacHands } from './tools'
+import { act } from './act'
 
 // What the tools that change the Mac do there (D-45 step 3). `ChatSession` hands these to its tools through
 // `SessionDeps`, so the tool loop never imports electron, and a job, which isn't given them, can't change the Mac.
@@ -59,5 +60,6 @@ export const macHands: MacHands = {
   open: (url) => shell.openExternal(url),
   copy: copyText,
   remind: createReminder,
-  unremind: removeReminder
+  unremind: removeReminder,
+  act
 }

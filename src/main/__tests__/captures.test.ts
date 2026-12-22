@@ -4,7 +4,7 @@ import { addCapture, MAX_CAPTURES } from '../../shared/captures'
 
 vi.mock('electron', () => ({ nativeImage: {}, app: { getPath: () => '' } }))
 vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => true, getStored: () => ({}), getApiKey: () => '' }))
-const { titleFor, userContent } = await import('../llm')
+const { titleFor, userContent } = await import('../chat/turn')
 
 const text = (id: string, t: string, app: Capture['app'] = null): Capture => ({ id, context: { kind: 'text', text: t }, app })
 const snip = (id: string, url: string, app: Capture['app'] = null): Capture => ({

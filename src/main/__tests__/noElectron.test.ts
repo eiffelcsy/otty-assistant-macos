@@ -14,6 +14,11 @@ describe('no electron in the loop', () => {
     expect([runLoop, JobRunner, toolDefs].every((f) => typeof f === 'function')).toBe(true)
   })
 
+  it('imports the chat session (D-90 stage 1)', async () => {
+    const { ChatSession } = await import('../llm')
+    expect(typeof ChatSession).toBe('function')
+  })
+
   it('reads settings only from the backend it is given', async () => {
     const { getStored, getApiKey, setSettingsBackend } = await import('../settings')
     expect(() => getStored()).toThrow(/backend/)

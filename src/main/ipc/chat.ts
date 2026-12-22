@@ -1,7 +1,7 @@
 import type { AnswerLanguage, Capture, PanelOpenPayload, SendOptions, Twist } from '../../shared/types'
 import { chatStore } from '../store'
 import { discardFile, pickFiles, readFile, registerFiles } from '../files'
-import { explainTerm } from '../llm'
+import { explainTerm } from '../chat/background'
 import { hiddenLines } from '../hiddenLines'
 import { memoryStore } from '../memory'
 import { isSecret } from '../memory/guard'
