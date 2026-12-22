@@ -76,7 +76,7 @@ test('a page it hasn’t seen is asked inside its card; the Logbook sends you to
   await expect(panel.locator('.doc-card')).toBeVisible()
 })
 
-test('with no window on the chat, the pool asks in its speech box, Read it carries the look-up on, and Otty says when it’s done', { tag: ['@step-218', '@step-222'] }, async ({ otty, world }) => {
+test('with no window on the chat, the pool asks in its speech box, Read it carries the look-up on, and Otty says when it’s done', { tag: ['@step-218', '@step-225'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   // Asleep while the card is answered, so the look-up only meets the page once the panel has closed.
   await otty.control((c) => c.power('suspend'))
