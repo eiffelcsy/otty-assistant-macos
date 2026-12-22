@@ -1,4 +1,5 @@
 import type { ServiceId } from './services'
+import type { HotkeySetting } from './hotkeys'
 import type { MyTile } from './tiles'
 import type { HomeWidget } from './homeWidgets'
 import type { OttyMoodSnapshot, PetInteraction } from './ottyMood'
@@ -240,6 +241,10 @@ export interface PublicSettings {
   askHotkey: string
   snapHotkey: string
   screenHotkey: string
+  /** D-98: held while talking to Otty. */
+  talkHotkey: string
+  /** The language Otty listens for: English, or Cantonese. */
+  talkLanguage: 'en' | 'yue'
   /** Shortcuts another app already owns, so they do nothing. */
   takenHotkeys: string[]
   /** True when `otty.db` couldn't be opened, so nothing new is kept after a quit. */
@@ -368,9 +373,8 @@ export type SettableKey =
   | 'keepChats'
   | 'homeLanguage'
   | 'languageSwitch'
-  | 'askHotkey'
-  | 'snapHotkey'
-  | 'screenHotkey'
+  | HotkeySetting
+  | 'talkLanguage'
   | 'monthlyCap'
   | 'capNoticed'
   | 'myTiles'
@@ -384,7 +388,7 @@ export interface Permissions {
   screen: boolean
 }
 
-export type PermissionKind = 'accessibility' | 'screen' | 'calendars'
+export type PermissionKind = 'accessibility' | 'screen' | 'calendars' | 'microphone' | 'speech' | 'dictation'
 
 /** Main's say in the otter's face: `happy` when an answer lands, `oops` (a head tilt) when one fails (D-38). */
 export type BubbleState = 'idle' | 'thinking' | 'happy' | 'oops'
@@ -1006,7 +1010,7 @@ export interface OttyApi {
   sendFeedback(note: string, withLog: boolean): Promise<{ mailed: boolean }>
   openLogFolder(): Promise<void>
   /** D-80: a shortcut that works, to offer in place of one another app uses; null when none does. */
-  suggestHotkey(key: 'askHotkey' | 'snapHotkey' | 'screenHotkey'): Promise<string | null>
+  suggestHotkey(key: HotkeySetting): Promise<string | null>
   /** D-54: Settings › Connections and the chat's connection card. */
   connections(): Promise<ConnectionsState>
   /** Resolves when it's connected or has failed; a browser sign-in waits for the browser. */

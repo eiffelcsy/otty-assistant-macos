@@ -39,6 +39,7 @@ import { refreshAll } from './connections'
 import { setCalendarHelper } from './connections/apple'
 import { setOpener } from './connections/oauth'
 import { setHandsHelper } from './hands'
+import { setVoiceHelper } from './talk'
 
 // D-45: the chat, the jobs and the stores around them, made once. Windows, menus and IPC reach them from here.
 
@@ -329,6 +330,7 @@ export async function stuckOnStep(answerId: string, index: number, check = false
 // D-54: the connections layer reaches the Mac only through these plug-ins.
 setCalendarHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-calendar') : join(app.getAppPath(), 'build/bin/otty-calendar')))
 setHandsHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-hands') : join(app.getAppPath(), 'build/bin/otty-hands')))
+setVoiceHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-voice') : join(app.getAppPath(), 'build/bin/otty-voice')))
 setOpener((url) => shell.openExternal(url))
 
 /** Chats past the "Keep chats" setting, and the finished jobs from the same time. */

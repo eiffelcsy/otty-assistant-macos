@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { healthProblem } from '../health'
 
-const keys = { askHotkey: 'Alt+Space', snapHotkey: 'Alt+Shift+Space', screenHotkey: 'Command+Alt+Shift+Space', takenHotkeys: [] as string[] }
+const keys = { askHotkey: 'Alt+Space', snapHotkey: 'Alt+Shift+Space', screenHotkey: 'Command+Alt+Shift+Space', talkHotkey: 'Control+Alt+T', takenHotkeys: [] as string[] }
 const mac = (accessibility: boolean, screen: boolean) => ({ platform: 'darwin', accessibility, screen })
 
 describe('healthProblem', () => {

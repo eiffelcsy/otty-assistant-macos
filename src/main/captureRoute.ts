@@ -1,10 +1,13 @@
-import { screen } from 'electron'
+import { app, screen, systemPreferences } from 'electron'
 import type { PanelOpenPayload } from '../shared/types'
 import { PRACTICE } from '../shared/practice'
 import { captureScreenshot, captureSelection, captureWholeScreen, frontmostApp, withWindowsHidden } from './capture'
 import { signalOtty } from './mood'
 import { celebrate, tellSettings } from './notify'
 import { getPublic, update } from './settings'
+import { chat } from './core'
+import { listen, localesFor } from './talk'
+import { heldKeys } from '../shared/hotkeys'
 import { getPanel, getQuick, openPanel, prepareQuickAtCursor, quickIsCollecting, shownWindows } from './windows'
 
 // D-45: where a capture goes. The three ways in (highlight, snip, whole screen) share one `deliver`: the open
@@ -110,6 +113,30 @@ export async function snapWholeScreen(): Promise<void> {
   payload.app = await app
   deliver(payload, target, 'quick')
   if (payload.context) celebrate()
+}
+
+let talking = false
+
+/** Talk to Otty (D-98): listens while the shortcut is held, and puts the words in the message box for the user to send. */
+export async function talk(): Promise<void> {
+  const s = getPublic()
+  if (talking || !s.onboarded || process.platform !== 'darwin') return
+  talking = true
+  const say = (notice?: string) => getPanel()?.webContents.send('panel:open', { context: null, add: true, ...(notice ? { notice } : {}) } satisfies PanelOpenPayload)
+  try {
+    if (getPanel()?.isVisible()) {
+      say('talking')
+      getPanel()?.focus()
+    } else openPanel({ context: null, add: true, notice: 'talking' }, 'cursor')
+    // macOS asks the first time. Main asks, so the question is in Otty's name.
+    if (!(await systemPreferences.askForMediaAccess('microphone'))) return say('talk-no-mic')
+    const heard = await listen(localesFor(s.talkLanguage, app.getPreferredSystemLanguages()), heldKeys(s.talkHotkey))
+    if ('why' in heard) return say(`talk-${heard.why}`)
+    chat.setDraft([chat.draftOf(chat.threadId)?.trim(), heard.text].filter(Boolean).join(' '))
+    say()
+  } finally {
+    talking = false
+  }
 }
 
 /** The menu bar's "Open chat", a second launch, or onboarding. */

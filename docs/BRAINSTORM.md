@@ -166,7 +166,8 @@ The order is in DEVLOG ("Priority, 2026-12-22").
 | Instant answers beyond math: unit and currency conversion, time zones ("3 pm London in HK"), computed locally Spotlight-style before any model call | M | S | idea, after D-12 (currency needs a rates source) |
 | Dates in `calculate` ("how many days until 24 Dec", "what date is 90 days after 3 Nov") | M | S | idea, after D-12 |
 | "Where is it?" spotlight: circle the one button or menu the answer mentions (a first step towards the overlay) | H | M | folded into D-94 |
-| Voice input: hold the hotkey to talk (Whisper-compatible endpoint, or on-device speech) | H | M | promoted 2026-12-22 (DEVLOG priority 7): held key only, turned into words on the Mac, shown before sending, never able to press Allow |
+| Voice input: hold a key to talk, turned into words on the Mac, checked and sent by the user | H | M | shipped (D-98) |
+| Talk to Otty, further: words that appear as you speak, a microphone button to hold in the message box, and talking about what's highlighted in one go | H | S–M | idea, from D-98 |
 | **"Show me how" guided overlay**: Otty *demonstrates* the steps on screen (a ghost paw cursor moving to the right button, click ripples, ghost text typed into fields, keycap badges for shortcuts) while the user does them. See the concept notes below | H | L | planned as D-94 (2026-12-03): pointing only, local first |
 | Timers and alarms | L | S | idea |
 | `open_app` / simple app control ("open System Settings → Wi-Fi") | M | M | idea |
@@ -764,7 +765,7 @@ OpenAI's Skydive (2026-12-14) watches a live video of the desktop, listens, and 
 | --- | --- | --- | --- |
 | **Press it for me:** beside **Show me** on a step, Otty presses the one control the paw just found. Found again right before, refused if the app or words changed, asked twice when risky, one line in the Logbook | H | S–M | planned in D-94, DEVLOG priority 4 |
 | **Attack cases for pointing and pressing:** hostile words on a page, in a snip, in a control's name, and "do it without asking me" | H | S | planned in D-94, before its stage 2 |
-| **Talk to Otty:** hold a key and speak; words appear in the box and you send them. A held key hears far less of a call than an open microphone | H | M | DEVLOG priority 7 |
+| **Talk to Otty:** hold a key and speak; words appear in the box and you send them. A held key hears far less of a call than an open microphone | H | M | shipped (D-98) |
 | **Corrections join in:** a typed line while an answer or a guided session runs changes its course, instead of replacing it. Look-ups already take notes | H | M | idea; best with Guide me |
 | **Do the rest:** after a few steps, Otty offers to finish the ones left. The list is on the card first. It stops at a risky step, a missing control, another app or your hand on the mouse, and never takes the pointer back | H | M–L | considering; needs the policy decision, undo, attack tests and the owner's yes |
 | **Numbers on the screen:** small numbered marks on every control a multi-step answer names | M | S | idea, after D-94 stage 2 |

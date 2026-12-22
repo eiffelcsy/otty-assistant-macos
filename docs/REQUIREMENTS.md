@@ -70,6 +70,7 @@ Everything here is built, unless it says *Planned*. Priority: **P0** = core to O
 - FR-4.6 **Pick up text** opens a snip in a floating window with its words selectable, for ⌘C. The text is read on the Mac, with no model, and nothing is saved or sent.
 - FR-4.7 **Pick up text** copies table rows with tabs, so they paste as cells.
 - FR-4.8 **⌘⌥⇧Space** captures the whole display under the cursor, with Otty's windows left out, at up to 2048 px on the long side. That costs more tokens than a snip. It can include notifications and other windows, so nothing is sent until the user asks, and the welcome page and Settings say so.
+- FR-4.9 Holding **⌃⌥T** listens, and letting go puts the words in the message box after what's there (D-98). Speech becomes words on the Mac only, in English or Cantonese; without that language's model Otty says how to add it and never sends the sound anywhere. Voice never sends a question and never answers a card. At most a minute at a time.
 
 ### FR-5 Chat panel (P0)
 - FR-5.1 Answers stream in token by token, with an "Otty is thinking…" otter animation before the first token.
@@ -257,7 +258,7 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-29.6 An opt-in nudge a chosen number of days before something's due on Canvas and not handed in, brought up once, with free time the user can put on Otty's calendar in one press. Everything unprompted shares one attention budget: one thing a day at most, less often after each Not now, and never while paused or on Quiet.
 
 ### FR-11 Later (P2)
-See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice input · choosing an answer language (shipped, D-2) · inserting text back into the source app (shipped, D-11) · launch at login (shipped, D-28) · auto-update (shipped, D-88) · signed and notarized builds (self-signed so far, D-88) · a custom app icon (shipped, D-71) · a cursor-following mini otter · local OCR fallback for non-vision models · full computer-use actions.
+See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice input (shipped, D-98) · choosing an answer language (shipped, D-2) · inserting text back into the source app (shipped, D-11) · launch at login (shipped, D-28) · auto-update (shipped, D-88) · signed and notarized builds (self-signed so far, D-88) · a custom app icon (shipped, D-71) · a cursor-following mini otter · local OCR fallback for non-vision models · full computer-use actions.
 
 ## 4. Non-functional requirements
 

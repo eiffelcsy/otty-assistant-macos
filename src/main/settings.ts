@@ -86,6 +86,8 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
+  talkHotkey: 'Control+Alt+T',
+  talkLanguage: 'en',
   onboarded: false,
   shareAppContext: true,
   rememberChats: true,

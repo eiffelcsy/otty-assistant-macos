@@ -4,6 +4,7 @@ import type { PetMode } from '../../../../shared/ottyPet'
 import { lookupsGoTo, serviceAt, serviceById } from '../../../../shared/services'
 import { findRanges, parseQuery } from '../../../../shared/match'
 import { MORNING_TIMES } from '../../../../shared/morning'
+import { HOTKEYS, type HotkeySetting } from '../../../../shared/hotkeys'
 import { connectionReady, ConnectionFields } from '../../components/ConnectionFields'
 import { Icon } from '../../components/Icon'
 import { prettyKey } from '../../lib/keys'
@@ -61,6 +62,8 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'askHotkey', section: 'keys', title: 'Ask about highlighted text', words: 'hotkey shortcut key' },
   { id: 'snapHotkey', section: 'keys', title: 'Snip part of the screen', words: 'hotkey shortcut screenshot' },
   { id: 'screenHotkey', section: 'keys', title: 'The whole screen', words: 'hotkey shortcut screenshot' },
+  { id: 'talkHotkey', section: 'keys', title: 'Talk to Otty', words: 'voice speak microphone dictation hotkey shortcut' },
+  { id: 'talkLanguage', section: 'keys', title: 'I talk in', words: 'voice speak cantonese english 廣東話' },
   { id: 'rememberChats', section: 'privacy', title: 'Remember my chats', words: 'history save' },
   { id: 'keepChats', section: 'privacy', title: 'Keep chats for', words: 'retention delete days' },
   { id: 'learn', section: 'privacy', title: 'Let Otty note things about me', words: 'memory learn' },
@@ -120,7 +123,7 @@ function summary(id: SectionId, s: PublicSettings, usage: UsageReport | null, li
     case 'tiles':
       return { text: s.myTiles.length ? s.myTiles.map((t) => t.name).join(' · ') : 'Your own one-tap questions' }
     case 'keys': {
-      const taken = [s.askHotkey, s.snapHotkey, s.screenHotkey].filter((k) => s.takenHotkeys.includes(k)).length
+      const taken = HOTKEYS.filter((k) => s.takenHotkeys.includes(s[k])).length
       return taken ? { text: `${plural(taken, 'shortcut needs', 'shortcuts need')} a change`, warn: true } : { text: `${prettyKey(s.askHotkey)} to ask about highlighted text` }
     }
     case 'privacy':
@@ -152,9 +155,9 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
   /** A shortcut just recorded that another app owns: the old one was put back. */
   const [clash, setClash] = useState<SettableKey | null>(null)
   /** D-80: a free shortcut for each taken one, asked of main; null when none works. */
-  const [free, setFree] = useState<Partial<Record<'askHotkey' | 'snapHotkey' | 'screenHotkey', string | null>>>({})
+  const [free, setFree] = useState<Partial<Record<HotkeySetting, string | null>>>({})
   useEffect(() => {
-    for (const key of ['askHotkey', 'snapHotkey', 'screenHotkey'] as const) {
+    for (const key of HOTKEYS) {
       if (settings.takenHotkeys.includes(settings[key])) void window.otty.suggestHotkey(key).then((accel) => setFree((f) => ({ ...f, [key]: accel })), () => {})
     }
   }, [settings])
@@ -177,7 +180,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
   }
 
   /** A new shortcut. If another app owns it, the old one goes back and the row says why. */
-  const record = async (key: 'askHotkey' | 'snapHotkey' | 'screenHotkey', accel: string) => {
+  const record = async (key: HotkeySetting, accel: string) => {
     const old = settings[key]
     setFailed(null)
     setClash(null)
@@ -343,7 +346,8 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
             [
               ['askHotkey', 'Ask about highlighted text', undefined],
               ['snapHotkey', 'Snip part of the screen', undefined],
-              ['screenHotkey', 'The whole screen', 'Includes everything on it, such as notifications and other windows. Nothing is sent until you ask.']
+              ['screenHotkey', 'The whole screen', 'Includes everything on it, such as notifications and other windows. Nothing is sent until you ask.'],
+              ['talkHotkey', 'Talk to Otty', 'Hold it while you talk. Your Mac turns it into words, and you send them.']
             ] as const
           ).map(([key, t, d]) => (
             <KeysRow
@@ -358,6 +362,17 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               onChange={(v) => void record(key, v)}
             />
           ))}
+          <ChoiceRow
+            {...row('talkLanguage')}
+            title="I talk in"
+            description="Made into words on this Mac, never sent away. For Cantonese, your Mac may need to download it first."
+            value={shown.talkLanguage}
+            options={[
+              { value: 'en', label: 'English' },
+              { value: 'yue', label: '廣東話' }
+            ]}
+            onChange={(v) => void save('talkLanguage', v)}
+          />
         </Group>
       )}
       {section === 'privacy' && <Privacy shown={shown} settings={settings} row={row} save={save} onOpenLogbook={onOpenLogbook} onOpenNotebook={onOpenNotebook} />}

@@ -132,6 +132,8 @@ const settings: PublicSettings = {
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
+  talkHotkey: 'Control+Alt+T',
+  talkLanguage: 'en',
   databaseFailed: false,
   takenHotkeys: q.get('taken') || scene === 'settings-keys' ? ['Command+Alt+Shift+Space'] : [],
   onboarded: scene !== 'onboarding',

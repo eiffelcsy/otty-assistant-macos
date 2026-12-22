@@ -12,12 +12,22 @@ export function getPermissions(): Permissions {
   }
 }
 
+const PRIVACY = 'com.apple.preference.security?Privacy_'
+const PANES: Record<PermissionKind, string> = {
+  accessibility: `${PRIVACY}Accessibility`,
+  screen: `${PRIVACY}ScreenCapture`,
+  calendars: `${PRIVACY}Calendars`,
+  microphone: `${PRIVACY}Microphone`,
+  speech: `${PRIVACY}SpeechRecognition`,
+  // Where macOS keeps the languages it can turn into words by itself.
+  dictation: 'com.apple.Keyboard-Settings.extension'
+}
+
 export async function openPermissionSettings(kind: PermissionKind): Promise<void> {
   if (!isMac) return
   if (kind === 'accessibility') {
     // Shows the system prompt (once) and adds the app to the list.
     systemPreferences.isTrustedAccessibilityClient(true)
   }
-  const pane = kind === 'accessibility' ? 'Privacy_Accessibility' : kind === 'calendars' ? 'Privacy_Calendars' : 'Privacy_ScreenCapture'
-  await shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?${pane}`)
+  await shell.openExternal(`x-apple.systempreferences:${PANES[kind]}`)
 }

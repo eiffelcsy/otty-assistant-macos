@@ -2,8 +2,9 @@ import { app, globalShortcut, Menu, Tray } from 'electron'
 import type { FrameCommand, PublicSettings, SettingsUpdate } from '../shared/types'
 import { pauseEnd, type PauseChoice } from '../shared/pauseUntil'
 import { describeWhen } from '../shared/when'
+import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
 import * as settings from './settings'
-import { askAboutSelection, openChat, snapWholeScreen, snipScreen } from './captureRoute'
+import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
 import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, nudge, tidyOldChats } from './core'
 import { askFromPool, dropQuestion, setQuiet, tellLogbook, tellSettings } from './notify'
 import { Beside, BESIDE_ANSWERS, BESIDE_MINUTES } from './beside'
@@ -90,19 +91,21 @@ export function registerHotkeys(): void {
   bind(s.askHotkey, () => void askAboutSelection('cursor'))
   bind(s.snapHotkey, () => void snipScreen())
   bind(s.screenHotkey, () => void snapWholeScreen())
+  bind(s.talkHotkey, () => void talk())
   settings.setTakenHotkeys(taken)
 }
 
 /** D-80: a shortcut that works, offered when one is taken. Each candidate is tried by registering it, then unregistered. */
-const SUGGESTIONS: Record<'askHotkey' | 'snapHotkey' | 'screenHotkey', string[]> = {
+const SUGGESTIONS: Record<HotkeySetting, string[]> = {
   askHotkey: ['Alt+Space', 'Control+Alt+Space', 'Alt+Shift+A', 'Control+Shift+Space', 'Command+Shift+1'],
   snapHotkey: ['Alt+Shift+Space', 'Control+Alt+S', 'Alt+Shift+S', 'Command+Shift+2'],
-  screenHotkey: ['Command+Alt+Shift+Space', 'Control+Alt+W', 'Alt+Shift+W', 'Command+Shift+3']
+  screenHotkey: ['Command+Alt+Shift+Space', 'Control+Alt+W', 'Alt+Shift+W', 'Command+Shift+3'],
+  talkHotkey: ['Control+Alt+T', 'Alt+Shift+T', 'Control+Alt+V', 'Command+Shift+4']
 }
 
-export function suggestHotkey(key: 'askHotkey' | 'snapHotkey' | 'screenHotkey'): string | null {
+export function suggestHotkey(key: HotkeySetting): string | null {
   const s = settings.getStored()
-  const others = (['askHotkey', 'snapHotkey', 'screenHotkey'] as const).filter((k) => k !== key).map((k) => s[k])
+  const others = HOTKEYS.filter((k) => k !== key).map((k) => s[k])
   for (const accel of SUGGESTIONS[key]) {
     if (others.includes(accel)) continue
     let free = false
@@ -314,7 +317,7 @@ export function applySettings(u: SettingsUpdate) {
   }
   if (u.morningNote !== undefined) morning.check()
   if (u.deadlineNudge !== undefined || u.workPaused !== undefined || u.petMode !== undefined) nudge.check()
-  if (u.askHotkey !== undefined || u.snapHotkey !== undefined || u.screenHotkey !== undefined) registerHotkeys()
+  if (HOTKEYS.some((k) => u[k] !== undefined)) registerHotkeys()
   if (u.showBubble !== undefined) {
     const b = getBubble()
     if (u.showBubble) b?.showInactive()

@@ -3,6 +3,7 @@ import { validTiles } from './tiles'
 import { validWidgets } from './homeWidgets'
 import { cleanShelf } from './pebbles'
 import { isMorningTime } from './morning'
+import { heldKeys, HOTKEYS } from './hotkeys'
 
 // D-90 stage 3: the one table of what a window may ask of main. Each channel names its method on `window.otty`, the
 // views that may use it and a guard per argument; each event names its method too. Main checks against it
@@ -66,6 +67,9 @@ export const SETTABLE = {
   askHotkey: hotkey,
   snapHotkey: hotkey,
   screenHotkey: hotkey,
+  // Held while talking (D-98), so it needs a key that can be.
+  talkHotkey: (x) => hotkey(x) && heldKeys(x as string).length > 0,
+  talkLanguage: oneOf('en', 'yue'),
   monthlyCap: checkedLater,
   capNoticed: (x) => typeof x === 'string' && /^\d{4}-\d{2}$/.test(x),
   myTiles: validTiles,
@@ -124,7 +128,7 @@ export const CHANNELS = {
   'settings:counts': { method: 'settingsCounts', views: PANEL, args: [] },
   'settings:test': { method: 'testConnection', views: PANEL, args: [] },
   'permissions:get': { method: 'getPermissions', views: PANEL, args: [] },
-  'permissions:open': { method: 'openPermissionSettings', views: CHAT, args: [oneOf('accessibility', 'screen', 'calendars')] },
+  'permissions:open': { method: 'openPermissionSettings', views: CHAT, args: [oneOf('accessibility', 'screen', 'calendars', 'microphone', 'speech', 'dictation')] },
   'app:relaunch': { method: 'relaunch', views: PANEL, args: [] },
   'usage:get': { method: 'getUsage', views: PANEL, args: [] },
   'diagnostics:get': { method: 'getDiagnostics', views: PANEL, args: [] },
@@ -132,7 +136,7 @@ export const CHANNELS = {
   'help:feedback': { method: 'feedbackPreview', views: PANEL, args: [text(4000), bool] },
   'help:send': { method: 'sendFeedback', views: PANEL, args: [text(4000), bool] },
   'help:logs': { method: 'openLogFolder', views: PANEL, args: [] },
-  'hotkeys:suggest': { method: 'suggestHotkey', views: PANEL, args: [oneOf('askHotkey', 'snapHotkey', 'screenHotkey')] },
+  'hotkeys:suggest': { method: 'suggestHotkey', views: PANEL, args: [oneOf(...HOTKEYS)] },
   'connections:list': { method: 'connections', views: CHAT, args: [] },
   'connections:connect': { method: 'connect', views: CHAT, args: [connectRequest] },
   'connections:cancel': { method: 'cancelConnect', views: CHAT, args: [] },

@@ -4,6 +4,7 @@ import { diagnosticsReport, feedbackText } from '../diagnostics'
 import { lastDay, lastLines, logFolder } from '../log'
 import { copyText } from '../macHands'
 import type { KeepChats, PermissionKind, SettingsCounts, SettingsUpdate, UsageReport } from '../../shared/types'
+import type { HotkeySetting } from '../../shared/hotkeys'
 import { serviceAt, serviceById } from '../../shared/services'
 import * as settings from '../settings'
 import { applySettings, suggestHotkey } from '../controls'
@@ -75,7 +76,7 @@ export function registerSettings(): void {
     return { mailed: true }
   })
   handle('help:logs', () => shell.openPath(logFolder()))
-  handle('hotkeys:suggest', (_e, key: 'askHotkey' | 'snapHotkey' | 'screenHotkey') => suggestHotkey(key))
+  handle('hotkeys:suggest', (_e, key: HotkeySetting) => suggestHotkey(key))
   handle('usage:get', (): UsageReport => {
     const service = serviceById(serviceAt(settings.getStored().baseUrl))
     const empty = { days: 30, questions: 0, tokens: 0, searches: 0, pages: 0, jobs: 0 }
