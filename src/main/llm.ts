@@ -1,10 +1,10 @@
 import { randomUUID } from 'crypto'
 import { pebblesOf, type Pebble } from '../shared/pebbles'
-import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, MemoryNote, RewindPlan, SendOptions, StepApp, StepCard, Twist } from '../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, Twist } from '../shared/types'
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
 import { receiptFor } from './cards'
-import { showMe } from './showMe'
+import { riskyTarget, showMe } from './showMe'
 import { cleanFields } from './calendar/fields'
 import type { EventStore } from './calendar/store'
 import { tablesIn, type Table } from '../shared/table'
@@ -26,6 +26,7 @@ import { runLoop } from './loop'
 import { begin, canUndo, type Ledger } from './ledger'
 import { count } from './usage'
 import { instantAnswer } from './math'
+import type { ActResult } from './act'
 import { isRisky } from './act/risk'
 import { stepCard } from './act/card'
 import { forget as forgetMemory, observe, remember, undo, type LearnTurn, type MemoryStore } from './memory'
@@ -849,30 +850,55 @@ export class ChatSession {
 
   /** D-94: which Show me is pointing. A new one, or Stop, makes the last one let go. */
   private pointing = 0
+  /** The control the paw is on, the only one Press it for me can press. */
+  private pointed: { answerId: string; index: number; on: FoundTarget } | null = null
 
   /**
    * Show me (D-94): Otty's paw points at the step's control in its app. The step is looked up here, so only a
    * target on the card is pointed at, and nothing is clicked or typed. When there's nothing to point at, the step
    * says why.
    */
-  async showStep(answerId: string, index: number): Promise<void> {
+  async showStep(answerId: string, index: number): Promise<PressOffer> {
     const found = this.card(answerId, index)
     const step = found?.card.steps[index]
-    if (!found || !step?.target) return
+    if (!found || !step?.target) return null
     const token = ++this.pointing
+    this.pointed = null
     const mac = this.deps.mac
-    const note =
+    const { on, note } =
       mac.locate && mac.point
         ? await showMe({ locate: (t, a, w) => mac.locate!(t, a, w), point: (f, w, r) => mac.point!(f, w, r) }, step.target, found.card.app ?? null, () => token === this.pointing, step.text)
-        : 'Show me needs Otty on your Mac.'
-    if (token !== this.pointing || (note ?? undefined) === step.note) return
-    if (note) step.note = note
-    else delete step.note
-    if (this.card(answerId, index)?.card === found.card) this.saveCard(answerId, found.at, found.card)
+        : { note: 'Show me needs Otty on your Mac.' }
+    if (token !== this.pointing) return null
+    if (note !== step.note) {
+      if (note) step.note = note
+      else delete step.note
+      if (this.card(answerId, index)?.card === found.card) this.saveCard(answerId, found.at, found.card)
+    }
+    if (!on?.press || !mac.press) return null
+    this.pointed = { answerId, index, on }
+    return riskyTarget(step.target, on) ? 'ask' : 'press'
+  }
+
+  /** Press it for me (D-94): one press of the control the paw just found, from the user's click, written down first. */
+  async pressStep(answerId: string, index: number, sure = false): Promise<void> {
+    const found = this.card(answerId, index)
+    const step = found?.card.steps[index]
+    const on = this.pointed?.answerId === answerId && this.pointed.index === index ? this.pointed.on : null
+    if (!found || !step?.target || !on || !this.deps.mac.press) return
+    if (riskyTarget(step.target, on) && !sure) return
+    // One Show me, one press.
+    this.stopShowing()
+    const thread = this.thread
+    const done = begin({ tool: 'step:press', chatId: thread.id, answerId, summary: `Pressed “${on.name}”: ${step.text}`, undo: 'none' }, this.deps.ledger())
+    const result = await this.deps.mac.press(step.target, on)
+    done({ status: result.ok ? 'done' : 'failed' })
+    this.stepRan(thread, answerId, found, step, result)
   }
 
   stopShowing(): void {
     this.pointing++
+    this.pointed = null
     this.deps.mac.unpoint?.()
   }
 
@@ -888,6 +914,11 @@ export class ChatSession {
     // A Mac-only ability: without the Mac's hands, the step says so (D-90).
     const result = this.deps.mac.act ? await this.deps.mac.act(step.action, found.card.app ?? null) : { ok: false, message: 'This step needs Otty on your Mac.' }
     done({ status: result.ok ? 'done' : 'failed' })
+    this.stepRan(thread, answerId, found, step, result)
+  }
+
+  /** A step's button did its thing: the card says how it went, and the model hears about it when it didn't work. */
+  private stepRan(thread: Thread, answerId: string, found: { at: number; card: StepCard }, step: Step, result: ActResult): void {
     step.note = result.message
     if (result.ok) step.done = true
     if (result.manual) step.manual = true

@@ -2,13 +2,15 @@
 // D-48: the cards under an answer, clicked like a person would. Nothing acts until its button is pressed.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ConfirmCard as ConfirmCardType, MemoryNote, Receipt, RewindPlan, StepCard } from '../../../../shared/types'
+import type { ConfirmCard as ConfirmCardType, MemoryNote, PressOffer, Receipt, RewindPlan, StepCard } from '../../../../shared/types'
 import type { Assistant } from '../../lib/useChat'
 import { AssistantMessage } from '../Messages'
 
 const otty = {
   respondConfirm: vi.fn(async () => {}),
   runStep: vi.fn(async () => {}),
+  showStep: vi.fn(async (): Promise<PressOffer> => null),
+  pressStep: vi.fn(async () => {}),
   tickStep: vi.fn(async () => {}),
   checkStep: vi.fn(async () => {}),
   stuckOnStep: vi.fn(async () => {}),
@@ -166,6 +168,22 @@ describe('the step card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Press for me' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sure?' }))
     await waitFor(() => expect(otty.runStep).toHaveBeenCalledWith('a1', 2, true))
+  })
+
+  it('offers to press a control only after Show me found one Otty can press, and asks twice for a risky one', async () => {
+    const steps: StepCard = { title: 'T', steps: [{ text: 'Press Reset', target: { label: 'Reset' } }] }
+    render(<AssistantMessage m={answer({ steps })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show me' }))
+    await waitFor(() => expect(otty.showStep).toHaveBeenCalledWith('a1', 0))
+    expect(screen.queryByRole('button', { name: 'Press it for me' })).toBeNull()
+
+    otty.showStep.mockResolvedValueOnce('ask')
+    fireEvent.click(screen.getByRole('button', { name: 'Show me' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Press it for me' }))
+    expect(otty.pressStep).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sure? Press it' }))
+    await waitFor(() => expect(otty.pressStep).toHaveBeenCalledWith('a1', 0, true))
+    expect(screen.queryByRole('button', { name: 'Press it for me' })).toBeNull()
   })
 
   it('ticks a step by hand', () => {

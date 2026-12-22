@@ -165,6 +165,7 @@ export const CHANNELS = {
   'steps:run': { method: 'runStep', views: CHAT, args: [id, int(0, 100), optional(bool)] },
   'steps:start': { method: 'startFirstStep', views: CHAT, args: [id, bool] },
   'steps:show': { method: 'showStep', views: CHAT, args: [id, int(0, 100)] },
+  'steps:press': { method: 'pressStep', views: CHAT, args: [id, int(0, 100), optional(bool)] },
   'steps:show-stop': { method: 'stopShowing', views: CHAT, args: [] },
   'steps:tick': { method: 'tickStep', views: CHAT, args: [id, int(0, 100), bool] },
   'steps:check': { method: 'checkStep', views: CHAT, args: [id, int(0, 100)] },

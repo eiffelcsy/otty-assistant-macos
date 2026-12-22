@@ -114,3 +114,33 @@ test('an app that doesn’t name its controls: Otty reads the words in its windo
   await panel.getByRole('button', { name: 'Show me' }).click()
   await expect(panel.getByText('I can’t spot “Reset” on your screen. It may be on another tab, or further down.')).toBeVisible()
 })
+
+test('Press it for me presses the control the paw is on, once, asks twice when it can’t be taken back, and the Logbook says so', { tag: ['@step-233'] }, async ({ otty }) => {
+  const control = { name: 'Night Shift', role: 'AXCheckBox', pid: 77, press: true }
+  await otty.mac({ hands: [found(400, 300, control), '{"pressed":true}', found(400, 300, { ...control, name: 'Reset all settings' }), '{"pressed":false,"why":"changed"}'] })
+  const panel = await cardWith(otty, 'how do I turn on night shift', [
+    { text: 'Turn on Night Shift', target: { label: 'Night Shift', role: 'switch' } },
+    { text: 'Press Reset', target: { label: 'Reset' } }
+  ])
+  const press = panel.getByRole('button', { name: 'Press it for me' })
+  await expect(press).toHaveCount(0)
+  await panel.getByRole('button', { name: 'Show me' }).first().click()
+  await press.click()
+  await expect(panel.getByText('Otty pressed “Night Shift”.')).toBeVisible()
+  await expect(panel.getByRole('checkbox', { name: 'Step 1: done' })).toBeVisible()
+  const calls = await helperCalls(otty)
+  expect(calls.map((c) => c.detail[0])).toEqual(['locate', 'press'])
+  // The very control the paw was on: its app, its words and its kind.
+  expect(JSON.parse(calls[1].detail[1])).toMatchObject({ pid: 77, was: { name: 'Night Shift', role: 'AXCheckBox' } })
+
+  // A control that can't be taken back asks again, and one that changed isn't pressed.
+  await panel.getByRole('button', { name: 'Show me' }).click()
+  await press.click()
+  expect(await helperCalls(otty)).toHaveLength(3)
+  await panel.getByRole('button', { name: 'Sure? Press it' }).click()
+  await expect(panel.getByText(/That button changed since Otty pointed at it/)).toBeVisible()
+  await expect(panel.getByRole('checkbox', { name: 'Step 2: not done' })).toBeVisible()
+
+  await otty.go(panel, 'Logbook')
+  await expect(panel.getByText(/Pressed “Night Shift”/).first()).toBeVisible()
+})

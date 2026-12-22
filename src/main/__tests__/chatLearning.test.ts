@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Capture, ChatEvent } from '../../shared/types'
+import type { ActResult } from '../act'
 import { openDatabase } from '../store/db'
 import { MemoryStore } from '../memory/store'
 
@@ -27,6 +28,7 @@ vi.mock('../memory', async (original) => ({ ...(await original<typeof import('..
 const { ChatSession } = await import('../llm')
 const { liveDeps } = await import('../sessionDeps')
 const { loadMath } = await import('../math')
+const { MemoryLedger } = await import('../ledger')
 await loadMath()
 
 interface Sent {
@@ -341,6 +343,51 @@ describe('step cards', () => {
     expect(events.length).toBe(before) // nothing happened without "Sure?"
     chat.tickStep(id, 1, true)
     expect(events.at(-1)).toMatchObject({ type: 'steps', card: { steps: [{}, { done: true }] } })
+  })
+
+  describe('Press it for me (D-94)', () => {
+    const control = (name: string) => ({ x: 1, y: 2, width: 30, height: 20, how: 'ax' as const, name, role: 'AXButton', pid: 9, press: true })
+    async function shown(name: string, ok = true) {
+      const ledger = new MemoryLedger()
+      const press = vi.fn(async (): Promise<ActResult> => ({ ok, message: ok ? 'Pressed.' : 'Not pressed.' }))
+      const mac = { ...liveDeps.mac, locate: async () => ({ found: control(name) }), point: vi.fn(), unpoint: vi.fn(), press }
+      const events: ChatEvent[] = []
+      const chat = new ChatSession((e) => events.push(e), {}, { ...liveDeps, mac, ledger: () => ledger })
+      replies = [call('show_steps', { title: 'T', steps: [{ text: 'Press Continue', target: { label: 'Continue' } }, { text: 'Then this', target: { label: 'Next' } }] }), say('OK')]
+      await chat.send('how', [], { name: 'Pages', pid: 9 })
+      const id = (events.find((e) => e.type === 'steps') as Extract<ChatEvent, { type: 'steps' }>).id
+      return { chat, events, id, press, ledger }
+    }
+
+    it('presses nothing until Show me has found that very step’s control, then presses it once, written down', async () => {
+      const { chat, events, id, press, ledger } = await shown('Continue')
+      await chat.pressStep(id, 0, true)
+      expect(await chat.showStep(id, 0)).toBe('press')
+      await chat.pressStep(id, 1, true)
+      expect(press).not.toHaveBeenCalled()
+      await chat.pressStep(id, 0)
+      await chat.pressStep(id, 0)
+      expect(press).toHaveBeenCalledExactlyOnceWith({ label: 'Continue' }, control('Continue'))
+      expect(ledger.list()).toMatchObject([{ tool: 'step:press', summary: 'Pressed “Continue”: Press Continue', status: 'done', undo: 'none' }])
+      expect(events.at(-1)).toMatchObject({ type: 'steps', card: { steps: [{ done: true, note: 'Pressed.' }, {}] } })
+    })
+    it('asks twice when the control’s own words can’t be taken back, whatever the step calls it', async () => {
+      const { chat, id, press } = await shown('Continue and erase everything')
+      expect(await chat.showStep(id, 0)).toBe('ask')
+      await chat.pressStep(id, 0)
+      expect(press).not.toHaveBeenCalled()
+      await chat.pressStep(id, 0, true)
+      expect(press).toHaveBeenCalledOnce()
+    })
+    it('a press that didn’t happen leaves the step to do', async () => {
+      const { chat, events, id, ledger } = await shown('Continue', false)
+      await chat.showStep(id, 0)
+      await chat.pressStep(id, 0)
+      const card = (events.at(-1) as Extract<ChatEvent, { type: 'steps' }>).card
+      expect(card.steps[0]).toMatchObject({ note: 'Not pressed.' })
+      expect(card.steps[0].done).toBeUndefined()
+      expect(ledger.list()).toMatchObject([{ status: 'failed' }])
+    })
   })
 
   it('updates the last card after the user gets stuck', async () => {

@@ -2,7 +2,7 @@ import type { StepAction } from '../../shared/types'
 
 // Steps that can't be undone with ⌘Z get a second click. This only ever adds a question, so a false alarm costs a click.
 
-const RISKY = /\b(delete|erase|empty trash|empty bin|format|send|pay|purchase|buy|sign out|log ?out|reset|remove|uninstall|shut ?down|restart|factory)\b|刪除|删除|清空|格式化|發送|发送|付款|購買|购买|登出|重設|重置/i
+const RISKY = /\b(delete|erase|empty trash|empty bin|format|send|submit|post|publish|pay|purchase|buy|checkout|transfer|subscribe|confirm|discard|sign out|log ?out|reset|remove|uninstall|shut ?down|restart|factory)\b|刪除|删除|清空|格式化|發送|发送|提交|發佈|发布|付款|轉賬|转账|訂閱|订阅|確認|确认|購買|购买|登出|重設|重置/i
 
 /** ⌘Q and ⌘W lose work, and ⌘⌫ deletes. */
 const RISKY_KEYS = /(⌘|command|cmd)[\s+⇧⌥⌃]*(shift\+|option\+)*(⌫|delete|backspace|q|w)$/i

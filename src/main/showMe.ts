@@ -11,6 +11,9 @@ export interface PointHands {
   point(found: FoundTarget, words: string, risky: boolean): void
 }
 
+/** The control's own words count too: a page or a wrong label can't talk the paw past its warning. */
+export const riskyTarget = (target: StepTarget, found: FoundTarget): boolean => riskyLabel([target.label, ...(target.menu ?? []), found.name ?? ''].join(' '))
+
 /** What the step says when there's nothing to point at, in words the user can act on. */
 export function missingNote(target: StepTarget, why: Exclude<LocateResult, { found: FoundTarget }>['why']): string {
   switch (why) {
@@ -40,22 +43,20 @@ export function pointWords(target: StepTarget, found: FoundTarget, say?: string)
 const partway = (target: StepTarget, found: FoundTarget) => found.how === 'menu' && found.level !== undefined && found.level < (target.menu?.length ?? 0) - 1
 
 /**
- * Points at the target, following a menu path while the user opens it. Resolves to a note for the step when there
- * was nothing to point at, or null. `alive` turns false when another Show me starts or the user stops it.
+ * Points at the target, following a menu path while the user opens it. Resolves to the control the paw ended on, or
+ * a note for the step when there was nothing to point at. `alive` turns false when another Show me starts or the user stops it.
  */
-export async function showMe(hands: PointHands, target: StepTarget, app: StepApp | null, alive: () => boolean, say?: string): Promise<string | null> {
+export async function showMe(hands: PointHands, target: StepTarget, app: StepApp | null, alive: () => boolean, say?: string): Promise<{ on?: FoundTarget; note?: string }> {
   const first = await hands.locate(target, app)
-  if (!first.found) return missingNote(target, first.why)
+  if (!first.found) return { note: missingNote(target, first.why) }
   let found: FoundTarget = first.found
   for (let hops = 0; alive() && hops < 12; hops++) {
-    // The control's own words count too: a page or a wrong label can't talk the paw past its warning.
-    const risky = riskyLabel([target.label, ...(target.menu ?? []), found.name ?? ''].join(' '))
-    hands.point(found, pointWords(target, found, say), risky)
-    if (!partway(target, found)) return null
+    hands.point(found, pointWords(target, found, say), riskyTarget(target, found))
+    if (!partway(target, found)) return { on: found }
     const next = await hands.locate(target, app, found.level)
     // The user didn't open the menu in time: the paw stays until it fades.
-    if (!next.found || !alive()) return null
+    if (!next.found || !alive()) return {}
     found = next.found
   }
-  return null
+  return {}
 }

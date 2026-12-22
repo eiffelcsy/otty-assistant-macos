@@ -1,10 +1,14 @@
 // Otty's hands on the Mac (D-94): finds a control by its words in an app's Accessibility tree, or walks a menu path,
-// and answers with where it is, as JSON on stdout. It only reads. It never clicks, types or moves the pointer; the one
-// thing it changes is which app is in front, so the control it finds is the one the user will see.
+// and answers with where it is, as JSON on stdout. `locate` only reads; the one thing it changes is which app is in
+// front, so the control it finds is the one the user will see. `press` presses one control, through Accessibility: it
+// finds it again first, and refuses unless it's the same app, words and kind of control `locate` found. Neither ever
+// moves the pointer or types.
 //
 //   otty-hands locate '<json>'
+//   otty-hands press '<json>'     the same request, with pid, and was: { name, role }
 //   json: { label, role?, menu?, near?, app?, pid?, skipPid?, wait?, timeoutMs? }
-//   answer: { found: { x, y, width, height, how, name?, shortcut?, level? } } or { found: null, why, window? }, where
+//   answer: { found: { x, y, width, height, how, name?, role?, pid?, press?, shortcut?, level? } } or { found: null, why, window? }, where
+//   `press` says it can be pressed; or, for press, { pressed: true } or { pressed: false, why }
 //   `window` is the app's front window ({ id, x, y, width, height }), so main can look for the words in it instead
 
 import AppKit
@@ -18,10 +22,12 @@ func emit(_ object: [String: Any]) -> Never {
   exit(0)
 }
 
-func fail(_ why: String) -> Never { emit(["found": NSNull(), "why": why]) }
-
 let args = CommandLine.arguments
-guard args.count > 2, args[1] == "locate", let input = args[2].data(using: .utf8),
+let pressing = args.count > 1 && args[1] == "press"
+
+func fail(_ why: String) -> Never { emit(pressing ? ["pressed": false, "why": why] : ["found": NSNull(), "why": why]) }
+
+guard args.count > 2, pressing || args[1] == "locate", let input = args[2].data(using: .utf8),
   let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any]
 else { fail("failed") }
 
@@ -32,6 +38,7 @@ let near = request["near"] as? String
 let appName = request["app"] as? String
 let wantedPid = (request["pid"] as? NSNumber)?.int32Value
 let skipPid = (request["skipPid"] as? NSNumber)?.int32Value
+let was = request["was"] as? [String: Any]
 let waitFrom = (request["wait"] as? NSNumber)?.intValue
 let timeout = Double((request["timeoutMs"] as? NSNumber)?.intValue ?? 10_000) / 1000
 
@@ -50,6 +57,8 @@ func frontmostOther() -> NSRunningApplication? {
 }
 
 func pickApp() -> NSRunningApplication? {
+  // Only the very app the paw was on: never one picked by name.
+  if pressing { return wantedPid.flatMap { $0 == skipPid ? nil : NSRunningApplication(processIdentifier: $0) } }
   if let name = appName?.lowercased(), !name.isEmpty {
     let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
     if let app = apps.first(where: { $0.localizedName?.lowercased() == name || $0.bundleIdentifier?.lowercased() == name }) { return app }
@@ -201,11 +210,31 @@ func walkMenu() -> (level: Int, el: AXUIElement, keys: String?)? {
   return (level, el, last.flatMap(modifiers))
 }
 
+/// Enabled, has a press of its own, and isn't a password field.
+func pressable(_ el: AXUIElement) -> Bool {
+  var actions: CFArray?
+  guard AXUIElementCopyActionNames(el, &actions) == .success, let names = actions as? [String], names.contains(kAXPressAction) else { return false }
+  return (attr(el, kAXEnabledAttribute) as? Bool) != false && (attr(el, kAXSubroleAttribute) as? String) != "AXSecureTextField"
+}
+
+func press(_ el: AXUIElement) -> Never {
+  let role = (attr(el, kAXRoleAttribute) as? String) ?? ""
+  guard let was, let n = name(el, role), String(n.prefix(80)) == was["name"] as? String, role == was["role"] as? String else { fail("changed") }
+  guard pressable(el) else { fail("cannot") }
+  // A press that opens a dialog can hold the answer back until it closes, though it was pressed.
+  let result = AXUIElementPerformAction(el, kAXPressAction as CFString)
+  if result == .success || result == .cannotComplete { emit(["pressed": true]) }
+  fail("cannot")
+}
+
 func answer(_ el: AXUIElement, how: String, keys: String? = nil, level: Int? = nil) -> Never {
   guard let r = frame(el) else { fail("not-found") }
   var found: [String: Any] = ["x": r.minX, "y": r.minY, "width": r.width, "height": r.height, "how": how]
   // What the control calls itself, so a warning goes by its own words and not only the ones asked for.
   if let n = name(el, (attr(el, kAXRoleAttribute) as? String) ?? "") { found["name"] = String(n.prefix(80)) }
+  found["role"] = attr(el, kAXRoleAttribute) as? String
+  found["pid"] = Int(app.processIdentifier)
+  if pressable(el) { found["press"] = true }
   if let keys { found["shortcut"] = keys }
   if let level { found["level"] = level }
   emit(["found": found])
@@ -268,12 +297,15 @@ func search() -> Candidate? {
   return top.flatMap { $0.score >= 4 ? $0 : nil }
 }
 
-if let found = search() { answer(found.el, how: "ax") }
+func done(_ el: AXUIElement) -> Never { pressing ? press(el) : answer(el, how: "ax") }
+
+if let found = search() { done(found.el) }
 if switchedOn {
   // A tree that was just switched on fills in a moment later.
   Thread.sleep(forTimeInterval: 0.6)
-  if let found = search() { answer(found.el, how: "ax") }
+  if let found = search() { done(found.el) }
 }
+if pressing { fail("changed") }
 var missing: [String: Any] = ["found": NSNull(), "why": "not-found"]
 let onNow = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
 if let w = onNow.first(where: { ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowOwnerPID as String] as? Int32) == app.processIdentifier }),

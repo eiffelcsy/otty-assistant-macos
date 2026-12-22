@@ -1,8 +1,10 @@
 import { execFile } from 'child_process'
+import type { ActResult } from './act'
 import type { FoundTarget, OcrLine, StepApp, StepTarget } from '../shared/types'
 
 // Show me (D-94): finding a control on screen through `tools/otty-hands`, the Swift helper that reads the app's
-// Accessibility tree and menu bar. It only reads, and moves only which app is in front. No electron: `core.ts`
+// Accessibility tree and menu bar. Finding only reads, and moves only which app is in front;
+// pressing is one control, once, from the user's click. No electron: `core.ts`
 // plugs in the helper's path (D-90).
 
 let helper = (): string => ''
@@ -39,6 +41,9 @@ export function readFound(stdout: string): LocateResult {
         height: f.height,
         how: f.how === 'menu' ? 'menu' : 'ax',
         ...(typeof f.name === 'string' && f.name ? { name: f.name.slice(0, 80) } : {}),
+        ...(typeof f.role === 'string' ? { role: f.role } : {}),
+        ...(Number.isInteger(f.pid) ? { pid: f.pid as number } : {}),
+        ...(f.press === true ? { press: true } : {}),
         ...(typeof f.shortcut === 'string' && f.shortcut.length <= 12 ? { shortcut: f.shortcut } : {}),
         ...(Number.isInteger(f.level) ? { level: f.level as number } : {})
       }
@@ -90,10 +95,33 @@ export function locate(target: StepTarget, app: StepApp | null, skipPid: number,
     skipPid,
     ...(wait !== undefined ? { wait, timeoutMs: 15_000 } : {})
   }
+  return ask('locate', request, wait !== undefined ? 17_000 : 6_000).then(readFound)
+}
+
+/** What the helper prints, or nothing when it failed. */
+function ask(command: 'locate' | 'press', request: object, timeout: number): Promise<string> {
   return new Promise((resolve) => {
     // Callback style rather than `promisify`, so the smoke harness's fake `execFile` works the same.
-    execFile(helper(), ['locate', JSON.stringify(request)], { timeout: wait !== undefined ? 17_000 : 6_000, maxBuffer: 100_000 }, (err, out) =>
-      resolve(err ? { found: null, why: 'failed' } : readFound(String(out)))
-    )
+    execFile(helper(), [command, JSON.stringify(request)], { timeout, maxBuffer: 100_000 }, (err, out) => resolve(err ? '' : String(out)))
   })
+}
+
+/** What the step says after Press it for me. Anything but a clear yes leaves the step to the user. */
+export function readPressed(stdout: string, name: string): ActResult {
+  let data: { pressed?: unknown; why?: unknown } = {}
+  try {
+    data = JSON.parse(stdout) as typeof data
+  } catch {
+    // Said below.
+  }
+  if (data.pressed === true) return { ok: true, message: `Otty pressed “${name}”.` }
+  if (data.why === 'changed') return { ok: false, message: 'That button changed since Otty pointed at it, so Otty didn’t press it. Have a look, then try Show me again.' }
+  return { ok: false, message: `Otty couldn’t press “${name}”. This one’s yours to press.` }
+}
+
+/** Presses the control `locate` found, and only that one: the helper finds it again and compares its app, words and kind. */
+export async function press(target: StepTarget, was: FoundTarget, skipPid: number): Promise<ActResult> {
+  if (process.platform !== 'darwin' || !helper() || !was.press || !was.pid || !was.name) return readPressed('', target.label)
+  const request = { label: target.label, ...(target.role ? { role: target.role } : {}), ...(target.near ? { near: target.near } : {}), pid: was.pid, skipPid, was: { name: was.name, role: was.role } }
+  return readPressed(await ask('press', request, 10_000), was.name)
 }

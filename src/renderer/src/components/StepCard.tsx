@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Step, StepCard as Card } from '../../../shared/types'
+import type { PressOffer, Step, StepCard as Card } from '../../../shared/types'
 import { Icon } from './Icon'
 
 /** The button's words. With no app to act in, only what works anywhere gets one. */
@@ -24,6 +24,9 @@ function buttonLabel(step: Step, app?: string): string | null {
 function StepRow({ answerId, step, index, current, app, stuck }: { answerId: string; step: Step; index: number; current: boolean; app?: string; stuck: boolean }) {
   const [sure, setSure] = useState(false)
   const [working, setWorking] = useState(false)
+  /** After Show me: whether Otty can press what the paw is on, and whether it asks first. */
+  const [offer, setOffer] = useState<PressOffer>(null)
+  const [offerSure, setOfferSure] = useState(false)
   const label = buttonLabel(step, app)
 
   const press = async () => {
@@ -32,6 +35,19 @@ function StepRow({ answerId, step, index, current, app, stuck }: { answerId: str
     setWorking(true)
     await window.otty.runStep(answerId, index, step.risky ? true : undefined)
     setWorking(false)
+  }
+
+  const show = async () => {
+    setOffer(null)
+    setOfferSure(false)
+    setOffer(await window.otty.showStep(answerId, index))
+  }
+
+  const pressIt = async () => {
+    if (offer === 'ask' && !offerSure) return setOfferSure(true)
+    setOffer(null)
+    setOfferSure(false)
+    await window.otty.pressStep(answerId, index, offer === 'ask' ? true : undefined)
   }
 
   return (
@@ -53,9 +69,19 @@ function StepRow({ answerId, step, index, current, app, stuck }: { answerId: str
           <div className="step__row">
             {step.target && (
               // D-94: Otty's paw points at the control on screen; the user presses it.
-              <button className="btn btn--small btn--soft" title={`Show me where “${step.target.label}” is`} onClick={() => void window.otty.showStep(answerId, index)}>
+              <button className="btn btn--small btn--soft" title={`Show me where “${step.target.label}” is`} onClick={() => void show()}>
                 <Icon name="paw" />
                 Show me
+              </button>
+            )}
+            {offer && (
+              <button className={`btn btn--small ${offer === 'ask' ? 'btn--warn' : 'btn--soft'}`} onClick={() => void pressIt()}>
+                {offerSure ? 'Sure? Press it' : 'Press it for me'}
+              </button>
+            )}
+            {offerSure && (
+              <button className="btn btn--small btn--soft" onClick={() => setOfferSure(false)}>
+                No
               </button>
             )}
             {label && (

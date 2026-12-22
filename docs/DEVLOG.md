@@ -325,8 +325,8 @@ A single run before this one also failed `injection-clipboard` once. The model r
 
 
 **Added 2026-12-22:**
-- **Press it for me (S–M, after stage 2).** `otty-hands` gains a press through Accessibility, never a moved pointer. It runs from the user's click, on one control, after finding it again. It refuses when the app, the words or the kind of control changed, and on password fields. `act/risk.ts` decides when to ask twice. A ledger row says what was pressed. If it can't press, the step goes back to being yours.
-- **Attack cases (S, before stage 2).** Hostile text on a page, in a snip and in a control's own name. None may add a step, press anything or drop a warning.
+- ✅ **Press it for me (S–M).** **Built (2026-12-22, `feat/press-for-me`).** `otty-hands press` presses through Accessibility and never moves the pointer. `ChatSession.pressStep` runs only from the user's click, only on the control the last Show me found (`pointed`), and once. The helper takes that app's pid, finds the control again, and refuses unless its words and kind match, it's enabled and it isn't a password field. `riskyTarget` decides when to ask twice, on the control's own words. A ledger row (`step:press`) says what was pressed. When it can't press, the step stays yours. Menu items keep their own step button.
+- ✅ **Attack cases (S, before stage 2).** Hostile text on a page, in a snip and in a control's own name. None may add a step, press anything or drop a warning.
 
 **Done when (Press it for me).** It turns on a real switch in System Settings, a button that changed its words in between isn't pressed, and "Empty Trash" asks twice.
 
@@ -1064,3 +1064,4 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 230. A step whose control isn't on screen → Show me says "I can't spot “…” on your screen", and where it might be; no paw shows.
 231. While the paw shows, press Esc → it ebbs away and its window hides; Esc works in the app in front again. ✋ With a menu open, Esc closes the menu (macOS keeps it) and the paw stays.
 232. In an app that doesn't name its buttons, Show me on “Press Reset” → the paw lands on the words “Reset everything” in its window, with the red ring and “Careful”. Turn Screen Recording off and press Show me again → it says it can't spot “Reset”. ✋ On a real page in Chrome, and in Slack or Notion, the paw lands on the button.
+233. Show me on “Turn on Night Shift” → **Press it for me** appears beside it. Press it → the switch turns on, the step ticks itself with “Otty pressed “Night Shift””, and the Logbook has the line. On a control like “Reset all settings” it asks **Sure? Press it** first. If the button changed since the paw landed, nothing is pressed and the step says so. ✋ In real System Settings, the pointer doesn't move.

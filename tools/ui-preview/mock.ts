@@ -1092,7 +1092,8 @@ const api: OttyApi = {
       if (again) clearInterval(again)
     }
   },
-  showStep: async () => {},
+  showStep: async () => 'press',
+  pressStep: async () => {},
   stopShowing: async () => {},
   sayDecide: noop,
   sayDismiss: noop,

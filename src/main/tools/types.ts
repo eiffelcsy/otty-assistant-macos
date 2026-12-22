@@ -61,6 +61,8 @@ export interface MacHands {
   act?(action: StepAction, app: StepApp | null): Promise<ActResult>
   /** D-94: finds a step's control on screen. Absent off the Mac, where Show me isn't offered. */
   locate?(target: StepTarget, app: StepApp | null, wait?: number): Promise<LocateResult>
+  /** D-94: presses the control `locate` found, after finding the same one again. */
+  press?(target: StepTarget, was: FoundTarget): Promise<ActResult>
   /** D-94: Otty's paw points at it, without the focus. It goes by itself, or with `unpoint`. */
   point?(found: FoundTarget, words: string, risky: boolean): void
   unpoint?(): void

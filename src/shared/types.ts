@@ -111,11 +111,19 @@ export interface FoundTarget {
   how: 'ax' | 'menu' | 'words'
   /** What the control calls itself, which may be more than the label asked for ("Delete all photos"). */
   name?: string
+  /** The app it's in and its kind, so Press it for me presses this very control or nothing. */
+  pid?: number
+  role?: string
+  /** It can be pressed for the user: enabled, with a press of its own, and no password field. */
+  press?: boolean
   /** The menu item's own shortcut, such as ⌘E, when the target is one. */
   shortcut?: string
   /** For a menu path: which level is showing and pointed at. Short of the last, the paw points at a menu to open. */
   level?: number
 }
+
+/** After Show me: Otty can press that control (`ask`: only after a "Sure?"), or null when it's the user's to press. */
+export type PressOffer = 'press' | 'ask' | null
 
 /** What the pointing window shows (D-94): where, in the window's own points, and what Otty says beside it. */
 export interface PointPage {
@@ -1038,7 +1046,9 @@ export interface OttyApi {
   /** Start the first one (D-92): the card's first step on Otty's calendar from now, or off it again. */
   startFirstStep(answerId: string, on: boolean): Promise<void>
   /** D-94: Otty's paw points at this step's control on screen. */
-  showStep(answerId: string, index: number): Promise<void>
+  showStep(answerId: string, index: number): Promise<PressOffer>
+  /** D-94: presses the one control Show me just found. Nothing when the paw isn't on it any more. */
+  pressStep(answerId: string, index: number, sure?: boolean): Promise<void>
   stopShowing(): Promise<void>
   /** "I've done this step": ticks it, looks at the screen and has Otty check it worked. */
   checkStep(answerId: string, index: number): Promise<void>

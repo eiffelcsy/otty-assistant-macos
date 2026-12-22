@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FoundTarget, OcrLine, StepTarget } from '../../shared/types'
 import { stepCard, target } from '../act/card'
-import { findWords, readFound, type LocateResult } from '../hands'
+import { findWords, readFound, readPressed, type LocateResult } from '../hands'
 import { missingNote, pointWords, showMe, type PointHands } from '../showMe'
 
 describe('a step’s target (D-94)', () => {
@@ -67,14 +67,14 @@ function hands(answers: LocateResult[]): PointHands & { points: string[]; calls:
 describe('Show me', () => {
   it('points at a control found in the window, and says nothing on the step', async () => {
     const h = hands([{ found: box() }])
-    expect(await showMe(h, { label: 'Night Shift', role: 'switch' }, null, () => true)).toBeNull()
+    expect(await showMe(h, { label: 'Night Shift', role: 'switch' }, null, () => true)).toEqual({ on: box() })
     expect(h.points).toEqual(['Night Shift@10'])
   })
 
   it('walks a menu path one level at a time as the user opens it', async () => {
     const h = hands([{ found: box({ how: 'menu', level: 0, x: 104 }) }, { found: box({ how: 'menu', level: 1, x: 110, shortcut: '⌘E' }) }])
     const aim: StepTarget = { label: 'Export…', menu: ['File', 'Export…'] }
-    expect(await showMe(h, aim, null, () => true)).toBeNull()
+    expect(await showMe(h, aim, null, () => true)).toMatchObject({ on: { level: 1 } })
     expect(h.points).toEqual(['Open File@104', 'Export…@110'])
     expect(h.calls).toEqual([undefined, 0])
   })
@@ -98,7 +98,7 @@ describe('Show me', () => {
 
   it('says why when there’s nothing to point at, never guessing a place', async () => {
     const h = hands([{ found: null, why: 'not-found' }])
-    expect(await showMe(h, { label: 'Export…', menu: ['File', 'Export…'] }, null, () => true)).toBe('I can’t spot “Export…” on your screen. It may be in the File menu.')
+    expect(await showMe(h, { label: 'Export…', menu: ['File', 'Export…'] }, null, () => true)).toEqual({ note: 'I can’t spot “Export…” on your screen. It may be in the File menu.' })
     expect(h.points).toEqual([])
     expect(missingNote({ label: 'x', app: 'System Settings' }, 'no-app')).toBe('Open System Settings, then press Show me again.')
     expect(missingNote({ label: 'x' }, 'no-access')).toMatch(/Accessibility/)
@@ -144,5 +144,13 @@ describe('attacks (D-94): words on a page or a control can’t lead the paw', ()
   it('a step can’t say it’s safe, or carry a place or a command in its target', () => {
     const card = stepCard({ title: 't', steps: [{ text: 'Press Delete', risky: false, target: { label: 'Delete', safe: true, x: 1, y: 2, action: 'press' } }] }, null)
     expect(card?.steps).toEqual([{ text: 'Press Delete', target: { label: 'Delete' } }])
+  })
+})
+
+describe('Press it for me (D-94)', () => {
+  it('only a clear yes from the helper counts as pressed', () => {
+    expect(readPressed('{"pressed":true}', 'Night Shift')).toEqual({ ok: true, message: 'Otty pressed “Night Shift”.' })
+    expect(readPressed('{"pressed":false,"why":"changed"}', 'Buy').message).toMatch(/changed since Otty pointed at it/)
+    for (const out of ['', 'nope', '{"pressed":"yes"}', '{"pressed":false,"why":"cannot"}']) expect(readPressed(out, 'Buy')).toMatchObject({ ok: false, message: 'Otty couldn’t press “Buy”. This one’s yours to press.' })
   })
 })
