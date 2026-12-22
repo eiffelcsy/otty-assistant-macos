@@ -5,9 +5,12 @@ updates:
     schedule:
       interval: weekly
     groups:
-      # One PR for routine dev-dependency bumps instead of one per package.
+      # One PR for routine bumps instead of one per package, since each PR is a full CI run on Macs.
       dev-dependencies:
         dependency-type: development
+        update-types: [minor, patch]
+      dependencies:
+        dependency-type: production
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /

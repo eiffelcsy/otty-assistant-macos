@@ -55,7 +55,7 @@ Worth listing, because a lot of this is rare in early apps and it's the base for
 | Providers | One adapter per API format (`providers/`), profiles, presets for DeepSeek, Claude, OpenAI, local and custom | Makes a hosted "Otty" service a new preset rather than a rewrite (§9) |
 | Data | SQLite with forward-only migrations, a guard against a newer schema (`db.ts` throws), retention setting, old shapes read by `upgrade.ts` | Updates won't silently corrupt chats |
 | Tests | 150 test files, 1,522 tests, 203 smoke tests, a search contract test, a cache byte-for-byte test, a real-model eval (118/120 baseline) with injection cases | Strong base for a release gate |
-| CI | `ci.yml` (typecheck, test, build on macOS for every PR, `main` protected), `dmg.yml` (self-signed arm64 and x64 DMGs and the update feed, published on `v*` tags), Dependabot | Half of a release pipeline exists |
+| CI | `ci.yml` (typecheck, test and build on Linux for every PR, screens and smoke on macOS for PRs into main, `main` protected), `dmg.yml` (self-signed arm64 and x64 DMGs and the update feed, published on `v*` tags), Dependabot | Half of a release pipeline exists |
 | Docs | REQUIREMENTS, DEVLOG with a 222-step smoke checklist, CHANGELOG, BRAINSTORM, AUTONOMY | Makes it possible to hand parts of this to someone else |
 
 ---
@@ -230,7 +230,7 @@ What exists is good. What's missing:
 | # | Item | Size | Notes |
 | --- | --- | --- | --- |
 | 7.1 | A release workflow | M | On a tag: typecheck, test, build both architectures, sign, notarize, staple, upload DMG and zip and update metadata (`latest-mac.yml`), and publish a draft release. Behind an approval environment (5.6) |
-| 7.2 | Split jobs by runner | S | Typecheck and unit tests on Linux (fast, cheap, especially if the repo goes private), build and OCR helper on macOS. Keep the macOS build on PRs that touch packaging (BRAINSTORM already suggests this) |
+| 7.2 | Split jobs by runner ✅ done (2026-12-22) | S | Typecheck and unit tests on Linux (fast, cheap, especially if the repo goes private), build and OCR helper on macOS. Keep the macOS build on PRs that touch packaging (BRAINSTORM already suggests this) |
 | 7.3 | Security scanning | S | `npm audit --omit=dev` or similar on the shipped dependencies (only `pdfjs-dist` and `mammoth` are runtime `dependencies`, but everything in the renderer bundle ships too), GitHub's dependency review on PRs, CodeQL or similar for JavaScript. Secret scanning and push protection on the repo |
 | 7.4 | Dependabot hygiene | S | PRs 46 (vitest 5) and 50 are open. Group updates and merge regularly; pin GitHub Actions to commit SHAs for the release workflow, since it handles signing secrets |
 | 7.5 | Scheduled eval | S | BRAINSTORM already has it: run the injection and safety sets weekly with a capped key, and before each release. Fail the release if the score drops below the baseline |
