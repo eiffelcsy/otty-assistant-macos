@@ -8,6 +8,7 @@ import { openChat } from './captureRoute'
 import { checkPause, createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
 import { jobs, morning, startServices } from './core'
 import { registerIpc } from './ipc'
+import type { PublicSettings } from '../shared/types'
 import { currentOttyMood, onOttyMoodChange, signalOtty } from './mood'
 import { setBadge } from './notify'
 import { createAfkTracker, type AfkTracker } from './pet/afk'
@@ -40,12 +41,14 @@ if (!app.requestSingleInstanceLock()) {
     createQuick().on('show', () => setBadge(false))
     petSensor = createPetSensor()
     afkTracker = createAfkTracker()
+    // Otty keeps to the pool until onboarding has introduced the swimming (D-95).
+    const petSettings = (s: PublicSettings): PublicSettings => (s.onboarded ? s : { ...s, petMode: 'pool' })
     const displays = () => screen.getAllDisplays().map((d) => d.workArea)
     petController = createPetController({
       sensor: petSensor,
       afk: afkTracker,
       getBubble,
-      getSettings: getPublic,
+      getSettings: () => petSettings(getPublic()),
       getDisplays: displays,
       getHomePool: defaultPoolPosition,
       onMoodChange: onOttyMoodChange,
@@ -60,7 +63,7 @@ if (!app.requestSingleInstanceLock()) {
     })
     setPetActions({
       recall: () => petController?.recall(),
-      applySettings: (s) => petController?.applySettings(s)
+      applySettings: (s) => petController?.applySettings(petSettings(s))
     })
     createBubble(petSensor)
     const syncDisplays = (): void => {
