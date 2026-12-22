@@ -194,7 +194,9 @@ describe('one setting at a time (D-61)', () => {
   })
 
   it('takes only those keys, never the connection or a pause', () => {
-    const [keyGuard] = CHANNELS['settings:set'].args
+    const [keyGuard, valueGuard] = CHANNELS['settings:set'].args
+    expect(valueGuard(undefined)).toBe(false)
+    expect(valueGuard(null)).toBe(true)
     for (const key of ['apiKey', 'baseUrl', 'model', 'workPaused', 'onboarded', '__proto__']) expect(keyGuard(key), key).toBe(false)
   })
 
@@ -204,5 +206,11 @@ describe('one setting at a time (D-61)', () => {
       expect(save(ok), JSON.stringify(ok)).toBe(true)
     for (const bad of [{ apiKeys: {} }, { windowBounds: {} }, { keychain: true }, { apiKey: 5 }, { askHotkey: 'Cmd+;rm' }, { workPaused: 'yes' }, JSON.parse('{"__proto__":{}}')])
       expect(save(bad), JSON.stringify(bad)).toBe(false)
+  })
+
+  it('pouch:shelf takes a shelf name or none, and nothing else', () => {
+    const shelf = CHANNELS['pouch:shelf'].args[2]
+    for (const ok of ['Biology', null]) expect(shelf(ok), String(ok)).toBe(true)
+    for (const bad of [5, {}, undefined]) expect(shelf(bad), String(bad)).toBe(false)
   })
 })
