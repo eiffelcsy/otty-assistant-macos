@@ -960,3 +960,4 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 223. Onboarding's third step: highlight the practice sentence and press the hotkey → the quick view answers about it; back in onboarding the step says it worked and the button reads **Let's go!**. Skip for now also moves on.
 224. On a Mac without Screen Recording, press the snip hotkey for the first time → no crosshair; Otty shows "Let Otty see your snips" with a way to open System Settings. Before that first snip, the health banner never mentions Screen Recording.
 225. Start a look-up, close the window, and let it finish → the pool says "I finished looking into …" for a few seconds, then fades. With **Let Otty say short things** off, it says nothing.
+226. Type "I can't start my essay" → a step card with small steps and **Start the first one · N min**. Click it → "On your calendar until …" and the event is in Calendar; Undo → it's gone from both.
