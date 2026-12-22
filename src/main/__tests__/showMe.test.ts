@@ -119,8 +119,10 @@ describe('words read off a window (D-94 stage 2)', () => {
     })
     expect(findWords([line('＋ Export…')], { label: 'Export' }, window).found).toMatchObject({ name: '＋ Export…' })
     expect(findWords([line('匯出')], { label: '匯出' }, window).found).not.toBeNull()
+    expect(findWords([line('Reset everything')], { label: 'Reset' }, window).found).toMatchObject({ name: 'Reset everything' })
   })
   it('a sentence that mentions the label isn’t a control', () => {
+    expect(findWords([line('to save your work')], { label: 'Save' }, window).found).toBeNull()
     expect(findWords([line('To get your prize, press Export and then type your password')], { label: 'Export' }, window)).toEqual({ found: null, why: 'not-found' })
   })
   it('of two with the same words, takes the one by `near`, and with nothing to go by takes neither', () => {
