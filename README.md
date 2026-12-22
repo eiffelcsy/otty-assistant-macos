@@ -17,6 +17,7 @@ A cute otter AI companion for macOS. It floats in a little pool on your screen a
 - **Gets to know you,** in the open: it shows what it notes, with Undo, and Settings lists all of it
 - **Math that's right:** a typed sum is answered instantly on your Mac, and equations render properly
 - **Do it with me:** steps become a checklist whose buttons paste, click menus and press shortcuts, only when you press them
+- **Lives on your desktop:** Otty is a whole otter that looks at your pointer, naps, and can swim about and sit on your windows, or stay in its pool. It moves out of the way when you click or drag, and never reads what you type
 - **Keeps going:** answers carry on while you do something else, and big questions run in the background, right in the chat that asked, and end in a report you can keep as a doc, now or later, once or every Monday
 - **Home** (⌘1) says how things stand in one sentence, shows what needs you, and has widgets you pick: today's calendar, Today, Looking after and your own tiles
 - **A calendar of Otty's own** (⌘5), with your Apple or Google calendars beside it. "Block two hours on Thursday" asks first, and Undo takes it back
@@ -73,7 +74,7 @@ Screenshots every UI preview scene in light and dark, and compares them with the
 npm run smoke
 ```
 
-Drives the real app with Playwright against a fake model, search and web (about 5 minutes, nothing leaves the Mac, and your own Otty and keychain are left alone). `npm run smoke -- --grep @gate` runs just the release gate. Steps marked ✋ in DEVLOG's smoke-test checklist still need a person.
+Drives the real app with Playwright against a fake model, search and web (about 30 minutes for all of it, `-- --changed` for only what you touched; nothing leaves the Mac, and your own Otty and keychain are left alone). `npm run smoke -- --grep @gate` runs just the release gate. Steps marked ✋ in DEVLOG's smoke-test checklist still need a person.
 
 ## Stack
 
@@ -86,8 +87,11 @@ src/
   main/providers/      model services: one adapter per API format, and what each service needs
   main/store/          saved chats: ChatStore on SQLite, schema and search
   main/files/          attachments, read in a utility process
+  main/jobs/           background and repeating look-ups
+  main/connections/    calendars, Canvas, Notion and MCP addresses
+  main/pet/            where the desktop otter goes
   main/net.ts          the one door out: every request, and "nothing leaves" with a local model
   preload/             window.otty bridge (contextIsolation, sandboxed)
-  renderer/src/        React UI: bubble/ (the pool), quick/ (ask at the cursor), frame/ (the window's layout), home/, calendar/, pouch/, panel/ (chat, Logbook, onboarding, settings), pickup/, viewer/, draw/
-tools/                 ui-preview (renderer in a browser), smoke and eval (test harnesses), otty-art (painted frames), otty-ocr and otty-calendar (Swift helpers)
+  renderer/src/        React UI: bubble/ (the pool), quick/ (ask at the cursor), frame/ (the window's layout), home/, calendar/, pouch/, panel/ (chat, Logbook, onboarding, settings), pickup/, say/, viewer/, draw/
+tools/                 ui-preview (renderer in a browser), smoke and eval (test harnesses), otty-art (painted frames), otty-rig (the moving otter), otty-ocr, otty-calendar and otty-pet-sensor (Swift helpers), release, verify
 ```
