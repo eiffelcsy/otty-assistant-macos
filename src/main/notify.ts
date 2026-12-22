@@ -1,9 +1,8 @@
 import { BrowserWindow, Notification } from 'electron'
-import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings } from '../shared/types'
+import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings, SayPage } from '../shared/types'
 import { onOttyMoodChange, signalOtty } from './mood'
 import { getStored } from './settings'
 import { getBubble, getPanel, getQuick, openPanel, sayAsk, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
-import { BESIDE_ANSWERS } from './beside'
 import { sayKey, sayQueue } from './say'
 
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
@@ -130,11 +129,34 @@ export function setQuiet(on: boolean): void {
   quiet = on
 }
 
-/** The end of a session beside the user (D-96): the pool asks how it went, or macOS says it's over when the pool is hidden. */
-export function askHowItWent(minutes: number | null): void {
-  if (minutes === null) return sayAsk(null)
-  if (getBubble()?.isVisible()) return sayAsk({ title: 'How did it go?', detail: `That’s ${minutes} minutes of work.`, answers: BESIDE_ANSWERS })
-  if (Notification.isSupported()) new Notification({ title: 'Otty', body: `That’s ${minutes} minutes. Time for a break?` }).show()
+/** Whoever is waiting on the question the pool is asking, or null. */
+let onPick: ((index: number | null) => void) | null = null
+
+/** Working beside the user, or already asking: nothing unprompted now (D-97). */
+export const busyAsking = (): boolean => quiet || onPick !== null
+
+/**
+ * The pool asks something with a few answers to pick from (D-96, D-97). `answer` hears the pick's place, or null for
+ * Not now. With the pool hidden, macOS says `otherwise` instead, and there's nothing to answer.
+ */
+export function askFromPool(question: NonNullable<SayPage['ask']>, otherwise: string, answer: (index: number | null) => void): void {
+  if (getBubble()?.isVisible()) {
+    onPick = answer
+    sayAsk(question)
+  } else if (Notification.isSupported()) new Notification({ title: 'Otty', body: otherwise }).show()
+}
+
+/** Pause everything takes an open question back, and nobody hears an answer. */
+export function dropQuestion(): void {
+  onPick = null
+  sayAsk(null)
+}
+
+/** The user picked an answer, or Not now (null). */
+export function answerPool(index: number | null): void {
+  const answer = onPick
+  dropQuestion()
+  answer?.(index)
 }
 
 /** What the box was last shown, by look-up: an answer counts only for the question the user saw. */

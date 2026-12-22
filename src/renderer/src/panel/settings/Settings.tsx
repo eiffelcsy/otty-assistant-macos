@@ -13,6 +13,13 @@ import { MyTiles } from './Tiles'
 import { ChoiceRow, CustomRow, Group, HoldButton, HoldRow, KeysRow, LinkRow, SwitchRow, ValueRow } from './rows'
 
 /** D-93: Off, or the times main accepts, as the Mac writes them ("7:30 AM"). */
+const NUDGE_OPTIONS = [
+  { value: 'off', label: 'Off' },
+  { value: '1', label: 'The day before' },
+  { value: '2', label: '2 days before' },
+  { value: '3', label: '3 days before' }
+]
+
 const MORNING_OPTIONS = [
   { value: 'off', label: 'Off' },
   ...MORNING_TIMES.map((t) => {
@@ -44,6 +51,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'petMode', section: 'you', title: 'Desktop pet', words: 'roam swim pool screen perch' },
   { id: 'petCaretPeek', section: 'you', title: 'Peek while I type', words: 'cursor caret typing peek' },
   { id: 'morningNote', section: 'you', title: 'Morning note', words: 'morning brief day ahead calendar summary' },
+  { id: 'deadlineNudge', section: 'you', title: 'Deadline nudge', words: 'canvas due homework assignment reminder' },
   { id: 'speaks', section: 'you', title: 'Let Otty say short things', words: 'speech bubble talk copied' },
   { id: 'notifyDone', section: 'you', title: 'Tell me when something is ready', words: 'notification alert' },
   { id: 'openAtLogin', section: 'you', title: 'Open Otty when I log in', words: 'startup launch restart' },
@@ -287,6 +295,14 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               value={shown.morningNote ?? 'off'}
               options={MORNING_OPTIONS}
               onChange={(v) => void save('morningNote', v === 'off' ? null : v)}
+            />
+            <ChoiceRow
+              {...row('deadlineNudge')}
+              title="Deadline nudge"
+              description="When something’s due on Canvas and not handed in, Otty brings it up once and offers to put free time aside for it. At most one a day, less often each time you say Not now, and never while Otty is paused or on Quiet. Connect Canvas in Connections first."
+              value={String(shown.deadlineNudge ?? 'off')}
+              options={NUDGE_OPTIONS}
+              onChange={(v) => void save('deadlineNudge', v === 'off' ? null : Number(v))}
             />
             <SwitchRow
               {...row('openAtLogin')}

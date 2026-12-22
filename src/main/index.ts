@@ -6,7 +6,7 @@ import { closeStore } from './store'
 import { startMetrics } from './metrics'
 import { openChat } from './captureRoute'
 import { beside, checkPause, createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
-import { jobs, morning, startServices } from './core'
+import { jobs, morning, nudge, startServices } from './core'
 import { registerIpc } from './ipc'
 import type { PublicSettings } from '../shared/types'
 import { currentOttyMood, onOttyMoodChange, signalOtty } from './mood'
@@ -113,6 +113,7 @@ if (!app.requestSingleInstanceLock()) {
       checkPause()
       beside.check()
       morning.check()
+      nudge.check()
       setTimeout(() => void jobs.wake(), WAKE_DELAY)
     })
 

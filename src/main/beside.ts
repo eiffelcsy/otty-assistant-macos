@@ -13,15 +13,13 @@ const LATE_MS = 10 * 60_000
 interface BesideDeps {
   /** A session started or ended: the menus and Otty's mood follow. */
   changed(on: boolean): void
-  /** Ask how it went, or take the question away. */
-  ask(minutes: number | null): void
+  /** Ask how it went. `answer` hears the pick's place in `BESIDE_ANSWERS`, or null for Not now. */
+  ask(minutes: number, answer: (index: number | null) => void): void
   save(event: StoredEvent): void
 }
 
 export class Beside {
   private session: { start: number; end: number } | null = null
-  /** The finished session the question is about. */
-  private asked: { start: number; end: number } | null = null
   private timer: NodeJS.Timeout | null = null
 
   constructor(private deps: BesideDeps) {}
@@ -32,17 +30,20 @@ export class Beside {
   }
 
   start(minutes: number): void {
-    this.dismiss()
+    this.stop()
     const start = Date.now()
     this.session = { start, end: start + minutes * 60_000 }
     this.deps.changed(true)
     this.check()
   }
 
-  /** Stop, or Pause everything: no question, and nothing is kept. */
+  /** Over, with no question and nothing kept: Stop, or Pause everything. */
   stop(): void {
-    this.dismiss()
-    this.end()
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+    if (!this.session) return
+    this.session = null
+    this.deps.changed(false)
   }
 
   /** The timer's end, and every wake, because a sleeping Mac stalls the timer. */
@@ -56,34 +57,13 @@ export class Beside {
       this.timer = setTimeout(() => this.check(), left)
       return
     }
-    this.end()
+    this.stop()
     if (-left > LATE_MS) return
-    this.asked = s
-    this.deps.ask(Math.round((s.end - s.start) / 60_000))
-  }
-
-  /** The button pressed, by its place in `BESIDE_ANSWERS`. True when it was kept. */
-  answer(index: number): boolean {
-    const s = this.asked
-    const words = BESIDE_ANSWERS[index]
-    if (!s || !words) return false
-    this.dismiss()
-    const now = Date.now()
-    this.deps.save({ id: randomUUID(), title: `Worked beside Otty: ${words.toLowerCase()}`, start: s.start, end: s.end, allDay: false, madeBy: 'otty', created: now, updated: now })
-    return true
-  }
-
-  dismiss(): void {
-    if (!this.asked) return
-    this.asked = null
-    this.deps.ask(null)
-  }
-
-  private end(): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
-    if (!this.session) return
-    this.session = null
-    this.deps.changed(false)
+    this.deps.ask(Math.round((s.end - s.start) / 60_000), (index) => {
+      const words = index === null ? undefined : BESIDE_ANSWERS[index]
+      if (!words) return
+      const now = Date.now()
+      this.deps.save({ id: randomUUID(), title: `Worked beside Otty: ${words.toLowerCase()}`, start: s.start, end: s.end, allDay: false, madeBy: 'otty', created: now, updated: now })
+    })
   }
 }

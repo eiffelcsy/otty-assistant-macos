@@ -208,6 +208,19 @@ const CANVAS_ANN_DEF = fn(
   {}
 )
 
+/** What has a due date to hand something in; a planner note or an announcement hasn't. */
+const HAND_IN = new Set(['assignment', 'sub_assignment', 'quiz', 'discussion_topic'])
+
+/** D-97: what's due and not handed in, for the deadline nudge. Null when Canvas isn't connected or can't be read. */
+export async function canvasDeadlines(from: number, to: number): Promise<{ id: string; title: string; course: string; due: number }[] | null> {
+  const c = usable('canvas')
+  if (!c || !online()) return null
+  const got = await attempt('canvas', 'Canvas', () => canvasDue(c.url!, tokenOf(c), from, to))
+  if ('words' in got) return null
+  record({ kind: 'connection', service: 'Canvas', host: hostOf(c.url!), local: false, what: `Read ${got.value.length} items for the deadline nudge` })
+  return got.value.flatMap((i) => (i.due && !i.done && HAND_IN.has(i.kind) ? [{ id: i.url ?? `${i.course} ${i.title}`, title: i.title, course: i.course, due: i.due }] : []))
+}
+
 const canvasDueTool: Tool = {
   offer: ({ connections, web }) => (connections.has('canvas') && web !== 'off' ? CANVAS_DUE_DEF : null),
   label: () => ({ icon: 'brand-canvas', label: 'Checking Canvas' }),

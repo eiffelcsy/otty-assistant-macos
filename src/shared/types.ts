@@ -272,6 +272,8 @@ export interface PublicSettings {
   speaks: boolean
   /** D-93: a morning note at this time ("07:30"), or null for none. Off until chosen. */
   morningNote: string | null
+  /** D-97: a nudge this many days before something's due on Canvas, or null for none. Off until chosen. */
+  deadlineNudge: number | null
   /** Otty has asked for Screen Recording, at the first snip (FIRST_RUN). Until then the health banner doesn't mention it. */
   screenAsked: boolean
   /** The message box's language switch: shown or hidden by the user's choice, or null to show it once `homeUsed`. */
@@ -356,6 +358,7 @@ export type SettableKey =
   | 'showBubble'
   | 'speaks'
   | 'morningNote'
+  | 'deadlineNudge'
   | 'notifyDone'
   | 'openAtLogin'
   | 'thinking'

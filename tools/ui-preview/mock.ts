@@ -159,6 +159,7 @@ const settings: PublicSettings = {
   screenAsked: true,
   speaks: true,
   morningNote: null,
+  deadlineNudge: null,
   languageSwitch: null,
   homeWidgets: ['calendar', 'today', 'after', 'tiles']
 }

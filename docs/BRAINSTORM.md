@@ -396,7 +396,9 @@ Models will keep improving, so Otty should gain from each upgrade instead of bei
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| Attention budget: everything unprompted shares one small daily allowance, a dismissal shrinks it, and quiet mode always wins | H | S | idea, ships with the first unprompted feature (see AUTONOMY.md) |
+| Attention budget: everything unprompted shares one small daily allowance, a dismissal shrinks it, and quiet mode always wins | H | S | shipped (D-97), `src/shared/attention.ts` |
+| Offer the deadline nudge when Canvas is connected, as one line on the connection's page, because few people will find the setting | H | S | idea, from D-97 |
+| Deadline nudge from more places: Apple Reminders with a date, and an all-day event the user marks as a deadline | M | S | idea, from D-97; today only Canvas knows what's handed in |
 | A one-tap way to start a job: a **Look into this** tile, and "keep going" on a report that hit its limit | M | S | idea, after D-22 |
 | Pick up where you left off: reopen the last chat's context with a light "Still on the budget?" | M | S | idea, after D-10 |
 | The otter shows what's happening: moods mirror jobs (working, waiting for you, something ready), so nobody needs a dashboard. Must stay inside the idle budget | H | S–M | shipped: the otter's work mood |
@@ -438,7 +440,7 @@ Otty spots something useful, suggests a small repeatable job, checks it against 
 | Chore recipes: a typed plan (trigger, steps, data, sites, output) that the model drafts and code checks | H | M | considering |
 | Read first, then lock the doors: fetch public pages with no private data, then do the private step with every tool off | H | M | considering, see also private-only runs |
 | Calendar and Reminders reading, opt-in per source, so chores have useful material | H | M | idea, the first connections |
-| First chores: page watch, Monday prep, deadline nudge, phrasebook quiz | H | M | idea |
+| First chores: page watch, Monday prep, deadline nudge, phrasebook quiz | H | M | idea; the deadline nudge shipped (D-97) |
 | Chore inbox and history: what ran, what it read, what it cost, with pause and delete | H | M | considering, ships with the first chore |
 | Chore suggestions from local habits: Otty notices repeats and offers a chore, at most one a day, and "no thanks" sticks | H | M | idea, after D-10 |
 | "Stop asking?": after the user approves the same thing many times, Otty offers to make it standing. Only the user can say yes | M | M | idea, after standing limits |

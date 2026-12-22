@@ -4,14 +4,14 @@ import { pauseEnd, type PauseChoice } from '../shared/pauseUntil'
 import { describeWhen } from '../shared/when'
 import * as settings from './settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen } from './captureRoute'
-import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, tidyOldChats } from './core'
-import { askHowItWent, setQuiet, tellLogbook, tellSettings } from './notify'
-import { Beside, BESIDE_MINUTES } from './beside'
+import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, nudge, tidyOldChats } from './core'
+import { askFromPool, dropQuestion, setQuiet, tellLogbook, tellSettings } from './notify'
+import { Beside, BESIDE_ANSWERS, BESIDE_MINUTES } from './beside'
 import { signalOtty } from './mood'
 import { trayIcon } from './trayIcon'
 import { startUpdates, updateItems } from './update'
 import { setAppMenu } from './roomy'
-import { expandPanel, getBubble, getPanel, getQuick, openSettings, shrinkPanel } from './windows'
+import { expandPanel, getBubble, getPanel, getQuick, openSettings, sayLineNow, shrinkPanel } from './windows'
 
 // D-45: what the user controls Otty with outside its windows: the menu bar, the hotkeys, and applying settings.
 
@@ -62,10 +62,12 @@ export const beside = new Beside({
     signalOtty({ kind: 'beside', on })
     refreshTray()
   },
-  ask: askHowItWent,
+  ask: (minutes, answer) =>
+    askFromPool({ title: 'How did it go?', detail: `That’s ${minutes} minutes of work.`, answers: BESIDE_ANSWERS }, `That’s ${minutes} minutes. Time for a break?`, answer),
   save: (event) => {
     eventStore().save(event)
     tellLogbook()
+    sayLineNow('It’s in Today')
   }
 })
 
@@ -303,6 +305,7 @@ export function applySettings(u: SettingsUpdate) {
     if (u.workPaused) {
       chat.stopAll()
       beside.stop()
+      dropQuestion()
     }
     void (u.workPaused ? jobs.hold() : jobs.release()).catch((err) => console.error('Could not change what Otty does on its own', err))
     tray?.setToolTip(pausedWords())
@@ -310,6 +313,7 @@ export function applySettings(u: SettingsUpdate) {
     checkPause()
   }
   if (u.morningNote !== undefined) morning.check()
+  if (u.deadlineNudge !== undefined || u.workPaused !== undefined || u.petMode !== undefined) nudge.check()
   if (u.askHotkey !== undefined || u.snapHotkey !== undefined || u.screenHotkey !== undefined) registerHotkeys()
   if (u.showBubble !== undefined) {
     const b = getBubble()

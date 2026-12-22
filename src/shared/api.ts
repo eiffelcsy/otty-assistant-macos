@@ -53,6 +53,7 @@ export const SETTABLE = {
   showBubble: bool,
   speaks: bool,
   morningNote: (x) => x === null || isMorningTime(x),
+  deadlineNudge: oneOf(null, 1, 2, 3),
   notifyDone: bool,
   openAtLogin: bool,
   thinking: bool,

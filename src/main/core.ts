@@ -20,20 +20,21 @@ import { forgetHidden } from './hiddenLines'
 import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from './pebbles'
 import { eventStore } from './calendar/hub'
 import { calendarRange } from './calendar/range'
-import { setOttyCalendar } from './connections/tools'
+import { canvasDeadlines, setOttyCalendar } from './connections/tools'
 import { capStatus } from '../shared/cap'
 import { retentionCutoff } from './store/retention'
 import { signalOtty } from './mood'
-import { forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
+import { askFromPool, busyAsking, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
 import { morningLine, reportLine } from './say'
 import { createMorning } from './morning'
+import { createNudge } from './nudge'
 import { needsYouEntries } from './logbook'
 import { localDay } from '../shared/morning'
 import type { LogSources } from './logbook'
 import type { HomeSources } from './home'
 import type { CalendarItem } from '../shared/types'
 import { serviceAt, serviceById } from '../shared/services'
-import { shownWindows } from './windows'
+import { sayLineNow, shownWindows } from './windows'
 import { refreshAll } from './connections'
 import { setCalendarHelper } from './connections/apple'
 import { setOpener } from './connections/oauth'
@@ -262,6 +263,24 @@ export const morning = createMorning({
   }
 })
 
+/** D-97: one thing due on Canvas, brought up once from the pool, with free time to put aside for it. */
+export const nudge = createNudge({
+  days: () => settings.getStored().deadlineNudge,
+  silent: () => settings.getStored().workPaused || settings.getStored().petMode === 'quiet',
+  busy: busyAsking,
+  state: () => settings.getStored().nudge ?? { told: [] },
+  save: settings.saveNudge,
+  deadlines: canvasDeadlines,
+  events: async (from, to) => (await calendarRange(eventStore(), from, to)).items,
+  ask: (question, answer) => askFromPool(question, `${question.title}: ${question.detail}`, answer),
+  plan: (title, start, end) => {
+    const now = Date.now()
+    eventStore().save({ id: randomUUID(), title, start, end, allDay: false, madeBy: 'otty', created: now, updated: now })
+    tellLogbook()
+    sayLineNow('It’s on your calendar')
+  }
+})
+
 // The pool's speech box steps aside for the chat on show, whose card asks the same question (D-87).
 setShownChat(() => chat.threadId)
 
@@ -339,4 +358,5 @@ export function startServices(): void {
   // D-54: connections of the user's own are checked again at launch.
   void refreshAll().catch((err) => console.error('Could not check connections', err))
   morning.check()
+  nudge.check()
 }
