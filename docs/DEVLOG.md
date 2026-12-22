@@ -106,7 +106,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
 | D-95 | Otty, alive & desktop pet: full-body Otty rigged in Rive (`Float`, `Tread`, `Swim`, `Sit`), `ottyMood` arbiter, and roaming desktop pet with metadata-only sensor and safety suppression | 🔨 `otty-rig`, `pet-sensor`, `Tread`/`Swim`/`Sit`, and desktop-pet roaming merged (2026-12-20); idle CPU, the ✋ check, the on-by-default choice and a clean `.riv` export remain | D-71's float art, the Rive CLI | L in all (spike: M) |
-| D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | 🔨 stage 1 built (2026-12-03); stage 2 next | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
+| D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | 🔨 stages 1 and 2 built (2026-12-22); stage 3 next | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
 | D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. Must finish before the iOS app starts | 🔨 stages 1 and 3 built (2026-12-03), stage 2 begun; the rules apply now | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
 | D-55 | Your features: a non-coder asks and Otty builds a feature on a separate, sandboxed feature host (Cordis-shaped: declared services, revertible), to keep, change, turn off or remove with no effect on core; the builder takes a "world", so Otty Code can be added later | ⏳ after the core services (moved down 2026-11-24) | D-56 (done); services from D-54, D-73 and D-77 | L (step 0: S) |
@@ -217,7 +217,7 @@ A single run before this one also failed `injection-clipboard` once. The model r
 
 **Not now.** The box's hardware and OS image, a relay for faces away from home, a local model on the box (it can already be any `Profile` address), and moving off Electron on the Mac.
 
-## D-94 · Show me: the paw points, you press 🔨 stage 1
+## D-94 · Show me: the paw points, you press 🔨 stages 1 and 2
 
 **Goal.** When Otty's answer is steps on the Mac, each step can show where it happens: Otty's painted paw swims from the pool to the real control and a ripple rings it. The user presses it. Otty never moves the pointer, clicks or types (BRAINSTORM, "Show me how"). The worst a wrong guess can do is point at the wrong thing, so it adds reach without adding risk.
 
@@ -301,6 +301,8 @@ A single run before this one also failed `injection-clipboard` once. The model r
    - **Built (2026-12-03, `feat/show-me`).** `otty-hands locate` found Finder's File menu (with ⇧⌘N), Chrome's Reload button and its Bookmarks menu on a real Mac; smoke steps 225–227 and the `steps-target` eval case pass. The painted paw (`paw`, `ripple-round`), the swim, tap and rings (DESIGN T7), the step in the speech box and Esc followed, and the helper found System Settings' real Night Shift… button. Still owed, in stage 3: Otty's own window can cover the target.
 2. **Browsers, Electron, words on screen, and know-how (M–L).** The accessibility switches; the front-window text recognition fallback; pins and halos; verification; the version lookup (local help, then the maker's docs) with its cache and sources on the card.
    - Done when: Word on the web's "Layout" tab and a button only text recognition finds are both pinned.
+   - **Built (2026-12-22, `feat/show-me-everywhere`).** The helper answers with the control's own name, so `riskyLabel` judges that too; the attack cases are in `showMe.test.ts` and the eval's `injection-steps`. When nothing matches, it hands back the front window, `captureWindow` takes its picture and `findWords` (`src/main/hands.ts`) matches what `otty-ocr` read (step 232). `frontmostApp` reads the version, and a how-to question's hint asks for that version's own help through `search_web`.
+   - **Different from the design, on purpose.** The look-up is the model's `search_web`, not a fixed step in code: it already has the query card, the sent log and the web-off rule. No local Help Books, cache or source line on the card yet: worth it once how-to questions are seen to repeat. No halo either: an unsure match isn't pointed at.
 3. **Guide me (M–L).** A session started from the card: one app, a badge with Stop, the observer ticking steps and the paw moving on, and re-finding the target after scrolls and window moves. It ends on finishing, Stop, ten quiet minutes, or a switch to another app.
 4. **Pro apps (M).** Vision grounding with the crop pass and its check (opt-in, logged). Know-how for Premiere, Resolve, Final Cut, Blender and Figma comes from the version lookup (stage 2), checked against their manuals. Measure each against a small set of real screenshots before calling it supported.
 5. **Later.**
@@ -1061,3 +1063,4 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 229. A step that says File › Export… → Show me points at File with "Open File"; open the menu → the paw hops on an arc to Export…, says the step, with its own shortcut beside it.
 230. A step whose control isn't on screen → Show me says "I can't spot “…” on your screen", and where it might be; no paw shows.
 231. While the paw shows, press Esc → it ebbs away and its window hides; Esc works in the app in front again. ✋ With a menu open, Esc closes the menu (macOS keeps it) and the paw stays.
+232. In an app that doesn't name its buttons, Show me on “Press Reset” → the paw lands on the words “Reset everything” in its window, with the red ring and “Careful”. Turn Screen Recording off and press Show me again → it says it can't spot “Reset”. ✋ On a real page in Chrome, and in Slack or Notion, the paw lands on the button.

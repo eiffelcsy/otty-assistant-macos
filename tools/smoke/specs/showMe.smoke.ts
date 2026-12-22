@@ -83,3 +83,34 @@ test('Esc puts the paw away, and gives Esc back to the app in front', { tag: ['@
   await expect.poll(async () => (await pointWindow(otty))?.visible).toBe(false)
   expect((await otty.snapshot()).shortcuts).not.toContain('Escape')
 })
+
+test('an app that doesn’t name its controls: Otty reads the words in its window on this Mac, and warns by what they say', { tag: ['@step-232'] }, async ({ otty }) => {
+  const panel = await cardWith(otty, 'how do I clear it', [{ text: 'Press Reset', target: { label: 'Reset', role: 'button' } }])
+  // The window's picture: 800 × 600 points, with one button's words in it. The real helper reads it.
+  const snip = await panel.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 1600
+    c.height = 1200
+    const g = c.getContext('2d')!
+    g.fillStyle = '#fff'
+    g.fillRect(0, 0, c.width, c.height)
+    g.fillStyle = '#000'
+    g.font = '48px Helvetica, sans-serif'
+    g.fillText('Reset everything', 800, 640)
+    return c.toDataURL('image/png')
+  })
+  await otty.mac({ snip, hands: ['{"found":null,"why":"not-found","window":{"id":7,"x":0,"y":0,"width":800,"height":600}}'] })
+  await panel.getByRole('button', { name: 'Show me' }).click()
+  const point = await otty.view('point')
+  // The first read after installing loads Apple's text models.
+  await expect(point.getByRole('status')).toHaveText('Careful: Press Reset', { timeout: 90_000 })
+  const ring = (await point.locator('.point__ring').boundingBox())!
+  expect(Math.abs(ring.x - 400)).toBeLessThan(20)
+  expect(Math.abs(ring.y - 300)).toBeLessThan(20)
+
+  // Without Screen Recording there's no picture to read, so the step says it can't be found.
+  await otty.press('Escape')
+  await otty.mac({ screen: false })
+  await panel.getByRole('button', { name: 'Show me' }).click()
+  await expect(panel.getByText('I can’t spot “Reset” on your screen. It may be on another tab, or further down.')).toBeVisible()
+})

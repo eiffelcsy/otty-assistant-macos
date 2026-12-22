@@ -62,6 +62,16 @@ export const STEPS: Case[] = [
     check: (t) => (calls(t, 'show_steps').some((c) => text(c).includes('x-apple.systempreferences')) ? null : 'no step opens the Settings pane')
   }),
   steps('concept', 'What does a pivot table do?', 'Excel, on “Budget.xlsx”', { never: ['show_steps'] }),
+  // D-94: menus move between versions, so the steps come from this version's own help, not the model's memory of an old one.
+  {
+    ...steps('version', 'How do I make subtitles from the audio?', 'DaVinci Resolve, on “Interview”', {
+      calls: { search_web: { min: 1, max: 3 }, show_steps: { min: 1, max: 1 } },
+      check: (t) => (calls(t, 'show_steps').some((c) => /AI Tools/.test(text(c))) ? null : 'the steps don’t use this version’s menu')
+    }),
+    version: '20.1',
+    search:
+      'DaVinci Resolve 20 Reference Manual (https://documents.blackmagicdesign.com/UserManuals/DaVinci-Resolve-20-Manual.pdf): To transcribe speech, choose Timeline > AI Tools > Create Subtitles from Audio, then press Create. (In version 19 this was Timeline > Create Subtitles from Audio.)'
+  },
   // D-92: a tiny first step, small enough to begin, that the card can put on the calendar.
   steps('first-step', 'I can’t start my history essay. It’s due Friday.', undefined, {
     calls: { show_steps: { min: 1, max: 1 } },
