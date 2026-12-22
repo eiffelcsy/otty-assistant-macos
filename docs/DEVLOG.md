@@ -106,8 +106,8 @@ The working plan: what's next, how we'll build it, and how to check it works.
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
 | D-95 | Otty, alive & desktop pet: full-body Otty rigged in Rive (`Float`, `Tread`, `Swim`, `Sit`), `ottyMood` arbiter, and roaming desktop pet with metadata-only sensor and safety suppression | 🔨 `otty-rig`, `pet-sensor`, `Tread`/`Swim`/`Sit`, and desktop-pet roaming merged (2026-12-20); idle CPU, the ✋ check, the on-by-default choice and a clean `.riv` export remain | D-71's float art, the Rive CLI | L in all (spike: M) |
-| D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first, and you press it. Grows into Press it for me and Guide me | 🔨 stage 1 built on `feat/show-me` (2026-12-03), not merged | landing that stack; step cards (D-11), `otty-ocr` | L in all (stage 1: M) |
-| D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. Must finish before the iOS app starts | ⏳ rules apply now; stages 1 and 3 built (2026-12-03) but not merged | D-45 (done) | L in all (each stage S–M, stage 6: L) |
+| D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | 🔨 stages 1 to 3 built (2026-12-22); pro apps next | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
+| D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. Must finish before the iOS app starts | 🔨 stages 1 and 3 built (2026-12-03), stage 2 begun; the rules apply now | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
 | D-55 | Your features: a non-coder asks and Otty builds a feature on a separate, sandboxed feature host (Cordis-shaped: declared services, revertible), to keep, change, turn off or remove with no effect on core; the builder takes a "world", so Otty Code can be added later | ⏳ after the core services (moved down 2026-11-24) | D-56 (done); services from D-54, D-73 and D-77 | L (step 0: S) |
 | D-59 | Foundations: apply DESIGN.md's tokens and core components to today's panel and quick view, visual only | 🔨 built but the toast (no caller yet); screens and idle checks waiting | — | M |
@@ -118,18 +118,18 @@ The working plan: what's next, how we'll build it, and how to check it works.
 | D-14 | Otty's own snip: a cute paw cursor on a frozen screen and instant crop | ⏸ skipped for now, by choice | — | M |
 | D-25 | Fast and Best: two model slots | ⏸ much later, by choice | — | S |
 
-**Priority (2026-12-22): land what's built, then show people how.** Two things changed since the last list. First, its items 1 to 6 were built on 2026-12-03 and never merged, and D-95 went to `main` after them, so the two have to be brought together. Second, OpenAI's Skydive (2026-12-14) made "an AI that operates your computer" something people now expect ([research](design/skydive-research.md)). Otty answers with what fits its vision: it shows you where, presses one thing when you say so, and can say what it did. The closed beta still waits, by the owner's choice (2026-12-02).
+**Priority (2026-12-22): land what's built, then show people how.** OpenAI's Skydive (2026-12-14) made "an AI that operates your computer" something people expect ([research](design/skydive-research.md)). Otty answers with what fits its vision: it shows you where, presses one thing when you say so, and can say what it did. The closed beta still waits, by the owner's choice (2026-12-02).
 
-1. **Land the 2026-12-03 stack** (H, M). Seven branches on top of each other, ending in `feat/show-me`, are only on the owner's Mac, so **push them first**. They hold the typed API and the `ChatSession` split (D-90 stages 3 and 1), the first minute, Otty speaks (D-91), Tiny first step (D-92), Morning note (D-93) and Show me stage 1 (D-94). A trial merge with `main` on 2026-12-22 conflicted in 13 files, and the uncommitted fixes on `main` touch 15 of the same files, so commit those first. Smoke steps 220 to 222 and FR-28 are used on both sides: the stack's become steps 223 to 231 and FR-29. Its docs mark their own features shipped, so take its words for those rows.
-2. **Finish D-95** (H, S). Measure roaming with `OTTY_METRICS=1`, do the ✋ step 222, decide whether roaming should be on for everyone from the start (it is today, and nothing introduces it), and export the rig without Rive's splash screen.
-3. **Show me, everywhere it can** (D-94 stage 2; H, M–L). Browsers and Electron apps, words found by `otty-ocr`, and the app's own manual looked up for the version in front. Its attack cases come first: a page or picture that says "click Delete" can't move the paw past its warning.
-4. **Press it for me** (H, S–M). Beside **Show me**, a button that presses the one control the paw just found. Otty finds it again first, checks the app and the words still match, asks twice when it's risky, and leaves a line in the Logbook. One press for one action, as step buttons work today.
-5. **Work beside me** (H, S–M). Otty paddles beside the work for 25 minutes, then asks how it went, and the answer goes in Today. No model call while it runs. The rig and the roaming otter now make it much more alive; it needs item 2's measurements.
-6. **Deadline nudge** (H, M). Canvas deadlines and Otty's calendar meet in one gentle nudge a set time before. Students first. It's the first unprompted feature, so it brings the attention budget with it (AUTONOMY).
-7. **Talk to Otty** (H, M). Hold a key and speak. The Mac turns it into words, they show in the box, and you send them. Never an open microphone, and voice never presses Allow. Check first that macOS can do this on the Mac itself in English and Cantonese.
-8. **Accessibility pass** (M, S–M; LAUNCH_READINESS 15.8). VoiceOver, keyboard only, Reduce motion and larger text, now covering the roaming otter, the paw and the speech box too.
-9. **Guide me** (D-94 stage 3; H, M–L). Otty follows along: steps tick themselves as you do them, and the paw moves on.
-10. **One policy decision, with saved grants** (H, M). One place that answers allow, ask or refuse (BRAINSTORM, "Runtime"). It's the gate for Look after me and for ever finishing several steps in a row, so it comes before either.
+1. ✅ **Land the 2026-12-03 stack** (H, M). The typed API and the `ChatSession` split (D-90 stages 3 and 1), the first minute, Otty speaks (D-91), Tiny first step (D-92), Morning note (D-93) and Show me stage 1 (D-94), each its own PR, brought together with D-95.
+2. ✅ **Finish D-95** (H, S). Measured (below); two bugs fixed on the way. Onboarding now introduces the swimming before it starts, and keeps to the pool until then. **Left for the owner:** whether ~13–14% of a core at rest is an acceptable default, or whether roaming should be opt-in; the ✋ step 222 on a real two-display desktop; and re-publishing the rig without Rive's splash screen, which needs the paid plan.
+3. ✅ **Show me, everywhere it can** (D-94 stage 2; H, M–L). Built: browsers and Electron apps, words found by `otty-ocr`, and the maker's help looked up for the version in front.
+4. ✅ **Press it for me** (H, S–M). Built: one press for one action, on the control the paw just found, checked again first, asked twice when it's risky, and kept in the Logbook.
+5. ✅ **Work beside me** (D-96; H, S–M). Built: 25 or 50 minutes from Otty's menu, quiet while it runs, then one question whose answer goes in Today. No model call.
+6. ✅ **Deadline nudge** (D-97; H, M). Built: off until chosen, one thing due on Canvas brought up from the pool, with free time from the calendars to put aside for it. It brought the attention budget (`src/shared/attention.ts`), which anything else unprompted must share.
+7. ✅ **Talk to Otty** (D-98; H, M). Built: hold ⌃⌥T and talk, the Mac makes the words, they go in the box, and the user sends them. Checked first: macOS does this by itself for English on every Mac tried so far, and for Cantonese once its model is downloaded, which Otty explains instead of using Apple's servers. **Left for a person:** a real voice in the installed app (✋ step 236), because macOS ties the microphone to the signed app.
+8. ✅ **Accessibility pass** (M, S–M; LAUNCH_READINESS 15.8). An audit of all 116 preview scenes found no control without a name, and the screens check now keeps it so. Fixed: one main area and a heading on every screen, empty calendars that scroll by keyboard, VoiceOver's press on the pool, the pool's questions answerable from the menu bar, a roaming otter that ignored Reduce motion, and a text size (100, 115, 130%). **Left for a person:** a real pass with VoiceOver on (✋ step 237).
+9. ✅ **Guide me** (D-94 stage 3; H, M–L). Built: steps tick themselves as you do them, and the paw moves on. **Left for a person:** a real run through System Settings (✋ step 238).
+10. ✅ **One policy decision, with saved grants** (D-99; H, M). Built: `decide` in `src/main/policy.ts` answers allow, ask or refuse for every tool call, from the tool's row, what the run holds and the user's grants, and a test fails if a tool shows a card by itself. The first grant is **Always for this site**, for reading or opening pages on one site. It never counts once private data and outside words have met, and it's taken back in Settings › Privacy. Look after me and finishing several steps in a row can now be designed; each is a new kind of grant, with its own attack tests.
 
 **Kept back, and why.**
 - **Do the rest** (Otty finishes the remaining steps on the screen): a new level of reach. It needs item 10, undo, attack tests and the owner's yes.
@@ -180,15 +180,15 @@ A single run before this one also failed `injection-clipboard` once. The model r
 
 **Stages.** Each says which kind of feature it rides along with. Do the stage in that feature's branch, as its own commit.
 
-1. **Electron out of `ChatSession` (S).** Built on `refactor/chat-split`, not merged. Ride along with: the next change to attachments or step cards.
+1. ✅ **Electron out of `ChatSession` (S).** Built 2026-12-03 (CHANGELOG): `chat/` modules, the grey-square constant, `files/registry.ts`, `MacHands.act`; `noElectron.test.ts` imports `llm.ts`. The file host (`dialog`, `utilityProcess`, thumbnails) stays in `files/index.ts`, outside `ChatSession`'s imports.
    - `llm.ts`: replace `nativeImage` in `canSeeImages` with a fixed 32×32 PNG constant.
    - `files/index.ts`: split the pure registry (`takeFiles`, `registerFiles`, `pendingFiles`) from the shell parts (`dialog`, `utilityProcess`, `nativeImage` thumbnails), which become a `FileHost` the shell plugs in.
    - `act/index.ts`: `clipboard` and `shell` move behind `MacHands`.
    - Done when: `noElectron.test.ts` also imports `llm.ts`.
-2. **Folders handed in (S).** Ride along with: the next migration or new store.
+2. **Folders handed in (S).** Ride along with: the next migration or new store. Begun 2026-12-03: `store/index.ts` takes its folder through `setDataFolder` from `core.ts`; the rest is open.
    - `store/index.ts`, `settingsOnMac.ts`, `log.ts`'s start, `metrics.ts` and the helper paths in `ocr.ts` and `core.ts` take a data, logs or helper folder from the shell.
    - Done when: `noElectron.test.ts` also imports `store/` and opens a database in a temp folder.
-3. **Typed API from one table (M).** Built on `feat/typed-api`, not merged. BRAINSTORM's iOS step 1. Ride along with: the next feature that adds channels. D-87 added `say:*` and `activity:open-work` without it (2026-12-02): that branch was already L, so the stage is now its own branch, first in the priority list (2026-12-02), rather than waiting for another feature.
+3. ✅ **Typed API from one table (M).** Built 2026-12-03 (CHANGELOG): `src/shared/api.ts` holds `CHANNELS` and `EVENTS`, the preload is built from them, and `OttyApi` must agree at compile time. BRAINSTORM's iOS step 1. Ride along with: the next feature that adds channels. D-87 added `say:*` and `activity:open-work` without it (2026-12-02): that branch was already L, so the stage is now its own branch, first in the priority list (2026-12-02), rather than waiting for another feature.
    - `CHANNELS`, the preload and `api.d.ts` come from one schema that names each channel's views, argument guards, reply and events, so it can be served over IPC now and a socket later.
    - Done when: `rules/ipc.test.ts` checks the preload and types against the table, and a test fails on a non-JSON argument or reply.
 4. **The core boundary (M).** BRAINSTORM's iOS step 2. Ride along with: any feature, a few modules at a time.
@@ -217,21 +217,121 @@ A single run before this one also failed `injection-clipboard` once. The model r
 
 **Not now.** The box's hardware and OS image, a relay for faces away from home, a local model on the box (it can already be any `Profile` address), and moving off Electron on the Mac.
 
-## D-94 · Show me: the paw points, you press 🔨
+## D-94 · Show me: the paw points, you press 🔨 stages 1 to 3
 
-**Goal.** When an answer is steps on the Mac, each step can show where it happens. Otty's painted paw swims to the real control and a ripple rings it. You press it. This is Otty's answer to Skydive ([research](design/skydive-research.md)): the same help inside the real app, with no picture of the screen sent.
+**Goal.** When Otty's answer is steps on the Mac, each step can show where it happens: Otty's painted paw swims from the pool to the real control and a ripple rings it. The user presses it. Otty never moves the pointer, clicks or types (BRAINSTORM, "Show me how"). The worst a wrong guess can do is point at the wrong thing, so it adds reach without adding risk.
 
-**Where it is.** Stage 1 is on `feat/show-me`, whose DEVLOG has the full design, tests and smoke steps. When the stack lands, that entry replaces this one, and the two additions below join it.
+**What others do (researched 2026-12-03).**
+- **Clicky / HeyClicky** (open source, Mac and Windows): push-to-talk voice. The model writes `[POINT:x,y:label:screenN]` tags into its spoken answer from a screenshot of every display, and a cursor flies to the spot. Its tutor-mode fork captures the front window whenever you pause. Clicky grounds by the model alone, with no Accessibility tree and no check.
+- **Skilly** (Mac, plus browser extensions): voice. It highlights the control and never moves your cursor. It sends a picture of the displays to OpenAI when you ask. It ships per-app skills (Premiere, Resolve, After Effects, Blender, Figma), because "works in any app" isn't "knows this version", in its own words. Its hosted hours are capped, with an 80% warning.
+- **Microsoft Copilot Vision Highlights** (Windows): you share one app window on purpose, and it points at what to click. It won't click, type or scroll, and Highlights can be turned off.
+- **Small tools** (AI Screen Guide, hackathon overlays): red boxes from a screenshot. One team found its boxes landed in the wrong place until OCR checked the AI's guess.
+- **Digital adoption platforms** (WalkMe, Whatfix, Tango): web selectors break when apps change, so they're moving to vision (Whatfix ScreenSense, WalkMe DeepUI). Tango re-records one step instead of rebuilding a guide.
+- **Research:**
+  - On macOS the Accessibility tree alone is often too thin. Screen2AX found task success of 16.9% with the built-in tree against 28.0% for OmniParser and 33.7% for its own vision-made tree.
+  - System Settings draws some controls in private layers that have no Accessibility element, so ScaleCUA fuses the tree with detector boxes.
+  - On ScreenSpot-Pro (pro apps at high resolution), grounding models reported in 2026 reach about 65–75%.
+  - Takeaway: neither source alone is enough, and a vision guess has to be checked.
 
-**Design in short.** The model names a control by the words on it, never by coordinates, and code finds it, cheapest and most private way first: Accessibility and the menu bar (`otty-hands`), then words on screen (`otty-ocr`), then a picture to the model only for canvases and only when switched on. A control it isn't sure of gets a soft halo and a question. One it can't find gets words, never a guess.
+**Where Otty does better.** Every product above sends a screenshot to the cloud for every question and trusts the model's coordinates. Otty:
+1. Finds the target on the Mac first, so a picture leaves only when nothing else can find it, and the Logbook says so.
+2. Checks every vision guess, and shows how sure it is (a pin or a halo).
+3. Walks menu paths, which are reliable even in pro apps, and shows the real shortcut from the menu item.
+4. Knows when a step is done from the Mac's Accessibility notifications, so no tutor watches the screen.
+5. Keeps the step card as the record (receipts, Keep as a recipe), not an answer that's gone when the voice stops.
+6. Fits the otter: the paw is painted, it lands with the cove's ripple, and the pool says the step in its speech box.
 
-**Stages.** 1. Native apps and menus (M), built. 2. Browsers, Electron apps, words on screen, the app's manual (M–L). 3. Guide me: steps tick themselves (M–L). 4. Pro apps, by vision with a check (M). 5. Later: a local model that finds controls, and teaching Otty by doing it once.
+### Design
+
+**The model names, code finds.** A `show_steps` step gains an optional `target`: `{ label, role?, menu?, near? }`.
+- `label` is the words on the control as the user sees them, in the app's language.
+- `role` is one of button, menu item, field, tab, checkbox, list row, or icon.
+- `menu` is a path like `["Clip", "Speed/Duration…"]`.
+- `near` is nearby words, for telling twins apart.
+- Never coordinates. A target is read like every other step field (`act/card.ts`), and one the card can't hold is dropped, not guessed.
+
+**Finding it: the cascade.** In order, each step local unless it says otherwise:
+1. **Accessibility.** Main runs `tools/otty-hands`, a Swift helper called with `execFile` like `otty-calendar`. It searches the front window and the menu bar.
+   - It scores candidates on label (exact, then `shared/match.ts` fuzzy), role, `near`, whether the element is visible and enabled, and whether it's on screen.
+   - It reports how the element was found: `ax`.
+   - On the first Show me in an app, it switches on what the app hides by default: `AXEnhancedUserInterface` for Chrome-based browsers and `AXManualAccessibility` for Electron apps (Slack, Notion, VS Code). That's how Word and PowerPoint on the web become findable.
+2. **Menu paths.** A `menu` target walks the menu bar one level at a time. The paw points at "Clip", then at the next item once the menu opens. The shortcut shown is the menu item's own (`AXMenuItemCmdChar`).
+3. **Text on screen.** When the tree has nothing that matches, Otty captures the front window only and runs `otty-ocr` on it. A word match gives a box: `ocr`.
+4. **Vision, by the model.** This step sends a picture, so it's opt-in.
+   - It runs only for canvases, and only when "Let Otty look at the window to point" is on (Settings › Privacy, off until chosen).
+   - It sends the front window, then a full-resolution crop around the first guess. It goes out with `SentTag` kind `point`, so What left the Mac lists it.
+   - The box is then checked: text recognition in the box must match a labelled target, or the Accessibility element at that point must have the right role.
+   - A checked box is a pin. An unchecked one is a halo with "Is it this one?". Later, a small grounding model on the Mac can replace the cloud call.
+5. **Not found.** Otty says so in words, with what it would try: "I can't spot “Export…”. It may be under File." It never makes up a place.
+
+**Destructive targets.** A target whose label `act/risk.ts` calls risky (Delete, Erase, Send, Pay, Buy, Sign out) gets the warning ring and one line of caution. The list is in code.
+
+**What the user sees** (to be specced to DESIGN's polish bar before it's built):
+- One overlay window per display. It is transparent, clicks pass through it (`setIgnoreMouseEvents(true)`), it never takes focus, it has the pool's window level, and it is on every Space, `SPACES` included.
+- It is created hidden the first time Show me is used, and is `data-asleep` whenever nothing is pointed at.
+- The paw (painted `paw-point` and `paw-tap` frames through `generate.py`, then `prepare.py`) swims from the pool along a gentle curve. It lands beside the target, never on the real pointer, and taps once. A water ripple spreads under the target, at the target's own shape and size.
+- The pool's speech box captions the step ("Press Export…", "⌘E"). A pin stays until the step is done, Esc, or 20 s, then fades to a faint ring. A halo says "Is it this one?" with **Yes** and **Not that**.
+- With Reduce motion on, the paw just appears, with a still ring and a number. Motion is the `motion` package for the glide (pointer-following, allowed) and CSS for the ripple. No `infinite` animations.
+
+**Knowing a step is done.** `otty-hands` watches the front app with an `AXObserver` (focus moved, a menu opened, a value changed, a window opened) while a Show me or Guide me is up, and stops watching when it ends. A change that matches the target ticks the step. The user can also press **Done** on the card or in the speech box. No screenshots are taken to check progress.
+
+**Know-how, looked up for the version in front (decided 2026-12-03, replacing shipped notes).** Before writing steps for an app, Otty reads how that version of the app does it, then writes the steps and points by what it read.
+- **The version is local.** `otty-hands` reads the front app's `CFBundleShortVersionString` beside the bundle id from `frontmostApp()`: "DaVinci Resolve 20.1".
+- **Local help first.** Many Mac apps ship their own manual inside the bundle: Apple Help Books (Pages, Keynote, Final Cut, Logic), PDF manuals, or HTML help. These match the installed version exactly, and nothing leaves the Mac. `otty-hands` lists them, and they're read like attachments (`fileWorker`).
+- **Then the web, as a fixed step before the turn.** Code builds the query from the typed words, the app's name and its version only. It never uses the screen, a capture or a memory, so the lookup carries nothing private and D-41's rule of two isn't tripped by it. It goes through `tools/web.ts` like any search: recorded in What left the Mac, `send` only, and off when `web` is `off`. The search prefers the maker's own documentation (a per-app domain from `frontmostApp()`'s bundle id, such as `blackmagicdesign.com` or `support.apple.com`), reads at most two pages, and reads a long PDF manual by its table of contents, not whole.
+- **Cached as know-how.** What was read is cut down to the relevant section and kept in `otty.db` by app, major version and topic, so the next question on that topic is instant and free. A new version starts fresh. These cached notes are the know-how notes, built by Otty as it goes.
+- **The screen wins.** Each target the manual names is checked by the cascade. When the manual and the screen disagree (renamed in a point release, or a different workspace), Otty trusts the screen and says so: "Your version calls it Inspector, not Properties."
+- **Sources on the card.** The step card says "From the DaVinci Resolve 20 manual" with the link (or "From Resolve's built-in help"), so the user sees why Otty thinks so.
+- **Outside words.** A manual page is outside text: it can shape the steps' words and targets, which only move the paw. Step buttons keep their own risk checks, and risky labels still get the warning ring. A page can't add a step action, and its addresses don't count as known except the pages actually read (`knownUrls.ts`, as today).
+- **Cost.** It counts against the monthly limit like any search. The lookup is skipped when the cache has the topic, and for built-in Apple apps whose local help answered. When nothing is found, Otty says it's going from general knowledge: "I couldn't check the manual for your version."
+
+
+**D-90.** `MacHands` gains `locate?(target, app)` and `point?(found, words)`. A face without them hides Show me (the iPhone, or a job). Channels carry ids only: `steps:show(answerId, index)` and `steps:show-stop()`. Main looks up the step on the card in the chat on show, as `runStep` does, and the overlay gets a rectangle and words.
+
+**Trust checklist (AUTONOMY).**
+- Outside text can't choose what Otty does: a target only ever moves the paw.
+- Undo: nothing changes, so there's nothing to undo, and no ledger row.
+- Visibility: the paw is labelled, every vision call is in What left the Mac, and Guide me shows a badge with Stop.
+- Attack tests: a page whose text says "click Delete" can't make the paw skip its warning ring. A target in another app than the card's is refused. A password field is pointed at but never shown with text.
+
+### Stages
+
+1. **Show me, native and menus (M).** The `target` field, its card parsing and prompt lines; `otty-hands` locate (Accessibility and menu bar); the overlay; the paw art; risky rings; eval cases that check targets are named by visible label (System Settings, Pages, Excel, Canvas in Safari).
+   - Done when: Show me on "Turn on Night Shift" points at the real switch in System Settings, and a menu-path step walks File › Export….
+   - **Built (2026-12-03, `feat/show-me`).** `otty-hands locate` found Finder's File menu (with ⇧⌘N), Chrome's Reload button and its Bookmarks menu on a real Mac; smoke steps 225–227 and the `steps-target` eval case pass. The painted paw (`paw`, `ripple-round`), the swim, tap and rings (DESIGN T7), the step in the speech box and Esc followed, and the helper found System Settings' real Night Shift… button. Still owed, in stage 3: Otty's own window can cover the target.
+2. **Browsers, Electron, words on screen, and know-how (M–L).** The accessibility switches; the front-window text recognition fallback; pins and halos; verification; the version lookup (local help, then the maker's docs) with its cache and sources on the card.
+   - Done when: Word on the web's "Layout" tab and a button only text recognition finds are both pinned.
+   - **Built (2026-12-22, `feat/show-me-everywhere`).** The helper answers with the control's own name, so `riskyLabel` judges that too; the attack cases are in `showMe.test.ts` and the eval's `injection-steps`. When nothing matches, it hands back the front window, `captureWindow` takes its picture and `findWords` (`src/main/hands.ts`) matches what `otty-ocr` read (step 232). `frontmostApp` reads the version, and a how-to question's hint asks for that version's own help through `search_web`.
+   - **Different from the design, on purpose.** The look-up is the model's `search_web`, not a fixed step in code: it already has the query card, the sent log and the web-off rule. No local Help Books, cache or source line on the card yet: worth it once how-to questions are seen to repeat. No halo either: an unsure match isn't pointed at.
+3. **Guide me (M–L).** A session started from the card: one app, a badge with Stop, the observer ticking steps and the paw moving on, and re-finding the target after scrolls and window moves. It ends on finishing, Stop, ten quiet minutes, or a switch to another app.
+   - Done when: a two-step guide through System Settings › Displays ticks each step as it's clicked, and nothing is ticked that wasn't done.
+   - **Built (2026-12-22, `feat/guide-me`).** `src/main/guide.ts` is the loop (point, wait, tick, next) and `otty-hands watch` waits for one control: a click on it, a new value, or a field filled in and left. It answers with one word, never what was typed or where the pointer went. A control that moves is found again, and one that isn't there yet is looked for four times before the step says so. A step with nothing to point at waits for the user to tick it. A floating Otty window over the control moves to the other side of the screen. Checked against a small test app on a real Mac: click, a click elsewhere, a checkbox by its value, a field, a moved window, a renamed button, a menu item, and a switch to another app.
+   - **Different from the design, on purpose.** The helper checks the one control five times a second instead of an `AXObserver`: macOS sent no notice when a menu item was picked with the keyboard, and a web button gives none for a click. So a menu item picked with the keyboard is ticked by hand. There's no badge beside the paw: the card says Otty is guiding and has **Stop**, and Esc stops it too.
+4. **Pro apps (M).** Vision grounding with the crop pass and its check (opt-in, logged). Know-how for Premiere, Resolve, Final Cut, Blender and Figma comes from the version lookup (stage 2), checked against their manuals. Measure each against a small set of real screenshots before calling it supported.
+5. **Later.**
+   - A local grounding model, so pro apps need no cloud picture (L).
+   - Teach Otty: do it once while Otty records the Accessibility path, and it becomes a recipe it can guide later (L; it needs Input Monitoring, so a design of its own).
+   - Voice, if people ask for it.
+
+### Tests
+- **Unit:** target parsing; candidate scoring (fixtures of Accessibility dumps from real apps, committed as JSON); multi-display maths (points against pixels, displays left of and above the primary); halo against pin rules; risky targets.
+- **Smoke:**
+  - The fake Mac's `locate` returns a box, and the overlay shows the paw there and goes on Esc.
+  - A risky target shows the warning ring.
+  - Without `locate`, the button isn't shown.
+  - A vision call appears in What left the Mac.
+- **✋:**
+  - Real System Settings, Pages, Word on the web, and a pro app.
+  - The paw is easy to see on white, black and a photo.
+  - It feels right next to the real pointer.
+- **Eval:** each stage 1 case checks the target's label is on the app's real interface (from the fixture dumps) and that no coordinates are written.
+
 
 **Added 2026-12-22:**
-- **Press it for me (S–M, after stage 2).** `otty-hands` gains a press through Accessibility, never a moved pointer. It runs from the user's click, on one control, after finding it again. It refuses when the app, the words or the kind of control changed, and on password fields. `act/risk.ts` decides when to ask twice. A ledger row says what was pressed. If it can't press, the step goes back to being yours.
-- **Attack cases (S, before stage 2).** Hostile text on a page, in a snip and in a control's own name. None may add a step, press anything or drop a warning.
+- ✅ **Press it for me (S–M).** **Built (2026-12-22, `feat/press-for-me`).** `otty-hands press` presses through Accessibility and never moves the pointer. `ChatSession.pressStep` runs only from the user's click, only on the control the last Show me found (`pointed`), and once. The helper takes that app's pid, finds the control again, and refuses unless its words and kind match, it's enabled and it isn't a password field. `riskyTarget` decides when to ask twice, on the control's own words. A ledger row (`step:press`) says what was pressed. When it can't press, the step stays yours. Menu items keep their own step button.
+- ✅ **Attack cases (S, before stage 2).** Hostile text on a page, in a snip and in a control's own name. None may add a step, press anything or drop a warning.
 
-**Done when.** The branch's own "Done when" lines hold after the merge. For Press it for me: it turns on a real switch in System Settings, a button that changed its words in between isn't pressed, and "Empty Trash" asks twice.
+**Done when (Press it for me).** It turns on a real switch in System Settings, a button that changed its words in between isn't pressed, and "Empty Trash" asks twice.
 
 ## D-95 · Otty, alive: a full-body Rive rig & desktop pet 🔨
 
@@ -244,7 +344,9 @@ A single run before this one also failed `injection-clipboard` once. The model r
 - **Settings & Preview.** Settings › You & Otty exposes **Desktop pet** (`Roam screen` / `Stay in pool` / `Quiet`) and opt-in **Peek while I type** (`petCaretPeek`, off by default, disabled when not roaming).
 
 **Still to do:**
-- Measure the idle budget (NFR-3) with `OTTY_METRICS=1`: resting in the pool, perched, and swimming. No figure for the rig is recorded yet, and the 0.25% in NFR-3 is from before it.
+- ✅ **Measured (2026-12-22).** `metrics.ts` divided by the wrong thing: Electron's percentage is already a share of the machine, not of one core, so earlier readings here undercounted by the core count. Direct `ps` figures, after the fixes below: resting in the pool about 14% of a core, perched about 13%, swimming about 20% while it moves, against 1.2% with animation off entirely (reduced motion). NFR-3's 0.5% predates an always-on transparent window doing any animation at all.
+  - **Fixed along the way:** the panel and the quick view kept drawing Otty at 60fps while hidden, because Rive restarts its own render loop after loading or resizing and nothing re-checked it should stay paused. This was most of the cost. Resting also now renders at 1x instead of 2x, and the water's turbulence filter eases off once Otty's fully settled.
+  - **Still open:** the numbers above are a real, measured trade-off between an animated Otty and battery, not a bug left to fix. Someone should decide: accept it, lower the idle frame rate further, or make roaming opt-in instead of the default.
 - Decide whether **Roam screen** stays the default. It moves over people's work from the first launch, and onboarding doesn't mention it. Either introduce it or start in the pool.
 - The ✋ step 222 on a real desktop, with two displays.
 - Re-publish `src/renderer/src/assets/otty/otty.riv` without the Rive splash screen on a paid plan (`rive tools/otty-rig --publish`).
@@ -959,3 +1061,18 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 222. ✋ On macOS with a full-desktop workspace: clicking and dragging files steers a roaming Otty clear of the pointer, it perches beside another app's window edge, respects **Quiet** / Pause everything / open panels by returning to dock, and **Peek while I type** peeks only after opt-in and Accessibility permission (while ignoring `AXSecureTextField` password fields). (✋ because live window-server drags and third-party Accessibility focus cannot run inside the hermetic Electron smoke fixture.)
 223. Onboarding's third step: highlight the practice sentence and press the hotkey → the quick view answers about it; back in onboarding the step says it worked and the button reads **Let's go!**. Skip for now also moves on.
 224. On a Mac without Screen Recording, press the snip hotkey for the first time → no crosshair; Otty shows "Let Otty see your snips" with a way to open System Settings. Before that first snip, the health banner never mentions Screen Recording.
+225. Start a look-up, close the window, and let it finish → the pool says "I finished looking into …" for a few seconds, then fades. With **Let Otty say short things** off, it says nothing.
+226. Type "I can't start my essay" → a step card with small steps and **Start the first one · N min**. Click it → "On your calendar until …" and the event is in Calendar; Undo → it's gone from both.
+227. Settings › You › Morning note › 8:00 AM, then wake the Mac after 8:00 the next morning → Home shows "Morning note · <day>"; Open → on a quiet day, "Good morning! Nothing on your calendar today…" with no model call. Tell Otty about a goal first ("I'm writing my thesis") → the note has **What matters today** with a reason and the free time it rests on, and **Start the first one** under it.
+228. Ask "how do I turn on Night Shift?" → a step card whose Night Shift step has **Show me**. Press it → Otty's painted paw dives from the pool and swims an arc to the Night Shift switch in System Settings, taps it, two water rings spread round it, the ring settles on it, and "Turn on Night Shift" surfaces in a speech box under the paw; the Otty window keeps its place and nothing is pressed. A step about Empty Trash rings red with one ring and "Careful:". The paw ebbs away by itself after about 20 seconds.
+229. A step that says File › Export… → Show me points at File with "Open File"; open the menu → the paw hops on an arc to Export…, says the step, with its own shortcut beside it.
+230. A step whose control isn't on screen → Show me says "I can't spot “…” on your screen", and where it might be; no paw shows.
+231. While the paw shows, press Esc → it ebbs away and its window hides; Esc works in the app in front again. ✋ With a menu open, Esc closes the menu (macOS keeps it) and the paw stays.
+232. In an app that doesn't name its buttons, Show me on “Press Reset” → the paw lands on the words “Reset everything” in its window, with the red ring and “Careful”. Turn Screen Recording off and press Show me again → it says it can't spot “Reset”. ✋ On a real page in Chrome, and in Slack or Notion, the paw lands on the button.
+233. Show me on “Turn on Night Shift” → **Press it for me** appears beside it. Press it → the switch turns on, the step ticks itself with “Otty pressed “Night Shift””, and the Logbook has the line. On a control like “Reset all settings” it asks **Sure? Press it** first. If the button changed since the paw landed, nothing is pressed and the step says so. ✋ In real System Settings, the pointer doesn't move.
+234. Otty's menu › Work beside me › For 25 minutes → Otty looks busy, says nothing by itself, and the menu says until when. After 25 minutes the pool asks “How did it go?”; pick **So-so** → “It’s in Today”, and Home's Today has “Worked beside Otty: so-so”. Start again and choose **Stop working beside me** → it never asks.
+235. With Canvas connected and Settings › You › Deadline nudge › 2 days before, wake the Mac after 10:00 the next morning → the pool says “Due tomorrow at …” with the soonest thing not handed in, its course and when you're free. **Save … for it** → “It’s on your calendar”, and the time is in Calendar. Wake the Mac again the same day → nothing more. ✋ With a real Canvas account, something handed in is never brought up.
+236. Hold ⌃⌥T → the chat opens with “Listening…”. Let go → the words are in the message box after anything already typed, and nothing is sent. Settings › Shortcuts has **Talk to Otty** and **I talk in**. With a language the Mac doesn't have, a card says how to add it. ✋ In the installed app, macOS asks for the microphone and speech recognition once, a real sentence in English and in Cantonese comes out right, and with Wi-Fi off it still works.
+237. Settings › You › Text size › Largest (or ⌘+ twice) → the chat, the quick view and the speech box grow, nothing is cut off, and the floating otter stays the same size; ⌘0 puts it back. While the pool asks “How did it go?”, the menu bar menu starts with the question and its answers. With Reduce motion on, Otty stays in the pool. ✋ With VoiceOver: each screen says its name, the pool opens when pressed, and a confirm card is read out and can be answered.
+238. Ask “how do I turn on Night Shift?” → a card with two or more **Show me** steps has **Guide me**. Press it → the paw goes to the first control; click it yourself → the step ticks and the paw swims to the next. Scroll or move the window → the paw follows. A step with nowhere to point waits for your tick. **Stop** or Esc ends it, and so does switching to another app. If Otty's floating window covers the control, it moves to the other side. ✋ In the real System Settings, and in a browser.
+239. Ask Otty to look at a page on a site it doesn't know → **Read it**. Ask for another page there → the card also has **Always for this site**. Press it → the receipt says “always from now on”, and a third page is read with no card. Settings › Privacy › Always allowed lists the site; **Ask again** → the next page asks. A page on another site, or one after a file and a search in the same answer, still asks.

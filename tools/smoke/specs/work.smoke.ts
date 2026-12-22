@@ -76,7 +76,7 @@ test('a page it hasn’t seen is asked inside its card; the Logbook sends you to
   await expect(panel.locator('.doc-card')).toBeVisible()
 })
 
-test('with no window on the chat, the pool asks in its speech box, and Read it carries the look-up on', { tag: ['@step-218'] }, async ({ otty, world }) => {
+test('with no window on the chat, the pool asks in its speech box, Read it carries the look-up on, and Otty says when it’s done', { tag: ['@step-218', '@step-225'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   // Asleep while the card is answered, so the look-up only meets the page once the panel has closed.
   await otty.control((c) => c.power('suspend'))
@@ -87,7 +87,27 @@ test('with no window on the chat, the pool asks in its speech box, and Read it c
   const say = await otty.view('say')
   await expect(say.getByRole('alertdialog')).toContainText('Can I read this page?', { timeout: 20_000 })
   await expect(say.getByRole('alertdialog')).toContainText(`for “${LOOK.title}”`)
+
+  // Otty swims, and the question stays over his head (D-95).
+  const gap = () =>
+    otty.app.evaluate(({ BrowserWindow }) => {
+      const at = (view: string) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes(`view=${view}`))!.getBounds()
+      return { x: at('say').x - at('bubble').x, y: at('say').y - at('bubble').y }
+    })
+  const moved = () =>
+    otty.app.evaluate(({ BrowserWindow }) => {
+      const b = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('view=bubble'))!
+      const { x, y } = b.getBounds()
+      b.setPosition(x - 300, y - 60)
+    })
+  await moved()
+  const before = await gap()
+  await moved()
+  await expect.poll(gap).toEqual(before)
   await say.getByRole('button', { name: 'Read it' }).click()
+
+  // D-91: the report lands in a chat no window shows, so the pool says so, and the line goes by itself.
+  await expect(say.getByRole('status')).toContainText(`I finished looking into “${LOOK.title}”`, { timeout: 20_000 })
 
   const again = await otty.openPanel()
   await expect(card(again)).toContainText('Looked into it', { timeout: 20_000 })

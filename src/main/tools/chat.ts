@@ -57,12 +57,21 @@ export const showStepsTool: Tool = {
                   type: 'object',
                   description:
                     '{kind:"paste",text,mode:"replace"|"insert"} pastes into the user’s app. {kind:"open",target} opens a web page, an app by name or a Settings pane (x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture). {kind:"menu",path:["File","Export To","PDF…"]} clicks a menu in their app. {kind:"keys",combo:"⌘⇧4"} presses a shortcut. {kind:"copy",text} copies.'
+                },
+                target: {
+                  type: 'object',
+                  description:
+                    'Only when the step presses one named control, so Otty can point at it on screen: {label:"Export…", role:"menu item", menu:["File","Export…"]}. label is the exact words on the control as the user sees it (or its tooltip for an icon), never a description like “the cell”; leave target out for the user’s own content (a cell, a row, their text). role is button, menu item, field, tab, checkbox, switch, list row or icon. menu is the path from the menu bar at the top of the screen, only for menu items there; a ribbon or toolbar tab is a tab, not a menu. near is words beside it when two share a name. app only when it’s a different app from the one I asked from (“System Settings”). Never coordinates.'
                 }
               },
               required: ['text']
             }
           },
-          replaces: { type: 'boolean', description: 'True to update the last card instead of adding one, after the user got stuck' }
+          replaces: { type: 'boolean', description: 'True to update the last card instead of adding one, after the user got stuck' },
+          first_step_minutes: {
+            type: 'number',
+            description: 'Only when helping the user get started on something they keep putting off: how many minutes the first step takes (1 to 25). The card then offers to put it on their calendar now.'
+          }
         },
         required: ['title', 'steps']
       }

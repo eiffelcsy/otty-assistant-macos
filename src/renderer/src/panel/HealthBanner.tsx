@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CapStatus, Permissions, PublicSettings } from '../../../shared/types'
 import { healthProblem } from '../../../shared/health'
+import { HOTKEYS } from '../../../shared/hotkeys'
 import { capNear, capPassed, monthKey } from '../../../shared/cap'
 import { Icon } from '../components/Icon'
 import { keyWords, prettyKey } from '../lib/keys'
@@ -44,7 +45,7 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
   const [open, setOpen] = useState(false)
   const found = healthProblem(perms, settings, cap)
   // D-80: the free shortcut for a taken one, asked once per taken key.
-  const takenKey = found?.kind === 'hotkey' ? (['askHotkey', 'snapHotkey', 'screenHotkey'] as const).find((k) => settings[k] === found.hotkey) : undefined
+  const takenKey = found?.kind === 'hotkey' ? HOTKEYS.find((k) => settings[k] === found.hotkey) : undefined
   const [free, setFree] = useState<{ key: string; accel: string | null } | null>(null)
   useEffect(() => {
     if (takenKey) void window.otty.suggestHotkey(takenKey).then((accel) => setFree({ key: takenKey, accel }), () => {})

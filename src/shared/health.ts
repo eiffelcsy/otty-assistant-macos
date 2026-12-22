@@ -1,4 +1,5 @@
 import type { CapStatus, MonthlyCap, Permissions, PublicSettings } from './types'
+import { HOTKEYS, type HotkeySetting } from './hotkeys'
 import { nearCap } from './cap'
 
 // "Is Otty able to do what I'll ask?" A shortcut that silently does nothing is the worst first impression, so the
@@ -16,22 +17,23 @@ export type HealthProblem =
   /** 80% of it is used (D-57): said once a month, until the user has seen it. */
   | { kind: 'near'; cap: CapStatus }
 
-const WHAT: Record<'askHotkey' | 'snapHotkey' | 'screenHotkey', string> = {
+const WHAT: Record<HotkeySetting, string> = {
   askHotkey: 'asking about highlighted text',
   snapHotkey: 'snapping part of the screen',
-  screenHotkey: 'capturing the whole screen'
+  screenHotkey: 'capturing the whole screen',
+  talkHotkey: 'talking to Otty'
 }
 
 /** The most important problem, or null when everything works. Losing data comes first, then Accessibility: without it, the main shortcut does nothing. */
 export function healthProblem(
   perms: Permissions | null,
-  s: Pick<PublicSettings, 'takenHotkeys' | 'askHotkey' | 'snapHotkey' | 'screenHotkey'> & Partial<Pick<PublicSettings, 'capNoticed' | 'screenAsked' | 'databaseFailed'>>,
+  s: Pick<PublicSettings, 'takenHotkeys' | HotkeySetting> & Partial<Pick<PublicSettings, 'capNoticed' | 'screenAsked' | 'databaseFailed'>>,
   cap: CapStatus | null = null,
   now = new Date()
 ): HealthProblem | null {
   if (s.databaseFailed) return { kind: 'database' }
   if (perms?.platform === 'darwin' && !perms.accessibility) return { kind: 'accessibility' }
-  for (const key of ['askHotkey', 'snapHotkey', 'screenHotkey'] as const) {
+  for (const key of HOTKEYS) {
     if (s.takenHotkeys.includes(s[key])) return { kind: 'hotkey', hotkey: s[key], what: WHAT[key] }
   }
   // Only once Otty has asked, at the first snip: before then, nothing is broken.

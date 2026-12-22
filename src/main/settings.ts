@@ -1,4 +1,4 @@
-import type { PublicSettings, SettingsUpdate, WindowState } from '../shared/types'
+import type { Grant, PublicSettings, SettingsUpdate, WindowState } from '../shared/types'
 import { defaultHomeLanguage } from './language'
 import { profileFor } from './providers/profiles'
 import { serviceAt, type ServiceId } from '../shared/services'
@@ -6,6 +6,7 @@ import { cleanCap } from '../shared/cap'
 import { cleanPauseEnd } from '../shared/pauseUntil'
 import { HOME_WIDGETS } from '../shared/homeWidgets'
 import type { SavedConnection } from './connections/types'
+import type { NudgeState } from './nudge'
 
 // The settings and the keys, over a small backend (D-45 step 3). The Mac's, in `settingsOnMac.ts`, is plugged in by
 // `core.ts`, so this module, and the tool loop that reads it, never import electron.
@@ -68,6 +69,10 @@ export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'need
   moveDeclined?: boolean
   /** D-54: connections, each with its secret locked by the Keychain. Main's alone: never public, never settable. */
   connections?: SavedConnection[]
+  /** D-93: the day the morning note was last made, and its chat. Main's alone. */
+  morningMade?: { day: string; chatId: string | null }
+  /** D-97: what the deadline nudge brought up, and the attention budget. Main's alone. */
+  nudge?: NudgeState
 }
 
 const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
@@ -81,6 +86,10 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
+  talkHotkey: 'Control+Alt+T',
+  talkLanguage: 'en',
+  textSize: 1,
+  grants: [],
   onboarded: false,
   shareAppContext: true,
   rememberChats: true,
@@ -93,6 +102,9 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   capNoticed: null,
   homeUsed: false,
   screenAsked: false,
+  speaks: true,
+  morningNote: null,
+  deadlineNudge: null,
   languageSwitch: null,
   myTiles: [],
   homeWidgets: [...HOME_WIDGETS]
@@ -164,7 +176,7 @@ export function getStored(): StoredSettings {
 
 export function getPublic(): PublicSettings {
   const s = load()
-  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, ...rest } = s
+  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, ...rest } = s
   return {
     ...rest,
     hasApiKey: Boolean(apiKeys?.[serviceAt(s.baseUrl)]) || Boolean(envKey(s)),
@@ -226,6 +238,24 @@ export function saveWindowBounds(state: WindowState, bounds: { x: number; y: num
 
 export function saveBubblePosition(pos: { x: number; y: number }): void {
   load().bubblePosition = pos
+  persist()
+}
+
+export function saveMorningMade(day: string, chatId: string | null): void {
+  load().morningMade = { day, chatId }
+  persist()
+}
+
+export function saveNudge(state: NudgeState): void {
+  load().nudge = state
+  persist()
+}
+
+export const hasGrant = (tool: Grant['tool'], host: string): boolean => load().grants.some((g) => g.tool === tool && g.host === host)
+
+export function saveGrant(tool: Grant['tool'], host: string, on: boolean): void {
+  const s = load()
+  s.grants = [...s.grants.filter((g) => g.tool !== tool || g.host !== host), ...(on ? [{ tool, host, at: Date.now() }] : [])]
   persist()
 }
 

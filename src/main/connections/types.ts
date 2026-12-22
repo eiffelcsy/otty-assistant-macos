@@ -79,6 +79,8 @@ export interface CanvasItem {
   due?: number
   kind: string
   url?: string
+  /** Handed in, or ticked off in the planner. */
+  done: boolean
 }
 
 export interface CanvasAnnouncement {

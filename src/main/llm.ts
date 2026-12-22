@@ -1,9 +1,13 @@
 import { randomUUID } from 'crypto'
 import { pebblesOf, type Pebble } from '../shared/pebbles'
-import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, MemoryNote, RewindPlan, SendOptions, StepApp, StepCard, Twist } from '../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, Grant, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepTarget, Twist } from '../shared/types'
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
 import { receiptFor } from './cards'
+import { guide } from './guide'
+import { grantFor } from './policy'
+import { riskyTarget, showMe } from './showMe'
+import { cleanFields } from './calendar/fields'
 import type { EventStore } from './calendar/store'
 import { tablesIn, type Table } from '../shared/table'
 import { buildChart } from './chart'
@@ -24,6 +28,7 @@ import { runLoop } from './loop'
 import { begin, canUndo, type Ledger } from './ledger'
 import { count } from './usage'
 import { instantAnswer } from './math'
+import type { ActResult } from './act'
 import { isRisky } from './act/risk'
 import { stepCard } from './act/card'
 import { forget as forgetMemory, observe, remember, undo, type LearnTurn, type MemoryStore } from './memory'
@@ -33,6 +38,7 @@ import { cleanTitle, explainTerm } from './chat/background'
 import { hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
 import { offerJob, planEvent } from './chat/offers'
 import { againTurn, askedAgain, keptCaptures, planOf, undoChosen } from './chat/rewind'
+import { habitLine, spokenLine } from './say'
 
 // The conversation: what's sent, what comes back and what's saved. Talking to the model service is `providers/`.
 
@@ -48,7 +54,7 @@ interface LiveTurn {
   abort: AbortController
   answer: Answer
   /** Each waiting card's answer. `why` says why it ended, when it wasn't the user's choice. */
-  confirms: Map<string, (ok: boolean, why?: string) => void>
+  confirms: Map<string, (ok: boolean, why?: string, always?: boolean) => void>
   /** The confirm card on show, so coming back to the chat shows it again. */
   asking?: { confirmId: string; card: ConfirmCard }
   /** The receipt of a card just allowed, which gets its Undo once the tool says how (D-60). */
@@ -88,6 +94,8 @@ export interface SessionHooks {
   withdrawJob?(id: string): Promise<void>
   /** The first answer in the home language, so the message box can start offering the language button. */
   onHomeUsed?(): void
+  /** A short line for the pool to say about this chat (D-91). Whoever plugs it in decides whether it's said. */
+  onSpoken?(chatId: string, line: string): void
 }
 
 
@@ -108,6 +116,8 @@ export interface SessionDeps {
   mac: MacHands
   /** D-73: Otty's own calendar. Always the database's, whatever "Remember my chats" says. */
   eventStore(): EventStore
+  /** "Always for this site". Left out, every card asks every time. */
+  grants?: { has(tool: Grant['tool'], host: string): boolean; add(tool: Grant['tool'], host: string): void }
 }
 
 export class ChatSession {
@@ -221,6 +231,7 @@ export class ChatSession {
   async rewind(messageId: string, undoIds: string[], mode: 'retry' | 'edit', twist?: Twist): Promise<EditDraft | null> {
     const turn = this.latestTurn(messageId)
     if (!turn || (mode === 'retry' && turn.answers.some((a) => a.calc))) return null
+    if (this.guiding) this.stopShowing()
     const { thread, user, userAt, historyAt, asked, answers } = turn
     await undoChosen({ deps: this.deps, hooks: this.hooks }, thread.id, answers, new Set(undoIds))
     if (mode === 'edit' && user.text.trim()) this.drafts.set(thread.id, user.text)
@@ -249,6 +260,7 @@ export class ChatSession {
 
   /** Starts a new conversation. The old one stays in Recent chats, and carries on if it's still answering. */
   reset(): void {
+    if (this.guiding) this.stopShowing()
     this.thread = newThread()
   }
 
@@ -289,6 +301,7 @@ export class ChatSession {
   }
 
   private show(thread: Thread, focusMessageId?: string, turn?: LiveTurn): void {
+    if (this.guiding && thread.id !== this.thread.id) this.stopShowing()
     this.thread = thread
     const draft = this.drafts.get(thread.id)
     this.emit({
@@ -297,7 +310,8 @@ export class ChatSession {
       focusMessageId,
       ...(draft ? { draft } : {}),
       ...(thread.learn === false ? { learn: false as const } : {}),
-      ...(turn ? { streaming: turn.answerId } : {})
+      ...(turn ? { streaming: turn.answerId } : {}),
+      ...(this.guiding ? { guiding: this.guiding.answerId } : {})
     })
     if (turn?.asking) this.emit({ type: 'confirm', id: turn.answerId, ...turn.asking })
   }
@@ -382,13 +396,13 @@ export class ChatSession {
     for (const id of [...this.live.keys()]) this.stopChat(id)
   }
 
-  respondConfirm(id: string, allow: boolean): void {
+  respondConfirm(id: string, allow: boolean, always = false): void {
     for (const turn of this.live.values()) {
       const resolve = turn.confirms.get(id)
       if (!resolve) continue
       turn.confirms.delete(id)
       turn.asking = undefined
-      resolve(allow)
+      resolve(allow, undefined, always)
     }
   }
 
@@ -509,7 +523,10 @@ export class ChatSession {
     if (!this.learns(thread)) return
     const app = (turn.captures[0]?.app ?? turn.app)?.name ?? null
     const fresh = safely([], () => observe(this.deps.memory(), { app, language: turn.language, action: turn.action, typed: turn.typed }))
-    for (const m of fresh) this.note(thread, answer, { memoryId: m.id, text: m.text, action: 'added' })
+    for (const m of fresh) {
+      this.note(thread, answer, { memoryId: m.id, text: m.text, action: 'added' })
+      this.hooks.onSpoken?.(thread.id, habitLine(m.text))
+    }
   }
 
   /** "Think deeper" means always think. Otherwise only a real problem is worth the wait. */
@@ -547,12 +564,13 @@ export class ChatSession {
     let used = resend?.used ?? []
     if (!resend) {
       // Saved as sent: nothing already sent may change, or DeepSeek's cache misses from that point on.
-      const where = (captures[0]?.app ?? app)?.name ?? null
+      const from = captures[0]?.app ?? app
+      const where = from?.name ?? null
       const memory = memoryNote(this.deps.settings().learn ? this.deps.memory() : null, [turn.typed, capturedText(captures)].join(' '), where, history)
       used = memory.used
       const stepNotes = this.stepNotes.get(thread.id) ?? []
       this.stepNotes.delete(thread.id)
-      const hints = turn.action ? [] : turnHints({ typed: turn.typed, picture: captures.some((c) => c.context.kind === 'image'), app: where, learn: this.learns(thread), table: this.tables.has(thread.id) })
+      const hints = turn.action ? [] : turnHints({ typed: turn.typed, picture: captures.some((c) => c.context.kind === 'image'), app: where, version: from?.version, web: this.deps.profile().web !== 'off', learn: this.learns(thread), table: this.tables.has(thread.id) })
       const note = [turnNote(language, home), memory.note, hiddenNote(turn.hidden), ...hints, ...stepNotes].filter(Boolean).join('\n')
       history.push({ role: 'user', content: withNote(userContent(text, captures, app, files), note) })
     }
@@ -602,7 +620,8 @@ export class ChatSession {
           taint,
           cause: { chatId: thread.id, answerId: id },
           sent: { chatId: thread.id, group: id },
-          confirm: (card) => this.askConfirm(live, card),
+          confirm: (card, url) => this.askConfirm(live, card, grantFor(card.kind === 'read' ? 'read_page' : card.kind === 'open' ? 'open_url' : '', url, taint), !taint.outside),
+          granted: (tool, host) => this.deps.grants?.has(tool, host) ?? false,
           knownUrl: (url) => isKnownUrl(url, history),
           mac: this.deps.mac,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app),
@@ -628,6 +647,10 @@ export class ChatSession {
           if (e.type === 'text') {
             answer.text += e.text
             this.tell(thread, { type: 'delta', id, text: e.text })
+          }
+          if (e.type === 'tool-result') {
+            const line = spokenLine(e.name, e.outcome)
+            if (line) this.hooks.onSpoken?.(thread.id, line)
           }
           if (e.type === 'tool-result' && isLasting(e.name) && e.outcome.status === 'done') answer.lasting = [...(answer.lasting ?? []), e.outcome.result.slice(0, 160)]
           if (e.type === 'tool-result' && live.undoable) this.receiptUndo(live, e.outcome)
@@ -700,12 +723,21 @@ export class ChatSession {
     }
   }
 
+  /** Sites allowed once since Otty opened, by tool: the next card offers "Always for this site", once. */
+  private sites = new Map<string, 'yes' | 'offered'>()
+
   /** Shows a card and waits. However it ends, it leaves a receipt in the answer, saved with the turn (D-60). */
-  private askConfirm(turn: LiveTurn, card: ConfirmCard): Promise<boolean> {
+  private askConfirm(turn: LiveTurn, asked: ConfirmCard, grant: Omit<Grant, 'at'> | null = null, mayOffer = false): Promise<boolean> {
     const confirmId = randomUUID()
+    const site = grant && `${grant.tool} ${grant.host}`
+    const card: ConfirmCard = site && mayOffer && this.deps.grants && this.sites.get(site) === 'yes' ? { ...asked, always: true } : asked
+    if (site && card.always) this.sites.set(site, 'offered')
     return new Promise((resolve) => {
-      turn.confirms.set(confirmId, (allowed, why) => {
-        const receipt = receiptFor(card, allowed, why)
+      turn.confirms.set(confirmId, (allowed, why, always) => {
+        const keep = allowed && always && card.always && grant
+        if (keep) this.deps.grants?.add(keep.tool, keep.host)
+        if (site && allowed && !this.sites.has(site)) this.sites.set(site, 'yes')
+        const receipt = receiptFor(card, allowed, keep ? 'always from now on' : why)
         const at = (turn.answer.receipts = [...(turn.answer.receipts ?? []), receipt]).length - 1
         turn.undoable = allowed && (card.kind === 'reminder' || card.kind === 'job' || card.kind === 'event') ? { at, kind: card.kind } : undefined
         this.tell(turn.thread, { type: 'receipt', id: turn.answerId, at, receipt })
@@ -832,6 +864,119 @@ export class ChatSession {
   private saveCard(answerId: string, at: number, card: StepCard): void {
     this.persist(this.thread, { messages: at, history: this.thread.history.length })
     this.emit({ type: 'steps', id: answerId, card })
+    if (this.guiding?.answerId === answerId) this.guiding.changed()
+  }
+
+  /** D-94: which Show me is pointing. A new one, or Stop, makes the last one let go. */
+  private pointing = 0
+  /** The control the paw is on, the only one Press it for me can press. */
+  private pointed: { answerId: string; index: number; on: FoundTarget } | null = null
+
+  /**
+   * Show me (D-94): Otty's paw points at the step's control in its app. The step is looked up here, so only a
+   * target on the card is pointed at, and nothing is clicked or typed. When there's nothing to point at, the step
+   * says why.
+   */
+  async showStep(answerId: string, index: number): Promise<PressOffer> {
+    const found = this.card(answerId, index)
+    const step = found?.card.steps[index]
+    if (!found || !step?.target) return null
+    this.endGuide()
+    const token = ++this.pointing
+    this.pointed = null
+    const { on, note } = await this.pointAt(step, found.card)
+    if (token !== this.pointing) return null
+    this.noteStep(answerId, index, note)
+    if (!on?.press || !this.deps.mac.press) return null
+    this.pointed = { answerId, index, on }
+    return riskyTarget(step.target, on) ? 'ask' : 'press'
+  }
+
+  private pointAt(step: Step, card: StepCard, onEsc?: () => void): Promise<{ on?: FoundTarget; note?: string }> {
+    const mac = this.deps.mac
+    const token = this.pointing
+    if (!step.target) return Promise.resolve({ note: '' })
+    if (!mac.locate || !mac.point) return Promise.resolve({ note: 'Show me needs Otty on your Mac.' })
+    const hands = { locate: (t: StepTarget, a: StepApp | null, w?: number) => mac.locate!(t, a, w), point: (f: FoundTarget, w: string, r: boolean) => mac.point!(f, w, r, onEsc) }
+    return showMe(hands, step.target, card.app ?? null, () => token === this.pointing, step.text)
+  }
+
+  /** What a step says about itself, saved only when it changed. */
+  private noteStep(answerId: string, index: number, note?: string): void {
+    const found = this.card(answerId, index)
+    const step = found?.card.steps[index]
+    if (!found || !step || (note || undefined) === step.note) return
+    if (note) step.note = note
+    else delete step.note
+    this.saveCard(answerId, found.at, found.card)
+  }
+
+  /** The card Guide me is following. */
+  private guiding: { answerId: string; stop: AbortController; changed: () => void } | null = null
+
+  /** Guide me (D-94): the paw goes from step to step as the user does them. It points and waits, and never presses. */
+  async guideMe(answerId: string): Promise<void> {
+    const card = this.card(answerId, 0)?.card
+    if (!card) return
+    this.stopShowing()
+    const waiting: (() => void)[] = []
+    const mine = { answerId, stop: new AbortController(), changed: () => waiting.splice(0).forEach((go) => go()) }
+    this.guiding = mine
+    this.emit({ type: 'guide', id: answerId, on: true })
+    const thread = this.thread
+    await guide(
+      {
+        next: () => {
+          const i = this.card(answerId, 0)?.card.steps.findIndex((s) => !s.done) ?? -1
+          return i < 0 ? null : i
+        },
+        point: (i) => this.pointAt(card.steps[i], card, () => this.stopShowing()),
+        leave: (i, note) => {
+          this.deps.mac.unpoint?.()
+          if (note) this.noteStep(answerId, i, note)
+          else this.hooks.onSpoken?.(thread.id, card.steps[i].text)
+        },
+        watch: async (i, on, ms, signal) => this.deps.mac.watch?.(card.steps[i].target!, on, ms, signal) ?? 'failed',
+        tick: (i) => {
+          delete card.steps[i].note
+          this.tickStep(answerId, i, true)
+        },
+        changed: () => new Promise((resolve) => waiting.push(resolve))
+      },
+      mine.stop.signal
+    )
+    if (this.guiding === mine) this.stopShowing()
+  }
+
+  private endGuide(): void {
+    const was = this.guiding
+    if (!was) return
+    this.guiding = null
+    was.stop.abort()
+    this.emit({ type: 'guide', id: was.answerId, on: false })
+  }
+
+  /** Press it for me (D-94): one press of the control the paw just found, from the user's click, written down first. */
+  async pressStep(answerId: string, index: number, sure = false): Promise<void> {
+    const found = this.card(answerId, index)
+    const step = found?.card.steps[index]
+    const on = this.pointed?.answerId === answerId && this.pointed.index === index ? this.pointed.on : null
+    if (!found || !step?.target || !on || !this.deps.mac.press) return
+    if (riskyTarget(step.target, on) && !sure) return
+    // One Show me, one press.
+    this.stopShowing()
+    const thread = this.thread
+    const done = begin({ tool: 'step:press', chatId: thread.id, answerId, summary: `Pressed “${on.name}”: ${step.text}`, undo: 'none' }, this.deps.ledger())
+    const result = await this.deps.mac.press(step.target, on)
+    done({ status: result.ok ? 'done' : 'failed' })
+    this.stepRan(thread, answerId, found, step, result)
+  }
+
+  stopShowing(): void {
+    this.endGuide()
+    this.pointing++
+    this.pointed = null
+    this.deps.mac.unpoint?.()
   }
 
   /** The user pressed a step's button. The step is looked up here, so only what's on the card can run. */
@@ -846,6 +991,11 @@ export class ChatSession {
     // A Mac-only ability: without the Mac's hands, the step says so (D-90).
     const result = this.deps.mac.act ? await this.deps.mac.act(step.action, found.card.app ?? null) : { ok: false, message: 'This step needs Otty on your Mac.' }
     done({ status: result.ok ? 'done' : 'failed' })
+    this.stepRan(thread, answerId, found, step, result)
+  }
+
+  /** A step's button did its thing: the card says how it went, and the model hears about it when it didn't work. */
+  private stepRan(thread: Thread, answerId: string, found: { at: number; card: StepCard }, step: Step, result: ActResult): void {
     step.note = result.message
     if (result.ok) step.done = true
     if (result.manual) step.manual = true
@@ -854,6 +1004,35 @@ export class ChatSession {
       this.stepNotes.set(thread.id, [...notes, `[The step “${withoutUrls(step.text)}” didn't work: ${result.message}]`])
     }
     if (thread === this.thread) this.saveCard(answerId, found.at, found.card)
+  }
+
+  /**
+   * Start the first one (D-92): the card's first step goes on Otty's calendar from now, for the minutes the card
+   * says, written down first so the Logbook can take it back. `on` false takes it off again. The card is looked up
+   * here, so only what it says can be added.
+   */
+  startFirstStep(answerId: string, on: boolean): void {
+    const found = this.card(answerId, 0)
+    const start = found?.card.start
+    if (!found || !start) return
+    const thread = this.thread
+    const events = this.deps.eventStore()
+    if (on && !start.eventId) {
+      const now = Date.now()
+      const fields = cleanFields({ title: found.card.steps[0].text, start: now, end: now + start.minutes * 60_000, allDay: false })
+      if (!fields) return
+      const id = randomUUID()
+      const done = begin({ tool: 'start_first_step', chatId: thread.id, answerId, summary: `Put “${fields.title}” on the calendar`, undo: 'event' }, this.deps.ledger())
+      events.save({ id, ...fields, madeBy: 'otty', chatId: thread.id, answerId, created: now, updated: now })
+      done({ status: 'done', ref: id, undoLabel: `Remove “${fields.title}” from the calendar` })
+      start.eventId = id
+      start.until = fields.end
+    } else if (!on && start.eventId) {
+      if (events.remove(start.eventId)) this.deps.ledger()?.markUndone(thread.id, 'event', start.eventId)
+      delete start.eventId
+      delete start.until
+    } else return
+    this.saveCard(answerId, found.at, found.card)
   }
 
   tickStep(answerId: string, index: number, done: boolean): void {

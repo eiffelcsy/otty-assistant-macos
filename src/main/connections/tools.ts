@@ -1,7 +1,8 @@
 // D-54: the tools connections offer. Built-in ones are entries in TOOLS like any other; the user's own are made from their pinned copies (decision 7) and come after every static tool.
 import { connectionCard } from '../cards'
 import { record } from '../sent'
-import { needsCard, setExtraSafety, type Safety } from '../toolSafety'
+import { permit } from '../policy'
+import { setExtraSafety, type Safety } from '../toolSafety'
 import { declined, hostOf, text, webOff, type Tool, type ToolContext, type ToolDef, type ToolOutcome } from '../tools'
 import { appleEvents, appleReminders } from './apple'
 import { canvasAnnouncements, canvasDue } from './canvas'
@@ -208,6 +209,19 @@ const CANVAS_ANN_DEF = fn(
   {}
 )
 
+/** What has a due date to hand something in; a planner note or an announcement hasn't. */
+const HAND_IN = new Set(['assignment', 'sub_assignment', 'quiz', 'discussion_topic'])
+
+/** D-97: what's due and not handed in, for the deadline nudge. Null when Canvas isn't connected or can't be read. */
+export async function canvasDeadlines(from: number, to: number): Promise<{ id: string; title: string; course: string; due: number }[] | null> {
+  const c = usable('canvas')
+  if (!c || !online()) return null
+  const got = await attempt('canvas', 'Canvas', () => canvasDue(c.url!, tokenOf(c), from, to))
+  if ('words' in got) return null
+  record({ kind: 'connection', service: 'Canvas', host: hostOf(c.url!), local: false, what: `Read ${got.value.length} items for the deadline nudge` })
+  return got.value.flatMap((i) => (i.due && !i.done && HAND_IN.has(i.kind) ? [{ id: i.url ?? `${i.course} ${i.title}`, title: i.title, course: i.course, due: i.due }] : []))
+}
+
 const canvasDueTool: Tool = {
   offer: ({ connections, web }) => (connections.has('canvas') && web !== 'off' ? CANVAS_DUE_DEF : null),
   label: () => ({ icon: 'brand-canvas', label: 'Checking Canvas' }),
@@ -258,7 +272,7 @@ const notionSearchTool: Tool = {
     const c = usable('notion')
     if (!c) return { result: 'Notion isn’t connected.', status: 'error' }
     const query = text(args, 'query')
-    if (needsCard('notion_search', ctx.taint) && !(await ctx.confirm(connectionCard('Notion', 'Search', query, true)))) return declined
+    if (!(await permit('notion_search', ctx, () => connectionCard('Notion', 'Search', query, true)))) return declined
     const got = await attempt('notion', 'Notion', () => notionSearch(tokenOf(c), query))
     if ('words' in got) return { result: got.words, status: 'error' }
     note(ctx, 'Notion', 'api.notion.com', false, `Searched, ${got.value.length} pages`)
@@ -282,7 +296,7 @@ const notionPageTool: Tool = {
     const c = usable('notion')
     if (!c) return { result: 'Notion isn’t connected.', status: 'error' }
     const id = text(args, 'id')
-    if (needsCard('notion_page', ctx.taint) && !(await ctx.confirm(connectionCard('Notion', 'Open a page', id, true)))) return declined
+    if (!(await permit('notion_page', ctx, () => connectionCard('Notion', 'Open a page', id, true)))) return declined
     const got = await attempt('notion', 'Notion', () => notionPage(tokenOf(c), id))
     if ('words' in got) return { result: got.words, status: 'error' }
     note(ctx, 'Notion', 'api.notion.com', false, `Read “${got.value.title.slice(0, 60)}”`)
@@ -337,7 +351,7 @@ export function ownToolDefs(allowed: ReadonlySet<string>): ToolDef[] {
 export function ownSafety(name: string): Safety | undefined {
   const own = ownTools().find((o) => o.name === name)
   if (!own) return undefined
-  return { reads: 'private', outside: true, leaves: true, changes: own.tool.readOnly ? 'nothing' : 'lasting' }
+  return { reads: 'private', outside: true, leaves: true, changes: own.tool.readOnly ? 'nothing' : 'lasting', asks: own.tool.readOnly ? 'mixed' : 'always' }
 }
 
 export function ownTool(name: string): Tool | undefined {
@@ -349,7 +363,7 @@ export function ownTool(name: string): Tool | undefined {
     label: () => ({ icon: 'puzzle-alt', label: `Using ${conn.label}: ${tool.title}` }),
     async run(args, ctx) {
       if (webOff()) return { result: 'Connections are off with this model.', status: 'error' }
-      if ((!tool.readOnly || needsCard(name, ctx.taint)) && !(await ctx.confirm(connectionCard(conn.label, tool.title, JSON.stringify(args), tool.readOnly)))) return declined
+      if (!(await permit(name, ctx, () => connectionCard(conn.label, tool.title, JSON.stringify(args), tool.readOnly)))) return declined
       note(ctx, conn.label, hostOf(conn.url!), false, `Used ${tool.title}`)
       try {
         const r = await callTool(conn, tool.name, args)

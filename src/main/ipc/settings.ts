@@ -3,11 +3,12 @@ import { activeProfile } from '../providers'
 import { diagnosticsReport, feedbackText } from '../diagnostics'
 import { lastDay, lastLines, logFolder } from '../log'
 import { copyText } from '../macHands'
-import type { KeepChats, PermissionKind, SettingsCounts, SettingsUpdate, UsageReport } from '../../shared/types'
+import type { Grant, KeepChats, PermissionKind, SettingsCounts, SettingsUpdate, UsageReport } from '../../shared/types'
+import type { HotkeySetting } from '../../shared/hotkeys'
 import { serviceAt, serviceById } from '../../shared/services'
 import * as settings from '../settings'
 import { applySettings, suggestHotkey } from '../controls'
-import { cap, pebbles, usageMeter } from '../core'
+import { cap, pebbles, setGrant, usageMeter } from '../core'
 import { testConnection } from '../chat/background'
 import { getPermissions, openPermissionSettings } from '../permissions'
 import { chatStore } from '../store'
@@ -49,6 +50,7 @@ export function registerSettings(): void {
   // One setting, saved as it changes (D-61). The value is checked against its key's guard; null means refused.
   handle('settings:set', (_e, key: keyof typeof SETTABLE, value: unknown) => (SETTABLE[key](value) ? applySettings({ [key]: value }) : null))
   // The real numbers for the forget prompts: chats kept, how many each retention would forget, and notes.
+  handle('grants:remove', (_e, tool: Grant['tool'], host: string) => setGrant(tool, host, false))
   handle('settings:counts', async (): Promise<SettingsCounts> => {
     const chats = settings.getStored().rememberChats ? await chatStore().list() : []
     const older = (keep: KeepChats) => {
@@ -75,7 +77,7 @@ export function registerSettings(): void {
     return { mailed: true }
   })
   handle('help:logs', () => shell.openPath(logFolder()))
-  handle('hotkeys:suggest', (_e, key: 'askHotkey' | 'snapHotkey' | 'screenHotkey') => suggestHotkey(key))
+  handle('hotkeys:suggest', (_e, key: HotkeySetting) => suggestHotkey(key))
   handle('usage:get', (): UsageReport => {
     const service = serviceById(serviceAt(settings.getStored().baseUrl))
     const empty = { days: 30, questions: 0, tokens: 0, searches: 0, pages: 0, jobs: 0 }

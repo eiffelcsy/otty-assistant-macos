@@ -16,14 +16,14 @@ Where Otty's design is heading in the long run: from something you ask, to somet
 
 Otty already has most of the *safety* design for this: the levels and Rule of Two in Otty's chores, confirm cards, "the model proposes, code decides", `webOff` enforced inside `runTool`. Most of the *runtime* underneath is built too.
 
-**As of 2026-12-22, Stage 1 is done and Stage 2 is partly here.** turns belong to chats, the tool loop is shared (`loop.ts`), allowed tools are a real limit, jobs are saved step by step, and a confirm can wait until tomorrow. From Stage 2, Otty can look later or every week, ask before passing a monthly limit, start at login and undo much of what it changed. Recipes and chores aren't built, and nothing unprompted is on `main` (an opt-in Morning note, D-93, is on an unmerged branch). What's left:
+**As of 2026-12-22, Stage 1 is done and Stage 2 is partly here.** Turns belong to chats, the tool loop is shared (`loop.ts`), allowed tools are a real limit, jobs are saved step by step, and a confirm can wait until tomorrow. From Stage 2, Otty can look later or every week, ask before passing a monthly limit, start at login and undo much of what it changed. Recipes and chores aren't built, and the only unprompted words are an opt-in Morning note (D-93) and short lines from the pool (D-91). What's left:
 
 | Today | Why it matters |
 | --- | --- |
 | ~~Which tools are safe where is kept in hand-written lists~~ | Done: `toolSafety.ts` is the one table, and the Rule of Two is checked in code (D-26) |
 | ~~No timer or launch at login~~ | A timer, a stop control (D-27) and launch at login (D-28) exist. Checking login on an installed build still waits |
-| The only inputs are a person and a clock (a scheduled look-up) | Otty can't react to anything else, such as a deadline or a changed page. There's no event log or attention budget yet |
-| What a tool may do is decided in several places | One policy decision with saved grants (BRAINSTORM, "Runtime") comes before any wider reach |
+| The only inputs are a person and a clock (a scheduled look-up) | Otty can't react to anything else, such as a deadline or a changed page. The deadline nudge (D-97) is the first thing Otty brings up by itself, under the attention budget. There's no event log yet |
+| ~~What a tool may do is decided in several places~~ | Done (D-99): `decide` in `src/main/policy.ts`. Any wider reach is a new kind of grant |
 
 ## The ideas, in general form
 
@@ -249,7 +249,7 @@ This doesn't reopen "Watching". Context comes from connections and local signals
 2. ✅ An allowed list enforced in `runTool`, covering Claude's web search too. Tool safety labels followed in `toolSafety.ts` (D-26).
 3. ✅ A `jobs` migration and a `JobStore` interface, with confirm cards that can be saved.
 4. ✅ `powerMonitor`, and one timer set for the next due job (D-27), with no polling.
-5. Next: one policy decision with saved grants, then the event log and the attention budget. The deadline nudge (DEVLOG, Priority 2026-12-22) is their first small user.
+5. One policy decision with saved grants is built (`src/main/policy.ts`, D-99). Next: the event log. The attention budget is built (`src/shared/attention.ts`), with the deadline nudge (D-97) as its first user.
 
 **How the current roadmap feeds this:**
 - **D-10 memory (shipped):** the Global scope, with each memory's source chat and message kept for the chain in idea 6. A job gets no `learn` in its `ToolContext`, so it can't touch memories by default.
@@ -351,7 +351,7 @@ Not every feature needs all of this now, but none should make the direction hard
 - **NFR-5 is reworded (D-27).** It said nothing is sent until the user asks a question, and a standing recipe sends later. Something like "until the user asks, or has agreed to something that says so" would keep its spirit, and it also covers Look after me. It's the one place this direction changes a promise made to users.
 - **What exactly does Look after me send, and how often?** Decided: one permission, asked for at onboarding, for suggestions only. Still open: the wording of that screen, whether it starts on or off, and how existing users get asked.
 - **Does a phone app need the cloud?** Something has to run and sync while the Mac sleeps. That reopens "Cloud compute" below, and it has to work without weakening privacy or bring-your-own-key. Long-term. A third way (2026-11-29): the brain on a household box at home, with the hosted service only as a relay when away. D-90 keeps the core ready for any of the three.
-- **How small should the attention budget start?** It should probably begin at one unprompted thing a day, and grow only if people engage.
+- **How small should the attention budget start?** It began at one unprompted thing a day, shared by everything (D-97). Whether it may grow when people engage is still open.
 - **Where do jobs run?** Most of a job is waiting on the network, so main is fine to start, but a utility process (like `fileWorker.js`) gives stronger isolation. Measure before deciding.
 - **What does "private" cover for cloud models?** Already open in Otty's chores, and it decides how far Stage 4 can go.
 - ~~**Which connections ship first, and who holds their tokens?**~~ Decided and shipped (D-54): Apple Calendar and Reminders, Google Calendar, Canvas, Notion and the user's own MCP apps. Tokens are locked by the Keychain on the Mac; on a household box they'd stay on the box (D-90).

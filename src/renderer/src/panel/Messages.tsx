@@ -472,7 +472,7 @@ export function AssistantMessage({
       {m.charts?.map((c, i) => (
         <DrawingCard key={i} kind="mermaid" code={c.code} chart={{ table: c.table }} host={{ done: !m.streaming, ask: (text) => ask(text) }} pebble={{ answerId: m.id, index: i }} />
       ))}
-      {m.steps && <StepCard answerId={m.id} card={m.steps} stuck={!m.streaming} />}
+      {m.steps && <StepCard answerId={m.id} card={m.steps} guiding={m.guiding} stuck={!m.streaming} />}
       {m.confirm && <ConfirmCard key={m.confirm.confirmId} {...m.confirm} />}
       {m.stopped && !m.error && <div className="msg__stopped">You stopped this answer.</div>}
       {m.error && (

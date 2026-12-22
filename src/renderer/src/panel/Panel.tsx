@@ -3,7 +3,7 @@ import { HealthBanner } from './HealthBanner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { T, ebb, glide } from '../lib/motion'
-import type { AnswerLanguage, AppInfo, Capture, EditDraft, LogView, Memory, PanelOpenPayload, PendingFile, PublicSettings, WindowGlide, WindowState } from '../../../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, EditDraft, LogView, Memory, PanelOpenPayload, PendingFile, PermissionKind, PublicSettings, WindowGlide, WindowState } from '../../../shared/types'
 import { addCapture, MAX_CAPTURES } from '../../../shared/captures'
 import { FileList, FileTray } from '../components/FileChips'
 import { CoveOtty } from '../components/Cove'
@@ -48,7 +48,7 @@ function shownBefore(): View {
   }
 }
 
-const NOTICES: Record<string, { title: string; body: string; kind?: 'accessibility' | 'screen' }> = {
+const NOTICES: Record<string, { title: string; body: string; kind?: PermissionKind }> = {
   'needs-accessibility': {
     title: 'Otty needs a little permission',
     body: 'To read the text you highlight, macOS needs you to let Otty use “Accessibility”. It only copies what you highlight, when you ask.',
@@ -76,6 +76,34 @@ const NOTICES: Record<string, { title: string; body: string; kind?: 'accessibili
   'tray-full': {
     title: `Otty can look at ${MAX_CAPTURES} things at once`,
     body: 'Remove one with its ✕ to add another, or ask about these first.'
+  },
+  // D-98. The words are made on the Mac, and only the user sends them.
+  talking: {
+    title: 'Listening…',
+    body: 'Keep holding the keys while you talk. When you let go, your words go in the box for you to check and send. Your voice stays on this Mac.'
+  },
+  'talk-nothing': {
+    title: 'I didn’t catch that',
+    body: 'Hold the keys down, talk, then let go.'
+  },
+  'talk-no-mic': {
+    title: 'Otty can’t hear you yet',
+    body: 'Turn Otty on under “Microphone”. Otty only listens while you hold the keys.',
+    kind: 'microphone'
+  },
+  'talk-no-speech': {
+    title: 'Otty can’t turn talking into words yet',
+    body: 'Turn Otty on under “Speech Recognition”. The words are made on this Mac.',
+    kind: 'speech'
+  },
+  'talk-no-language': {
+    title: 'Your Mac doesn’t know that language yet',
+    body: 'Turn on Dictation under Keyboard, add the language there, and give your Mac a few minutes to download it. Otty won’t send your voice away to do it.',
+    kind: 'dictation'
+  },
+  'talk-failed': {
+    title: 'Listening didn’t work',
+    body: 'Try again in a moment, or type instead.'
   }
 }
 
@@ -357,6 +385,8 @@ export function Panel() {
         if (p.notice === 'open-activity') return navRef.current.go('logbook')
         if (p.notice?.startsWith('open-work:')) return void window.otty.openWork(p.notice.slice('open-work:'.length)).then(() => navRef.current.go('chat'))
         if (p.notice === 'open-memory') return navRef.current.go('notebook')
+        // The words go in the chat's box.
+        if (p.notice === 'talking') navRef.current.go('chat')
         if (p.files?.length) return navRef.current.feed(p.files)
         take(p, !!p.add)
         setView((v) => {

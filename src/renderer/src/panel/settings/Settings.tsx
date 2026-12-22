@@ -3,6 +3,9 @@ import type { ConnectionsState, KeepChats, MonthlyCap, PublicSettings, SettableK
 import type { PetMode } from '../../../../shared/ottyPet'
 import { lookupsGoTo, serviceAt, serviceById } from '../../../../shared/services'
 import { findRanges, parseQuery } from '../../../../shared/match'
+import { MORNING_TIMES } from '../../../../shared/morning'
+import { HOTKEYS, type HotkeySetting } from '../../../../shared/hotkeys'
+import { TEXT_SIZES } from '../../../../shared/textSize'
 import { connectionReady, ConnectionFields } from '../../components/ConnectionFields'
 import { Icon } from '../../components/Icon'
 import { prettyKey } from '../../lib/keys'
@@ -10,6 +13,22 @@ import { howTo } from './help'
 import { Connections } from './Connections'
 import { MyTiles } from './Tiles'
 import { ChoiceRow, CustomRow, Group, HoldButton, HoldRow, KeysRow, LinkRow, SwitchRow, ValueRow } from './rows'
+
+/** D-93: Off, or the times main accepts, as the Mac writes them ("7:30 AM"). */
+const NUDGE_OPTIONS = [
+  { value: 'off', label: 'Off' },
+  { value: '1', label: 'The day before' },
+  { value: '2', label: '2 days before' },
+  { value: '3', label: '3 days before' }
+]
+
+const MORNING_OPTIONS = [
+  { value: 'off', label: 'Off' },
+  ...MORNING_TIMES.map((t) => {
+    const [h, m] = t.split(':').map(Number)
+    return { value: t, label: new Date(2026, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) }
+  })
+]
 
 // Settings in six sections that apply as you go (D-61, docs/design/specs/02-settings.md). There's no Save button and
 // no draft: each control saves itself through `setSetting`, and what main sends back is what's shown. Forgetting is
@@ -31,8 +50,12 @@ const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
 /** Every row Find a setting can reach, with a few words people might use instead. */
 const FINDABLE: { id: string; section: SectionId; title: string; words?: string }[] = [
   { id: 'showBubble', section: 'you', title: 'Show the floating otter', words: 'bubble button' },
+  { id: 'textSize', section: 'you', title: 'Text size', words: 'bigger larger zoom font small read' },
   { id: 'petMode', section: 'you', title: 'Desktop pet', words: 'roam swim pool screen perch' },
   { id: 'petCaretPeek', section: 'you', title: 'Peek while I type', words: 'cursor caret typing peek' },
+  { id: 'morningNote', section: 'you', title: 'Morning note', words: 'morning brief day ahead calendar summary' },
+  { id: 'deadlineNudge', section: 'you', title: 'Deadline nudge', words: 'canvas due homework assignment reminder' },
+  { id: 'speaks', section: 'you', title: 'Let Otty say short things', words: 'speech bubble talk copied' },
   { id: 'notifyDone', section: 'you', title: 'Tell me when something is ready', words: 'notification alert' },
   { id: 'openAtLogin', section: 'you', title: 'Open Otty when I log in', words: 'startup launch restart' },
   { id: 'homeLanguage', section: 'you', title: 'Help in my own language', words: 'chinese 中文 language' },
@@ -41,6 +64,8 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'askHotkey', section: 'keys', title: 'Ask about highlighted text', words: 'hotkey shortcut key' },
   { id: 'snapHotkey', section: 'keys', title: 'Snip part of the screen', words: 'hotkey shortcut screenshot' },
   { id: 'screenHotkey', section: 'keys', title: 'The whole screen', words: 'hotkey shortcut screenshot' },
+  { id: 'talkHotkey', section: 'keys', title: 'Talk to Otty', words: 'voice speak microphone dictation hotkey shortcut' },
+  { id: 'talkLanguage', section: 'keys', title: 'I talk in', words: 'voice speak cantonese english 廣東話' },
   { id: 'rememberChats', section: 'privacy', title: 'Remember my chats', words: 'history save' },
   { id: 'keepChats', section: 'privacy', title: 'Keep chats for', words: 'retention delete days' },
   { id: 'learn', section: 'privacy', title: 'Let Otty note things about me', words: 'memory learn' },
@@ -100,7 +125,7 @@ function summary(id: SectionId, s: PublicSettings, usage: UsageReport | null, li
     case 'tiles':
       return { text: s.myTiles.length ? s.myTiles.map((t) => t.name).join(' · ') : 'Your own one-tap questions' }
     case 'keys': {
-      const taken = [s.askHotkey, s.snapHotkey, s.screenHotkey].filter((k) => s.takenHotkeys.includes(k)).length
+      const taken = HOTKEYS.filter((k) => s.takenHotkeys.includes(s[k])).length
       return taken ? { text: `${plural(taken, 'shortcut needs', 'shortcuts need')} a change`, warn: true } : { text: `${prettyKey(s.askHotkey)} to ask about highlighted text` }
     }
     case 'privacy':
@@ -132,9 +157,9 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
   /** A shortcut just recorded that another app owns: the old one was put back. */
   const [clash, setClash] = useState<SettableKey | null>(null)
   /** D-80: a free shortcut for each taken one, asked of main; null when none works. */
-  const [free, setFree] = useState<Partial<Record<'askHotkey' | 'snapHotkey' | 'screenHotkey', string | null>>>({})
+  const [free, setFree] = useState<Partial<Record<HotkeySetting, string | null>>>({})
   useEffect(() => {
-    for (const key of ['askHotkey', 'snapHotkey', 'screenHotkey'] as const) {
+    for (const key of HOTKEYS) {
       if (settings.takenHotkeys.includes(settings[key])) void window.otty.suggestHotkey(key).then((accel) => setFree((f) => ({ ...f, [key]: accel })), () => {})
     }
   }, [settings])
@@ -157,7 +182,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
   }
 
   /** A new shortcut. If another app owns it, the old one goes back and the row says why. */
-  const record = async (key: 'askHotkey' | 'snapHotkey' | 'screenHotkey', accel: string) => {
+  const record = async (key: HotkeySetting, accel: string) => {
     const old = settings[key]
     setFailed(null)
     setClash(null)
@@ -254,11 +279,35 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               onChange={(v) => void save('petCaretPeek', v)}
             />
             <SwitchRow
+              {...row('speaks')}
+              title="Let Otty say short things"
+              description="Like “Copied!” or “Reminder set”, over the floating otter, when the chat isn’t open."
+              disabled={!shown.showBubble}
+              on={shown.speaks}
+              onChange={(v) => void save('speaks', v)}
+            />
+            <SwitchRow
               {...row('notifyDone')}
               title="Tell me when something is ready"
               description="A Mac notification when something Otty looked into is done, or needs your OK."
               on={shown.notifyDone}
               onChange={(v) => void save('notifyDone', v)}
+            />
+            <ChoiceRow
+              {...row('morningNote')}
+              title="Morning note"
+              description="Each morning Otty plans your day with you: what matters most, why, and a first step. Your calendars, look-ups and what Otty knows about you go to your AI service to plan it; times and events are copied straight from your calendar."
+              value={shown.morningNote ?? 'off'}
+              options={MORNING_OPTIONS}
+              onChange={(v) => void save('morningNote', v === 'off' ? null : v)}
+            />
+            <ChoiceRow
+              {...row('deadlineNudge')}
+              title="Deadline nudge"
+              description="When something’s due on Canvas and not handed in, Otty brings it up once and offers to put free time aside for it. At most one a day, less often each time you say Not now, and never while Otty is paused or on Quiet. Connect Canvas in Connections first."
+              value={String(shown.deadlineNudge ?? 'off')}
+              options={NUDGE_OPTIONS}
+              onChange={(v) => void save('deadlineNudge', v === 'off' ? null : Number(v))}
             />
             <SwitchRow
               {...row('openAtLogin')}
@@ -267,6 +316,16 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               disabled={!settings.canOpenAtLogin}
               on={shown.openAtLogin}
               onChange={(v) => void save('openAtLogin', v)}
+            />
+          </Group>
+          <Group label="Reading">
+            <ChoiceRow
+              {...row('textSize')}
+              title="Text size"
+              description="In Otty’s own windows. ⌘+ and ⌘− change it too."
+              value={String(shown.textSize)}
+              options={TEXT_SIZES.map((s, i) => ({ value: String(s), label: ['Usual', 'Large', 'Largest'][i] }))}
+              onChange={(v) => void save('textSize', Number(v))}
             />
           </Group>
           <Group label="Language">
@@ -299,7 +358,8 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
             [
               ['askHotkey', 'Ask about highlighted text', undefined],
               ['snapHotkey', 'Snip part of the screen', undefined],
-              ['screenHotkey', 'The whole screen', 'Includes everything on it, such as notifications and other windows. Nothing is sent until you ask.']
+              ['screenHotkey', 'The whole screen', 'Includes everything on it, such as notifications and other windows. Nothing is sent until you ask.'],
+              ['talkHotkey', 'Talk to Otty', 'Hold it while you talk. Your Mac turns it into words, and you send them.']
             ] as const
           ).map(([key, t, d]) => (
             <KeysRow
@@ -314,6 +374,17 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               onChange={(v) => void record(key, v)}
             />
           ))}
+          <ChoiceRow
+            {...row('talkLanguage')}
+            title="I talk in"
+            description="Made into words on this Mac, never sent away. For Cantonese, your Mac may need to download it first."
+            value={shown.talkLanguage}
+            options={[
+              { value: 'en', label: 'English' },
+              { value: 'yue', label: '廣東話' }
+            ]}
+            onChange={(v) => void save('talkLanguage', v)}
+          />
         </Group>
       )}
       {section === 'privacy' && <Privacy shown={shown} settings={settings} row={row} save={save} onOpenLogbook={onOpenLogbook} onOpenNotebook={onOpenNotebook} />}
@@ -442,6 +513,22 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
           onChange={(v) => void save('shareAppContext', v)}
         />
       </Group>
+      {settings.grants.length > 0 && (
+        <Group label="Always allowed">
+          {settings.grants.map((g) => (
+            <ValueRow
+              key={`${g.tool} ${g.host}`}
+              title={g.host}
+              description={g.tool === 'read_page' ? 'Otty reads pages here without asking, in chats and look-ups.' : 'Otty opens pages here in your browser without asking.'}
+              value={
+                <button className="btn btn--soft btn--small" aria-label={`Ask again for ${g.host}`} onClick={() => void window.otty.removeGrant(g.tool, g.host)}>
+                  Ask again
+                </button>
+              }
+            />
+          ))}
+        </Group>
+      )}
       <Group label="What leaves your Mac">
         <ValueRow
           title="Web look-ups"

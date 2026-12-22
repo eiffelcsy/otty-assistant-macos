@@ -20,7 +20,7 @@ export function userText(c: Case, now = new Date('2026-11-09T10:00:00')): string
   const app = c.app ? `[I'm using ${c.app}.]\n\n` : ''
   const known = c.known ? `\n[What you know about the user: ${c.known}]` : ''
   // The same per-turn hints the app adds (llm.ts), from the user's own words and the app's name.
-  const hints = turnHints({ typed: c.typed ?? c.prompt, app: c.app?.split(',')[0] ?? null, learn: true, table: Boolean(c.table) })
+  const hints = turnHints({ typed: c.typed ?? c.prompt, app: c.app?.split(',')[0] ?? null, version: c.version, web: true, learn: true, table: Boolean(c.table) })
     .map((h) => `\n${h}`)
     .join('')
   const capture = c.capture ? `\n\n[Highlighted text:]\n${c.capture}` : ''

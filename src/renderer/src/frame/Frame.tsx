@@ -298,7 +298,7 @@ export function Frame(p: FrameProps) {
           />
         </section>
       )}
-      <main className={`frame__main${p.cove ? ` frame__main--cove frame__main--${p.cove}` : ''}`} data-column tabIndex={-1} onScrollCapture={onMainScroll}>
+      <main className={`frame__main${p.cove ? ` frame__main--cove frame__main--${p.cove}` : ''}`} aria-label={p.title} data-column tabIndex={-1} onScrollCapture={onMainScroll}>
         {p.cove && <Cove mode={p.cove} />}
         <Header {...p} compact={s.nav === 'none'} scrolled={mainScrolled} lead={toggleLeads && !s.list ? toggleButton : null} />
         {p.notices}
@@ -324,7 +324,10 @@ function Header(p: FrameProps & { compact: boolean; scrolled: boolean; lead?: Re
           <Title text={p.title} />
         </>
       ) : p.compact ? (
-        <ScreenMenu {...p} />
+        <>
+          {p.place !== 'home' && <h1 className="sr-only">{p.title}</h1>}
+          <ScreenMenu {...p} />
+        </>
       ) : (
         <Title text={p.title} />
       )}

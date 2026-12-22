@@ -1,7 +1,7 @@
 import { app, screen, shell } from 'electron'
 import { randomUUID } from 'crypto'
 import { join } from 'path'
-import type { ActivityItem, Capture } from '../shared/types'
+import type { ActivityItem, Capture, Grant } from '../shared/types'
 import * as settings from './settings'
 import { macSettings } from './settingsOnMac'
 import { captureWholeScreen, withWindowsHidden } from './capture'
@@ -14,24 +14,32 @@ import { createRunner, jobCost } from './jobs'
 import { setUsageSink, UsageMeter } from './usage'
 import { MemorySentLog, setSentLog, SqliteSentLog } from './sent'
 import { setLocalOnly } from './net'
-import { activeProfile } from './providers'
+import { activeProfile, activeProvider } from './providers'
 import { MemoryLedger, setLedger, SqliteLedger } from './ledger'
 import { forgetHidden } from './hiddenLines'
 import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from './pebbles'
 import { eventStore } from './calendar/hub'
 import { calendarRange } from './calendar/range'
-import { setOttyCalendar } from './connections/tools'
+import { canvasDeadlines, setOttyCalendar } from './connections/tools'
 import { capStatus } from '../shared/cap'
 import { retentionCutoff } from './store/retention'
-import { forward, setShownChat, signalOtty, tellActivity, tellLogbook, tellSettings } from './notify'
+import { signalOtty } from './mood'
+import { askFromPool, busyAsking, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
+import { morningLine, reportLine } from './say'
+import { createMorning } from './morning'
+import { createNudge } from './nudge'
+import { needsYouEntries } from './logbook'
+import { localDay } from '../shared/morning'
 import type { LogSources } from './logbook'
 import type { HomeSources } from './home'
 import type { CalendarItem } from '../shared/types'
 import { serviceAt, serviceById } from '../shared/services'
-import { shownWindows } from './windows'
+import { sayLineNow, shownWindows } from './windows'
 import { refreshAll } from './connections'
 import { setCalendarHelper } from './connections/apple'
 import { setOpener } from './connections/oauth'
+import { setHandsHelper } from './hands'
+import { setVoiceHelper } from './talk'
 
 // D-45: the chat, the jobs and the stores around them, made once. Windows, menus and IPC reach them from here.
 
@@ -153,8 +161,16 @@ export async function homeSources(): Promise<HomeSources> {
     remembered: s.rememberChats,
     webOff: activeProfile().web === 'off',
     service: serviceById(serviceAt(s.baseUrl)).label,
-    asked: base.chats.size > 0 || base.sent.some((i) => i.kind === 'question')
+    asked: base.chats.size > 0 || base.sent.some((i) => i.kind === 'question'),
+    morning: todaysMorning(base.chats, base.now)
   }
+}
+
+/** Today's morning note, while its chat is still there. */
+function todaysMorning(chats: ReadonlyMap<string, string>, now: number) {
+  const m = settings.getStored().morningMade
+  const title = m?.chatId && m.day === localDay(now) ? chats.get(m.chatId) : undefined
+  return title ? { chatId: m!.chatId!, title } : undefined
 }
 
 /** A sent-log or ledger row was written: the Logbook hears once a second at most, never by polling (D-63). */
@@ -198,6 +214,12 @@ export async function activityChanged(news: boolean): Promise<void> {
   tellActivity(await activity(), news)
 }
 
+/** "Always for this site", said on a card or taken back in Settings. */
+export function setGrant(tool: Grant['tool'], host: string, on: boolean): void {
+  settings.saveGrant(tool, host, on)
+  tellSettings(settings.getPublic())
+}
+
 export const chat = new ChatSession(forward, {
   onTurn: (unseen) => void activityChanged(unseen),
   startJob: (job) => (job.dueAt ? jobs.schedule({ ...job, dueAt: job.dueAt }) : jobs.start(job)),
@@ -208,11 +230,63 @@ export const chat = new ChatSession(forward, {
   onHomeUsed: () => {
     settings.update({ homeUsed: true })
     tellSettings(settings.getPublic())
+  },
+  onSpoken: (chatId, line) => speak(chatId, line)
+}, { ...liveDeps, grants: { has: settings.hasGrant, add: (tool, host) => setGrant(tool, host, true) } })
+export const jobs = createRunner((news) => void activityChanged(news), overCap, async (job, report) => {
+  const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
+  if (delivered) speak(job.sourceThread!, reportLine(job.title))
+  return delivered
+})
+
+/** D-93: the morning note, made from the same sources as Home. */
+export const morning = createMorning({
+  time: () => settings.getStored().morningNote,
+  made: () => settings.getStored().morningMade?.day ?? null,
+  markMade: (day, chatId) => settings.saveMorningMade(day, chatId),
+  paused: () => settings.getStored().workPaused,
+  overCap: () => overCap() !== null,
+  facts: async (now) => {
+    const base = await logbookSources()
+    const evening = new Date(new Date(now).setHours(0, 0, 0, 0) - 6 * 3_600_000).getTime()
+    return {
+      events: await todaysEvents(now),
+      due: base.jobs.filter((j) => j.status === 'scheduled' && j.dueAt && localDay(j.dueAt) === localDay(now)).map((j) => ({ title: j.title, dueAt: j.dueAt! })),
+      finished: base.jobs.filter((j) => j.status === 'done' && j.updatedAt >= evening).map((j) => j.title),
+      needs: needsYouEntries(base).length,
+      // Told and well-kept memories only (no question to match), and only while Otty may learn.
+      about: settings.getStored().learn ? memoryStore().forPrompt('', null, now).note : ''
+    }
+  },
+  ask: async (prompt) => (await activeProvider({ kind: 'morning' }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens: 700 })).text,
+  save: async (thread) => {
+    if (!settings.getStored().rememberChats) return false
+    await chatStore().write(thread)
+    return true
+  },
+  onMade: (chatId) => {
+    tellLogbook()
+    speak(chatId, morningLine())
   }
-}, liveDeps)
-export const jobs = createRunner((news) => void activityChanged(news), overCap, (job, report) =>
-  chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
-)
+})
+
+/** D-97: one thing due on Canvas, brought up once from the pool, with free time to put aside for it. */
+export const nudge = createNudge({
+  days: () => settings.getStored().deadlineNudge,
+  silent: () => settings.getStored().workPaused || settings.getStored().petMode === 'quiet',
+  busy: busyAsking,
+  state: () => settings.getStored().nudge ?? { told: [] },
+  save: settings.saveNudge,
+  deadlines: canvasDeadlines,
+  events: async (from, to) => (await calendarRange(eventStore(), from, to)).items,
+  ask: (question, answer) => askFromPool(question, `${question.title}: ${question.detail}`, answer),
+  plan: (title, start, end) => {
+    const now = Date.now()
+    eventStore().save({ id: randomUUID(), title, start, end, allDay: false, madeBy: 'otty', created: now, updated: now })
+    tellLogbook()
+    sayLineNow('It’s on your calendar')
+  }
+})
 
 // The pool's speech box steps aside for the chat on show, whose card asks the same question (D-87).
 setShownChat(() => chat.threadId)
@@ -261,6 +335,8 @@ export async function stuckOnStep(answerId: string, index: number, check = false
 
 // D-54: the connections layer reaches the Mac only through these plug-ins.
 setCalendarHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-calendar') : join(app.getAppPath(), 'build/bin/otty-calendar')))
+setHandsHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-hands') : join(app.getAppPath(), 'build/bin/otty-hands')))
+setVoiceHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-voice') : join(app.getAppPath(), 'build/bin/otty-voice')))
 setOpener((url) => shell.openExternal(url))
 
 /** Chats past the "Keep chats" setting, and the finished jobs from the same time. */
@@ -289,4 +365,6 @@ export function startServices(): void {
   void jobs.launch().catch((err) => console.error('Could not resume background work', err))
   // D-54: connections of the user's own are checked again at launch.
   void refreshAll().catch((err) => console.error('Could not check connections', err))
+  morning.check()
+  nudge.check()
 }

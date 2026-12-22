@@ -39,9 +39,22 @@ describe('turnHints', () => {
     for (const typed of ['What does this chart show?', 'How do I draw a straight line in Pages?', 'What is a pie chart?']) expect(turnHints({ typed }), typed).not.toContain(hint)
   })
 
+  it('asks for a tiny first step when I can’t get started (D-92)', () => {
+    const has = (typed: string) => turnHints({ typed }).some((h) => h.includes('first_step_minutes'))
+    for (const typed of ['I can’t start the essay', "I don't know where to begin with my thesis", 'I keep putting off my tax return', 'Where do I even start?', '我唔知點開始寫']) expect(has(typed), typed).toBe(true)
+    for (const typed of ['How do I start Safari in private mode?', 'When does the semester start?', 'The car won’t start']) expect(has(typed), typed).toBe(false)
+  })
+
   it('says nothing otherwise', () => {
     expect(turnHints({ typed: 'What is the capital of Australia?', app: 'Safari' })).toEqual([])
     expect(turnHints({ typed: 'How many moons does Mars have?' })).toEqual([])
     expect(turnHints({ typed: 'Is 2024 a good year for otters?' })).toEqual([])
+  })
+
+  it('a how-to in an app whose version is known asks for that version’s own help, only with the web on', () => {
+    const at = { typed: 'How do I trim a clip?', app: 'DaVinci Resolve', version: '20.1' }
+    expect(turnHints({ ...at, web: true }).join()).toContain('I have DaVinci Resolve 20.1.')
+    expect(turnHints({ ...at, web: false })).toHaveLength(1)
+    expect(turnHints({ ...at, version: undefined, web: true })).toHaveLength(1)
   })
 })

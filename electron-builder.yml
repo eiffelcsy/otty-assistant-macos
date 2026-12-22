@@ -13,6 +13,10 @@ extraResources:
     to: otty-ocr
   - from: build/bin/otty-calendar
     to: otty-calendar
+  - from: build/bin/otty-hands
+    to: otty-hands
+  - from: build/bin/otty-voice
+    to: otty-voice
   - from: build/bin/otty-pet-sensor
     to: bin/otty-pet-sensor
 mac:
@@ -42,6 +46,8 @@ mac:
     NSCalendarsFullAccessUsageDescription: Otty reads your calendars when you ask about your week. It never changes them.
     NSRemindersUsageDescription: Otty reads your reminders when you ask what's due. It never changes them.
     NSRemindersFullAccessUsageDescription: Otty reads your reminders when you ask what's due. It never changes them.
+    NSMicrophoneUsageDescription: Otty listens only while you hold its talk shortcut, and turns what you say into words on this Mac.
+    NSSpeechRecognitionUsageDescription: Otty turns what you say into words on this Mac, for you to check and send.
     NSAppleEventsUsageDescription: Otty uses this to copy the text you highlight, to see which app or web page you're asking about, and to add reminders when you ask.
 afterSign: build/afterSign.cjs
 dmg:

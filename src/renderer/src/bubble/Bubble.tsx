@@ -350,6 +350,12 @@ export function Bubble() {
         setHeld(false)
         window.otty.bubbleDrag('end')
       }}
+      // VoiceOver's press is a click with no pointer behind it.
+      onClick={(e) => {
+        if (e.detail) return
+        window.otty.bubbleDrag('start')
+        window.otty.bubbleDrag('end')
+      }}
       onContextMenu={(e) => {
         e.preventDefault()
         window.otty.bubbleMenu()

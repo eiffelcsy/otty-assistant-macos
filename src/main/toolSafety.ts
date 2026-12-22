@@ -10,18 +10,23 @@ export interface Safety {
   leaves: boolean
   /** What it changes. `undoable` means Otty can put it back; `lasting` means it can't. */
   changes: 'nothing' | 'undoable' | 'lasting'
+  /**
+   * When the user is asked first (`policy.ts` decides from this). `address`: when Otty doesn't know the address.
+   * `mixed`: once private data and outside words have met.
+   */
+  asks: 'never' | 'mixed' | 'address' | 'always'
 }
 
-const row = (reads: Safety['reads'], outside: boolean, leaves: boolean, changes: Safety['changes']): Safety => ({ reads, outside, leaves, changes })
+const row = (reads: Safety['reads'], outside: boolean, leaves: boolean, changes: Safety['changes'], asks: Safety['asks'] = 'never'): Safety => ({ reads, outside, leaves, changes, asks })
 
 export const SAFETY = {
-  search_web: row('public', true, true, 'nothing'),
-  read_page: row('public', true, true, 'nothing'),
+  search_web: row('public', true, true, 'nothing', 'mixed'),
+  read_page: row('public', true, true, 'nothing', 'address'),
   // The page opens in their browser, and the address itself can carry words out. Neither can be taken back.
-  open_url: row('none', false, true, 'lasting'),
+  open_url: row('none', false, true, 'lasting', 'always'),
   // Whatever was on the clipboard before is gone.
   copy_to_clipboard: row('none', false, false, 'lasting'),
-  create_reminder: row('none', false, false, 'lasting'),
+  create_reminder: row('none', false, false, 'lasting', 'always'),
   calculate: row('none', false, false, 'nothing'),
   // Saved, shown with an Undo.
   remember: row('none', false, false, 'undoable'),
@@ -32,9 +37,9 @@ export const SAFETY = {
   // already hold, so it reads no more than the chat itself, and nothing goes anywhere.
   make_chart: row('none', false, false, 'nothing'),
   // The brief goes out with the job, and the user can cancel it.
-  start_job: row('none', false, true, 'undoable'),
+  start_job: row('none', false, true, 'undoable', 'always'),
   // The same, later: the brief goes out when it runs, and Cancel in the Logbook takes it back until then.
-  schedule_job: row('none', false, true, 'undoable'),
+  schedule_job: row('none', false, true, 'undoable', 'always'),
   // D-54: connections. What they return is the user's own data and someone else's words at once (anyone can send an
   // invite or share a page). Dates and counts can't carry words out; Notion's search words and page ids go to Notion.
   calendar_events: row('private', true, false, 'nothing'),
@@ -42,10 +47,10 @@ export const SAFETY = {
   reminders_due: row('private', true, false, 'nothing'),
   canvas_due: row('private', true, false, 'nothing'),
   canvas_announcements: row('private', true, false, 'nothing'),
-  notion_search: row('private', true, true, 'nothing'),
-  notion_page: row('private', true, true, 'nothing'),
+  notion_search: row('private', true, true, 'nothing', 'mixed'),
+  notion_page: row('private', true, true, 'nothing', 'mixed'),
   // D-73: adds an event to Otty's own calendar, behind a card. Nothing leaves; Undo removes it.
-  plan_event: row('none', false, false, 'undoable')
+  plan_event: row('none', false, false, 'undoable', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY
@@ -105,16 +110,11 @@ export function ruleOfTwo(allowed: Iterable<string>, holdsPrivate = false): void
 /**
  * What a run holds so far (D-41). `private`: the user's own data is in its context (a capture, a file, a matched
  * memory). `outside`: it has read someone else's words (a page, a search). Together, they're two legs of the Rule of
- * Two, so anything that sends the model's own words out needs the user to see them first.
+ * Two, so anything that sends the model's own words out needs the user to see them first (`policy.ts`).
  */
 export interface RunTaint {
   private: boolean
   outside: boolean
-}
-
-/** The Rule of Two inside a run: a tool that sends the model's words out, once private data and outside words meet. */
-export function needsCard(name: string, taint: RunTaint | undefined): boolean {
-  return Boolean(taint?.private && taint.outside && safetyOf(name)?.leaves !== false)
 }
 
 /** Work that can change things must never repeat a change. A call is claimed once, by who asked and which call it was. */

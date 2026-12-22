@@ -54,7 +54,10 @@ describe('createMoodArbiter', () => {
     expect(a.signal({ kind: 'drag-global', active: false }).mood).toBe('caught')
     expect(a.signal({ kind: 'interact', action: 'carry-end' }).mood).toBe('thinking')
     expect(a.signal({ kind: 'turn-reset' }).mood).toBe('working')
-    expect(a.signal({ kind: 'activity', waiting: false, working: false }).mood).toBe('oops')
+    // Working beside the user (D-96) looks the same as working on something.
+    expect(a.signal({ kind: 'beside', on: true }).mood).toBe('working')
+    expect(a.signal({ kind: 'activity', waiting: false, working: false }).mood).toBe('working')
+    expect(a.signal({ kind: 'beside', on: false }).mood).toBe('oops')
     expect(a.signal({ kind: 'startle-end' }).mood).toBe('idle')
 
     // Asleep vs happy/oops celebrateFace priority

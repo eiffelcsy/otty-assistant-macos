@@ -67,7 +67,8 @@ export async function canvasDue(origin: string, token: string, from: number, to:
       course: clean(item.context_name, 100),
       ...(Number.isNaN(due) ? {} : { due }),
       kind: clean(item.plannable_type, 100),
-      url: item.html_url ? new URL(item.html_url, origin).href : undefined
+      url: item.html_url ? new URL(item.html_url, origin).href : undefined,
+      done: Boolean(item.submissions?.submitted || item.submissions?.excused || item.planner_override?.marked_complete)
     })
   }
   return items

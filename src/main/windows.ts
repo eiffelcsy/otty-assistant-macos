@@ -1,13 +1,13 @@
-import { app, BrowserWindow, nativeImage, screen, shell, systemPreferences } from 'electron'
-import type { OcrLine, PanelOpenPayload, PickupPicture, QuickState, SayItem, SayPage } from '../shared/types'
-import { setView } from './ipc/check'
+import { app, BrowserWindow, globalShortcut, nativeImage, screen, shell, systemPreferences } from 'electron'
+import type { FoundTarget, OcrLine, PanelOpenPayload, PickupPicture, PointPage, QuickState, SayItem, SayPage } from '../shared/types'
+import { setView, type View } from './ipc/check'
 import { join } from 'path'
 import { getViewer } from './draw'
 import { readText } from './ocr'
 import { getStored, saveBubblePosition } from './settings'
 import { closeRoomy, expand, floatingSize, FLOATING, remember, sendState, shrink, windowState, SPACES, prepareStandIn, LIGHTS } from './roomy'
 import { DEFAULT_PET_STATE, type PetStateSnapshot } from '../shared/ottyPet'
-import { currentOttyMood } from './notify'
+import { currentOttyMood } from './mood'
 import type { PetSensor } from './pet/sensor'
 
 /** The pool (Spec 13): a 112 × 68 water in a 128 × 96 window, with room above for Otty’s head, the window's size for every place the bubble is measured. */
@@ -40,12 +40,27 @@ export function defaultPoolPosition(): { x: number; y: number } {
   return saved && onSomeDisplay(saved) ? saved : { x: wa.x + wa.width - POOL.width - 24, y: wa.y + wa.height - POOL.height - 24 }
 }
 
-export function load(win: BrowserWindow, view: 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say'): void {
+export function load(win: BrowserWindow, view: View): void {
   // So main can tell which view sent a message, and refuse one a view has no business sending (D-44).
   setView(win.webContents, view)
+  sizeText(win, view)
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   if (devUrl) win.loadURL(`${devUrl}?view=${view}`)
   else win.loadFile(join(__dirname, '../renderer/index.html'), { query: { view } })
+}
+
+/** How large Otty's words are. The otter and the paw keep their size, because theirs is measured on the screen. */
+const textSize = (): number => getStored().textSize
+const READ: View[] = ['panel', 'quick', 'viewer', 'say']
+
+/** A window whose words follow the text size. Chromium keeps a zoom per address, and each view has its own. */
+function sizeText(win: BrowserWindow, view: View): void {
+  if (READ.includes(view)) win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(textSize()))
+}
+
+/** The text size changed: the open windows follow, and the two with a fixed width are placed again when next shown. */
+export function applyTextSize(): void {
+  for (const win of [panel, quick, say, getViewer()]) if (win && !win.isDestroyed()) win.webContents.setZoomFactor(textSize())
 }
 
 /** Tells a window when it's hidden, so it can stop animating for nobody. */
@@ -102,6 +117,7 @@ export function createBubble(sensor?: PetSensor): BrowserWindow {
   })
   bubble.on('show', () => petHooks?.onVisibility(true))
   bubble.on('hide', () => petHooks?.onVisibility(false))
+  bubble.on('move', sayFollows)
   bubble.once('ready-to-show', () => getStored().showBubble && bubble?.showInactive())
   followPointer(bubble, sensor)
   bubble.on('closed', () => {
@@ -293,7 +309,17 @@ const SAY_EDGE = 8
 
 let say: BrowserWindow | null = null
 let sayItems: SayItem[] = []
+/** A question with a few answers to pick from (D-96). It waits behind a look-up's question, and goes before a line. */
+let sayChoice: SayPage['ask'] | null = null
+/** A short line Otty is saying (D-91), until `LINE_MS` has passed. A question, when there is one, goes first. */
+let sayLine: string | null = null
+let lineTimer: ReturnType<typeof setTimeout> | null = null
+/** How long a line stays: long enough to read a few words, as `.say__box--line`'s fade in styles.css. */
+const LINE_MS = 3200
 let sayHeight = 160
+/** Where the tail was last drawn, so moving the box alone doesn't redraw it. */
+let sayTail = ''
+const tailOf = (p: SayPage): string => `${p.tailX} ${p.below}`
 
 /** Above the pool with the tail's tip over Otty's head (the pool's x + 52%), or below it when there's no room. */
 function placeSay(): SayPage | null {
@@ -301,17 +327,18 @@ function placeSay(): SayPage | null {
   const b = bubble.getBounds()
   const wa = screen.getDisplayMatching(b).workArea
   const tip = b.x + Math.round(b.width * 0.52)
-  const x = Math.max(wa.x + SAY_EDGE, Math.min(tip - SAY_W / 2, wa.x + wa.width - SAY_W - SAY_EDGE))
+  const w = Math.round(SAY_W * textSize())
+  const x = Math.max(wa.x + SAY_EDGE, Math.min(tip - w / 2, wa.x + wa.width - w - SAY_EDGE))
   const below = b.y - SAY_GAP - sayHeight < wa.y + SAY_EDGE
   const y = below ? Math.min(b.y + b.height + SAY_GAP, wa.y + wa.height - sayHeight - SAY_EDGE) : b.y - SAY_GAP - sayHeight
-  say.setBounds({ x: Math.round(x), y: Math.round(y), width: SAY_W, height: sayHeight })
-  return { items: sayItems, tailX: tip - Math.round(x), below }
+  say.setBounds({ x: Math.round(x), y: Math.round(y), width: w, height: sayHeight })
+  return { items: sayItems, ...(sayItems.length ? {} : sayChoice ? { ask: sayChoice } : sayLine ? { line: sayLine } : {}), tailX: (tip - Math.round(x)) / textSize(), below }
 }
 
 /** Shows the box with these questions, oldest first, or hides it when there are none. Never takes the focus. */
 export function showSay(items: SayItem[]): void {
   sayItems = items
-  if (!items.length || !bubble?.isVisible()) return hideSay()
+  if ((!items.length && !sayChoice && !sayLine) || !bubble?.isVisible()) return hideSay()
   if (!say) {
     say = new BrowserWindow({
       width: SAY_W,
@@ -335,7 +362,7 @@ export function showSay(items: SayItem[]): void {
     sleepWhenHidden(win)
     load(win, 'say')
     win.webContents.on('did-finish-load', () => sendSay())
-    win.once('ready-to-show', () => sayItems.length && win.showInactive())
+    win.once('ready-to-show', () => (sayItems.length || sayChoice || sayLine) && win.showInactive())
     win.on('closed', () => say === win && (say = null))
     return
   }
@@ -345,7 +372,16 @@ export function showSay(items: SayItem[]): void {
 
 function sendSay(): void {
   const page = placeSay()
-  if (page) say?.webContents.send('say:show', page)
+  if (!page) return
+  sayTail = tailOf(page)
+  say?.webContents.send('say:show', page)
+}
+
+/** Otty swims about (D-95), and his words go with him. The page only hears when its tail has to move. */
+function sayFollows(): void {
+  if (!say?.isVisible()) return
+  const page = placeSay()
+  if (page && tailOf(page) !== sayTail) sendSay()
 }
 
 export function hideSay(): void {
@@ -353,10 +389,140 @@ export function hideSay(): void {
   say?.hide()
 }
 
+/** Asks with a few answers to pick from (D-96), or takes the question away. */
+export function sayAsk(ask: SayPage['ask'] | null): void {
+  sayChoice = ask
+  showSay(sayItems)
+}
+
+/** Otty says a short line from the pool, without the focus, and it goes by itself. Never over a question. */
+export function sayLineNow(text: string): void {
+  if (sayItems.length || sayChoice) return
+  sayLine = text
+  if (lineTimer) clearTimeout(lineTimer)
+  lineTimer = setTimeout(() => {
+    sayLine = null
+    lineTimer = null
+    if (!sayItems.length && !sayChoice) say?.hide()
+  }, LINE_MS)
+  showSay(sayItems)
+}
+
 /** The box says how tall its words are, so the window fits them. */
 export function resizeSay(height: number): void {
-  sayHeight = Math.max(80, Math.min(SAY_MAX_H, Math.ceil(height)))
+  sayHeight = Math.ceil(Math.max(80, Math.min(SAY_MAX_H, height)) * textSize())
   placeSay()
+}
+
+// Show me (D-94): one clear window over the display the target is on, that clicks pass through and that never takes
+// the focus, so the user presses the real control under the paw. Made the first time, then hidden and asleep.
+
+let pointer: BrowserWindow | null = null
+let pointTimer: ReturnType<typeof setTimeout> | null = null
+/** Which display the paw is on, so a hop on the same one swims from the last spot and a new one starts from the pool. */
+let pointDisplay: number | null = null
+/** How long the paw stays before it lets go by itself. */
+const POINT_MS = 20_000
+/** The paw's ebb (`.point--leaving`, two-thirds of --t-settle), then the window hides. */
+const LEAVE_MS = 360
+const ESC = 'Escape'
+/** Who hears Esc while Guide me keeps the paw up. */
+let pointEsc: (() => void) | null = null
+
+/** Esc puts the paw away. Held only while it shows, because it takes Esc from the app in front; an open menu keeps its own Esc. */
+function holdEsc(hold: boolean): void {
+  if (hold && !globalShortcut.isRegistered(ESC)) {
+    try {
+      globalShortcut.register(ESC, () => (pointEsc ? pointEsc() : hidePoint()))
+    } catch {
+      // Taken by another app: the paw still lets go by itself.
+    }
+  } else if (!hold && globalShortcut.isRegistered(ESC)) globalShortcut.unregister(ESC)
+}
+
+/** Otty's floating windows sit above every app, so one over the control moves to the other side of the screen. */
+function stepAside(found: FoundTarget, wa: Electron.Rectangle): void {
+  for (const win of [windowState() === 'floating' ? panel : null, quick]) {
+    if (!win?.isVisible()) continue
+    const b = win.getBounds()
+    if (found.x >= b.x + b.width || found.x + found.width <= b.x || found.y >= b.y + b.height || found.y + found.height <= b.y) continue
+    const left = found.x + found.width / 2 > wa.x + wa.width / 2
+    win.setPosition(left ? wa.x + GAP : wa.x + wa.width - b.width - GAP, b.y)
+  }
+}
+
+export function showPoint(found: FoundTarget, words: string, risky: boolean, onEsc?: () => void): void {
+  const display = screen.getDisplayMatching({ x: Math.round(found.x), y: Math.round(found.y), width: Math.round(found.width), height: Math.round(found.height) })
+  stepAside(found, display.workArea)
+  const d = display.bounds
+  const b = bubble?.isVisible() ? bubble.getBounds() : null
+  // A fresh paw swims from the pool; one already pointing on this display hops from its last spot (the window knows it).
+  const fresh = !pointer?.isVisible() || pointDisplay !== display.id
+  const fromPool = fresh && b && screen.getDisplayMatching(b).id === display.id ? { from: { x: b.x + b.width / 2 - d.x, y: b.y + b.height / 2 - d.y } } : {}
+  pointDisplay = display.id
+  const page: PointPage = {
+    x: found.x - d.x,
+    y: found.y - d.y,
+    width: found.width,
+    height: found.height,
+    words,
+    ...(found.shortcut ? { shortcut: found.shortcut } : {}),
+    ...(risky ? { risky } : {}),
+    ...fromPool
+  }
+  if (!pointer) {
+    pointer = new BrowserWindow({
+      ...d,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      movable: false,
+      focusable: false,
+      hasShadow: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      fullscreenable: false,
+      enableLargerThanScreen: true,
+      show: false,
+      ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
+      webPreferences
+    })
+    const win = pointer
+    // Over open menus too, so the paw can point into one.
+    win.setAlwaysOnTop(true, 'screen-saver')
+    win.setVisibleOnAllWorkspaces(true, SPACES)
+    win.setIgnoreMouseEvents(true)
+    secure(win)
+    sleepWhenHidden(win)
+    load(win, 'point')
+    win.on('closed', () => pointer === win && (pointer = null))
+  }
+  const win = pointer
+  win.setBounds(d)
+  const send = () => {
+    win.webContents.send('point:show', page)
+    if (!win.isVisible()) win.showInactive()
+  }
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send)
+  else send()
+  if (pointTimer) clearTimeout(pointTimer)
+  pointEsc = onEsc ?? null
+  // Guide me keeps it until the step is done.
+  pointTimer = onEsc ? null : setTimeout(hidePoint, POINT_MS)
+  holdEsc(true)
+}
+
+/** The paw lets go: it ebbs away in the window, which then hides (and sleeps). */
+export function hidePoint(): void {
+  if (pointTimer) clearTimeout(pointTimer)
+  holdEsc(false)
+  const win = pointer
+  if (!win?.isVisible()) return
+  win.webContents.send('point:show', null)
+  pointTimer = setTimeout(() => {
+    pointTimer = null
+    win.hide()
+  }, LEAVE_MS)
 }
 
 const PICKUP_MIN_W = 360
@@ -576,18 +742,19 @@ export function prepareQuickAtCursor(): void {
 }
 
 export function resizeQuick(height: number): void {
-  placeQuick(height)
+  placeQuick(height * textSize())
   if (quickRevealTimer) revealQuick()
 }
 
 function placeQuick(height: number): void {
   if (!quick || !quickAnchor) return
   const wa = screen.getDisplayNearestPoint(quickAnchor).workArea
-  const h = Math.round(Math.max(60, Math.min(height, QUICK_MAX_H, wa.height - GAP * 2)))
-  const x = Math.max(wa.x + GAP, Math.min(quickAnchor.x, wa.x + wa.width - QUICK_W - GAP))
+  const h = Math.round(Math.max(60, Math.min(height, QUICK_MAX_H * textSize(), wa.height - GAP * 2)))
+  const w = Math.round(QUICK_W * textSize())
+  const x = Math.max(wa.x + GAP, Math.min(quickAnchor.x, wa.x + wa.width - w - GAP))
   // Grow downward from the cursor; slide up only when we'd run off the bottom of the screen.
   const y = Math.max(wa.y + GAP, Math.min(quickAnchor.y, wa.y + wa.height - h - GAP))
-  quick.setBounds({ x: Math.round(x), y: Math.round(y), width: QUICK_W, height: h })
+  quick.setBounds({ x: Math.round(x), y: Math.round(y), width: w, height: h })
 }
 
 /** Swap the quick view for the full panel at the same spot. */

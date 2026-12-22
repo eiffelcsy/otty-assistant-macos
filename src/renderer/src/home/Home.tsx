@@ -284,7 +284,7 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
   }, [load])
   if (!page) return <div className="home cove-scroll" />
   return (
-    <div className="home cove-scroll" role="main" aria-label="Home">
+    <div className="home cove-scroll">
       {/* The greeting on the sky and Otty in the water, over the frame's cove (D-74, Spec 07). */}
       <div className="cove-hero">
         <div className="cove-hero__words" data-shared="words">
@@ -312,6 +312,13 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
           </m.div>
         )}
         <div className="home__blocks">
+          {page.morning && (
+            <m.button className="home-morning" {...arrive(1, calm)} onClick={() => onOpenChat(page.morning!.chatId)}>
+              <Icon name="sun" />
+              <span className="home-morning__title">{page.morning.title}</span>
+              <span className="home-morning__open">Open</span>
+            </m.button>
+          )}
           <AnimatePresence initial={!calm}>
             {page.needs.total > 0 && <Needs key="needs" page={page} fresh={fresh} onOpenChat={onOpenChat} onOpenEntry={onOpenEntry} onOpenLogbook={() => onOpenLogbook('wait')} />}
           </AnimatePresence>

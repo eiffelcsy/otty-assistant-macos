@@ -30,8 +30,11 @@ test.describe('onboarding', () => {
     await quick.keyboard.press('Enter')
     await expect(quick.getByText('Otters stay warm')).toBeVisible()
     await expect(panel.getByText('That’s it. It works the same in any app.')).toBeVisible()
+    // Roaming is introduced before it starts, and can be turned down (D-95).
+    await panel.getByLabel('Let Otty swim around your screen').uncheck()
     await panel.getByRole('button', { name: 'Let’s go!' }).click()
     await expect(panel.getByText('Try it once')).toBeHidden()
+    expect(await panel.evaluate(async () => (await window.otty.getSettings()).petMode)).toBe('pool')
   })
 })
 

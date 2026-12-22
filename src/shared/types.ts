@@ -1,4 +1,5 @@
 import type { ServiceId } from './services'
+import type { HotkeySetting } from './hotkeys'
 import type { MyTile } from './tiles'
 import type { HomeWidget } from './homeWidgets'
 import type { OttyMoodSnapshot, PetInteraction } from './ottyMood'
@@ -76,6 +77,8 @@ export interface AppInfo {
   /** Where a step card acts. Never sent to the model. */
   bundleId?: string
   pid?: number
+  /** The app's version ("14.2"), so steps fit the one in front. */
+  version?: string
 }
 
 /** What a step's button does. These are the general verbs of using a Mac, not app integrations. */
@@ -86,9 +89,62 @@ export type StepAction =
   | { kind: 'keys'; combo: string }
   | { kind: 'copy'; text: string }
 
+/** D-94: what a step's control is called, so Otty can find it on screen. Words only, never coordinates. */
+export interface StepTarget {
+  /** The words on the control, as the user sees them. */
+  label: string
+  role?: 'button' | 'menu item' | 'field' | 'tab' | 'checkbox' | 'switch' | 'list row' | 'icon'
+  /** A menu path, from the menu bar: ["File", "Export…"]. The paw walks it one menu at a time. */
+  menu?: string[]
+  /** Words near the control, to tell two of the same name apart. */
+  near?: string
+  /** The app it's in, by name, when that isn't the app the question came from ("System Settings"). */
+  app?: string
+}
+
+/** Where Show me found a target, in screen points (top-left origin, as Electron's `screen`). */
+export interface FoundTarget {
+  x: number
+  y: number
+  width: number
+  height: number
+  /** How it was found: the app's Accessibility tree, its menu bar, or its words read off its window. */
+  how: 'ax' | 'menu' | 'words'
+  /** What the control calls itself, which may be more than the label asked for ("Delete all photos"). */
+  name?: string
+  /** The app it's in and its kind, so Press it for me presses this very control or nothing. */
+  pid?: number
+  role?: string
+  /** It can be pressed for the user: enabled, with a press of its own, and no password field. */
+  press?: boolean
+  /** The menu item's own shortcut, such as ⌘E, when the target is one. */
+  shortcut?: string
+  /** For a menu path: which level is showing and pointed at. Short of the last, the paw points at a menu to open. */
+  level?: number
+}
+
+/** After Show me: Otty can press that control (`ask`: only after a "Sure?"), or null when it's the user's to press. */
+export type PressOffer = 'press' | 'ask' | null
+
+/** What the pointing window shows (D-94): where, in the window's own points, and what Otty says beside it. */
+export interface PointPage {
+  x: number
+  y: number
+  width: number
+  height: number
+  words: string
+  shortcut?: string
+  risky?: boolean
+  /** Where the paw swims from: the pool, in the window's points, when it's on this display. Without it, the paw
+   * hops from where it last pointed, or surfaces in place. */
+  from?: { x: number; y: number }
+}
+
 export interface Step {
   text: string
   action?: StepAction
+  /** D-94: the control this step is about, for Show me. */
+  target?: StepTarget
   done?: boolean
   /** Says what went wrong, or what happened. */
   note?: string
@@ -105,6 +161,11 @@ export interface StepCard {
   title: string
   steps: Step[]
   app?: StepApp
+  /**
+   * Tiny first step (D-92): the card helps the user get started, and its first step takes `minutes`. Start the first
+   * one puts it on Otty's calendar from now; `eventId` and `until` say it's there.
+   */
+  start?: { minutes: number; eventId?: string; until?: number }
 }
 
 /** The language an answer is written in. Keyed by language (not "Chinese") so zh-TW can slot in later. */
@@ -180,6 +241,14 @@ export interface PublicSettings {
   askHotkey: string
   snapHotkey: string
   screenHotkey: string
+  /** D-98: held while talking to Otty. */
+  talkHotkey: string
+  /** Sites the user said "Always" to. A window can only take one back (`removeGrant`). */
+  grants: Grant[]
+  /** How large Otty's words are, as a share of the usual size. */
+  textSize: number
+  /** The language Otty listens for: English, or Cantonese. */
+  talkLanguage: 'en' | 'yue'
   /** Shortcuts another app already owns, so they do nothing. */
   takenHotkeys: string[]
   /** True when `otty.db` couldn't be opened, so nothing new is kept after a quit. */
@@ -208,6 +277,12 @@ export interface PublicSettings {
   capNoticed: string | null
   /** An answer has been asked for in the home language once, so the message box offers the language button (UX_REVIEW #7). */
   homeUsed: boolean
+  /** Otty says short lines from the pool, like “Copied!”, when no window shows the chat (D-91). */
+  speaks: boolean
+  /** D-93: a morning note at this time ("07:30"), or null for none. Off until chosen. */
+  morningNote: string | null
+  /** D-97: a nudge this many days before something's due on Canvas, or null for none. Off until chosen. */
+  deadlineNudge: number | null
   /** Otty has asked for Screen Recording, at the first snip (FIRST_RUN). Until then the health banner doesn't mention it. */
   screenAsked: boolean
   /** The message box's language switch: shown or hidden by the user's choice, or null to show it once `homeUsed`. */
@@ -250,7 +325,7 @@ export interface UsageReport {
 }
 
 /** Why something left the Mac (D-31). */
-export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection'
+export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning'
 
 /** One row of "What Otty changed" (D-46): a change Otty made, in plain words. */
 /** One row of "What left your Mac". Built in code from what was sent, never the text itself. */
@@ -290,6 +365,9 @@ export interface SettingsCounts {
 /** A setting Settings saves on its own as it changes (`SETTABLE` in main checks each). */
 export type SettableKey =
   | 'showBubble'
+  | 'speaks'
+  | 'morningNote'
+  | 'deadlineNudge'
   | 'notifyDone'
   | 'openAtLogin'
   | 'thinking'
@@ -299,9 +377,9 @@ export type SettableKey =
   | 'keepChats'
   | 'homeLanguage'
   | 'languageSwitch'
-  | 'askHotkey'
-  | 'snapHotkey'
-  | 'screenHotkey'
+  | HotkeySetting
+  | 'talkLanguage'
+  | 'textSize'
   | 'monthlyCap'
   | 'capNoticed'
   | 'myTiles'
@@ -315,7 +393,7 @@ export interface Permissions {
   screen: boolean
 }
 
-export type PermissionKind = 'accessibility' | 'screen' | 'calendars'
+export type PermissionKind = 'accessibility' | 'screen' | 'calendars' | 'microphone' | 'speech' | 'dictation'
 
 /** Main's say in the otter's face: `happy` when an answer lands, `oops` (a head tilt) when one fails (D-38). */
 export type BubbleState = 'idle' | 'thinking' | 'happy' | 'oops'
@@ -391,6 +469,13 @@ export type Unusual = 'alphabet' | 'http' | 'private' | 'cap'
  * A confirm card, already split into its parts by main, so the renderer never parses an address and the host shown
  * is the host the tool will use (D-60).
  */
+/** "Always for this site": reading or opening pages there no longer asks. Added by the user on a card, taken back in Settings. */
+export interface Grant {
+  tool: 'read_page' | 'open_url'
+  host: string
+  at: number
+}
+
 export interface ConfirmCard {
   /** `use`: a tool of a connection of the user's own (D-54). */
   kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event'
@@ -413,6 +498,8 @@ export interface ConfirmCard {
   /** job: the card's longer words. */
   detail?: string
   unusual?: Unusual
+  /** Offers "Always for this site" beside the yes. Main decides, and only counts it for a card that offered it. */
+  always?: true
 }
 
 /** A confirm card once answered: one line that stays in the chat (D-60). The words come from main. */
@@ -422,7 +509,7 @@ export interface Receipt {
   verb: string
   /** The host, query or title, shown stronger. */
   what: string
-  /** Why it was skipped, when it wasn't the user's Skip: "you asked something else". */
+  /** Why it was skipped, when it wasn't the user's Skip ("you asked something else"), or "always from now on". */
   why?: string
   /** How to take it back, when Otty can (a reminder, a look). The renderer only sends the receipt's place. */
   undo?: { kind: 'reminder' | 'job' | 'event'; ref: string; label: string }
@@ -636,6 +723,8 @@ export interface HomePage {
   after: { items: HomeAfter[]; total: number }
   left: Words
   firstRun: boolean
+  /** D-93: today's morning note, once it's written and kept. */
+  morning?: { chatId: string; title: string }
 }
 
 /** A row in Activity: background work, or an answer still running in another chat. */
@@ -678,6 +767,10 @@ export interface SayItem {
 /** What the speech box shows: the oldest question first, and where its tail points. */
 export interface SayPage {
   items: SayItem[]
+  /** A question with a few answers to pick from (D-96), shown only while no look-up's question is waiting. */
+  ask?: { title: string; detail: string; answers: string[] }
+  /** A short line Otty says on its own (D-91), shown only while no question is waiting. */
+  line?: string
   /** The tail's tip, in px from the box's left edge, over Otty's head. */
   tailX: number
   /** Below the pool, tail up, when there's no room above. */
@@ -724,7 +817,7 @@ export interface ChatSearchHit {
 export type ChatEvent =
   | { type: 'reset' }
   /** A saved chat was reopened: replace everything shown with these messages. */
-  | { type: 'load'; messages: ChatMessage[]; focusMessageId?: string; learn?: false; streaming?: string; draft?: string }
+  | { type: 'load'; messages: ChatMessage[]; focusMessageId?: string; learn?: false; streaming?: string; draft?: string; guiding?: string }
   /** The words waiting in the message box for the chat on show, typed in another window (D-62). */
   | { type: 'draft'; text: string; from?: string }
   | ({ type: 'user' } & Omit<Extract<ChatMessage, { role: 'user' }>, 'role'>)
@@ -744,6 +837,8 @@ export type ChatEvent =
   | { type: 'memory-used'; id: string; used: UsedMemory[] }
   /** A step card appeared or changed. */
   | { type: 'steps'; id: string; card: StepCard }
+  /** Guide me started or ended on a step card (D-94). */
+  | { type: 'guide'; id: string; on: boolean }
   /** The answer started a look-up, now drawn as its work card (D-87). */
   | { type: 'job'; id: string; job: { id: string; title: string } }
   /** A chart of the user's data, worked out by Otty (D-35). */
@@ -931,7 +1026,7 @@ export interface OttyApi {
   sendFeedback(note: string, withLog: boolean): Promise<{ mailed: boolean }>
   openLogFolder(): Promise<void>
   /** D-80: a shortcut that works, to offer in place of one another app uses; null when none does. */
-  suggestHotkey(key: 'askHotkey' | 'snapHotkey' | 'screenHotkey'): Promise<string | null>
+  suggestHotkey(key: HotkeySetting): Promise<string | null>
   /** D-54: Settings › Connections and the chat's connection card. */
   connections(): Promise<ConnectionsState>
   /** Resolves when it's connected or has failed; a browser sign-in waits for the browser. */
@@ -965,7 +1060,11 @@ export interface OttyApi {
   searchChats(q: string): Promise<ChatSearchHit[]>
   deleteChat(id: string): Promise<void>
   clearChats(): Promise<void>
-  respondConfirm(confirmId: string, allow: boolean): Promise<void>
+  /** This window is listening for chat events. */
+  chatReady(): void
+  respondConfirm(confirmId: string, allow: boolean, always?: boolean): Promise<void>
+  /** Takes back "Always for this site". */
+  removeGrant(tool: Grant['tool'], host: string): Promise<void>
   /** The message box's words for the chat on show, kept in main so another window or chat switch doesn't lose them. */
   setDraft(text: string): void
   /** Undo on a receipt: takes back the reminder or look it records. False when it couldn't. */
@@ -973,6 +1072,15 @@ export interface OttyApi {
   /** Presses a step's button. `sure` is the second click on a risky step. */
   runStep(answerId: string, index: number, sure?: boolean): Promise<void>
   tickStep(answerId: string, index: number, done: boolean): Promise<void>
+  /** Start the first one (D-92): the card's first step on Otty's calendar from now, or off it again. */
+  startFirstStep(answerId: string, on: boolean): Promise<void>
+  /** D-94: Otty's paw points at this step's control on screen. */
+  showStep(answerId: string, index: number): Promise<PressOffer>
+  /** D-94: presses the one control Show me just found. Nothing when the paw isn't on it any more. */
+  pressStep(answerId: string, index: number, sure?: boolean): Promise<void>
+  stopShowing(): Promise<void>
+  /** Guide me (D-94): the paw goes from step to step as you do them. `stopShowing` ends it. */
+  guideMe(answerId: string): Promise<void>
   /** "I've done this step": ticks it, looks at the screen and has Otty check it worked. */
   checkStep(answerId: string, index: number): Promise<void>
   /** "I'm stuck on this step": looks at the screen and asks. */
@@ -1111,12 +1219,17 @@ export interface OttyApi {
   onPracticeKey(cb: () => void): () => void
   /** The pool's speech box (D-87): its questions from main, and what the user said. Only the `say` view may use these. */
   onSay(cb: (page: SayPage) => void): () => void
+  /** D-94: where the paw points, for the point view. */
+  /** A page to point at, or null: the paw lets go (it ebbs away before main hides the window). */
+  onPoint(cb: (page: PointPage | null) => void): () => void
   /** Read it or Skip, by the look-up's id. Main acts only if it's still waiting on the question the box was shown. */
   sayDecide(id: string, allow: boolean): Promise<void>
   /** Not now: not asked from the pool again. */
   sayDismiss(id: string): Promise<void>
   /** Opens the chat with the card. */
   sayOpen(id: string): Promise<void>
+  /** The answer picked, by its place in `SayPage.ask`, or null for Not now. */
+  sayAnswer(index: number | null): Promise<void>
   /** The box's height, so the window fits its words. */
   sayHeight(height: number): void
 }

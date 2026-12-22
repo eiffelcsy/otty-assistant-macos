@@ -4,8 +4,8 @@ A review of Otty as a new person meets it, on 2026-11-27 (0.6.1 plus D-85 and D-
 context switches stand between opening Otty and the first moment someone says "oh, that's cool", and how to bring that
 moment forward. Sizes are effort (S/M/L), never time.
 
-**Update, 2026-12-22:** the practice card, and asking for Screen Recording only at the first snip, are built on
-`feat/first-minute` and not merged (DEVLOG, priority 1). The path below is still what `main` does. New since the review:
+**Update, 2026-12-22:** the practice card, and asking for Screen Recording only at the first snip, are built. The path
+below is the one before that. New since the review:
 Otty roams the desktop from the first launch, and nothing in onboarding says so or offers **Stay in pool** (D-95).
 
 ## The moment worth reaching
@@ -72,8 +72,8 @@ AI-free wow (Pick up text on a snip of Otty's own page), then the key, then the 
 
 | Idea | Impact | Effort | Notes |
 | --- | --- | --- | --- |
-| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer, Otty cheers | H | S–M | The single biggest change that needs no server |
-| Screen Recording asked at the first snip, not in onboarding | H | S | `needs-screen` already exists for whole-screen capture |
+| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer, Otty cheers | H | S–M | **Shipped** (CHANGELOG, 2026-12-03): onboarding's third step, without the cheer yet |
+| Screen Recording asked at the first snip, not in onboarding | H | S | **Shipped** (CHANGELOG, 2026-12-03): onboarding asks for Accessibility only |
 | Hosted free tier as the default first run (Model C) | H | L | Planned; design the onboarding around it now |
 | Language question removed from step 1 (defaults from the Mac, changeable in Settings and offered after a first Chinese answer) | M | S | |
 | A first-answer moment: the otter's happy face plus one line, once | M | S | Art exists (`cheer`) |

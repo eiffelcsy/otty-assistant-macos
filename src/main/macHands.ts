@@ -4,6 +4,10 @@ import { promisify } from 'util'
 import { copyFormats } from './copyFormats'
 import type { MacHands } from './tools'
 import { act } from './act'
+import { captureWindow } from './capture'
+import { findWords, locate, press, watch } from './hands'
+import { readText } from './ocr'
+import { hidePoint, showPoint } from './windows'
 
 // What the tools that change the Mac do there (D-45 step 3). `ChatSession` hands these to its tools through
 // `SessionDeps`, so the tool loop never imports electron, and a job, which isn't given them, can't change the Mac.
@@ -61,5 +65,18 @@ export const macHands: MacHands = {
   copy: copyText,
   remind: createReminder,
   unremind: removeReminder,
-  act
+  act,
+  // Otty's own windows are skipped, so a step asked about in Otty finds the app behind it.
+  // An app that doesn't name its controls: read the words in its front window instead, all on this Mac.
+  locate: async (target, app, wait) => {
+    const result = await locate(target, app, process.pid, wait)
+    if (result.found || !result.window) return result
+    const picture = await captureWindow(result.window.id)
+    const lines = picture && (await readText(picture))
+    return lines ? findWords(lines, target, result.window) : result
+  },
+  press: (target, was) => press(target, was, process.pid),
+  watch: (target, was, timeoutMs, signal) => watch(target, was, process.pid, timeoutMs, signal),
+  point: showPoint,
+  unpoint: hidePoint
 }

@@ -2,13 +2,16 @@ import type { OttyApi, SettableKey, SettingsUpdate } from './types'
 import { validTiles } from './tiles'
 import { validWidgets } from './homeWidgets'
 import { cleanShelf } from './pebbles'
+import { isMorningTime } from './morning'
+import { heldKeys, HOTKEYS } from './hotkeys'
+import { TEXT_SIZES } from './textSize'
 
 // D-90 stage 3: the one table of what a window may ask of main. Each channel names its method on `window.otty`, the
 // views that may use it and a guard per argument; each event names its method too. Main checks against it
 // (`ipc/check.ts`), the preload is built from it, and `OttyApi` must match it method for method (below), so the
 // same table can be served over a socket later. Everything that crosses is plain JSON (`plain`).
 
-export type View = 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say'
+export type View = 'bubble' | 'panel' | 'quick' | 'pickup' | 'viewer' | 'say' | 'point'
 export type Guard = (x: unknown) => boolean
 
 export const id: Guard = (x) => typeof x === 'string' && x.length > 0 && x.length <= 200
@@ -50,6 +53,9 @@ const hotkey: Guard = (x) => typeof x === 'string' && /^[A-Za-z0-9+]{1,60}$/.tes
  */
 export const SETTABLE = {
   showBubble: bool,
+  speaks: bool,
+  morningNote: (x) => x === null || isMorningTime(x),
+  deadlineNudge: oneOf(null, 1, 2, 3),
   notifyDone: bool,
   openAtLogin: bool,
   thinking: bool,
@@ -62,6 +68,10 @@ export const SETTABLE = {
   askHotkey: hotkey,
   snapHotkey: hotkey,
   screenHotkey: hotkey,
+  // Held while talking (D-98), so it needs a key that can be.
+  talkHotkey: (x) => hotkey(x) && heldKeys(x as string).length > 0,
+  talkLanguage: oneOf('en', 'yue'),
+  textSize: oneOf(...TEXT_SIZES),
   monthlyCap: checkedLater,
   capNoticed: (x) => typeof x === 'string' && /^\d{4}-\d{2}$/.test(x),
   myTiles: validTiles,
@@ -117,10 +127,11 @@ export const CHANNELS = {
   'settings:get': { method: 'getSettings', views: CHAT, args: [] },
   'settings:save': { method: 'saveSettings', views: CHAT, args: [savable] },
   'settings:set': { method: 'setSetting', views: PANEL, args: [oneOf(...Object.keys(SETTABLE)), (x) => x !== undefined] },
+  'grants:remove': { method: 'removeGrant', views: PANEL, args: [oneOf('read_page', 'open_url'), text(260)] },
   'settings:counts': { method: 'settingsCounts', views: PANEL, args: [] },
   'settings:test': { method: 'testConnection', views: PANEL, args: [] },
   'permissions:get': { method: 'getPermissions', views: PANEL, args: [] },
-  'permissions:open': { method: 'openPermissionSettings', views: CHAT, args: [oneOf('accessibility', 'screen', 'calendars')] },
+  'permissions:open': { method: 'openPermissionSettings', views: CHAT, args: [oneOf('accessibility', 'screen', 'calendars', 'microphone', 'speech', 'dictation')] },
   'app:relaunch': { method: 'relaunch', views: PANEL, args: [] },
   'usage:get': { method: 'getUsage', views: PANEL, args: [] },
   'diagnostics:get': { method: 'getDiagnostics', views: PANEL, args: [] },
@@ -128,7 +139,7 @@ export const CHANNELS = {
   'help:feedback': { method: 'feedbackPreview', views: PANEL, args: [text(4000), bool] },
   'help:send': { method: 'sendFeedback', views: PANEL, args: [text(4000), bool] },
   'help:logs': { method: 'openLogFolder', views: PANEL, args: [] },
-  'hotkeys:suggest': { method: 'suggestHotkey', views: PANEL, args: [oneOf('askHotkey', 'snapHotkey', 'screenHotkey')] },
+  'hotkeys:suggest': { method: 'suggestHotkey', views: PANEL, args: [oneOf(...HOTKEYS)] },
   'connections:list': { method: 'connections', views: CHAT, args: [] },
   'connections:connect': { method: 'connect', views: CHAT, args: [connectRequest] },
   'connections:cancel': { method: 'cancelConnect', views: CHAT, args: [] },
@@ -154,12 +165,18 @@ export const CHANNELS = {
   'chats:search': { method: 'searchChats', views: PANEL, args: [text(2_000)] },
   'chats:delete': { method: 'deleteChat', views: PANEL, args: [id] },
   'chats:clear': { method: 'clearChats', views: PANEL, args: [] },
-  'chat:confirm': { method: 'respondConfirm', views: CHAT, args: [id, bool] },
+  'chat:ready': { method: 'chatReady', send: true, views: CHAT, args: [] },
+  'chat:confirm': { method: 'respondConfirm', views: CHAT, args: [id, bool, optional(bool)] },
   'chat:rewind-plan': { method: 'rewindPlan', views: CHAT, args: [id] },
   'chat:rewind': { method: 'rewind', views: CHAT, args: [id, list(id, 50), oneOf('retry', 'edit'), optional(oneOf('shorter', 'simpler', 'detail'))] },
   'chat:learn': { method: 'setChatLearn', views: CHAT, args: [bool] },
   'chat:explain': { method: 'explain', views: CHAT, args: [text(500), text(50_000), optional(LANGUAGE)] },
   'steps:run': { method: 'runStep', views: CHAT, args: [id, int(0, 100), optional(bool)] },
+  'steps:start': { method: 'startFirstStep', views: CHAT, args: [id, bool] },
+  'steps:show': { method: 'showStep', views: CHAT, args: [id, int(0, 100)] },
+  'steps:press': { method: 'pressStep', views: CHAT, args: [id, int(0, 100), optional(bool)] },
+  'steps:guide': { method: 'guideMe', views: CHAT, args: [id] },
+  'steps:show-stop': { method: 'stopShowing', views: CHAT, args: [] },
   'steps:tick': { method: 'tickStep', views: CHAT, args: [id, int(0, 100), bool] },
   'steps:check': { method: 'checkStep', views: CHAT, args: [id, int(0, 100)] },
   'steps:stuck': { method: 'stuckOnStep', views: CHAT, args: [id, int(0, 100)] },
@@ -212,6 +229,7 @@ export const CHANNELS = {
   'say:decide': { method: 'sayDecide', views: ['say'], args: [id, bool] },
   'say:dismiss': { method: 'sayDismiss', views: ['say'], args: [id] },
   'say:open': { method: 'sayOpen', views: ['say'], args: [id] },
+  'say:answer': { method: 'sayAnswer', views: ['say'], args: [optional(int(0, 9))] },
   'say:height': { method: 'sayHeight', send: true, views: ['say'], args: [num(0, 2000)] },
   // FIRST_RUN: onboarding's practice card. Main sends the practice sentence itself, never the window's words.
   'practice:set': { method: 'setPracticing', views: PANEL, args: [bool] },
@@ -248,6 +266,7 @@ export const EVENTS = {
   'panel:open': { method: 'onPanelOpen', held: true },
   'quick:open': { method: 'onQuickOpen', held: true },
   'say:show': { method: 'onSay', held: true },
+  'point:show': { method: 'onPoint', held: true },
   'activity:changed': { method: 'onActivity' },
   'logbook:changed': { method: 'onLogbook' },
   'settings:changed': { method: 'onSettings' },

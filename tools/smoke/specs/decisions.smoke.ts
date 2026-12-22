@@ -79,3 +79,36 @@ test('Undo on a reminder’s receipt removes that reminder', { tag: ['@step-142'
   expect(args.filter((_a, i) => args[i - 1] === '-e').join('\n')).toContain('delete')
   expect(args.slice(args.indexOf('--') + 1)).toEqual(['x-apple-reminder://R1'])
 })
+
+test('the second time a site asks, its card offers Always for this site; then it’s read with no card, until Ask again in Settings', { tag: ['@step-239'] }, async ({ otty, world }) => {
+  const read = (n: number) => {
+    const url = `https://kelp.example.net/page-${n}`
+    world.read(url, `Page ${n} is about kelp.`)
+    world.reply(turn(`Look at kelp page ${n}`), { calls: [{ name: 'read_page', args: { url } }] }, { say: `Read page ${n}.` })
+    return otty.ask(panel, `Look at kelp page ${n}`)
+  }
+  const always = () => card(panel).getByRole('button', { name: 'Always for this site' })
+  const panel = await otty.openPanel()
+  await read(1)
+  await expect(card(panel)).toContainText('Read this page?')
+  await expect(always()).toHaveCount(0)
+  await card(panel).getByRole('button', { name: /^Read it/ }).click()
+  await expect(panel.getByText('Read page 1.')).toBeVisible()
+
+  await read(2)
+  await always().click()
+  await expect(panel.getByText('Read page 2.')).toBeVisible()
+  await expect(receipts(panel).last()).toHaveText('Read kelp.example.net (always from now on)')
+
+  await read(3)
+  await expect(panel.getByText('Read page 3.')).toBeVisible()
+  await expect(card(panel)).toHaveCount(0)
+
+  await otty.settings(panel, 'Privacy')
+  await panel.getByRole('button', { name: 'Ask again for kelp.example.net' }).click()
+  await expect(panel.getByText('Always allowed')).toHaveCount(0)
+  await otty.go(panel, 'Chat')
+  await read(4)
+  await expect(card(panel)).toContainText('Read this page?')
+  await card(panel).getByRole('button', { name: 'Skip' }).click()
+})

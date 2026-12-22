@@ -257,7 +257,7 @@ export function Week({ start, items, pending, today, loaded, waiting, onOpen, on
 
   return (
     <div className="cal-week">
-      <div className="cal-scroll" ref={scroll}>
+      <div className="cal-scroll" ref={scroll} tabIndex={0}>
         <div className="cal-row cal-head">
           <div className="cal-gutter" />
           {days.slice(0, 7).map((d, j) => {

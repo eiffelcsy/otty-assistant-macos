@@ -6,6 +6,8 @@ import { openDatabase } from '../../store/db'
 import type { ChatRequest, Message, Provider, ProviderEvent } from '../../providers'
 import { ConnectionError, FriendlyError } from '../../providers/errors'
 import type { Thread } from '../../store'
+import { pageCard } from '../../cards'
+import { permit } from '../../policy'
 import { LIMITS, Supervisor, type Limits } from '../limits'
 import { MemoryJobStore, SqliteJobStore } from '../stores'
 import { assertMove, MOVES } from '../states'
@@ -17,9 +19,9 @@ vi.mock('../../settings', () => ({ getConnections: () => [], saveConnections: ()
 /** Reads like the real tool: an unknown address asks first. */
 vi.mock('../../tools', () => ({webOff: () => false, 
   toolLabel: () => ({ label: 'x', icon: 'x' }),
-  runTool: async (name: string, args: { url?: string }, ctx: { allowed?: ReadonlySet<string>; knownUrl(u: string): boolean; confirm(t: string, d: string): Promise<boolean> }) => {
+  runTool: async (name: string, args: { url?: string }, ctx: Parameters<typeof permit>[1]) => {
     if (ctx.allowed && !ctx.allowed.has(name)) return { result: 'refused', status: 'error' }
-    if (name === 'read_page' && !ctx.knownUrl(args.url!) && !(await ctx.confirm('Read this page?', args.url!))) return { result: 'declined', status: 'denied' }
+    if (name === 'read_page' && !(await permit(name, ctx, () => pageCard('read', args.url!), args.url))) return { result: 'declined', status: 'denied' }
     if (name === 'search_web' && (args as { query?: string }).query === 'big') return { result: 'y'.repeat(20000), status: 'done' }
     return { result: `Result of ${name}${name === 'search_web' ? ' https://found.example/a' : ''}`, status: 'done' }
   }
@@ -32,7 +34,7 @@ const say = (text: string): ProviderEvent[] => [{ type: 'text', text }, { type: 
 const search = (id: string, query = 'q') => [call('search_web', { query }, id), { type: 'done', stop: 'tools' } as ProviderEvent]
 const read = (id: string, url: string) => [call('read_page', { url }, id), { type: 'done', stop: 'tools' } as ProviderEvent]
 
-function rig(store: JobStore = new MemoryJobStore(), overrides: { limits?: Limits; now?: () => number; deliver?: (job: Job, report: string) => Promise<boolean> } = {}) {
+function rig(store: JobStore = new MemoryJobStore(), overrides: { limits?: Limits; now?: () => number; deliver?: (job: Job, report: string) => Promise<boolean>; granted?: (tool: string, host: string) => boolean } = {}) {
   const turns: (ProviderEvent[] | (() => never))[] = []
   const requests: ChatRequest[] = []
   const saved: Thread[] = []
@@ -348,6 +350,14 @@ describe('addresses', () => {
     second.turns.push(say('Report'))
     expect(await settled(second)).toMatchObject({ status: 'done' })
     expect(second.requests[0].messages.at(-1)).toMatchObject({ role: 'tool', tool_call_id: '1', content: 'Result of read_page' })
+  })
+
+  it('doesn’t stop for a site the user always allows', async () => {
+    const r = rig(undefined, { granted: (tool, host) => tool === 'read_page' && host === new URL(page).host })
+    r.turns.push(read('1', page), say('Report'))
+    await r.runner.start(job)
+    expect(await settled(r)).toMatchObject({ status: 'done' })
+    expect(r.requests.at(-1)!.messages.at(-1)).toMatchObject({ role: 'tool', content: 'Result of read_page' })
   })
 
   it('tells the model after Don’t Allow, and goes on without it', async () => {

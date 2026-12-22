@@ -2,7 +2,7 @@
 
 Skydive launched on 2026-12-14, so most of what's written about it is days old. This is a direction, not a plan: the work it leads to is in [DEVLOG](../DEVLOG.md) (Priority 2026-12-22) and the ideas are in [BRAINSTORM](../BRAINSTORM.md#learning-from-skydive-2026-12-22).
 
-> **The short version.** Skydive does things on your computer for you, fast, by watching a live video of the whole screen. Otty shouldn't race it on speed or reach. It should be the one that **shows you where, presses one thing when you say so, and can say what it did**. The hard part, finding a control on the Mac and pointing at it, is already built on `feat/show-me` (D-94), and that branch isn't merged.
+> **The short version.** Skydive does things on your computer for you, fast, by watching a live video of the whole screen. Otty shouldn't race it on speed or reach. It should be the one that **shows you where, presses one thing when you say so, and can say what it did**. The hard part, finding a control on the Mac and pointing at it, is already built (D-94).
 
 ## How far to trust this
 
@@ -53,13 +53,11 @@ All speed and accuracy figures are OpenAI's own. No independent benchmark turned
 
 ## Otty beside it
 
-"Branch" means built on `feat/show-me` and not merged.
-
 | | Skydive | Otty today |
 | --- | --- | --- |
 | Main promise | Does it for you | Explains it, shows you, and does small things when you press |
 | Sees | Live video of every window | Only what you highlight, snip or attach |
-| Points at a control | Yes, in any app it can see | Branch: finds the control by its words through Accessibility, with no picture sent. No canvases or custom-drawn apps yet |
+| Points at a control | Yes, in any app it can see | Finds the control by its words through Accessibility, with no picture sent. No canvases or custom-drawn apps yet |
 | Clicks and types | Anything, over many steps | One step per press: paste, open, a menu item, a shortcut |
 | Several steps alone | Yes | No on the screen. Yes for reading the web in the background |
 | Voice | Yes | No |
@@ -72,7 +70,7 @@ All speed and accuracy figures are OpenAI's own. No independent benchmark turned
 
 **Skydive is clearly ahead** on speed, voice, reach across apps, and changing course while it works.
 **Otty is clearly ahead** on what it doesn't send, waiting for a real yes, showing and undoing what it did, and being there between tasks.
-**Otty is behind its own plan** on pointing: until D-94 lands, Skydive points at buttons and Otty doesn't.
+**Otty is behind its own plan** on pointing: Skydive points at anything it can see, and Otty only at native apps and menus until D-94's stage 2.
 
 ## What to take, and how to do it better
 

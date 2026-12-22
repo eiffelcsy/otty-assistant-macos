@@ -16,12 +16,12 @@ Sizes use the DEVLOG's effort scale (S, M, L, defined under "How to use this doc
 
 **The closed beta is postponed (2026-12-02),** by the owner's choice, to refine the product first (still true in DEVLOG, Priority 2026-12-22). The list below stands for when it returns.
 
-**The five things blocking even a closed beta** (status as of 2026-12-22: 2 is done and 3 nearly; notarization and the privacy notice remain, and 4 has come back as a new stack):
+**The five things blocking even a closed beta** (status as of 2026-12-22: 2 is done and 3 nearly; notarization and the privacy notice remain, and 4 is done):
 
 1. **Signing and notarization** (§5). Without them macOS warns that the app is from an unidentified developer and may be harmful, and Accessibility and Screen Recording grants are lost on every update. Testers will think Otty is broken.
 2. **Auto-update** (§6). Without it, every fix means asking each tester to download a new DMG, and a security fix in Electron can't reach anyone. ✅ Built (D-88): self-signed releases update themselves from GitHub.
 3. **A way to find out what went wrong** (§14). With a tester in another city, you would be blind. ✅ Mostly built: log files and Copy diagnostics (D-50), Send feedback and How do I… (D-79). Crash reports are still missing.
-4. **The unshipped stack** (§13). PRs 51, 52 and 53 (D-29 to D-36) are stacked and unmerged, and D-31 to D-36 haven't been run in the real app. Merge, run the smoke test and freeze features for the beta. ✅ Merged and smoke-tested. **Again open (2026-12-22):** seven branches ending in `feat/show-me` are unmerged and only on the owner's Mac (DEVLOG, priority 1).
+4. **The unshipped stack** (§13). PRs 51, 52 and 53 (D-29 to D-36) are stacked and unmerged, and D-31 to D-36 haven't been run in the real app. Merge, run the smoke test and freeze features for the beta. ✅ Merged and smoke-tested.
 5. **A privacy policy and terms** (§12). Otty reads people's screens, highlights and files, and remembers things about them. Testers deserve to know in writing what happens to that, and you need the terms to limit your own liability.
 
 **Add these before taking money:** the hosted AI service, accounts, payments through a merchant of record, a website and a support channel. The pool model, prices, onboarding, moat and order are in **§22, Monetisation roadmap**.
@@ -175,7 +175,7 @@ A free hosted allowance will be farmed by people creating many accounts to get f
 | --- | --- | --- |
 | ChatGPT for Mac, Claude for Mac, Perplexity | General assistant, screen sharing, often a ⌥Space hotkey | Lives at the cursor, explains rather than answers, teaches terms, shows what left the Mac, and it's a friend, not a chat box |
 | Apple Intelligence (Writing Tools, Siri) | Proofreading and summaries built into macOS, free | Explains *why*, works in any app including where Writing Tools don't, any language pair, any model |
-| OpenAI's Skydive (2026-12-14; macOS 26, paid plans) | Points at the button to press, or operates the Mac itself by voice from a live view of the screen | Finds the control on the Mac with no picture sent, waits for a real yes, shows and undoes what it did, works with any model from macOS 13. Skydive is faster and reaches further. Pointing is built and not merged (D-94). [Research](design/skydive-research.md) |
+| OpenAI's Skydive (2026-12-14; macOS 26, paid plans) | Points at the button to press, or operates the Mac itself by voice from a live view of the screen | Finds the control on the Mac with no picture sent, waits for a real yes, shows and undoes what it did, works with any model from macOS 13. Skydive is faster and reaches further. Pointing is built (D-94). [Research](design/skydive-research.md) |
 | Raycast AI and similar launchers | Power-user AI at a hotkey | Built for non-technical people; no commands to learn |
 | Browser extensions | Explain this page | Works across every app, not just the browser |
 | Meta's Muse (US-only since 2026-09-08; free, plus $20 and $100 plans) | A personal agent with goals, background work, approvals, an activity log, artifacts, connectors with read or write, memory, an avatar and a name, macOS control, and building its own tools | Muse runs in Meta's cloud, acts (buys, calls, emails) and trains on queries unless you opt out. Otty lives on your Mac and sees your screen; it prepares and asks, undoes what it does, shows everything that left, works in Cantonese for SG and HK, and is a pet in a place rather than an assistant with a face. BRAINSTORM, [Learning from Muse](BRAINSTORM.md#learning-from-muse-2026-11-24) |
@@ -367,7 +367,7 @@ You can't see what happens on a tester's Mac today. Errors go to `console.error`
 | 15.5 | Help inside the app | S | ✅ Done (D-79): How do I… in Settings › Help. A "How do I…" page reachable from the otter menu: the three hotkeys, how to snip, how to stop Otty, how to see what was sent |
 | 15.6 | Interface language | M | Help answers can be in zh-HK, but is the interface itself? If the beta targets Cantonese speakers, the onboarding, Settings and error messages need translating too, with a way to keep strings in one place |
 | 15.7 | Feature count | — | The README lists twenty capabilities. For the persona, that's a lot. Consider surfacing them gradually (try-asking chips already help; BRAINSTORM's feature-teaching idea fits here) |
-| 15.8 | Accessibility audit | S–M | VoiceOver through onboarding, the panel and confirm cards; keyboard-only use; reduced motion; text size |
+| 15.8 | Accessibility audit | S–M | Mostly done (2026-12-22): names, headings, keyboard, Reduce motion and text size. Left: VoiceOver on a real Mac through onboarding, the panel and confirm cards |
 
 ---
 

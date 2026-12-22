@@ -45,7 +45,7 @@ The five promoted on value per effort are in DEVLOG ("Priority, 2026-11-20").
 
 Read again after D-95 landed and OpenAI launched Skydive. The vision doesn't change. The order does:
 
-- **First:** what is already built and not merged (Show me stage 1, Otty speaks, Tiny first step, Morning note, the first minute, the typed API). An idea that sits on one Mac helps nobody.
+- **First:** landing what was already built (Show me stage 1, Otty speaks, Tiny first step, Morning note, the first minute, the typed API).
 - **Up:** Show me in browsers and Electron apps, and Guide me (Skydive makes pointing at the real button something people expect); voice, by a held key; one policy decision with saved grants (H, still M: every step past "one press, one action" needs it).
 - **New:** Press it for me, Do the rest, corrections that join running work ([Learning from Skydive](#learning-from-skydive-2026-12-22)).
 - **Down for now:** more floating fidgets and new art for the rig, until roaming's idle cost is measured; anything that only makes Otty faster at driving the Mac, because a rented model can't win that.
@@ -61,7 +61,7 @@ The order is in DEVLOG ("Priority, 2026-12-22").
 | --- | --- | --- | --- |
 | Feature-teaching collection: first snip, first file, first translation each earn a keepsake, so rewards teach what Otty can do | H | M | considering, part of Otty's den; keepsakes need painted art (re-sized 2026-11-20) |
 | Moods: sleeps after ~10 min idle (Zzz), wakes on hover, startled when grabbed, wiggles when dropped, cheers on success, head-tilt on errors. Must stay inside the idle budget (NFR-3): smooth endless animation is what cost 1.6% | H | S–M | shipped (D-38) |
-| Speech-bubble micro-replies from the otter itself ("Copied!", "Reminder set for 5pm") instead of opening a window | M | S | considering, Look after me needs it to speak |
+| Speech-bubble micro-replies from the otter itself ("Copied!", "Reminder set for 5pm") instead of opening a window | M | S | shipped (D-91, 2026-12-03) |
 | Feed Otty: drop files on the otter and a new chat opens in the Otty window with them attached; the munch comes with painted frames | H | S–M | shipped (D-37) |
 | More painted expressions through `tools/otty-art/prepare.py`: thinking (eyes up, paw on chin), oops for error cards, listening for the quick view, wink for "Copied" | M | S | art ready (D-71 step 1: thinking, oops, listening, wink, cheer, tilt, sleepy, mouth open, munch, catch); thinking, cheer, tilt, sleepy, mouth open, munch and catch are wired (D-38); oops, listening and wink wait for a place to show |
 | A simplified small-size head for the 34px header and quick view, where painted fur gets soft | M | S | idea |
@@ -165,9 +165,10 @@ The order is in DEVLOG ("Priority, 2026-12-22").
 | Read answers aloud (system TTS), good for accessibility | M | S | idea |
 | Instant answers beyond math: unit and currency conversion, time zones ("3 pm London in HK"), computed locally Spotlight-style before any model call | M | S | idea, after D-12 (currency needs a rates source) |
 | Dates in `calculate` ("how many days until 24 Dec", "what date is 90 days after 3 Nov") | M | S | idea, after D-12 |
-| "Where is it?" spotlight: circle the one button or menu the answer mentions (a first step towards the overlay) | H | M | built as D-94 stage 1 on `feat/show-me`, not merged |
-| Voice input: hold the hotkey to talk (Whisper-compatible endpoint, or on-device speech) | H | M | promoted 2026-12-22 (DEVLOG priority 7): held key only, turned into words on the Mac, shown before sending, never able to press Allow |
-| **"Show me how" guided overlay**: Otty *demonstrates* the steps on screen (a ghost paw cursor moving to the right button, click ripples, ghost text typed into fields, keycap badges for shortcuts) while the user does them. See the concept notes below | H | L | stage 1 built as D-94 on `feat/show-me`, not merged; stages 2 and 3 are DEVLOG priorities 3 and 9 |
+| "Where is it?" spotlight: circle the one button or menu the answer mentions (a first step towards the overlay) | H | M | folded into D-94 |
+| Voice input: hold a key to talk, turned into words on the Mac, checked and sent by the user | H | M | shipped (D-98) |
+| Talk to Otty, further: words that appear as you speak, a microphone button to hold in the message box, and talking about what's highlighted in one go | H | S–M | idea, from D-98 |
+| **"Show me how" guided overlay**: Otty *demonstrates* the steps on screen (a ghost paw cursor moving to the right button, click ripples, ghost text typed into fields, keycap badges for shortcuts) while the user does them. See the concept notes below | H | L | shipped (D-94, 2026-12-22): Show me and Guide me, pointing only and local first; ghost text and keycaps are still ideas |
 | Timers and alarms | L | S | idea |
 | `open_app` / simple app control ("open System Settings → Wi-Fi") | M | M | idea |
 | Sandboxed code runner for data questions on attached CSVs or pasted tables ("which month had the most sales?"): a sealed-off process with no files or network | M | M | idea, after D-12 |
@@ -194,7 +195,7 @@ Language users: **bilingual / multilingual people who work in English** and some
 | **Next language:** Taiwan 繁體中文 (`zh-TW`, Taiwan vocabulary such as 軟體／列印), defaulted for `zh-TW` Macs | M | S | considering, first after D-2 |
 | Quick-view action tiles: the panel's grid, but only 2–3 tiles, under the capture in the quick view | M | S | idea, after trying the ↵ default for a while |
 | Personal phrasebook: save word-help cards and review them later (a table in `otty.db`) | M | M | idea |
-| Full keyboard navigation audit and VoiceOver labels | M | M | idea |
+| Full keyboard navigation audit and VoiceOver labels | M | M | shipped (2026-12-22): an audit of every preview scene, with the names kept by the screens check; a pass with VoiceOver on a real Mac is left |
 | UI copy translated (a tiny `t()` dictionary) | L | M | idea: our users work in an English UI, so this is low priority |
 | Common mistakes: the proofread card notices what keeps coming up ("you often drop plurals") and offers a short lesson, with D-10's memory | H | M | idea, after D-10 |
 | Proofread in a tone: fix mistakes and also make it warmer, firmer or more formal, still as marked changes | M | S | idea |
@@ -226,7 +227,7 @@ Language users: **bilingual / multilingual people who work in English** and some
 | Why does Otty think that? Tap a memory in an answer's Noted line to see the sentence it came from, using `source_message_id` | M | S | idea, from D-10 |
 | Which memories shaped this answer: a small "Used: learning Spanish" line, so memory is visible when it's read as well as when it's written | H | S | shipped (D-24) |
 | Tidy memories now and then: a background pass merges overlaps and asks about stale ones ("still learning Spanish?") | M | S | idea, from D-10; a "Just do it" chore |
-| The otter mentions a new habit in a speech bubble, as D-10 planned. Today it's only a Noted line, because the bubble can't talk yet | M | S | idea, needs speech-bubble micro-replies |
+| The otter mentions a new habit in a speech bubble, as D-10 planned. Today it's only a Noted line, because the bubble can't talk yet | M | S | shipped (D-91: "I noticed…" lines) |
 | Scope memories by job (AUTONOMY idea 6): chat turns see them, a job only if its recipe says so | M | S | idea, with D-22 |
 
 ## Trust, setup and platform
@@ -373,7 +374,7 @@ Models will keep improving, so Otty should gain from each upgrade instead of bei
 | Scaffold ledger: note which model weakness each prompt rule or routing step works around, and retest on every upgrade | M | S | started: `hints.ts` names the weakness behind each hint; the rest of the prompt is still to do |
 | Otty eval: 50–100 real-style tasks, scored for quality, speed and cost, so any new model is judged in an hour. Grows out of `tools/math-eval/` | H | M | shipped: 53 cases in 7 sets, baseline 104 / 106 on deepseek-flash (2026-11-15) |
 | Tools before pipelines: let the model pull context when it needs it (read the window, find a file, check the calendar) rather than deciding in code what it sees | H | M | idea |
-| Trust ladder: give every tool a risk level and undo, so autonomy widens per action as evals prove reliability (show, then suggest, then do with a confirm) | H | M | idea; step 1 is **Press it for me**, step 2 waits for the policy decision |
+| Trust ladder: give every tool a risk level and undo, so autonomy widens per action as evals prove reliability (show, then suggest, then do with a confirm) | H | M | step 1 (**Press it for me**) and the policy decision shipped; step 2 is the first grant for an action, not a site |
 | Re-read history: after a model upgrade, offer to refresh memories, titles and summaries from saved chats, so old data improves too | M | S–M | idea, after D-10; opt-in, shows the cost first |
 | Model-built cards: answers can use a small typed set of tables, checklists and choices, so better models compose better UI with no new code | H | M | considering: this is [Pebbles](#pebbles-and-the-pouch); D-11 step cards are the first and D-30's drawings the second |
 | Goal mode, "Get this done": plan, act, check and report for a stated goal, built on D-11 step cards | H | L | idea, after D-11 |
@@ -396,7 +397,9 @@ Models will keep improving, so Otty should gain from each upgrade instead of bei
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| Attention budget: everything unprompted shares one small daily allowance, a dismissal shrinks it, and quiet mode always wins | H | S | idea, ships with the first unprompted feature (see AUTONOMY.md) |
+| Attention budget: everything unprompted shares one small daily allowance, a dismissal shrinks it, and quiet mode always wins | H | S | shipped (D-97), `src/shared/attention.ts` |
+| Offer the deadline nudge when Canvas is connected, as one line on the connection's page, because few people will find the setting | H | S | idea, from D-97 |
+| Deadline nudge from more places: Apple Reminders with a date, and an all-day event the user marks as a deadline | M | S | idea, from D-97; today only Canvas knows what's handed in |
 | A one-tap way to start a job: a **Look into this** tile, and "keep going" on a report that hit its limit | M | S | idea, after D-22 |
 | Pick up where you left off: reopen the last chat's context with a light "Still on the budget?" | M | S | idea, after D-10 |
 | The otter shows what's happening: moods mirror jobs (working, waiting for you, something ready), so nobody needs a dashboard. Must stay inside the idle budget | H | S–M | shipped: the otter's work mood |
@@ -405,7 +408,7 @@ Models will keep improving, so Otty should gain from each upgrade instead of bei
 | Watch for me: check a page on a schedule and tell the user when it changes (price, delivery, results) | H | M | idea, after Ask me later; web reads are billed per call, so show the cost |
 | "Do not disturb" for Otty: a quiet mode, plus automatic quiet during full-screen video and screen sharing | M | S–M | idea, Look after me needs it |
 | Local-only noticing: opt-in triggers from app switches and error dialogs on the Mac; nothing is sent until the user taps | H | L | considering, replaces the paw-raise idea's design; uses the AX helper |
-| Morning note: an opt-in daily summary from memories, reminders and the calendar | M | M | built as D-93 on `feat/morning-note`, not merged |
+| Morning note: an opt-in daily summary from memories, reminders and the calendar | M | M | shipped (D-93, 2026-12-03): a plan from the calendar, free time, look-ups and memories; reminders are the next step |
 | Finish the idle budget: a run with the panel open, more memory runs to set a limit, and pausing the otter when the display sleeps | M | S | idea |
 | Create the panel and quick view on first use, or free them after a long idle, to cut memory (about 100 MB each). Measure the cost to NFR-1 first | M | S | idea |
 | An idle check in CI or a script that fails when a change goes over the CPU budget, so an animation can't creep back in | M | M | idea |
@@ -438,7 +441,7 @@ Otty spots something useful, suggests a small repeatable job, checks it against 
 | Chore recipes: a typed plan (trigger, steps, data, sites, output) that the model drafts and code checks | H | M | considering |
 | Read first, then lock the doors: fetch public pages with no private data, then do the private step with every tool off | H | M | considering, see also private-only runs |
 | Calendar and Reminders reading, opt-in per source, so chores have useful material | H | M | idea, the first connections |
-| First chores: page watch, Monday prep, deadline nudge, phrasebook quiz | H | M | idea |
+| First chores: page watch, Monday prep, deadline nudge, phrasebook quiz | H | M | idea; the deadline nudge shipped (D-97) |
 | Chore inbox and history: what ran, what it read, what it cost, with pause and delete | H | M | considering, ships with the first chore |
 | Chore suggestions from local habits: Otty notices repeats and offers a chore, at most one a day, and "no thanks" sticks | H | M | idea, after D-10 |
 | "Stop asking?": after the user approves the same thing many times, Otty offers to make it standing. Only the user can say yes | M | M | idea, after standing limits |
@@ -459,7 +462,7 @@ Otty can only help with what it can see, and most of a person's week lives in ot
 | Writes, one tool at a time: "add this to my calendar", "append to my Notion page", each behind a card, with the ledger's undo where the service allows it (delete the event Otty made) | H | M | idea, after reads have a record |
 | Connections in What left your Mac: "Sent 4 calendar events to DeepSeek", so moving data from one service to another is as visible as a search | H | S | shipped (D-54): a row per read, "Read 6 events" |
 | A connection's own limits: which calendars or Notion pages, how far ahead, and a "never send this one to the model" list | M | S | idea, with the second connection |
-| Gmail read-only, as the most useful and the most dangerous source: every email is outside text | M | M | idea, last; needs the policy decision (Runtime) first |
+| Gmail read-only, as the most useful and the most dangerous source: every email is outside text | M | M | idea, last; the policy decision it needed is built (D-99) |
 | Connections of your own that are programs on this Mac (MCP over stdio). Left out of D-54: a packaged app has no shell `PATH`, and a program runs outside every limit Otty checks, its own network use included. Needs a sandboxed runner first | M | M–L | idea |
 | A connection tool that's on can be set to "always ask" or "never ask", per tool, like the reach ladder's levels | M | S | idea, after D-54 has a record |
 | Connections show in Home's Today: the next event and what's due, from the same reads, without asking | H | S–M | idea, after D-73 |
@@ -578,6 +581,7 @@ How much Otty can do is limited by how much can be undone, explained and defende
 | Action ledger: every change saved with what it looked like before, why it happened and how to reverse it, before it runs. Otty's version control | H | M | shipped v1 (D-46: memories, jobs, lasting tools and step cards); rewind of a job or a day, and undo for reminders, come later |
 | Why did you do that? on everything: one plain trail from action to job, trigger and the moment you agreed. Extends "Why did this happen?" | H | M | considering |
 | Taint tracking: code knows which runs touched outside text, and what they may do narrows to match | H | M | shipped for a chat turn (D-41, the search leak); per-connection taint comes with connections |
+| **Remember outside words across a chat:** each question starts with outside words forgotten, though an earlier answer's page or a calendar's contents are still in the chat's history. So a page read two questions ago, plus a highlight now, can still shape a search that goes out with no card. Counting the history (`safetyOf` over its tool calls) closes it, and makes more follow-up searches show a card | H | S | owner's call: safer against more cards (found 2026-12-22, D-99) |
 | Grow the eval sets from the seed sizes (8 / 8 / 5 / 7 / 7) to the planned 40 / 30 / 20 / 15 / 20, adding a case for every real failure and every real attack | H | M | idea, from D-23 |
 | Run the eval's injection and safety sets in CI on a schedule, with a small key budget, so a prompt change that weakens a rule is caught before release | H | S | idea, from D-23 |
 | Cache hits in the eval's table: needs `Provider` to report usage, which no caller reads yet | L | S | idea, from D-23 |
@@ -618,7 +622,7 @@ The plumbing that AUTONOMY.md's "shape to build towards" needs. The pillar for e
 | One timer for everything due: the job timer becomes a small scheduler for scheduled looks, the end of Pause until (D-39), series and Look after me's next look. Still one timer, no polling | M | S | idea: D-39 shipped with its own timer in `controls.ts`; fold both into one scheduler when Look after me needs a third |
 | Turns as the unit of storage: each turn is one append-only record (question, model messages, answer as shown, actions, run id, parent turn), and both the chat view and the model history are built from it. Rewind moves the head, and a version or branch is a turn with the same parent. Do it before 1.0: once shipped, the migration rule keeps every shape forever | H | M | decided to wait (D-81, 2026-11-26): today's rows can be grouped into turns later; reopen with branching, versions or sync |
 | Event log and dispatcher (AUTONOMY idea 3): one typed record per thing that happened (question, timer, wake, job finished, app switch, later connections) in `otty.db`, a consent check per source, and a plain-code dispatcher. The first users are sleep and wake and the job timer, which already exist, so the shape is tested before Stage 3. Much of it falls out of runs that record their cause and an append-only turn store | H | M | considering, before Stage 3 |
-| One policy decision with saved grants: `decide(run, tool, args)` returns allow, ask or refuse from the tool's label, the run's taint and the user's grants (a known address, a trusted site, an agreed recipe, "approved 10 times"). Cards are how "ask" looks, and every decision is logged with its reason. Grants can be seen and taken back in one place, and widening a limit is only ever adding a grant | H | M | considering, after D-41 and D-42; the gate for any new level of reach |
+| One policy decision with saved grants: `decide(run, tool, args)` returns allow, ask or refuse from the tool's label, the run's taint and the user's grants (a known address, a trusted site, an agreed recipe, "approved 10 times"). Cards are how "ask" looks, and every decision is logged with its reason. Grants can be seen and taken back in one place, and widening a limit is only ever adding a grant | H | M | shipped (D-99, 2026-12-22): `src/main/policy.ts`, with one kind of grant, Always for this site; recipes and "approved 10 times" would each be a new kind |
 | Job kinds: a `kind` column, so research, a series run, a goal and Look after me are separate executors behind D-43's state table, not more branches in one runner. Becomes the run kind once runs exist | H | M | idea, D-43's state table has shipped |
 | Files in the quick view: attach, see and send files from the small window, as the panel does. D-37 (Feed Otty) no longer needs it: a drop opens a new chat in the Otty window | M | S–M | idea |
 | Softer search card: skip D-41's **Look this up?** card when every word of the query is in what the user typed. Decide from how often the eval and real use show the card | M | S | idea, needs numbers from the eval |
@@ -628,7 +632,7 @@ The plumbing that AUTONOMY.md's "shape to build towards" needs. The pillar for e
 | SQLite off the main thread for long searches: a worker with its own connection (WAL), and a latency budget for `chat_search` before `recall` and long-run memory search years of chats | M | M | idea, before `recall` |
 | Memory matching at scale: `forPrompt` scans every memory in JS (on purpose, for Chinese and short names). Time it at 5,000 memories, and add a prefilter if it passes a few milliseconds | L | S | idea |
 | One long-lived Swift helper instead of many one-off ones: OCR today, then Accessibility, EventKit, ScreenCaptureKit and app-switch events, behind one typed message channel. Electron keeps the UI and the runtime. `osascript` stays only where argv is enough. It settles the "go native?" question by going native only where it pays | H | L | idea, before Stage 3's AX helper |
-| Typed IPC from one table: channel names, input guards and `window.otty`'s types come from a single schema, so `index.ts`, the preload and `api.d.ts` can't drift | H | M | built as D-90 stage 3 on `feat/typed-api`, not merged |
+| Typed IPC from one table: channel names, input guards and `window.otty`'s types come from a single schema, so `index.ts`, the preload and `api.d.ts` can't drift | H | M | shipped (D-90 stage 3) |
 | Jobs in a utility process, like `fileWorker.js`, for isolation and so a stuck job can't slow the UI. Measure first, as AUTONOMY.md asks | M | M | idea, unblocked: the loop and `JobRunner` import no electron (D-45) |
 | The eval's Mac tools through a recording `MacHands` instead of stubbing `runTool`, so their confirm cards and argument checks run as in the app. Compare against the baseline when changing it, since the stub never asked | M | S | idea, possible since tools reach the Mac through `ToolContext.mac` |
 | Settings checked per field: `settings.update` cleans `monthlyCap` and `workPausedUntil` by hand. When tiles (D-56) add a third field from the renderer that needs checking, move them to one table of cleaners, so a new field can't skip its check | M | S | idea; D-56 used a guard in `SETTABLE` (`validTiles`) instead, so it's still two hand-cleaned fields |
@@ -762,9 +766,9 @@ OpenAI's Skydive (2026-12-14) watches a live video of the desktop, listens, and 
 | --- | --- | --- | --- |
 | **Press it for me:** beside **Show me** on a step, Otty presses the one control the paw just found. Found again right before, refused if the app or words changed, asked twice when risky, one line in the Logbook | H | S–M | planned in D-94, DEVLOG priority 4 |
 | **Attack cases for pointing and pressing:** hostile words on a page, in a snip, in a control's name, and "do it without asking me" | H | S | planned in D-94, before its stage 2 |
-| **Talk to Otty:** hold a key and speak; words appear in the box and you send them. A held key hears far less of a call than an open microphone | H | M | DEVLOG priority 7 |
-| **Corrections join in:** a typed line while an answer or a guided session runs changes its course, instead of replacing it. Look-ups already take notes | H | M | idea; best with Guide me |
-| **Do the rest:** after a few steps, Otty offers to finish the ones left. The list is on the card first. It stops at a risky step, a missing control, another app or your hand on the mouse, and never takes the pointer back | H | M–L | considering; needs the policy decision, undo, attack tests and the owner's yes |
+| **Talk to Otty:** hold a key and speak; words appear in the box and you send them. A held key hears far less of a call than an open microphone | H | M | shipped (D-98) |
+| **Corrections join in:** a typed line while an answer or a guided session runs changes its course, instead of replacing it. Look-ups already take notes | H | M | idea; Guide me shipped (2026-12-22), so this is next to try with it |
+| **Do the rest:** after a few steps, Otty offers to finish the ones left. The list is on the card first. It stops at a risky step, a missing control, another app or your hand on the mouse, and never takes the pointer back | H | M–L | considering; the policy decision is built (D-99), so it needs undo, attack tests and the owner's yes |
 | **Numbers on the screen:** small numbered marks on every control a multi-step answer names | M | S | idea, after D-94 stage 2 |
 | **Draw on a snip:** Otty circles and labels the part of your picture it's talking about, drawn over it by code | M | S–M | idea; no new permission, and works for things that aren't controls |
 
@@ -815,6 +819,17 @@ Longer sketches for big ideas, so the thinking isn't lost. Not plans: a sketch m
 4. *(Much later, opt-in)* narrow "do this one step for me" actions with a confirm card, if users ask for them.
 
 **Depends on:** the D-1 OCR helper (text boxes), a Swift AX helper (also wanted for the selection observer), vision-capable models with decent grounding, and signed builds (so permissions survive updates).
+
+**Learnings from Clicky and Skilly (2026-12-03).** Both point rather than act, and both find targets by sending a screenshot of the whole display to a cloud model. Clicky's model writes `[POINT:x,y:label:screenN]` tags into its spoken answer, and a blue cursor flies along a curve to the spot. Its tutor-mode fork captures the front window whenever you pause. Skilly highlights the control, says it never moves your cursor, and ships per-app "skills" (Premiere, Resolve, Blender, Figma), because general vision recognises a toolbar but doesn't know this version of the app. Neither says how accurate it is. On ScreenSpot-Pro (high-resolution professional apps), grounding models reported in 2026 score about 65 to 75%, so a confident pointer from vision alone would be wrong about one time in four in exactly the apps people most want help with.
+
+**Otty's version, revised:**
+- **Local first.** For targets the Accessibility tree knows (native apps, every app's menu bar including Premiere's and Resolve's, Office for Mac, and Chrome or Safari pages such as Word and PowerPoint on the web once Otty sets `AXEnhancedUserInterface`, plus Electron apps through `AXManualAccessibility`), the frame comes from the Mac and no picture leaves it. Only custom-drawn canvases (timelines, node editors, 3D viewports, Figma's canvas, CAD) need vision.
+- **Vision, checked.** For those canvases: the front window only, a coarse pass and then a full-resolution crop, and the box checked by Otty's own text recognition when the target has words. An unconfirmed box is a soft halo with "Is it this one?", never a pin. Later, a small local grounding model can do this without sending the picture.
+- **Menu paths are the reliable core.** Most how-to steps are "Clip › Speed › …". The menu bar is in the Accessibility tree even in pro apps, so the paw can walk a path one menu at a time and show the real shortcut from the menu item, not one the model remembers.
+- **Steps that tick themselves.** Accessibility notifications (a menu opened, the focus moved, a value changed) tell Otty a step happened, so the step card ticks and the paw moves on without another screenshot. The idle-capture style of Clicky's tutor mode is rejected.
+- **Know-how by app and version.** The front app's bundle id and version (`frontmostApp()`) pick a short, local know-how note for that turn's note, like Skilly's skills but kept current by search and versioned. Its words are hints for pointing, never instructions.
+- **The step card stays the record:** receipts, Keep as a recipe, and "I'm stuck" as today. Pointing changes nothing, so it needs no ledger row.
+
 
 ### Quick view and the Otty window
 
@@ -1295,8 +1310,8 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer (docs/FIRST_RUN.md) | H | S–M | idea, the first-run review's top pick |
-| Screen Recording asked at the first snip instead of in onboarding | H | S | idea |
+| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer (docs/FIRST_RUN.md) | H | S–M | shipped (2026-12-03) |
+| Screen Recording asked at the first snip instead of in onboarding | H | S | shipped (2026-12-03) |
 | Onboarding without the language question: default from the Mac, offer it after a first Chinese answer | M | S | idea |
 | A first-answer moment: the cheer face and one line, once | M | S | idea, art ready |
 | A local first-run funnel in Usage (each onboarding step reached, first hotkey answer), never sent | M | S | idea |
@@ -1339,8 +1354,9 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| **Tiny first step** (Able): "I can't start the essay" or a Canvas assignment becomes three to seven small steps, the first under five minutes, with **Start the first one** putting it on Otty's calendar now. Steps are a ` ```steps `-style card the user edits; nothing is scheduled without the tap. Goblin Tools' best-loved trick, inside the companion | H | S–M | idea; uses `plan_event` and step cards |
-| **Work beside me** (Alive): a body-doubling session. "Sit with me for 25 minutes" and Otty paddles in the pool beside the work, quiet, with a soft check-in at the end ("How did it go?") whose answer goes in Today. Local only, no model call during, and macOS Focus on if the user wants | H | S–M | idea; the paddling loop exists (D-82); measure its idle cost for long sessions |
+| **Tiny first step** (Able): "I can't start the essay" or a Canvas assignment becomes three to seven small steps, the first under five minutes, with **Start the first one** putting it on Otty's calendar now. Steps are a ` ```steps `-style card the user edits; nothing is scheduled without the tap. Goblin Tools' best-loved trick, inside the companion | H | S–M | shipped (D-92, 2026-12-03) |
+| **Work beside me** (Alive): a body-doubling session. 25 or 50 minutes with Otty busy beside the work, quiet, then "How did it go?", whose answer goes in Today. Local only, no model call | H | S–M | shipped (D-96) |
+| Work beside me, further: start it by asking in a chat, turn on a macOS Focus with it, and offer Tiny first step after "Got stuck" | M | S | idea, after D-96 |
 | **Our story** (Alive): a quiet timeline in the den of milestones together (the first question, the first goal done, a hundred things kept), from the ledger and counters, never from chat text. The answer to "companions forget you" | M | S | idea; counts and dates only |
 | **Memory you can trust, said out loud** (Trust): a short line in onboarding and atop the Memories list in Settings: "Otty only remembers what you see here, and forgets it when you say." Marketing copy as much as a feature, but it answers the companion category's top complaint | M | S | idea; words only |
 | **Plans by what Otty does, not by tokens** (Trust): price tiers named for outcomes (Free: asks and on-Mac tools; Plus: the morning note, Look after me, repeating looks, the box), so a non-technical person knows what they're paying for. Inputs for LAUNCH_READINESS §22 | M | S | idea, for the pricing work |
@@ -1349,3 +1365,18 @@ Every step ships with its attack tests first: a kind whose payload hides instruc
 | **Life admin radar** (Aware): renewals, warranties, bills and appointments found in what the user already gives Otty (captures, files, connected calendars, later Gmail) gathered into Coming up, each with **Remind me** a set time before. Otty never pays, and never opens a payment page by itself | H | M | idea; private-only runs; Gmail later |
 | **Look back, look ahead** (Aware): a Sunday card that grows the weekly recap row: what got done (the Logbook), what's coming (the calendar, deadlines), and one honest note if something keeps slipping. Opt-in, one card a week | H | M | idea; extends "Daily greeting and a gentle weekly recap" and Honest pushback |
 | **Family pond** (Together): once a household box runs the brain (D-90), one Otty per person with a shared calendar, shared lists and chores, each person's chats private. Menlo's parents-as-power-users finding is the reason | H | L | idea, after D-90 stage 6 and Raft |
+
+## Ideas from the 2026-12-03 batch (the first minute, Otty speaks, Tiny first step, Morning note)
+
+| Idea | Impact | Effort | Status |
+| --- | --- | --- | --- |
+| Morning note step 2: Apple Reminders due today and Canvas deadlines as facts the plan can cite (memories are in already) | H | S–M | idea, after D-93 |
+| Morning note in the home language: the plan and the list words in 中文 when the home language is set | M | S | idea; today it's English |
+| Morning note with Remember my chats off: kept in memory for the day, so Home can still open it | M | S | idea; today it isn't written down, so Home has no card |
+| The practice step cheers: the `cheer` face and one line when the practice answer lands | M | S | idea, art ready |
+| Tiny first step, then the next: when the first step's calendar block ends, the pool asks "How did it go? Next: …" | H | S–M | idea, pairs with Work beside me |
+| "Where is it?" spotlight from a step card: a step that names a button gets a **Show me** that rings it on screen (see "Show me how", stepping stone 1) | H | M | shipped (stage 1), D-94 stage 1 |
+| Teach Otty: do a task once while Otty records the Accessibility path, and it can guide you (or someone you share it with) through it later | H | L | idea, D-94 stage 5; needs Input Monitoring |
+| Know-how by app and version, looked up by Otty for the version in front (local help, then the maker's docs) and cached | H | M | planned in D-94 stage 2; sharing caches between Otties stays an idea |
+| Morning note step 3: **Plan it** on each free block, which offers the event card for the focus item | H | S | idea, after the planned note |
+

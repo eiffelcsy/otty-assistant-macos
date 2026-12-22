@@ -6,6 +6,9 @@ const sent = vi.hoisted(() => ({
   panel: [] as [string, unknown][],
   quick: [] as [string, unknown][],
   showSay: vi.fn(),
+  sayAsk: vi.fn(),
+  bubbleVisible: true,
+  notes: [] as string[],
   panelVisible: true,
   workPaused: false,
   notifyDone: false
@@ -15,25 +18,30 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => [] },
   Notification: Object.assign(
     class {
+      constructor(private o: { body: string }) {}
       on() {}
-      show() {}
+      show() {
+        sent.notes.push(this.o.body)
+      }
     },
-    { isSupported: () => false }
+    { isSupported: () => true }
   )
 }))
 vi.mock('../settings', () => ({
   getStored: () => ({ workPaused: sent.workPaused, notifyDone: sent.notifyDone })
 }))
 vi.mock('../windows', () => ({
-  getBubble: () => ({ isDestroyed: () => false, webContents: { send: (c: string, v: unknown) => sent.bubble.push([c, v]) } }),
+  getBubble: () => ({ isDestroyed: () => false, isVisible: () => sent.bubbleVisible, webContents: { send: (c: string, v: unknown) => sent.bubble.push([c, v]) } }),
   getPanel: () => ({ isDestroyed: () => false, isVisible: () => sent.panelVisible, webContents: { send: (c: string, v: unknown) => sent.panel.push([c, v]) } }),
   getQuick: () => ({ isDestroyed: () => false, isVisible: () => false, webContents: { send: (c: string, v: unknown) => sent.quick.push([c, v]) } }),
   openPanel: vi.fn(),
   showSay: sent.showSay,
+  sayAsk: sent.sayAsk,
   whenPanelShownOrHidden: vi.fn()
 }))
 
-import { celebrate, currentOttyMood, forward, onOttyMoodChange, signalOtty, tellActivity, tellSettings } from '../notify'
+import { currentOttyMood, onOttyMoodChange, signalOtty } from '../mood'
+import { answerPool, askedNow, askFromPool, busyAsking, celebrate, dropQuestion, forward, onAsking, setQuiet, tellActivity, tellSettings } from '../notify'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -116,5 +124,44 @@ describe('notify & mood arbiter bridge', () => {
     off()
     signalOtty({ kind: 'turn-reset' })
     expect(seen).toHaveLength(1)
+  })
+})
+
+describe('the pool asks (D-96, D-97)', () => {
+  const question = { title: 'How did it go?', detail: 'That’s 25 minutes of work.', answers: ['Went well', 'So-so'] }
+
+  it('asks once, answers once, and tells the menu bar both times', () => {
+    const answer = vi.fn()
+    const menu = vi.fn()
+    onAsking(menu)
+    askFromPool(question, 'Time’s up', answer)
+    expect(sent.sayAsk).toHaveBeenLastCalledWith(question)
+    expect(askedNow()).toEqual(question)
+    expect(busyAsking()).toBe(true)
+    answerPool(1)
+    answerPool(0)
+    expect(answer).toHaveBeenCalledExactlyOnceWith(1)
+    expect(sent.sayAsk).toHaveBeenLastCalledWith(null)
+    expect(busyAsking()).toBe(false)
+    expect(menu).toHaveBeenCalled()
+  })
+
+  it('taken back by Pause everything, it’s nobody’s answer', () => {
+    const answer = vi.fn()
+    askFromPool(question, 'Time’s up', answer)
+    dropQuestion()
+    answerPool(0)
+    expect(answer).not.toHaveBeenCalled()
+    setQuiet(true)
+    expect(busyAsking()).toBe(true)
+    setQuiet(false)
+  })
+
+  it('with the pool hidden, macOS says it instead and there’s nothing to answer', () => {
+    sent.bubbleVisible = false
+    askFromPool(question, 'Time’s up', vi.fn())
+    sent.bubbleVisible = true
+    expect(sent.notes).toEqual(['Time’s up'])
+    expect(askedNow()).toBeNull()
   })
 })

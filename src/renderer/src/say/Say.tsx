@@ -5,7 +5,9 @@ import { Icon } from '../components/Icon'
 
 // D-87, Spec 14 Part 4: the pool's speech box. Otty asks a look-up's question here when no window shows its chat.
 // Main sends the words; this sends back only the look-up's id and the answer, and main checks the question is still
-// the one shown. It never takes the focus (main shows it inactive), and never links to the page itself.
+// the one shown. It never takes the focus (main shows it inactive), and never links to the page itself. With no
+// question waiting it can ask with a few answers to pick from (D-96), or say a short line, like "Copied!", which
+// goes by itself (D-91).
 
 /** The tail's half width, so its tip sits at `tailX`. */
 const TAIL_HALF = 6
@@ -21,7 +23,9 @@ export function Say() {
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => window.otty.onSay(setPage), [])
-  const shown = page !== null
+  const item = page?.items[0]
+  // The box on show: a question, or a line Otty says (D-91). Each is its own element, so the size is watched again.
+  const shown = item ? `ask ${item.id}` : (page?.ask?.title ?? page?.line ?? null)
 
   // The window fits the box: its words, plus the tail.
   useEffect(() => {
@@ -32,11 +36,42 @@ export function Say() {
     return () => fit.disconnect()
   }, [shown])
 
-  const item = page?.items[0]
-  if (!page || !item) return null
+  if (!page) return null
+  const tail = { ['--tail-x' as string]: `${page.tailX - TAIL_HALF}px` }
+  if (!item && page.ask) {
+    const { title, detail, answers } = page.ask
+    return (
+      <div className={`say${page.below ? ' say--below' : ''}`} style={tail}>
+        <div ref={box} key={title} className="say__box" role="alertdialog" aria-modal="false" aria-labelledby="say-pick">
+          <button className="icon-btn icon-btn--sm say__close" title="Not now" aria-label="Not now" onClick={() => void window.otty.sayAnswer(null)}>
+            <Icon name="cross-small" />
+          </button>
+          <div className="ask__title say__pick" id="say-pick">
+            {title}
+          </div>
+          <div className="ask__meta">{detail}</div>
+          <div className="confirm-card__row">
+            {answers.map((a, i) => (
+              <button key={a} className="btn btn--soft btn--small" onClick={() => void window.otty.sayAnswer(i)}>
+                {a}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+  if (!item)
+    return page.line ? (
+      <div className={`say${page.below ? ' say--below' : ''}`} style={tail}>
+        <div ref={box} key={page.line} className="say__box say__box--line" role="status">
+          {page.line}
+        </div>
+      </div>
+    ) : null
   const count = page.items.length
   return (
-    <div className={`say${page.below ? ' say--below' : ''}`} style={{ ['--tail-x' as string]: `${page.tailX - TAIL_HALF}px` }}>
+    <div className={`say${page.below ? ' say--below' : ''}`} style={tail}>
       <div ref={box} key={`${item.id}${item.card.host ?? ''}${item.card.rest ?? ''}`} className="say__box" role="alertdialog" aria-modal="false" aria-labelledby={`ask-say-${item.id}`}>
         <button className="icon-btn icon-btn--sm say__close" title="Not now" aria-label="Not now" onClick={() => void window.otty.sayDismiss(item.id)}>
           <Icon name="cross-small" />

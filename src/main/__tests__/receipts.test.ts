@@ -159,3 +159,64 @@ describe('use cards (D-54)', () => {
     expect(receiptFor(connectionCard('Tasks', 'Create issue', '{}'), false, 'Skipped')).toMatchObject({ allowed: false, verb: 'Skipped' })
   })
 })
+
+describe('“Always for this site” on a card', () => {
+  const read = (n: number) => [call(`c${n}`, 'read_page', { url: `https://www.nus.edu.sg/${n}` }), say('Read.')]
+
+  /** A session with real decisions and a list of grants. `press` answers the nth card. */
+  function granting(press: ((card: ConfirmCard) => [boolean, boolean?])) {
+    const cards: ConfirmCard[] = []
+    const grants: string[] = []
+    const events: ChatEvent[] = []
+    const { session: _s, ...r } = rig()
+    const session: InstanceType<typeof ChatSession> = new ChatSession(
+      (e) => {
+        events.push(e)
+        if (e.type !== 'confirm') return
+        cards.push(e.card)
+        const [yes, always] = press(e.card)
+        queueMicrotask(() => session.respondConfirm(e.confirmId, yes, always))
+      },
+      {},
+      {
+        ...liveDeps,
+        settings: () => ({ ...liveDeps.settings(), rememberChats: false }),
+        ledger: () => r.ledger,
+        pruneChats: async () => 0,
+        grants: { has: (tool, host) => grants.includes(`${tool} ${host}`), add: (tool, host) => void grants.push(`${tool} ${host}`) }
+      }
+    )
+    const ask = async (n: number) => {
+      replies = read(n)
+      await session.send(`look at the course page ${n}`, [], null)
+    }
+    return { cards, grants, ask, receipts: () => events.flatMap((e) => (e.type === 'receipt' ? [e.receipt] : [])) }
+  }
+
+  it('is offered the second time, and then that site is read with no card', async () => {
+    const { cards, grants, ask, receipts } = granting((card) => [true, card.always])
+    await ask(1)
+    await ask(2)
+    await ask(3)
+    expect(cards.map((c) => Boolean(c.always))).toEqual([false, true])
+    expect(grants).toEqual(['read_page www.nus.edu.sg'])
+    expect(receipts().at(-1)).toEqual<Receipt>({ allowed: true, verb: 'Read', what: 'www.nus.edu.sg', why: 'always from now on' })
+  })
+
+  it('is offered once, and a plain yes grants nothing', async () => {
+    const { cards, grants, ask } = granting(() => [true])
+    for (const n of [1, 2, 3]) await ask(n)
+    expect(cards.map((c) => Boolean(c.always))).toEqual([false, true, false])
+    expect(grants).toEqual([])
+  })
+
+  it('counts for nothing on a card that didn’t offer it, or with a no', async () => {
+    const forged = granting(() => [true, true])
+    await forged.ask(1)
+    expect(forged.grants).toEqual([])
+    const no = granting((card) => (card.always ? [false, true] : [true]))
+    await no.ask(1)
+    await no.ask(2)
+    expect(no.grants).toEqual([])
+  })
+})

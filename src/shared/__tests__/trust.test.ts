@@ -4,7 +4,7 @@ import { healthProblem } from '../health'
 import { firstRun, nextRun, parseRepeat, readRepeat, repeatWords, runsPerMonth } from '../repeat'
 import { hint, HIDDEN, maskSecrets } from '../secrets'
 
-const settings = { takenHotkeys: [], askHotkey: 'Alt+Space', snapHotkey: 'Alt+Shift+Space', screenHotkey: 'Command+Alt+Shift+Space' }
+const settings = { takenHotkeys: [], askHotkey: 'Alt+Space', snapHotkey: 'Alt+Shift+Space', screenHotkey: 'Command+Alt+Shift+Space', talkHotkey: 'Control+Alt+T' }
 
 describe('the monthly limit (D-33)', () => {
   it('only keeps a real cap from the renderer', () => {

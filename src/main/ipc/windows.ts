@@ -2,7 +2,8 @@ import { BrowserWindow, Menu, shell } from 'electron'
 import type { PanelOpenPayload, QuickState } from '../../shared/types'
 import { captureScreenshot, captureSelection, frontmostApp, MAX_TEXT } from '../capture'
 import { askAboutSelection, practiceAsk, setPracticing } from '../captureRoute'
-import { dismissSay, poolOpens, sayFits, signalOtty } from '../notify'
+import { signalOtty } from '../mood'
+import { answerPool, dismissSay, poolOpens, sayFits } from '../notify'
 import { menuTemplate, recallPet } from '../controls'
 import { closeViewer, exportDrawing, showDrawing, viewerContent } from '../draw'
 import { pendingFiles } from '../files'
@@ -108,6 +109,8 @@ export function registerWindows(): void {
   handle('say:open', (_e, id: string) => {
     if (sayFits(id)) openPanel({ context: null, notice: `open-work:${id}` }, 'bubble')
   })
+  // D-96: the answer picked, by its place. Main knows what it asked and what that answer does.
+  handle('say:answer', (_e, index: number | null) => answerPool(index))
   on('say:height', (_e, height: number) => resizeSay(height))
   on('bubble:menu', () => {
     const b = getBubble()

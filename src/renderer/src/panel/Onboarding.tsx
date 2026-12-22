@@ -4,6 +4,7 @@ import type {
   Permissions,
   PublicSettings,
 } from "../../../shared/types";
+import type { PetMode } from "../../../shared/ottyPet";
 import { serviceAt, serviceById } from "../../../shared/services";
 import {
   connectionReady,
@@ -79,8 +80,8 @@ export function Onboarding({
     connectionReady(connection) &&
     (!service.needsKey || Boolean(key.trim()) || saved.includes(service.id));
 
-  const finish = async () =>
-    onDone(await window.otty.saveSettings({ onboarded: true }));
+  const finish = async (petMode: PetMode) =>
+    onDone(await window.otty.saveSettings({ onboarded: true, petMode }));
 
   return (
     <div className="frame frame--compact">
@@ -207,7 +208,14 @@ const PRACTICE_SAYS: Record<Exclude<PracticePhase, "ready">, string> = {
  * The practice card (FIRST_RUN): the gesture learnt by doing it. The user highlights Otty's own sentence and presses
  * the hotkey; main answers it in the quick view at the cursor, as it would anywhere else.
  */
-function Practice({ hotkey, onDone }: { hotkey: string; onDone: () => void }) {
+function Practice({
+  hotkey,
+  onDone,
+}: {
+  hotkey: string;
+  onDone: (petMode: PetMode) => void;
+}) {
+  const [roams, setRoams] = useState(true);
   const [phase, setPhase] = useState<PracticePhase>("ready");
 
   useEffect(() => {
@@ -233,9 +241,11 @@ function Practice({ hotkey, onDone }: { hotkey: string; onDone: () => void }) {
   return (
     <div className="onboarding__page">
       <blockquote className="practice">{PRACTICE}</blockquote>
-      <p>
-        Highlight the sentence, then press <kbd>{prettyKey(hotkey)}</kbd>.
-      </p>
+      {(phase === "ready" || phase === "nudge") && (
+        <p>
+          Highlight the sentence, then press <kbd>{prettyKey(hotkey)}</kbd>.
+        </p>
+      )}
       {phase !== "ready" && (
         <div
           className={phase === "done" ? "ok-card" : "hint"}
@@ -244,9 +254,20 @@ function Practice({ hotkey, onDone }: { hotkey: string; onDone: () => void }) {
           {PRACTICE_SAYS[phase]}
         </div>
       )}
+      <label className={`choice${roams ? " choice--on" : ""}`}>
+        <input
+          type="checkbox"
+          checked={roams}
+          onChange={(e) => setRoams(e.target.checked)}
+        />
+        <span className="choice__text">
+          <b>Let Otty swim around your screen</b>
+          <span>Untick to keep Otty in the pool.</span>
+        </span>
+      </label>
       <button
         className={`btn ${phase === "done" ? "btn--primary" : "btn--soft"} btn--large btn--wide`}
-        onClick={onDone}
+        onClick={() => onDone(roams ? "roam" : "pool")}
       >
         {phase === "done" ? "Let’s go!" : "Skip for now"}
       </button>

@@ -38,6 +38,8 @@ FLOAT_W = 768  # width of the floating Otty frames
 PIECES = ('reeds', 'stones', 'lilypad', 'cloud', 'waterline', 'ripple', 'dragonfly', 'leaf', 'birds')  # the cove's pieces
 LIGHTS = ('cloud', 'waterline', 'ripple', 'prop-steam')  # painted white on black: their brightness is their opacity
 PIECE_MAX = 768  # longest side of a piece
+HANDS = ('paw',)  # D-94: Otty's paw for Show me, a whole figure cut like a piece but kept with Otty's frames
+HAND_MAX = 256  # shown at about 48 points, so 2x and room to spare
 JOIN_FROM = 0.45  # a sky is shifted onto its cove's top colour from here down (join)
 HAZE, HAZE_BLUR = (192, 128), 6  # the haze's size and its blur radius, in its own pixels
 
@@ -137,7 +139,7 @@ def main() -> None:
         frames['idle-blink'] = idle * (1 - m) + load(closed.name) * m
     # Every other source but the cove is a bust expression in the same framing (generate.py), cut against its own background.
     for f in sorted(SRC.glob('*.webp')):
-        if f.stem not in ('idle', 'idle-eyes-closed') and not f.stem.startswith(('cove-', 'sky-', 'float') + PIECES):
+        if f.stem not in ('idle', 'idle-eyes-closed') and not f.stem.startswith(('cove-', 'sky-', 'float') + PIECES + HANDS):
             frames[f.stem] = load(f.name)
     for name, rgb in frames.items():
         cutout(rgb, bg if name.startswith('idle') else background(rgb)).save(OUT / f'{name}.webp', quality=88, method=6)
@@ -151,6 +153,9 @@ def main() -> None:
     for f in sorted(SRC.glob('*.webp')):
         if f.stem.startswith(PIECES):
             piece(f)
+    for name in HANDS:
+        if (SRC / f'{name}.webp').exists():
+            piece(SRC / f'{name}.webp', OUT, HAND_MAX)
 
 
 def whole(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

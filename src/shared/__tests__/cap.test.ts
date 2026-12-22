@@ -8,7 +8,7 @@ import type { CapStatus } from '../types'
 const at = (used: number): CapStatus => ({ unit: 'questions', limit: 100, used, over: used >= 100 })
 const NOV = new Date(2026, 10, 18)
 const DEC = new Date(2026, 11, 1)
-const keys = { takenHotkeys: [], askHotkey: 'Alt+Space', snapHotkey: 'Alt+Shift+Space', screenHotkey: 'Command+Alt+Shift+Space' }
+const keys = { takenHotkeys: [], askHotkey: 'Alt+Space', snapHotkey: 'Alt+Shift+Space', screenHotkey: 'Command+Alt+Shift+Space', talkHotkey: 'Control+Alt+T' }
 
 describe('the 80% heads-up', () => {
   it('starts at 80%, not 79%, and stops once the limit has passed', () => {

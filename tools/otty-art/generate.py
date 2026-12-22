@@ -201,6 +201,18 @@ RECIPES: dict[str, tuple[str, str] | tuple[str, str, str]] = {
                'a little broken, like real ripples painted with a dry brush, the inner ring brightest and the outer '
                'one faintest. The centre is empty.', '1536x1024'),
     # D-84: a cove with life. Small visitors, rare and brief, cut out like the other pieces.
+    # D-94 Show me: Otty's paw points at the control to press, over any app, so it must read on white, black and photos.
+    'paw': ('Paint ONLY one of Otty\'s small front paws, on its own, no otter body, no arm beyond a short '
+            'furry wrist: a soft, round baby-otter forepaw seen from the palm side, reaching up and to the LEFT as if '
+            'about to tap something with its fingertips, the wrist at the bottom right. Five short rounded fingers '
+            'close together, soft dark brown pads (toe beans) on each finger and one bigger palm pad, warm brown fur '
+            'on the back and wrist, a slightly damp sheen as if it just came out of water, two or three tiny water '
+            'droplets on the fur. Whole and centred with plenty of space all round, nothing cut off, on a plain pure '
+            'white background, no shadow, no water drawn.', '1024x1024'),
+    'ripple-round': (LIGHT + 'one set of three soft concentric ripple rings spreading on calm water, seen from '
+                     'directly ABOVE, so every ring is a near-perfect circle. The rings are thin, uneven and a little '
+                     'broken, like real ripples painted with a dry brush, the inner ring brightest and the outer one '
+                     'faintest, with generous even spacing. The centre is empty. Nothing else.', '1024x1024'),
     'dragonfly': (PIECE + 'A small dragonfly seen from above at a slight angle, wings spread flat, four long pale '
                   'translucent wings with soft veins, a slender soft-teal body with a few warm amber marks.',
                   '1024x1024'),

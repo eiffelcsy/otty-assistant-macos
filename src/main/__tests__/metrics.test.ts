@@ -12,8 +12,9 @@ afterEach(() => {
 
 describe('formatMetrics', () => {
   it('adds up the total and lists the heaviest process first', () => {
-    const line = formatMetrics([metric('GPU', 0.1, 51_200), metric('Browser', 0.25, 102_400)])
-    expect(line).toBe('[metrics] cpu 0.35% · memory 150 MB · Browser 0.25%/100MB · GPU 0.10%/50MB')
+    // Electron's percentages are already divided by core count, so a 4-core Mac gives them back as a share of one.
+    const line = formatMetrics([metric('GPU', 0.1, 51_200), metric('Browser', 0.25, 102_400)], 4)
+    expect(line).toBe('[metrics] cpu 1.40% · memory 150 MB · Browser 0.25%/100MB · GPU 0.10%/50MB')
   })
 })
 

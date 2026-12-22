@@ -2,14 +2,18 @@ import { app, globalShortcut, Menu, Tray } from 'electron'
 import type { FrameCommand, PublicSettings, SettingsUpdate } from '../shared/types'
 import { pauseEnd, type PauseChoice } from '../shared/pauseUntil'
 import { describeWhen } from '../shared/when'
+import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
+import { nextTextSize } from '../shared/textSize'
 import * as settings from './settings'
-import { askAboutSelection, openChat, snapWholeScreen, snipScreen } from './captureRoute'
-import { activityChanged, chat, forgetAllChats, jobs, tidyOldChats } from './core'
-import { tellSettings } from './notify'
+import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
+import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, nudge, tidyOldChats } from './core'
+import { answerPool, askedNow, askFromPool, dropQuestion, onAsking, setQuiet, tellLogbook, tellSettings } from './notify'
+import { Beside, BESIDE_ANSWERS, BESIDE_MINUTES } from './beside'
+import { signalOtty } from './mood'
 import { trayIcon } from './trayIcon'
 import { startUpdates, updateItems } from './update'
 import { setAppMenu } from './roomy'
-import { expandPanel, getBubble, getPanel, getQuick, openSettings, shrinkPanel } from './windows'
+import { applyTextSize, expandPanel, getBubble, getPanel, getQuick, openSettings, sayLineNow, shrinkPanel } from './windows'
 
 // D-45: what the user controls Otty with outside its windows: the menu bar, the hotkeys, and applying settings.
 
@@ -53,6 +57,40 @@ export function checkPause(): void {
   pauseTimer = setTimeout(checkPause, left)
 }
 
+/** D-96: work beside me, started from the menus. Otty keeps quiet meanwhile. */
+export const beside = new Beside({
+  changed: (on) => {
+    setQuiet(on)
+    signalOtty({ kind: 'beside', on })
+    refreshTray()
+  },
+  ask: (minutes, answer) =>
+    askFromPool({ title: 'How did it go?', detail: `That’s ${minutes} minutes of work.`, answers: BESIDE_ANSWERS }, `That’s ${minutes} minutes. Time for a break?`, answer),
+  save: (event) => {
+    eventStore().save(event)
+    tellLogbook()
+    sayLineNow('It’s in Today')
+  }
+})
+
+/** What the pool is asking, so it can be answered from the menu bar with the keyboard or VoiceOver too. */
+function questionItems(): Item[] {
+  const q = askedNow()
+  if (!q) return []
+  return [
+    { label: `${q.title} ${q.detail}`, enabled: false },
+    ...q.answers.map((label, i) => ({ label, click: () => answerPool(i) })),
+    { label: 'Not now', click: () => answerPool(null) },
+    { type: 'separator' as const }
+  ]
+}
+onAsking(refreshTray)
+
+function besideItems(): Item[] {
+  if (beside.until) return [{ label: `Working beside you until ${describeWhen(beside.until)}`, enabled: false }, { label: 'Stop working beside me', click: () => beside.stop() }]
+  return [{ label: 'Work beside me', enabled: !settings.getStored().workPaused, submenu: BESIDE_MINUTES.map((m) => ({ label: `For ${m} minutes`, click: () => beside.start(m) })) }]
+}
+
 export function registerHotkeys(): void {
   globalShortcut.unregisterAll()
   const s = settings.getStored()
@@ -67,19 +105,21 @@ export function registerHotkeys(): void {
   bind(s.askHotkey, () => void askAboutSelection('cursor'))
   bind(s.snapHotkey, () => void snipScreen())
   bind(s.screenHotkey, () => void snapWholeScreen())
+  bind(s.talkHotkey, () => void talk())
   settings.setTakenHotkeys(taken)
 }
 
 /** D-80: a shortcut that works, offered when one is taken. Each candidate is tried by registering it, then unregistered. */
-const SUGGESTIONS: Record<'askHotkey' | 'snapHotkey' | 'screenHotkey', string[]> = {
+const SUGGESTIONS: Record<HotkeySetting, string[]> = {
   askHotkey: ['Alt+Space', 'Control+Alt+Space', 'Alt+Shift+A', 'Control+Shift+Space', 'Command+Shift+1'],
   snapHotkey: ['Alt+Shift+Space', 'Control+Alt+S', 'Alt+Shift+S', 'Command+Shift+2'],
-  screenHotkey: ['Command+Alt+Shift+Space', 'Control+Alt+W', 'Alt+Shift+W', 'Command+Shift+3']
+  screenHotkey: ['Command+Alt+Shift+Space', 'Control+Alt+W', 'Alt+Shift+W', 'Command+Shift+3'],
+  talkHotkey: ['Control+Alt+T', 'Alt+Shift+T', 'Control+Alt+V', 'Command+Shift+4']
 }
 
-export function suggestHotkey(key: 'askHotkey' | 'snapHotkey' | 'screenHotkey'): string | null {
+export function suggestHotkey(key: HotkeySetting): string | null {
   const s = settings.getStored()
-  const others = (['askHotkey', 'snapHotkey', 'screenHotkey'] as const).filter((k) => k !== key).map((k) => s[k])
+  const others = HOTKEYS.filter((k) => k !== key).map((k) => s[k])
   for (const accel of SUGGESTIONS[key]) {
     if (others.includes(accel)) continue
     let free = false
@@ -130,27 +170,34 @@ export function openRoomy(): void {
 
 /**
  * Refresh Otty: reloads Otty's windows when one stops answering or looks wrong. Everything that matters lives in main
- * (chats, a running answer, drafts, settings, jobs), so nothing is lost; the chat on show is sent back once the panel
- * has loaded, and the panel keeps its screen in its sessionStorage.
+ * (chats, a running answer, drafts, settings, jobs), so nothing is lost; the chat on show is sent back once the window
+ * says it's listening (a loaded page may not be yet), and the panel keeps its screen in its sessionStorage.
  */
+const reloading = new Set<number>()
 export function refreshOtty(): void {
-  const panel = getPanel()
-  if (panel && !panel.isDestroyed()) {
-    panel.webContents.once('did-finish-load', () => chat.replay())
-    panel.webContents.reload()
+  for (const w of [getPanel(), getQuick(), getBubble()]) {
+    if (!w || w.isDestroyed()) continue
+    if (w !== getBubble()) reloading.add(w.webContents.id)
+    w.webContents.reload()
   }
-  for (const w of [getBubble(), getQuick()]) if (w && !w.isDestroyed()) w.webContents.reload()
+}
+
+/** A window that shows the chat is listening. Only one that was just reloaded is sent it again. */
+export function chatReady(webContentsId: number): void {
+  if (reloading.delete(webContentsId)) chat.replay()
 }
 
 export function menuTemplate(): Item[] {
   const s = settings.getStored()
   return [
+    ...questionItems(),
     { label: 'Ask about highlighted text', accelerator: s.askHotkey, click: () => void askAboutSelection('bubble') },
     { label: 'Snap part of my screen', accelerator: s.snapHotkey, click: () => void snipScreen() },
     { label: 'Capture the whole screen', accelerator: s.screenHotkey, click: () => void snapWholeScreen() },
     { label: 'Open chat', click: openChat },
     { label: 'Open the Otty window', click: openRoomy },
     { type: 'separator' },
+    ...besideItems(),
     ...pauseItems(),
     {
       label: s.showBubble ? 'Hide floating Otty' : 'Show floating Otty',
@@ -239,6 +286,12 @@ export function appMenuTemplate(): Item[] {
         { type: 'separator' },
         { label: 'Hide sidebar', ...shown('Ctrl+Cmd+S'), click: () => frame('sidebar') },
         { type: 'separator' },
+        { label: 'Larger text', accelerator: 'Cmd+Plus', click: () => applySettings({ textSize: nextTextSize(s.textSize, 1) }) },
+        // ⌘+ without Shift, as every Mac app takes it.
+        { label: 'Larger text', accelerator: 'Cmd+=', visible: false, click: () => applySettings({ textSize: nextTextSize(s.textSize, 1) }) },
+        { label: 'Smaller text', accelerator: 'Cmd+-', click: () => applySettings({ textSize: nextTextSize(s.textSize, -1) }) },
+        { label: 'Usual text size', accelerator: 'Cmd+0', click: () => applySettings({ textSize: 1 }) },
+        { type: 'separator' },
         { label: 'Shrink to floating', ...shown('Shift+Cmd+E'), click: shrinkPanel },
         { role: 'togglefullscreen', label: 'Enter full screen' }
       ]
@@ -278,13 +331,21 @@ export function applySettings(u: SettingsUpdate) {
   if (u.rememberChats === false) void forgetAllChats()
   if (u.keepChats !== undefined) void tidyOldChats()
   if (u.workPaused !== undefined) {
-    if (u.workPaused) chat.stopAll()
+    if (u.workPaused) {
+      chat.stopAll()
+      chat.stopShowing()
+      beside.stop()
+      dropQuestion()
+    }
     void (u.workPaused ? jobs.hold() : jobs.release()).catch((err) => console.error('Could not change what Otty does on its own', err))
     tray?.setToolTip(pausedWords())
     void activityChanged(false)
     checkPause()
   }
-  if (u.askHotkey !== undefined || u.snapHotkey !== undefined || u.screenHotkey !== undefined) registerHotkeys()
+  if (u.textSize !== undefined) applyTextSize()
+  if (u.morningNote !== undefined) morning.check()
+  if (u.deadlineNudge !== undefined || u.workPaused !== undefined || u.petMode !== undefined) nudge.check()
+  if (HOTKEYS.some((k) => u[k] !== undefined)) registerHotkeys()
   if (u.showBubble !== undefined) {
     const b = getBubble()
     if (u.showBubble) b?.showInactive()

@@ -31,7 +31,9 @@ describe('CLAUDE.md "Web safety": the renderer never loads anything remote', () 
       // Otty in the water (D-83): the painted waterline and ripple (white on black, cut to light), and the frame's refraction
       'waterlineArt', 'rippleArt',
       // the cove's visitors (D-84): a dragonfly, birds and a leaf, cut from paintings (the fish ring is the ripple above)
-      'dragonflyArt', 'birdsArt', 'leafArt'])
+      'dragonflyArt', 'birdsArt', 'leafArt',
+      // Show me's painted paw (D-94)
+      'pawArt'])
     const found = CODE.flatMap((f) =>
       [...withoutComments(read(f)).matchAll(/<img\b[^>]*\bsrc=\{([^}]+)\}/g)].filter((m) => !OK.has(m[1].trim())).map((m) => `${f}  src={${m[1]}}`)
     )

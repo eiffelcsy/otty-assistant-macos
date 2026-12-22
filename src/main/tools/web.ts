@@ -5,7 +5,7 @@ import { checkedUrl, deepseekFetch, deepseekSearch, WebError, type WebConfig } f
 import { record } from '../sent'
 import { send } from '../net'
 import { maskSecrets } from '../../shared/secrets'
-import { needsCard } from '../toolSafety'
+import { permit } from '../policy'
 import { pageCard, searchCard } from '../cards'
 import { declined, hostOf, text, type Setup, type Tool, type ToolContext } from './types'
 import { LOOKUP_PLACES } from '../../shared/services'
@@ -94,7 +94,7 @@ export const searchWebTool: Tool = {
     const query = text(args, 'query')
     // D-41: once private data and outside words meet, the model's own query is shown before it leaves. The other
     // tools that send words out always ask (open_url, jobs), or only go to addresses Otty already knows (read_page).
-    if (needsCard('search_web', ctx.taint) && !(await ctx.confirm(searchCard(query, webConfig() ? DEEPSEEK : LOOKUP_PLACES.lookup)))) return declined
+    if (!(await permit('search_web', ctx, () => searchCard(query, webConfig() ? DEEPSEEK : LOOKUP_PLACES.lookup)))) return declined
     return { result: await searchWeb(query, noter(ctx, 'search', query)), status: 'done' }
   }
 }
@@ -113,7 +113,7 @@ export const readPageTool: Tool = {
       if (err instanceof WebError) return { result: err.message, status: 'error' }
       throw err
     }
-    if (!ctx.knownUrl(url) && !(await ctx.confirm(pageCard('read', url), url))) return declined
+    if (!(await permit('read_page', ctx, () => pageCard('read', url), url))) return declined
     noter(ctx, 'page', url)(web ? DEEPSEEK : LOOKUP_PLACES.page, web ? hostOf(web.baseUrl) : hostOf(url))
     try {
       // Someone else's page can hold a key too (a leaked config, a paste site), and it shouldn't be passed on.

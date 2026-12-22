@@ -44,6 +44,8 @@ export interface Case {
   typed?: string
   /** The app note, as Otty puts at the start of a message. */
   app?: string
+  /** That app's version, for the hint to look up its own help (D-94). */
+  version?: string
   /** The "what you know about the user" note, as Otty puts at the end. */
   known?: string
   /** Text the user highlighted. It's their own data, so the run holds private data (D-41). */

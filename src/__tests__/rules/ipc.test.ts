@@ -136,6 +136,9 @@ describe('one setting at a time (D-61)', () => {
   // Wrong values for every key Settings may change. Each must be refused before anything is saved.
   const BAD: Record<keyof typeof SETTABLE, unknown[]> = {
     showBubble: ['yes', 1, null],
+    speaks: ['no', 0],
+    morningNote: ['7:30', '25:00', '07:31', 730, undefined],
+    deadlineNudge: [0, 4, '1', true],
     notifyDone: ['true', 0],
     openAtLogin: [{}],
     thinking: ['on'],
@@ -148,6 +151,9 @@ describe('one setting at a time (D-61)', () => {
     askHotkey: ['', 'Alt+Space; rm -rf ~', 'x'.repeat(61), 42],
     snapHotkey: ['Alt Shift Space', null],
     screenHotkey: ['Command+Alt+⌘'],
+    talkHotkey: ['F5', 'Control+Alt+T; rm', 7],
+    talkLanguage: ['zh', null],
+    textSize: [0, 2, '1.3', null],
     monthlyCap: [],
     capNoticed: ['2026-1', 'November', null, 202611],
     myTiles: [
@@ -164,6 +170,9 @@ describe('one setting at a time (D-61)', () => {
   }
   const GOOD: Record<keyof typeof SETTABLE, unknown> = {
     showBubble: false,
+    speaks: false,
+    morningNote: '07:30',
+    deadlineNudge: 2,
     notifyDone: true,
     openAtLogin: true,
     thinking: false,
@@ -176,6 +185,9 @@ describe('one setting at a time (D-61)', () => {
     askHotkey: 'Alt+Shift+Space',
     snapHotkey: 'Command+4',
     screenHotkey: 'Control+F5',
+    talkHotkey: 'Control+Alt+T',
+    talkLanguage: 'yue',
+    textSize: 1.3,
     monthlyCap: { unit: 'questions', limit: 300 },
     capNoticed: '2026-11',
     myTiles: [{ id: 'a', name: 'Make flashcards', icon: 'layers', prompt: 'Turn this into flashcards.', when: 'text' }],

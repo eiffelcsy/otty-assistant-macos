@@ -6,6 +6,7 @@ import { hiddenLines } from '../hiddenLines'
 import { memoryStore } from '../memory'
 import { isSecret } from '../memory/guard'
 import { chat, deleteChat, forgetAllChats, keepPebble, pebbles, resetChat, stuckOnStep } from '../core'
+import { chatReady } from '../controls'
 import { getPanel, getQuick, showPanelByBubble } from '../windows'
 import { BrowserWindow } from 'electron'
 import { handle, on } from './check'
@@ -20,7 +21,8 @@ export function registerChat(): void {
   })
   handle('chat:stop', () => chat.stop())
   handle('chat:reset', () => resetChat())
-  handle('chat:confirm', (_e, id: string, allow: boolean) => chat.respondConfirm(id, allow))
+  on('chat:ready', (e) => chatReady(e.sender.id))
+  handle('chat:confirm', (_e, id: string, allow: boolean, always?: boolean) => chat.respondConfirm(id, allow, always))
   handle('chat:undo-receipt', (_e, answerId: string, at: number) => chat.undoReceipt(answerId, at))
   handle('chat:rewind-plan', (_e, id: string) => chat.rewindPlan(id))
   handle('chat:rewind', (_e, id: string, undo: string[], mode: 'retry' | 'edit', twist?: Twist | null) => chat.rewind(id, undo, mode, twist ?? undefined))
@@ -35,6 +37,11 @@ export function registerChat(): void {
   handle('chats:clear', () => forgetAllChats())
 
   handle('steps:run', (_e, answerId: string, index: number, sure?: boolean) => chat.runStep(answerId, index, sure === true))
+  handle('steps:start', (_e, answerId: string, on: boolean) => chat.startFirstStep(answerId, on))
+  handle('steps:show', (_e, answerId: string, index: number) => chat.showStep(answerId, index))
+  handle('steps:press', (_e, answerId: string, index: number, sure?: boolean) => chat.pressStep(answerId, index, sure === true))
+  handle('steps:guide', (_e, answerId: string) => chat.guideMe(answerId))
+  handle('steps:show-stop', () => chat.stopShowing())
   handle('steps:tick', (_e, answerId: string, index: number, done: boolean) => chat.tickStep(answerId, index, done))
   handle('steps:check', (_e, answerId: string, index: number) => stuckOnStep(answerId, index, true))
   handle('steps:stuck', (_e, answerId: string, index: number) => stuckOnStep(answerId, index))

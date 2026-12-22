@@ -1,62 +1,22 @@
 import { BrowserWindow, Notification } from 'electron'
-import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings } from '../shared/types'
-import { createMoodArbiter, type OttyMoodSnapshot, type OttySignal } from '../shared/ottyMood'
+import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings, SayPage } from '../shared/types'
+import { onOttyMoodChange, signalOtty } from './mood'
 import { getStored } from './settings'
-import { getBubble, getPanel, getQuick, openPanel, showSay, whenPanelShownOrHidden } from './windows'
+import { getBubble, getPanel, getQuick, openPanel, sayAsk, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
 import { sayKey, sayQueue } from './say'
 
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
 // macOS notifications.
 
-const moodArbiter = createMoodArbiter()
-
 let happyTimer: NodeJS.Timeout | null = null
-let celebrateTimer: NodeJS.Timeout | null = null
-let munchTimer: NodeJS.Timeout | null = null
-let startleTimer: NodeJS.Timeout | null = null
 let turnStartedAt = 0
 
-/** Returns the latest mood snapshot without replaying a one-shot emote. */
-export const currentOttyMood = (): OttyMoodSnapshot => moodArbiter.snapshot()
-
-const moodListeners = new Set<(snapshot: OttyMoodSnapshot) => void>()
-
-/** Subscribes main-process modules to semantic Otty mood/safety changes. */
-export function onOttyMoodChange(fn: (snapshot: OttyMoodSnapshot) => void): () => void {
-  moodListeners.add(fn)
-  return () => moodListeners.delete(fn)
-}
-
-function broadcastOttyMood(snapshot: OttyMoodSnapshot): void {
-  for (const fn of Array.from(moodListeners)) fn(snapshot)
+onOttyMoodChange((snapshot) => {
   const bubble = getBubble()
   if (bubble && !bubble.isDestroyed()) bubble.webContents.send('otty:mood', snapshot)
   const panel = getPanel()
   if (panel && !panel.isDestroyed() && panel.isVisible()) panel.webContents.send('otty:mood', snapshot)
-}
-
-/** Feed a semantic signal into Otty's mood arbiter, arm transient clear timers, and broadcast to live windows. */
-export function signalOtty(s: OttySignal): OttyMoodSnapshot {
-  const wasStartled = moodArbiter.snapshot().startled
-  const snap = moodArbiter.signal(s)
-  if (s.kind === 'turn-done' || s.kind === 'turn-error') {
-    if (celebrateTimer) clearTimeout(celebrateTimer)
-    celebrateTimer = setTimeout(() => signalOtty({ kind: 'celebrate-end' }), 2500)
-  } else if (s.kind === 'turn-start' || s.kind === 'turn-reset' || s.kind === 'turn-load') {
-    if (celebrateTimer) clearTimeout(celebrateTimer)
-    celebrateTimer = null
-  }
-  if (s.kind === 'interact' && s.action === 'feed-drop') {
-    if (munchTimer) clearTimeout(munchTimer)
-    munchTimer = setTimeout(() => signalOtty({ kind: 'munch-end' }), 900)
-  }
-  if (!wasStartled && snap.startled) {
-    if (startleTimer) clearTimeout(startleTimer)
-    startleTimer = setTimeout(() => signalOtty({ kind: 'startle-end' }), 900)
-  }
-  broadcastOttyMood(snap)
-  return snap
-}
+})
 
 function setBubbleState(state: BubbleState): void {
   getBubble()?.webContents.send('bubble:state', state)
@@ -151,6 +111,62 @@ export function refreshSay(): void {
   showSay(items)
 }
 whenPanelShownOrHidden(refreshSay)
+
+/**
+ * Otty speaks (D-91): a short line from the pool about something that happened in a chat, but only when no window
+ * shows that chat, which says it already, and only if the user hasn't turned it off.
+ */
+export function speak(chatId: string, line: string): void {
+  const s = getStored()
+  if (quiet || !s.speaks || !s.showBubble) return
+  const shown = shownChat() === chatId && (getPanel()?.isVisible() || getQuick()?.isVisible())
+  if (!shown) sayLineNow(line)
+}
+
+/** While Otty works beside the user (D-96), it says nothing by itself. A question it needs answered still shows. */
+let quiet = false
+export function setQuiet(on: boolean): void {
+  quiet = on
+}
+
+type Question = NonNullable<SayPage['ask']>
+/** The question the pool is asking, and whoever waits on it. */
+let pick: { question: Question; answer: (index: number | null) => void } | null = null
+export const askedNow = (): Question | null => pick?.question ?? null
+/** The menu bar shows the question too. */
+let tellAsking = (): void => {}
+export function onAsking(fn: () => void): void {
+  tellAsking = fn
+}
+
+/** Working beside the user, or already asking: nothing unprompted now (D-97). */
+export const busyAsking = (): boolean => quiet || pick !== null
+
+/**
+ * The pool asks something with a few answers to pick from (D-96, D-97). `answer` hears the pick's place, or null for
+ * Not now. With the pool hidden, macOS says `otherwise` instead, and there's nothing to answer.
+ */
+export function askFromPool(question: Question, otherwise: string, answer: (index: number | null) => void): void {
+  if (getBubble()?.isVisible()) {
+    pick = { question, answer }
+    sayAsk(question)
+    tellAsking()
+  } else if (Notification.isSupported()) new Notification({ title: 'Otty', body: otherwise }).show()
+}
+
+/** Pause everything takes an open question back, and nobody hears an answer. */
+export function dropQuestion(): void {
+  pick = null
+  sayAsk(null)
+  tellAsking()
+}
+
+/** The user picked an answer, or Not now (null). */
+export function answerPool(index: number | null): void {
+  const asked = pick
+  dropQuestion()
+  asked?.answer(index)
+}
 
 /** What the box was last shown, by look-up: an answer counts only for the question the user saw. */
 let asked = new Map<string, string | undefined>()

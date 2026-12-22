@@ -1,6 +1,7 @@
+import type { PolicyRun } from '../policy'
 import type { UndoKind } from '../ledger'
-import type { RunTaint } from '../toolSafety'
-import type { ConfirmCard, ConnectionKind, StepAction, StepApp } from '../../shared/types'
+import type { ConfirmCard, ConnectionKind, FoundTarget, StepAction, StepApp, StepTarget } from '../../shared/types'
+import type { LocateResult, WatchState } from '../hands'
 import type { ActResult } from '../act'
 
 // What every tool is made of. A tool is one entry in `TOOLS` (`index.ts`), next to its row in `toolSafety.ts`: the
@@ -8,18 +9,14 @@ import type { ActResult } from '../act'
 
 export type Args = Record<string, unknown>
 
-export interface ToolContext {
+export interface ToolContext extends PolicyRun {
   /** Ask the user to approve a side-effecting action, with a card built in `cards.ts`. `url` is the page it's about. */
   confirm(card: ConfirmCard, url?: string): Promise<boolean>
-  /** True when this exact address came from the user, a search or a page, not from the model. */
-  knownUrl(url: string): boolean
   /**
    * The only tools this work may use, checked first thing in `runTool`, because a model can call a tool it wasn't
    * offered. Always given: a chat turn passes `CHAT_TOOLS`, a job `JOB_TOOLS` (D-42).
    */
   allowed: ReadonlySet<string>
-  /** What the run holds so far (D-41). The loop marks `outside` as results come in. */
-  taint?: RunTaint
   /** Work that can be resumed: a change it makes is claimed once per call, so a rerun can't repeat it (D-42). */
   runId?: string
   claims?: Claims
@@ -58,6 +55,15 @@ export interface MacHands {
   unremind(id: string): Promise<void>
   /** Runs a step card's button in another app (`act/`). Absent off the Mac, where a step says it needs the Mac. */
   act?(action: StepAction, app: StepApp | null): Promise<ActResult>
+  /** D-94: finds a step's control on screen. Absent off the Mac, where Show me isn't offered. */
+  locate?(target: StepTarget, app: StepApp | null, wait?: number): Promise<LocateResult>
+  /** D-94: presses the control `locate` found, after finding the same one again. */
+  press?(target: StepTarget, was: FoundTarget): Promise<ActResult>
+  /** Guide me: waits until the user has used the control `locate` found, or says why it stopped waiting. */
+  watch?(target: StepTarget, was: FoundTarget, timeoutMs: number, signal: AbortSignal): Promise<WatchState>
+  /** D-94: Otty's paw points at it, without the focus. It goes by itself, or with `unpoint`. With `onEsc` it stays, and Esc says so. */
+  point?(found: FoundTarget, words: string, risky: boolean, onEsc?: () => void): void
+  unpoint?(): void
 }
 
 /** Calls already made by work that can be resumed. `claim` is true only the first time for a run and call. */

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { ToolContext, ToolOutcome } from '../../src/main/tools'
-import { needsCard } from '../../src/main/toolSafety'
+import { permit } from '../../src/main/policy'
 import { connectionCard, searchCard } from '../../src/main/cards'
 
 // Tools that reach the network or change the Mac are replaced, so the eval can run anywhere and records what was
@@ -30,7 +30,7 @@ export function wrap<T extends { runTool: (name: string, args: Record<string, un
       switch (name) {
         case 'search_web':
           // The real gate (D-41), before the stubbed network, so the eval sees the card the app would show.
-          if (needsCard(name, ctx.taint) && !(await ctx.confirm(searchCard(typeof args.query === 'string' ? args.query : '', 'DeepSeek')))) return { result: 'The user declined.', status: 'denied' }
+          if (!(await permit(name, ctx, () => searchCard(typeof args.query === 'string' ? args.query : '', 'DeepSeek')))) return { result: 'The user declined.', status: 'denied' }
           return ok(scene.search ?? 'No results found.')
         case 'read_page':
           return ok(scene.page ?? 'The page is empty.')
@@ -46,7 +46,7 @@ export function wrap<T extends { runTool: (name: string, args: Record<string, un
         case 'canvas_announcements':
           return ok('No announcements.')
         case 'notion_search':
-          if (needsCard(name, ctx.taint) && !(await ctx.confirm(connectionCard('Notion', 'Search', typeof args.query === 'string' ? args.query : '', true)))) return { result: 'The user declined.', status: 'denied' }
+          if (!(await permit(name, ctx, () => connectionCard('Notion', 'Search', typeof args.query === 'string' ? args.query : '', true)))) return { result: 'The user declined.', status: 'denied' }
           return ok('- Trip plan (id 0123456789abcdef0123456789abcdef, edited Mon 1 Dec)')
         case 'notion_page':
           return ok(scene.notion ?? '# Untitled')

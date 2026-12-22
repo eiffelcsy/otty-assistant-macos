@@ -1,4 +1,5 @@
 import type { ActivityItem, SayItem } from '../shared/types'
+import type { ToolOutcome } from './tools'
 
 // D-87, Spec 14 Part 4: which questions the pool's speech box asks, oldest first. Pure, so it's tested without a Mac;
 // `notify.ts` shows the box. A question is asked from the pool once: Not now, or answering it anywhere, ends it there.
@@ -21,3 +22,29 @@ export function sayQueue(items: readonly ActivityItem[], shownChat: string | nul
 
 /** In the speech box Otty asks in its own voice (Spec 14 Part 6); in a chat the answer around the card already does. */
 const VOICE: Partial<Record<SayItem['card']['kind'], string>> = { read: 'Can I read this page?' }
+
+/** A spoken line is a few words: Otty says what it did, never a paragraph. */
+const LINE_MAX = 70
+
+const short = (s: string): string => (s.length > LINE_MAX ? `${s.slice(0, LINE_MAX - 1).trim()}…` : s)
+
+/**
+ * Otty speaks (D-91): the short line the pool says after a change it made, or null for anything else. Only what
+ * changed something the user would look for (the clipboard, Reminders, the calendar); a look or a search says nothing.
+ */
+export function spokenLine(tool: string, outcome: Pick<ToolOutcome, 'status' | 'result'>): string | null {
+  if (outcome.status !== 'done') return null
+  if (tool === 'copy_to_clipboard') return 'Copied!'
+  if (tool === 'create_reminder') return short(outcome.result.replace(/^Reminder added: /, 'Reminder set: '))
+  if (tool === 'plan_event') return short(outcome.result.replace(/^Added (.+?) to the calendar:.*$/s, 'Added $1 to your calendar'))
+  return null
+}
+
+/** What the pool says when a look-up's report lands in a chat that isn't on show. */
+export const reportLine = (title: string): string => short(`I finished looking into “${title}”`)
+
+/** A habit Otty noticed, said the way its Noted line says it. */
+export const habitLine = (text: string): string => short(`Noticed: ${text}`)
+
+/** D-93: the pool's line when the morning note is written. */
+export const morningLine = (): string => 'Your morning note is ready'

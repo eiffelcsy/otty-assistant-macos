@@ -31,7 +31,7 @@ import { home } from '../../src/main/home'
 import type { Job } from '../../src/main/jobs/types'
 import type { ActionRow } from '../../src/main/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -132,6 +132,10 @@ const settings: PublicSettings = {
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
+  talkHotkey: 'Control+Alt+T',
+  talkLanguage: 'en',
+  textSize: 1,
+  grants: scene === 'settings-privacy' ? [{ tool: 'read_page', host: 'www.nus.edu.sg', at: Date.now() }] : [],
   databaseFailed: false,
   takenHotkeys: q.get('taken') || scene === 'settings-keys' ? ['Command+Alt+Shift+Space'] : [],
   onboarded: scene !== 'onboarding',
@@ -157,6 +161,9 @@ const settings: PublicSettings = {
   capNoticed: null,
   homeUsed: q.get('home') !== 'unused',
   screenAsked: true,
+  speaks: true,
+  morningNote: null,
+  deadlineNudge: null,
   languageSwitch: null,
   homeWidgets: ['calendar', 'today', 'after', 'tiles']
 }
@@ -332,6 +339,7 @@ const memorySample: ChatMessage[] = [
 /** D-60: a card waiting under an answer, one per kind, and one unusual. */
 const cards: Record<string, ConfirmCard> = {
   'confirm-read': { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'jreast.co.jp', rest: '/en/timetable/tokyo-sendai?day=sat' },
+  'confirm-always': { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'jreast.co.jp', rest: '/en/timetable/tokyo-sendai?day=sat', always: true },
   'confirm-open': { kind: 'open', title: 'Open this link?', yes: 'Open it', host: 'acme.cloud', rest: '/pricing#limits' },
   'confirm-search': { kind: 'search', title: 'Search the web for this?', yes: 'Search', query: 'Mei Ling Tan flat 4B Tai Hang Road rent increase notice', service: 'DeepSeek', unusual: 'private' },
   'confirm-reminder': { kind: 'reminder', title: 'Add this reminder?', yes: 'Add it', item: 'Essay deadline', when: 'Thu 20 Nov at 6:00 PM', list: 'In Reminders' },
@@ -529,8 +537,11 @@ const stepsSample: ChatMessage[] = [
       app: { name: 'Excel', bundleId: 'com.microsoft.Excel' },
       steps: [
         { text: 'Click the empty cell under column B', done: true },
+        // D-94: `steps-show` gives a step a target, so its card has Show me.
+        // `steps-guide` has two, and Otty is guiding.
+        ...(scene === 'steps-show' || scene === 'steps-guide' ? [{ text: 'Turn on Wrap Text', target: { label: 'Wrap Text', role: 'button' as const, near: 'Home tab' } }] : []),
         { text: 'Paste the formula', action: { kind: 'paste', text: '=SUM(B:B)', mode: 'replace' } },
-        { text: 'Export the sheet', action: { kind: 'menu', path: ['File', 'Export To', 'PDF…'] } },
+        { text: 'Export the sheet', ...(scene === 'steps-guide' ? { target: { label: 'PDF…', menu: ['File', 'Export To', 'PDF…'] } } : {}), action: { kind: 'menu', path: ['File', 'Export To', 'PDF…'] } },
         { text: 'Take a screenshot of the result', action: { kind: 'keys', combo: '⌘⇧4' } },
         { text: 'Delete the old copy', risky: true, action: { kind: 'menu', path: ['File', 'Delete'] } },
         { text: 'Check the privacy settings', action: { kind: 'open', target: 'x-apple.systempreferences:com.apple.preference.security' }, manual: true, note: 'Otty couldn’t find that menu.' }
@@ -769,6 +780,7 @@ const api: OttyApi = {
   deleteChat: noop,
   clearChats: noop,
   respondConfirm: noop,
+  removeGrant: noop,
   runStep: async (answerId, index) => {
     const answer = stepsSample[1] as Extract<ChatMessage, { role: 'assistant' }>
     answer.steps!.steps[index].done = true
@@ -828,7 +840,7 @@ const api: OttyApi = {
     pouchStore = []
   },
   // D-66: main's own Home words, from the same samples as the Logbook.
-  home: async () => home({ ...logSources(), events: [], remembered: true, webOff: false, service: 'DeepSeek', asked: scene !== 'home-first' }),
+  home: async () => home({ ...logSources(), events: [], remembered: true, webOff: false, service: 'DeepSeek', asked: scene !== 'home-first', ...(scene === 'home-morning' ? { morning: { chatId: 'c1', title: 'Morning note · Thu 3 Dec' } } : {}) }),
   undoChange: async () => true,
   noteJob: async () => true,
   hiddenLines: async () => ['OPENAI_API_KEY=sk-…3456', 'DB_PASSWORD="…"'],
@@ -916,6 +928,7 @@ const api: OttyApi = {
   quickState: () => {},
   bubbleMenu: () => {},
   bubbleDrag: () => {},
+  chatReady: () => {},
   feedOtty: async () => {},
   feedOttyText: async () => {},
   keepPebble: async () => true,
@@ -924,7 +937,7 @@ const api: OttyApi = {
     chatCbs.add(cb)
     if (scene === 'proofread') setTimeout(() => cb({ type: 'load', messages: proofreadSample }), 50)
     if (scene === 'connect-card') setTimeout(() => cb({ type: 'load', messages: connectSample } as unknown as ChatEvent), 50)
-    if (scene === 'steps') setTimeout(() => cb({ type: 'load', messages: stepsSample }), 50)
+    if (scene === 'steps' || scene === 'steps-show' || scene === 'steps-guide') setTimeout(() => cb({ type: 'load', messages: stepsSample, ...(scene === 'steps-guide' ? { guiding: stepsSample.at(-1)!.id } : {}) }), 50)
     if (scene === 'math') setTimeout(() => cb({ type: 'load', messages: mathSample }), 50)
     if (scene === 'code') setTimeout(() => cb({ type: 'load', messages: codeSample }), 50)
     if (scene === 'drawing') setTimeout(() => cb({ type: 'load', messages: drawingSample }), 50)
@@ -1060,11 +1073,42 @@ const api: OttyApi = {
     const card = scene === 'say-unusual' ? cards['confirm-unusual'] : { ...READ_CARD, title: 'Can I read this page?' }
     const items = [{ id: 'w1', title: 'Trains to Sendai on Saturday', card }]
     if (scene === 'say-several') items.push({ id: 'w2', title: 'Compare three laptops', card }, { id: 'w3', title: 'Hotels near Ueno', card })
-    setTimeout(() => cb({ items, tailX: 150, below: false }), 50)
+    // D-91: `say-line` is a short line Otty says, with no question waiting.
+    if (scene === 'say-line') setTimeout(() => cb({ items: [], line: 'Reminder set: “Call mum” at 5:00 PM', tailX: 150, below: false }), 50)
+    // D-96: how a session beside the user went.
+    else if (scene === 'say-pick') setTimeout(() => cb({ items: [], ask: { title: 'How did it go?', detail: 'That’s 25 minutes of work.', answers: ['Went well', 'So-so', 'Got stuck'] }, tailX: 150, below: false }), 50)
+    else setTimeout(() => cb({ items, tailX: 150, below: false }), 50)
     return () => {}
   },
+  // D-94: the paw over a control. `point` swims from the pool; `point-risky` rings one that can't be taken back;
+  // `point-menu` hops from File to Export… with its shortcut; `point-leave` lets go after a moment. `&replay` repeats.
+  onPoint: (cb) => {
+    if (view !== 'point') return () => {}
+    const timers: ReturnType<typeof setTimeout>[] = []
+    const later = (f: () => void, ms: number) => timers.push(setTimeout(f, ms))
+    const play = () => {
+      // `point-edge`: a control at the screen's right edge, where the speech box is held by its own right edge.
+      if (scene === 'point-edge') cb({ x: innerWidth - 74, y: 300, width: 60, height: 26, words: 'Click Share to send it to someone', from: { x: 200, y: 700 } })
+      else if (scene === 'point-risky') cb({ x: 520, y: 300, width: 120, height: 28, words: 'Choose Finder › Empty Trash…', risky: true, from: { x: 1100, y: 700 } })
+      else if (scene === 'point-menu') {
+        cb({ x: 140, y: 4, width: 36, height: 22, words: 'Open File', from: { x: 1100, y: 700 } })
+        later(() => cb({ x: 140, y: 120, width: 220, height: 22, words: 'Choose File › Export…', shortcut: '⌘E' }), 1600)
+      } else cb({ x: 420, y: 260, width: 90, height: 30, words: 'Click Wrap Text on the Home tab', from: { x: 1100, y: 700 } })
+      if (scene === 'point-leave') later(() => cb(null), 2400)
+    }
+    later(play, 50)
+    const again = q.has('replay') ? setInterval(play, 4000) : null
+    return () => {
+      timers.forEach(clearTimeout)
+      if (again) clearInterval(again)
+    }
+  },
+  showStep: async () => 'press',
+  pressStep: async () => {},
+  stopShowing: async () => {},
   sayDecide: noop,
   sayDismiss: noop,
+  sayAnswer: noop,
   sayOpen: noop,
   sayHeight: () => {},
   setPracticing: async () => {},

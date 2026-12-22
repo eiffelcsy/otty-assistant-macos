@@ -264,3 +264,19 @@ test('I’m stuck looks at the screen and puts the card right in place; Done tic
   expect(check).toContain('I’ve done step 2')
   expect(check).toMatch(/image_url|data:image\/png/)
 })
+
+test('a tiny first step: Start the first one puts it on Otty’s calendar now, and Undo takes it off', { tag: ['@step-226'] }, async ({ otty, world }) => {
+  world.backgroundReply = 'Starting the essay'
+  const first = { title: 'Start the essay', first_step_minutes: 5, steps: [{ text: 'Open a blank doc and write the title' }, { text: 'Write three questions it answers' }, { text: 'Find one source' }] }
+  world.reply(streamed('can’t start the essay'), { calls: [{ name: 'show_steps', args: first }] }, { say: 'Just the first one for now.' })
+  const panel = await otty.openPanel()
+  await otty.ask(panel, 'I can’t start the essay')
+  await panel.getByRole('button', { name: 'Start the first one · 5 min' }).click()
+  await expect(panel.getByText(/^On your calendar until /)).toBeVisible()
+
+  await otty.go(panel, 'Calendar')
+  await expect(panel.getByRole('button', { name: /^Open a blank doc and write the title, / })).toBeVisible()
+  await otty.go(panel, 'Chat')
+  await panel.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(panel.getByRole('button', { name: 'Start the first one · 5 min' })).toBeVisible()
+})
