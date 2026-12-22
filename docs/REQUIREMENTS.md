@@ -188,6 +188,7 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-19.2 A background job only starts from a card showing its whole brief. It sees only that brief, can only search and read public pages, and never runs on a service where nothing may leave the Mac.
 - FR-19.3 Jobs run one at a time, up to five waiting, and survive quitting and sleep. An unfamiliar address waits for the user's answer. A job left over 24 hours asks before going on.
 - FR-19.4 Limits in code end a job with a partial report that says so: 24 rounds, 30 lookups, 15 minutes, or the same call three times.
+- FR-19.5 A job started from a chat lives in that chat (D-87): a card under the answer that started it shows its progress and asks its questions, and the report arrives at the end of the same chat as a doc the user can read whole, copy, save as a PDF or keep in the Pouch. When no window shows that chat, a question is asked once from a speech box over the otter, which never takes the focus. A repeating job, or one whose chat is gone, reports in a chat of its own. **The Logbook** (FR-26) shows every job and running answer, with Stop, Keep going and Open; for a job in a chat, Open chat replaces Allow, so a question is answered in one place.
 - FR-19.6 *Ask me later.* "Check this tomorrow at 9" shows a card ("Tomorrow at 9:00 AM, Otty will look this up and leave a note. It won't send or change anything. Otty has to be running then.") and, on a yes, runs a normal read-only job at that time. One timer is set for the next due job, with no polling. If the Mac was asleep or Otty was quit, it runs once on wake or launch and says it ran late; more than a day late, it asks first. A scheduled row in the Logbook has Cancel, under **Coming up**. **Open Otty when I log in** (off by default, installed app only) keeps it working after a restart.
 - FR-19.7 *Pause everything Otty is doing,* in the otter's menu and the menu bar: running answers stop, a running job stops where it is with every step saved, and nothing scheduled starts until *Let Otty carry on*. It stays paused across restarts.
 - FR-19.8 Under an answer, a quiet line says **Used: …** (at most two) for saved memories that matched the question or the app, stays with the saved chat, and opens the list when tapped. It follows "Let Otty learn about me".
@@ -197,8 +198,7 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-19.12 *What left your Mac* (a view in the Logbook): every request to the AI service, search and page read, newest first, saying where it went and why in plain words, built from names and counts and never the text sent. Each opens its chat. It's kept and forgotten with chats, and a model on this Mac says nothing left.
 - FR-19.13 *A monthly limit* (Settings, off by default), in questions or tokens, never money. Past it, nothing Otty would start by itself runs without a **Run it anyway**, and explanations aren't fetched ahead. The user's own questions still go through, with one line saying so. Enforced in code.
 - FR-19.14 *Repeating looks:* "every Monday at 9" shows the repeat in words and how many looks a month on the card. Daily, weekdays or weekly only; at most three series; never two runs of one at once; missed runs become one late run. **Stop repeating** in Coming up ends it and keeps every note.
-- FR-19.5 A job started from a chat lives in that chat (D-87): a card under the answer that started it shows its progress and asks its questions, and the report arrives at the end of the same chat as a doc the user can read whole, copy, save as a PDF or keep in the Pouch. When no window shows that chat, a question is asked once from a speech box over the otter, which never takes the focus. A repeating job, or one whose chat is gone, reports in a chat of its own. **The Logbook** (FR-26) shows every job and running answer, with Stop, Keep going and Open; for a job in a chat, Open chat replaces Allow, so a question is answered in one place.
-- FR-19.6 With **Remember my chats** off, nothing about a job is written to disk. Forgetting a chat removes its jobs.
+- FR-19.15 With **Remember my chats** off, nothing about a job is written to disk. Forgetting a chat removes its jobs.
 
 ### FR-21 Drawings: diagrams and slides (P1)
 - FR-21.1 When a picture explains better, or the user asks for one, answers can include a diagram (flowchart, sequence, mind map, timeline, simple chart), a simple SVG picture, or a slide deck, drawn on the Mac with nothing fetched.
@@ -243,11 +243,16 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-27.2 Settings › Help has How do I…, Send feedback (the note shown in full, the log attached only if chosen) and Open the log folder. A taken shortcut gets a free one offered.
 - FR-27.3 The installed app updates itself from GitHub releases signed like the running copy, and never checks while nothing may leave the Mac.
 
-### FR-28 Looking after (P1, D-91, D-92, D-93)
-- FR-28.1 When no window shows the chat, Otty says short lines from the pool after a change it made, a finished look-up or a habit it noticed; never over a question, and off in Settings › You.
-- FR-28.2 Asked for help starting, Otty gives three to seven small steps, the first under five minutes, and can put the first one on its calendar with Undo.
-- FR-28.3 An opt-in morning note at a chosen time: the model plans the day (what matters, why, a first step to start) from facts Otty gathers, citing them by id while code prints every time and event; kept as a chat and shown on Home; skipped while paused, and only the list past the monthly limit.
-- FR-28.4 Onboarding has a practice step with a real answer, and Screen Recording is asked at the first snip, not before.
+### FR-28 Desktop-pet Otty (P1, D-95)
+- FR-28.1 Users can switch **Desktop pet** in Settings › You & Otty (`Roam screen`, `Stay in pool`, `Quiet`) or use **Send Otty back to the pool** from the tray/bubble menu; `Quiet` and **Stay in pool** dock Otty immediately and persist across restarts.
+- FR-28.2 When roaming, Otty yields to pointer clicks and drags, perches lightly near active window edges, returns to its pool during Pause everything or safety confirmation prompts, and obeys `prefers-reduced-motion`.
+- FR-28.3 `tools/otty-pet-sensor` emits metadata-only pointer, drag, visible-window-bounds, and typing-cadence events (never keystrokes, text contents, paths, or `AXSecureTextField` focus); **Peek while I type** (`petCaretPeek`) is off by default and disabled unless roaming is active.
+
+### FR-29 Looking after (P1, D-91, D-92, D-93)
+- FR-29.1 When no window shows the chat, Otty says short lines from the pool after a change it made, a finished look-up or a habit it noticed; never over a question, and off in Settings › You.
+- FR-29.2 Asked for help starting, Otty gives three to seven small steps, the first under five minutes, and can put the first one on its calendar with Undo.
+- FR-29.3 An opt-in morning note at a chosen time: the model plans the day (what matters, why, a first step to start) from facts Otty gathers, citing them by id while code prints every time and event; kept as a chat and shown on Home; skipped while paused, and only the list past the monthly limit.
+- FR-29.4 Onboarding has a practice step with a real answer, and Screen Recording is asked at the first snip, not before.
 
 ### FR-11 Later (P2)
 See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice input · choosing an answer language (shipped, D-2) · inserting text back into the source app (shipped, D-11) · launch at login (shipped, D-28) · auto-update (shipped, D-88) · signed and notarized builds (self-signed so far, D-88) · a custom app icon (shipped, D-71) · a cursor-following mini otter · local OCR fallback for non-vision models · full computer-use actions.
@@ -258,7 +263,7 @@ See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice
 | --- | --- |
 | NFR-1 | Shortcut-to-panel time is under 400 ms for text (excluding model latency) |
 | NFR-2 | First token is under 2 s on a normal connection with thinking off |
-| NFR-3 | Idle: under 0.5% of one core on average, measured with `OTTY_METRICS=1`. On an M4 on battery, with the bubble showing: about 0.25% today, against 1.6% before the otter's float was stepped and hidden windows were paused, and 0.02% with no animation at all. Memory read 150–700 MB, because macOS compresses idle apps, so no memory limit is set until there are more runs. Re-measure when what runs while idle changes |
+| NFR-3 | Idle: under 0.5% of one core on average, measured with `OTTY_METRICS=1`. On an M4 on battery, with the bubble showing: about 0.25% before the moving otter (D-95), which hasn't been measured yet, against 1.6% before the otter's float was stepped and hidden windows were paused, and 0.02% with no animation at all. Memory read 150–700 MB, because macOS compresses idle apps, so no memory limit is set until there are more runs. Re-measure when what runs while idle changes |
 | NFR-4 | Security: `contextIsolation` on, `nodeIntegration` off, sandboxed renderer, a narrow typed preload API, all network calls from the main process through one door (`net.ts`, which refuses anything off the Mac with a local model), a Content Security Policy on built pages so they can only reach their own files, and Electron fuses that stop the app running as Node or taking a debugger |
 | NFR-5 | Privacy: nothing is sent anywhere until the user asks, or has agreed to something that says so, such as a job scheduled for later (FR-19.6). Pause everything stops it at once. Screenshots are deleted from disk right after encoding and are never saved with chats; attached files are only read, never copied, and pictures from them are never saved. App context and chat saving can each be turned off. With DeepSeek, web searches and page reads send only the query or the page address, to the same provider as the model, and never the user's cookies; DeepSeek fetches the page itself. With another provider, or when DeepSeek's search fails, the query goes straight from the Mac to Wikipedia and DuckDuckGo, which see the user's IP address |
 | NFR-6 | Accessibility: keyboard usable, 4.5:1 contrast, works in light and dark mode, respects `prefers-reduced-motion` |
@@ -270,7 +275,7 @@ See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice
 
 | Permission | Needed for | How the user is asked |
 | --- | --- | --- |
-| Accessibility | Simulating ⌘C to read the selection | A friendly onboarding card, then the system prompt |
+| Accessibility | Simulating ⌘C to read the selection, plus optional caret-rect lookup for Desktop pet peek | A friendly onboarding card, then the system prompt |
 | Screen Recording | Snips that include other apps' windows | A friendly onboarding card, with a deep link to System Settings |
 | Automation → Reminders / System Events / browsers | `create_reminder`, simulated copy, frontmost app and page address | The system prompt on first use. If a browser is refused, Otty just leaves out the address |
 

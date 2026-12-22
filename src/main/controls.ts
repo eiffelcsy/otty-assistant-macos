@@ -1,5 +1,5 @@
 import { app, globalShortcut, Menu, Tray } from 'electron'
-import type { FrameCommand, SettingsUpdate } from '../shared/types'
+import type { FrameCommand, PublicSettings, SettingsUpdate } from '../shared/types'
 import { pauseEnd, type PauseChoice } from '../shared/pauseUntil'
 import { describeWhen } from '../shared/when'
 import * as settings from './settings'
@@ -16,6 +16,16 @@ import { expandPanel, getBubble, getPanel, getQuick, openSettings, shrinkPanel }
 let tray: Tray | null = null
 /** The one timer for a pause that ends by itself (D-39). A sleeping Mac stalls it, so wake checks too. */
 let pauseTimer: NodeJS.Timeout | null = null
+
+let petActions: { recall: () => void; applySettings: (s: PublicSettings) => void } | null = null
+
+export function setPetActions(actions: { recall: () => void; applySettings: (s: PublicSettings) => void } | null): void {
+  petActions = actions
+}
+
+export function recallPet(): void {
+  petActions?.recall()
+}
 
 /** "Otty (paused until today at 10:30 AM)". */
 function pausedWords(): string {
@@ -146,6 +156,15 @@ export function menuTemplate(): Item[] {
       label: s.showBubble ? 'Hide floating Otty' : 'Show floating Otty',
       click: () => applySettings({ showBubble: !s.showBubble })
     },
+    {
+      label: 'Desktop pet',
+      submenu: [
+        { label: 'Roam screen', type: 'radio', checked: (s.petMode ?? 'roam') === 'roam', click: () => applySettings({ petMode: 'roam' }) },
+        { label: 'Stay in pool', type: 'radio', checked: s.petMode === 'pool', click: () => applySettings({ petMode: 'pool' }) },
+        { label: 'Quiet', type: 'radio', checked: s.petMode === 'quiet', click: () => applySettings({ petMode: 'quiet' }) },
+        ...((s.petMode ?? 'roam') === 'roam' ? [{ type: 'separator' as const }, { label: 'Send Otty back to the pool', click: recallPet }] : [])
+      ]
+    },
     { label: 'Settings…', click: () => openSettings() },
     { type: 'separator' },
     ...updateItems(),
@@ -275,6 +294,7 @@ export function applySettings(u: SettingsUpdate) {
   refreshTray()
   // Every window shows the same settings, whichever one (or the menu bar) changed them.
   const now = settings.getPublic()
+  petActions?.applySettings(now)
   tellSettings(now)
   return now
 }

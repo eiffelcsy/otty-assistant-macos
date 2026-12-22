@@ -4,9 +4,11 @@ import type { Plugin } from 'vite'
 // Build-only because Vite's dev server needs inline scripts and a socket.
 export const CSP = [
   "default-src 'none'",
-  "script-src 'self'",
+  // Otty's rig runs on Rive's WebAssembly, compiled from bytes in our own bundle (D-95); nothing is fetched.
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  // blob: is made only by our own scripts: Rive decodes the rig's embedded pictures through it (D-95).
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "base-uri 'none'",
   "form-action 'none'"

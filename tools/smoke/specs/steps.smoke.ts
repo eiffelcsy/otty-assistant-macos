@@ -265,7 +265,7 @@ test('I’m stuck looks at the screen and puts the card right in place; Done tic
   expect(check).toMatch(/image_url|data:image\/png/)
 })
 
-test('a tiny first step: Start the first one puts it on Otty’s calendar now, and Undo takes it off', { tag: ['@step-223'] }, async ({ otty, world }) => {
+test('a tiny first step: Start the first one puts it on Otty’s calendar now, and Undo takes it off', { tag: ['@step-226'] }, async ({ otty, world }) => {
   world.backgroundReply = 'Starting the essay'
   const first = { title: 'Start the essay', first_step_minutes: 5, steps: [{ text: 'Open a blank doc and write the title' }, { text: 'Write three questions it answers' }, { text: 'Find one source' }] }
   world.reply(streamed('can’t start the essay'), { calls: [{ name: 'show_steps', args: first }] }, { say: 'Just the first one for now.' })

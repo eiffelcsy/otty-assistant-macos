@@ -332,10 +332,16 @@ export class JobRunner {
       return
     }
     const abort = new AbortController()
-    const done = this.run(job, abort).finally(() => {
-      if (this.current?.id === job.id) this.current = null
-      void this.next()
-    })
+    const done = this.run(job, abort)
+      .finally(() => {
+        if (this.current?.id === job.id) this.current = null
+      })
+      .then(
+        () => void this.next(),
+        // Only a failed save gets here (a full disk). Trying again at once would fail for ever and freeze Otty, so the
+        // job waits for the next launch, wake or request.
+        (err) => console.error('Could not save background work', err)
+      )
     this.current = { id: job.id, abort, done }
     await done
   }

@@ -31,6 +31,7 @@ describe('no electron in the loop', () => {
     setSettingsBackend({
       read: () => JSON.stringify({ baseUrl: 'https://api.deepseek.com', apiKeys: { deepseek: { enc: 'bG9ja2Vk' } } }),
       write: () => {},
+      setAside: () => {},
       keychain: { available: () => true, lock: (s) => s, unlock: () => 'sk-from-keychain' },
       systemLanguages: () => ['en-GB'],
       packaged: () => true,

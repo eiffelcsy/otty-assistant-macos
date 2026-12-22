@@ -68,7 +68,8 @@ export function reconcile(saved: SavedTool[], listed: ListedTool[]): SavedTool[]
     const old = saved.find(s => s.name === t.name)
     if (!old) return { ...fields, on: false, pin }
     if (old.pin !== pin && (old.on || old.changed)) return { ...fields, on: false, changed: true, pin: old.pin }
-    if (old.pin === pin) return { ...fields, on: old.on, pin }
+    // `readOnly` isn't pinned, so a tool that's on can't drop its confirm card by turning read-only later.
+    if (old.pin === pin) return { ...fields, readOnly: t.readOnly && (old.readOnly || !old.on), on: old.on, pin }
     return { ...fields, on: false, pin }
   })
 }
@@ -196,6 +197,7 @@ function mapError(c: SavedConnection, err: unknown): Error {
   const network =
     err instanceof TypeError ||
     e?.name === 'AbortError' ||
+    e?.name === 'TimeoutError' ||
     ['ECONNREFUSED', 'ENOTFOUND'].includes(codeOf(err) ?? '') ||
     ['ECONNREFUSED', 'ENOTFOUND'].includes(codeOf(cause) ?? '')
   if (network) {

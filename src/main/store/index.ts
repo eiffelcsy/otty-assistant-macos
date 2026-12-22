@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { join } from 'path'
-import { getStored } from '../settings'
+import { getStored, setDatabaseFailed } from '../settings'
 import { closeDatabase, openDatabase } from './db'
 import { importJsonFile } from './importJson'
 import { retentionCutoff } from './retention'
@@ -26,14 +26,19 @@ function open(): SqliteChatStore {
   if (store) return store
   if (!folder) throw new Error('The data folder was never set')
   const dir = folder
+  let saved = true
   try {
     db = openDatabase(join(dir, 'otty.db'))
   } catch (err) {
     // A damaged file, or one from a newer Otty: keep working, with chats kept for this session only.
     console.error('Could not open otty.db; chats will not be saved this session', err)
     db = openDatabase(':memory:')
+    saved = false
+    setDatabaseFailed()
   }
   store = new SqliteChatStore(db)
+  // Importing deletes `chats.json`, so it waits for a database that keeps what it's given.
+  if (!saved) return store
   try {
     importJsonFile(store, join(dir, 'chats.json'))
   } catch (err) {

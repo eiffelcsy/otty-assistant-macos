@@ -1,5 +1,5 @@
 import { app, safeStorage } from 'electron'
-import { mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { Keychain, SettingsBackend } from './settings'
 
@@ -24,8 +24,11 @@ export const macSettings: SettingsBackend = {
   },
   write(text) {
     mkdirSync(app.getPath('userData'), { recursive: true })
-    writeFileSync(file(), text)
+    // Written beside it, then swapped in: a crash or a full disk part way leaves the old file, with its keys, whole.
+    writeFileSync(`${file()}.tmp`, text, { flush: true })
+    renameSync(`${file()}.tmp`, file())
   },
+  setAside: () => renameSync(file(), join(app.getPath('userData'), 'settings.damaged.json')),
   keychain: macKeychain,
   systemLanguages: () => app.getPreferredSystemLanguages(),
   packaged: () => app.isPackaged,

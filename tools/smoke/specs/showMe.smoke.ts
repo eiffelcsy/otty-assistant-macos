@@ -24,7 +24,7 @@ const pointWindow = (otty: Otty) =>
 
 const helperCalls = async (otty: Otty) => (await otty.snapshot()).calls.filter((c) => c.kind === 'hands')
 
-test('Show me points the paw at the step’s control, and nothing is pressed', { tag: ['@step-225'] }, async ({ otty }) => {
+test('Show me points the paw at the step’s control, and nothing is pressed', { tag: ['@step-228'] }, async ({ otty }) => {
   await otty.mac({ hands: [found(400, 300)] })
   const panel = await cardWith(otty, 'how do I turn on night shift', [
     { text: 'Open Displays in System Settings', action: { kind: 'open', target: 'x-apple.systempreferences:com.apple.Displays-Settings.extension' } },
@@ -44,7 +44,7 @@ test('Show me points the paw at the step’s control, and nothing is pressed', {
   expect((await otty.snapshot()).calls.filter((c) => c.kind === 'osascript')).toEqual([])
 })
 
-test('a menu path: the paw points at the menu to open, then at the item with its own shortcut', { tag: ['@step-226'] }, async ({ otty }) => {
+test('a menu path: the paw points at the menu to open, then at the item with its own shortcut', { tag: ['@step-229'] }, async ({ otty }) => {
   await otty.mac({ hands: [found(104, 0, { how: 'menu', level: 0 }), found(110, 40, { how: 'menu', level: 1, shortcut: '⌘E' })] })
   const panel = await cardWith(otty, 'how do I export this as a pdf', [{ text: 'Choose File › Export…', target: { label: 'Export…', role: 'menu item', menu: ['File', 'Export…'] } }])
   await panel.getByRole('button', { name: 'Show me' }).click()
@@ -55,7 +55,7 @@ test('a menu path: the paw points at the menu to open, then at the item with its
   expect(JSON.parse(calls[1].detail[1])).toMatchObject({ wait: 0 })
 })
 
-test('nothing to point at: the step says why and where it might be, and no paw shows', { tag: ['@step-227'] }, async ({ otty }) => {
+test('nothing to point at: the step says why and where it might be, and no paw shows', { tag: ['@step-230'] }, async ({ otty }) => {
   await otty.mac({ hands: ['{"found":null,"why":"not-found"}'] })
   const panel = await cardWith(otty, 'how do I export it', [{ text: 'Choose File › Export…', target: { label: 'Export…', menu: ['File', 'Export…'] } }])
   await panel.getByRole('button', { name: 'Show me' }).click()
@@ -63,7 +63,7 @@ test('nothing to point at: the step says why and where it might be, and no paw s
   expect((await pointWindow(otty))?.visible ?? false).toBe(false)
 })
 
-test('a control that can’t be taken back is ringed with a warning', { tag: ['@step-225'] }, async ({ otty }) => {
+test('a control that can’t be taken back is ringed with a warning', { tag: ['@step-228'] }, async ({ otty }) => {
   await otty.mac({ hands: [found(50, 0, { how: 'menu', level: 1 })] })
   const panel = await cardWith(otty, 'how do I empty the trash', [{ text: 'Choose Finder › Empty Trash…', target: { label: 'Empty Trash…', menu: ['Finder', 'Empty Trash…'] } }])
   await panel.getByRole('button', { name: 'Show me' }).click()
@@ -71,7 +71,7 @@ test('a control that can’t be taken back is ringed with a warning', { tag: ['@
   await expect(point.getByRole('status')).toHaveText('Careful: Choose Finder › Empty Trash…')
 })
 
-test('Esc puts the paw away, and gives Esc back to the app in front', { tag: ['@step-228'] }, async ({ otty }) => {
+test('Esc puts the paw away, and gives Esc back to the app in front', { tag: ['@step-231'] }, async ({ otty }) => {
   await otty.mac({ hands: [found(400, 300)] })
   const panel = await cardWith(otty, 'how do I turn on night shift', [{ text: 'Turn on Night Shift', target: { label: 'Night Shift', role: 'switch' } }])
   await panel.getByRole('button', { name: 'Show me' }).click()
