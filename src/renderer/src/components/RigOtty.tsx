@@ -3,6 +3,8 @@ import type { BubbleState } from '../../../shared/types'
 import type { Rig, RigCapabilities, RigEmote, RigMood } from '../lib/rig'
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
+/** A hidden window (`main.tsx`). The attribute is empty, so ask whether it's there, not what it says. */
+const windowAsleep = () => document.documentElement.hasAttribute('data-asleep')
 /** Otty's face in the rig's artboard (float.webp's layout), as a share of its width and height. */
 const FACE = { x: 0.3, y: 0.385 }
 /** How far from the face, in page pixels, the pointer must be for a full turn; beyond it only the direction changes. */
@@ -41,10 +43,19 @@ export interface RigGroupStore {
   rig: Rig | null
   canvas: HTMLCanvasElement | null
   copies: Map<HTMLCanvasElement, () => void>
+  /** Settled into the slow idle breath: 'under' copies listen so the water's filter can ease off too. */
+  resting: boolean
+  restListeners: Set<(resting: boolean) => void>
 }
 
 function createRigGroupStore(): RigGroupStore {
-  return { rig: null, canvas: null, copies: new Map() }
+  return { rig: null, canvas: null, copies: new Map(), resting: false, restListeners: new Set() }
+}
+
+function setResting(store: RigGroupStore, resting: boolean): void {
+  if (store.resting === resting) return
+  store.resting = resting
+  for (const fn of store.restListeners) fn(resting)
 }
 
 const RigGroupContext = createContext<RigGroupStore | null>(null)
@@ -125,7 +136,7 @@ export function RigOtty({
   emote = null,
   active = true,
   paused = false,
-  idleFps = 18,
+  idleFps = 10,
   numbers,
   lookMode = 'global',
   flipX = false,
@@ -141,6 +152,7 @@ export function RigOtty({
   const store = groupStore ?? fallbackStore
   const canvas = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
+  const [resting, setRestingState] = useState(() => part === 'under' && store.resting)
   const [mountedRig, setMountedRig] = useState<Rig | null>(null)
   const activeRef = useRef(active)
   const pausedRef = useRef(paused)
@@ -173,13 +185,16 @@ export function RigOtty({
     }
     if (part === 'under') {
       store.copies.set(el, () => setReady(true))
+      const onRest = (r: boolean) => setRestingState(r)
+      store.restListeners.add(onRest)
       return () => {
         store.copies.delete(el)
+        store.restListeners.delete(onRest)
       }
     }
     let rig: Rig | null = null
     let gone = false
-    const syncPause = () => rig?.pause(!activeRef.current || pausedRef.current || !!document.documentElement.dataset.asleep)
+    const syncPause = () => rig?.pause(!activeRef.current || pausedRef.current || windowAsleep())
     import('../lib/rig')
       .then(({ startRig }) => {
         if (gone) return
@@ -207,6 +222,10 @@ export function RigOtty({
           for (const [k, v] of Object.entries(numbersRef.current)) rig.setNumber(k, v)
         }
         rig.onFrame(part === 'above' ? () => copyFrame(store) : null)
+        rig.onRest((r) => {
+          setResting(store, r)
+          setRestingState(r)
+        })
         store.rig = rig
         store.canvas = el
         setMountedRig(rig)
@@ -256,7 +275,7 @@ export function RigOtty({
 
   useEffect(() => {
     if (part === 'under' || !mountedRig) return
-    mountedRig.pause(!active || paused || !!document.documentElement.dataset.asleep)
+    mountedRig.pause(!active || paused || windowAsleep())
   }, [active, paused, part, mountedRig])
 
   useEffect(() => {
@@ -268,7 +287,7 @@ export function RigOtty({
   const shown = ready && active
 
   return (
-    <span className={`rig-otty${shown ? ' rig-otty--ready' : ''}`}>
+    <span className={`rig-otty${shown ? ' rig-otty--ready' : ''}`} data-resting={resting ? '' : undefined}>
       <img className={`${frameClassName} rig-otty__frame`} src={src} alt="" draggable={false} />
       {on && <canvas ref={canvas} className={canvasClassName} style={canvasStyle} aria-hidden="true" hidden={!active} />}
     </span>
