@@ -58,18 +58,19 @@ export function readFound(stdout: string): LocateResult {
 }
 
 const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ') ?? ''
+const count = (s: string) => words(s).split(' ').length
 const centre = (b: OcrLine['box']) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 })
 
 /**
  * The target in the words read off a window, for apps that don't name their controls. A whole line that says just the
- * label wins; otherwise a short line that holds it. A sentence that mentions the label isn't a control. Of several, the
+ * label wins; otherwise one that holds it with at most two more words. A sentence that mentions the label isn't a control. Of several, the
  * one closest to the target's `near` words; with nothing to tell them apart, none, because a guess would mislead.
  */
 export function findWords(lines: OcrLine[], target: StepTarget, window: HandsWindow): LocateResult {
   const label = words(target.label)
   if (!label) return { found: null, why: 'not-found' }
   const whole = lines.filter((l) => words(l.text) === label)
-  const hits = whole.length ? whole : lines.filter((l) => ` ${words(l.text)} `.includes(` ${label} `) && words(l.text).length <= label.length * 3)
+  const hits = whole.length ? whole : lines.filter((l) => ` ${words(l.text)} `.includes(` ${label} `) && count(l.text) <= count(label) + 2)
   const near = target.near ? lines.filter((l) => words(l.text).includes(words(target.near!))) : []
   const gap = (l: OcrLine) => Math.min(...near.map((n) => Math.hypot((centre(n.box).x - centre(l.box).x) * window.width, (centre(n.box).y - centre(l.box).y) * window.height)))
   if (!hits.length) return { found: null, why: 'not-found' }
