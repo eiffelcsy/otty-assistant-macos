@@ -906,6 +906,11 @@ html[data-view='bubble'] body {
   translate: 1.5px 1px;
   mask: linear-gradient(transparent 71%, black 74%, rgba(0, 0, 0, 0.3) 90%, transparent 96%);
 }
+/* Settled into a slow breath: the refraction's turbulence filter reruns on every redraw, so a still water look
+   stands in for it once nothing's really moving (NFR-3). Any interaction or movement brings the real one back. */
+.in-water__under:has(.rig-otty[data-resting]) {
+  filter: saturate(0.6) brightness(0.92);
+}
 .in-water__under.in-water__under--flow {
   position: relative;
 }
