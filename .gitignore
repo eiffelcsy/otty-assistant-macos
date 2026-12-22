@@ -17,3 +17,8 @@ tools/otty-art/tries/
 # Build-time secrets (the Google client, D-54); never committed
 .env
 .env.*
+tools/otty-rig/check.png
+tools/otty-rig/shapes.png
+tools/otty-rig/build/
+tools/otty-rig/__pycache__/
+tools/otty-art/__pycache__/

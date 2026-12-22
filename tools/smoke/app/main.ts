@@ -26,10 +26,10 @@ app.setPath('userData', home)
 app.setPath('logs', `${home}/logs`) // D-50's log stays in the run's home
 app.commandLine.appendSwitch('use-mock-keychain') // safeStorage never touches the login keychain
 
-/** Processes that may really run: local converters and the OCR helper this repo builds. */
+/** Processes that may really run: local converters and the helpers this repo builds. */
 const REAL = new Set(['/usr/bin/textutil', 'sips'])
 guardSockets(Number(new URL(world).port))
-guardProcesses(macProcess, (file) => REAL.has(file) || file.endsWith('/build/bin/otty-ocr'))
+guardProcesses(macProcess, (file) => REAL.has(file) || file.endsWith('/build/bin/otty-ocr') || file.endsWith('/build/bin/otty-pet-sensor'))
 guardRenderers()
 installNet(world)
 installMac(join(__dirname, '..'))

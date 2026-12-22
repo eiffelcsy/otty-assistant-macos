@@ -78,7 +78,7 @@ test('the living cove: Home and the empty chat show the painting for the hour fu
 test.describe('the morning note (D-93)', () => {
   test.use({ seed: { ...ONBOARDED, morningNote: '08:00' } })
 
-  test('at the chosen time it writes the day’s note as a chat of its own, and Home opens it', { tag: ['@step-224'] }, async ({ otty }) => {
+  test('at the chosen time it writes the day’s note as a chat of its own, and Home opens it', { tag: ['@step-227'] }, async ({ otty }) => {
     const panel = await otty.openPanel()
     // Tomorrow at 8:05, as a Mac waking up: the note is due once, before noon.
     await otty.control((c) => {
@@ -96,7 +96,7 @@ test.describe('the morning note (D-93)', () => {
     expect(otty.world.turnRequests()).toEqual([])
   })
 
-  test('with something to plan around, Otty plans the day: what matters, why, and a first step to start', { tag: ['@step-224'] }, async ({ otty, world }) => {
+  test('with something to plan around, Otty plans the day: what matters, why, and a first step to start', { tag: ['@step-227'] }, async ({ otty, world }) => {
     world.backgroundReply = 'Otter thesis'
     world.reply(
       (text: string, body: { stream?: boolean }) => Boolean(body.stream) && text.includes('I’m writing my thesis on sea otters'),

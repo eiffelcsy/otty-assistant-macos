@@ -65,6 +65,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 │ knownUrls.ts   which addresses read_page may open      │
 │ copyFormats.ts tables on the clipboard as HTML + tabs  │
 │ ocr.ts         runs the otty-ocr Swift helper          │
+│ pet/           desktop-pet sensor, AFK, brain, loop    │
 │ explainCache   explain cards, warmed after an answer   │
 │ language.ts    which language each answer uses         │
 │ settings.ts    settings over a backend; keys per service│
@@ -78,11 +79,12 @@ The working plan: what's next, how we'll build it, and how to check it works.
 │ preload: window.otty (typed, narrow API)               │
 └────────────────▲──────────────┬────────────────────────┘
 ┌────────────────┴──────────────▼────────────────────────┐
-│ renderer (React), one bundle, five views               │
+│ renderer (React), one bundle, six views                │
 │  ?view=bubble → <Bubble/>  otter button + badge        │
 │  ?view=quick  → <Quick/>   ask-at-cursor card          │
 │  ?view=panel  → <Panel/>   Home, chats, Calendar,      │
 │                            Pouch, Logbook, settings    │
+│  ?view=say    → <Say/>     a question from the pool    │
 │  ?view=pickup → <Pickup/>  a snip with selectable text │
 │  ?view=viewer → <Viewer/>  a drawing big, or slides    │
 └────────────────────────────────────────────────────────┘
@@ -103,6 +105,7 @@ The working plan: what's next, how we'll build it, and how to check it works.
 
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
+| D-95 | Otty, alive & desktop pet: full-body Otty rigged in Rive (`Float`, `Tread`, `Swim`, `Sit`), `ottyMood` arbiter, and roaming desktop pet with metadata-only sensor and safety suppression | 🔨 `otty-rig`, `pet-sensor`, `Tread`/`Swim`/`Sit`, and desktop-pet roaming merged (2026-12-20); idle CPU, the ✋ check, the on-by-default choice and a clean `.riv` export remain | D-71's float art, the Rive CLI | L in all (spike: M) |
 | D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | ⏳ planned (2026-12-03); stage 1 next | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
 | D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. Must finish before the iOS app starts | 🔨 stages 1 and 3 built (2026-12-03), stage 2 begun; the rules apply now | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
@@ -115,65 +118,33 @@ The working plan: what's next, how we'll build it, and how to check it works.
 | D-14 | Otty's own snip: a cute paw cursor on a frozen screen and instant crop | ⏸ skipped for now, by choice | — | M |
 | D-25 | Fast and Best: two model slots | ⏸ much later, by choice | — | S |
 
-**Priority (2026-12-02): refine the product; the closed beta waits.** Items 1–6 are built (CHANGELOG, 2026-12-03, as D-90 stages 1 and 3, D-91, D-92 and D-93); next is Work beside me. The owner postponed the closed beta to make Otty better first, so launch work (signing, notarization, the privacy notice, accounts) steps back and the next work is product. D-87 shipped (CHANGELOG), so long work now lives in its chat. Chosen from BRAINSTORM's scores, the first-run review (FIRST_RUN.md), the 2026-11-29 research, and a read of the code. The code is healthy (1,440 unit tests, 204 smoke tests, two `shortcut:` notes), but `llm.ts` (1,239 lines) and `Panel.tsx` (1,040) keep growing, and D-90's stage 3 is owed. Each item gets its D number and entry when it starts:
-1. ✅ **Typed API from one table** (D-90 stage 3; H, M). Owed by D-87, which added five channels without it. Every later channel rides on it, and it gates the iOS work. Its own branch.
-2. ✅ **The first minute** (H, S–M). FIRST_RUN's top picks together: a practice card in onboarding (highlight a line on Otty's own page, press the hotkey, get a real answer), and Screen Recording asked at the first snip instead of in onboarding. The time to "oh wow" is what a refined product is judged on.
-3. ✅ **Otty speaks** (M, S). Short words in D-87's speech box over the pool ("Copied", "Reminder set for 5 PM", a habit noticed, BRAINSTORM's micro-replies), never with buttons unless it asks. The window exists now, and Look after me needs Otty to speak.
-4. ✅ **Morning note** (H, M). The research's best next proactive step: an opt-in daily note from the calendar, reminders, deadlines and memories, as a scheduled look-up that ends in a doc on Home. Every part exists (D-34 repeats, D-73, D-86, doc Pebbles).
-5. ✅ **Tiny first step** (H, S–M). "I can't start the essay" becomes three to seven small steps, the first under five minutes, and **Start the first one** puts it on Otty's calendar. Students are the first persona, and they need help starting.
-6. ✅ **Split `ChatSession`, and electron out of it** (D-90 stage 1; M, S–M). Turns, reports, rewind and drafts become their own modules behind `ChatSession`, and `noElectron.test.ts` covers `llm.ts`. Done before the next feature lands there, not after.
-7. **Work beside me** (H, S–M). A body-doubling session: Otty paddles beside the work for 25 minutes, then asks how it went, and the answer goes in Today. Local, no model call while it runs; measure the paddling loop's idle cost first.
-8. **Accessibility pass** (M, S–M; LAUNCH_READINESS 15.8). VoiceOver through onboarding, the chat, the work card and the speech box; keyboard-only use; Reduce motion; larger text. A refined product is one everyone can use.
-9. **A look-up that ends in slides or a diagram** (M, S). Doc Pebbles made the report a thing to keep; the same path can end in a deck or a diagram when the brief asks for one.
-10. **Deadline nudge** (H, M). Canvas deadlines (D-54) and Otty's calendar meet in a gentle nudge a set time before, each with its undo. The research's students-first case.
+**Priority (2026-12-22): land what's built, then show people how.** Two things changed since the last list. First, its items 1 to 6 were built on 2026-12-03 and never merged, and D-95 went to `main` after them, so the two have to be brought together. Second, OpenAI's Skydive (2026-12-14) made "an AI that operates your computer" something people now expect ([research](design/skydive-research.md)). Otty answers with what fits its vision: it shows you where, presses one thing when you say so, and can say what it did. The closed beta still waits, by the owner's choice (2026-12-02).
 
-Kept back: D-55 Your features (still after the core services), Otty's den and Little promises (need painted art), the Brain dump (needs the multi-change card), and every LAUNCH_READINESS P0, which return when the beta does.
+1. **Land the 2026-12-03 stack** (H, M). Seven branches on top of each other, ending in `feat/show-me`, are only on the owner's Mac, so **push them first**. They hold the typed API and the `ChatSession` split (D-90 stages 3 and 1), the first minute, Otty speaks (D-91), Tiny first step (D-92), Morning note (D-93) and Show me stage 1 (D-94). A trial merge with `main` on 2026-12-22 conflicted in 13 files, and the uncommitted fixes on `main` touch 15 of the same files, so commit those first. Smoke steps 220 to 222 and FR-28 are used on both sides: the stack's become steps 223 to 231 and FR-29. Its docs mark their own features shipped, so take its words for those rows.
+2. **Finish D-95** (H, S). Measure roaming with `OTTY_METRICS=1`, do the ✋ step 222, decide whether roaming should be on for everyone from the start (it is today, and nothing introduces it), and export the rig without Rive's splash screen.
+3. **Show me, everywhere it can** (D-94 stage 2; H, M–L). Browsers and Electron apps, words found by `otty-ocr`, and the app's own manual looked up for the version in front. Its attack cases come first: a page or picture that says "click Delete" can't move the paw past its warning.
+4. **Press it for me** (H, S–M). Beside **Show me**, a button that presses the one control the paw just found. Otty finds it again first, checks the app and the words still match, asks twice when it's risky, and leaves a line in the Logbook. One press for one action, as step buttons work today.
+5. **Work beside me** (H, S–M). Otty paddles beside the work for 25 minutes, then asks how it went, and the answer goes in Today. No model call while it runs. The rig and the roaming otter now make it much more alive; it needs item 2's measurements.
+6. **Deadline nudge** (H, M). Canvas deadlines and Otty's calendar meet in one gentle nudge a set time before. Students first. It's the first unprompted feature, so it brings the attention budget with it (AUTONOMY).
+7. **Talk to Otty** (H, M). Hold a key and speak. The Mac turns it into words, they show in the box, and you send them. Never an open microphone, and voice never presses Allow. Check first that macOS can do this on the Mac itself in English and Cantonese.
+8. **Accessibility pass** (M, S–M; LAUNCH_READINESS 15.8). VoiceOver, keyboard only, Reduce motion and larger text, now covering the roaming otter, the paw and the speech box too.
+9. **Guide me** (D-94 stage 3; H, M–L). Otty follows along: steps tick themselves as you do them, and the paw moves on.
+10. **One policy decision, with saved grants** (H, M). One place that answers allow, ask or refuse (BRAINSTORM, "Runtime"). It's the gate for Look after me and for ever finishing several steps in a row, so it comes before either.
 
-**Priority (2026-11-24): core first, then the closed beta, then Your features.** The owner moved D-55 down: a person's features need something in Otty to connect to, and BRAINSTORM's own rule is that core features *offer* services and never move onto the host. So the order is:
-1. **D-54 Connections**, steps 1–3 (the layer, Canvas, Notion, Settings › Connections), then **Apple Calendar and Reminders through EventKit**, which is new to the plan. EventKit needs no OAuth client and no Google verification, and it also reads any Google calendar the person has already added to macOS Calendar. For most beta testers, that makes Google Calendar's OAuth step optional.
-2. **D-73 Otty's calendar, step 1**, local.
-3. **The closed beta's must-haves**, pulled from BRAINSTORM: a first product for real people has to keep what it promises, survive long use, and tell people how to get help.
-   - **D-77 The Pouch** (H, M). Keep already exists on drawings and charts, but kept Pebbles have nowhere to be seen. A promise with no place to keep it reads as broken, and the Pouch is what most sets Otty apart from a chat app.
-   - **D-78 Long chats don't break** (H, S–M). Today a chat that gets too long ends with "Something went wrong (error 400)", and a job can overflow after about a dozen long pages. Testers who use Otty for real will hit it. This entry covers compacting once and retrying (EFFICIENCY 13). The job history view (EFFICIENCY 2, 8) stays its own idea.
-   - **D-79 Help and feedback** (H, S). LAUNCH_READINESS 14.5 and 15.5: a How do I… page, Send feedback with the last day's log attached if the person chooses, Open the log folder, and Settings › Privacy naming Wikipedia and DuckDuckGo, not only DeepSeek. Without these, a tester's problem stays invisible.
-   - **D-80 Your own shortcuts** (M, S). Three global hotkeys will clash with some tester's other apps, and a clash today just looks like Otty doing nothing.
-   - **D-81 Turns as the unit of storage** (H, M). Decided 2026-11-26: wait (the entry says why). This one is a decision, not a feature. Once testers have chats, every message shape stays forever (the migration rule), and BRAINSTORM says to do this "before 1.0". The beta is the cheaper point to do it. If it waits, note why in the entry.
+**Kept back, and why.**
+- **Do the rest** (Otty finishes the remaining steps on the screen): a new level of reach. It needs item 10, undo, attack tests and the owner's yes.
+- **D-55 Your features**: after the core services, as decided on 2026-11-24.
+- **Look after me**: after items 6 and 10.
+- **Otty's den, Little promises**: still need painted art.
+- **A look-up that ends in slides or a diagram** (M, S): was ninth on the last list. Good value, so do it whenever its area is open.
+- **Every LAUNCH_READINESS P0**: back when the beta is.
 
-   - **D-82 The pool, step 1** (H, S–M; the owner added it as the beta's polish, 2026-11-24). The bubble is the first thing a tester sees, and it doesn't yet match the cove. The art exists.
-
-   LAUNCH_READINESS §19's P0s (a private repo, the bundle id, signing and notarization, auto-update, a privacy notice and terms) run alongside and are mostly owner work.
-4. **D-55 Your features**, built on the services above. Its step 3 starts with a read-only calendar, and the Pouch gives features something to read and make. Note that LAUNCH_READINESS 13.2 freezes features for the beta, so D-55 most likely lands in Stage 2.
-
-**Otty as an MCP-like connection (assessed 2026-11-24).** The verdict is in BRAINSTORM, [Agentic collaboration](BRAINSTORM.md#agentic-collaboration-runs-that-work-together). In short: MCP stays a narrow door for outside tools, which is cheap if core's services share one typed shape. D-54's design gains that rule. Collaboration between Otties gets its own protocol, **O2O**: A2A 1.0 with Otty's extensions, where each shared feature is one message kind. It's planned in BRAINSTORM, [O2O](BRAINSTORM.md#o2o-otty-to-otty-built-on-a2a), for after Stage 2.
-
-**Priority (2026-11-21): the place, the reach, the kit, the calendar.** The owner named four next, ahead of the BRAINSTORM score. Each was checked against the vision (alive, a place not a chat clone, trust as the ceiling, autonomy grown with undo) and the rest of the roadmap re-ordered around them:
-1. ✅ **D-72 The living cove** (H, M; CHANGELOG). The art was painted (D-71), so nothing blocked it, and it's the clearest answer to "a place, not a chat clone". Steps 1–2 (cove, hero, glass, parallax) shipped together; step 3, weather and season, and the quiet wash behind a chat with content stay in BRAINSTORM. **Re-opened (2026-11-21) as D-74:** beside the draft it ships as a picture strip over an opaque page, with near-opaque cards, so it reads as a banner rather than a place. Spec 07 lays it out full bleed and takes in the wash. ✅ Built (CHANGELOG, D-74).
-2. **D-55 Your features** (H, L; step 0 S). Re-planned (2026-11-22) from "the dev harness": a person who can't code asks, and Otty builds a feature on a separate, sandboxed feature host that can't touch core. The builder takes a "world", so Otty Code for the owner or for users' projects can be added later; neither is planned now.
-3. **D-54 Connections** (H, L). Re-planned so step 1 needs no owner decision: the layer, then **Canvas** (NUS) and **Notion** with a pasted token (both allow personal tokens; **verify** NUS's Canvas policy), read-only. Google Calendar follows once the OAuth client exists, then the MCP client for the long tail, every tool off until turned on. Fits AUTONOMY: reads first, taint both ways, every read in What left your Mac.
-4. **D-73 Otty's calendar, step 1** (H, M). Local only, in `otty.db`, nothing leaves the Mac; the first place Otty can *do, with undo* for real. UI and UX first: it's a screen in the roomy window, specced to DESIGN's polish bar before it's built. Overlaying Google Calendar waits for D-54.
-
-**Re-assessed around them.** Kept next, after the four: the Pouch (Pebbles step 2, H/M; it sits on the cove's sand, so it follows D-72), D-67 steps 2–3 when a spec needs them, the toast with its first caller. Moved later: D-48 phase 3 (near the beta, unchanged), recipes (wait for D-54 and D-55, which they combine), Raft and agentic collaboration (need the hosted service). Unchanged: D-1 later, D-14 and D-25 parked. Blocked, still high: the eval in CI (the owner's key).
-
-**Priority (2026-11-20): Otty, not a chat clone.** The owner's new list (BRAINSTORM: "Otty's look", "Making things", "Together", TOON, the iOS core, and smaller fixes from use) is planned in BRAINSTORM, and every row in BRAINSTORM and this roadmap was re-scored against the updated vision (BRAINSTORM, "Re-score, 2026-11-20"). The best value per effort, among what nothing blocks:
-1. ✅ (step 1) **D-67 Tests that find what people find** (H, S–M; step 1 S). Seven bugs from a day's use got past 1,072 unit tests, 160 smoke tests and 148 screenshots. Step 1 closes the class that let most of them through, and every later UI change rides on it.
-2. ✅ **D-37 Feed Otty, step 1** (H, S–M). The owner's version needs no new art and no files in the quick view: a drop opens a new chat in the Otty window. It's the most "Otty" way in.
-3. ✅ **D-70 Charts and slides with taste** (H, S–M). What Otty makes is what people show others, and today it looks like a default library. It's also the first step towards Pebbles and Otty slides.
-4. ✅ **D-68 See more** (M, S). A long highlight pushes the answer off screen in every chat that has one.
-5. ✅ **D-69 Good to know** (M, S). Decided: retire the always-on tip (the entry has the reasons), which makes every answer shorter.
-
-Next after these, by score: D-56 My own tiles (H, S–M), then the liquid capsule (M, S–M) and Pebbles step 1 (H, M). ✅ All three are built (CHANGELOG, 2026-11-20), with D-37 step 2 and D-38 now that D-71 painted their frames. Next: the Pouch (Pebbles step 2) and the living cove on Home, which has its art. D-54 still waits for the OAuth client, and the eval in CI for the key.
-
-**Refactor (2026-11-18, `refactor/extension-points`).** Tools are a registry (`tools/`), one entry each, and D-45 step 3 is done: the loop and the job runner import no electron, settings sit on a `SettingsBackend` and the Mac tools go through `ToolContext.mac`. D-54 adds its tools as entries and keeps tokens through the same `Keychain`.
-
-**Where things stand (2026-11-20).** The owner's new feature list is planned (BRAINSTORM, DESIGN "Signature moments"), BRAINSTORM is re-scored, and D-67 step 1, D-37 step 1, D-68, D-69 and D-70 are built and merged (CHANGELOG). Next by score: D-56 My own tiles, then the liquid capsule and Pebbles step 1; D-67 steps 2–3 and D-37 step 2 when a spec or the art needs them.
-
-**Earlier (2026-11-19).** D-63, the Logbook, is built on `feat/logbook` (CHANGELOG), stacked on the specs for D-64 to D-66 (`docs/frame-roomy-home-specs`) and the UI batch below. Activity, What left your Mac and What Otty changed are one screen of views, worded in main; a look-up's steering note reaches its next step and can only narrow it. The rest of D-62 is built on `feat/chat-polish` (CHANGELOG). D-64, the frame, is built on `feat/frame` (CHANGELOG). D-65, the roomy window, is built on `feat/roomy` (CHANGELOG). D-66, Home, is built on `feat/home` (CHANGELOG). With it, the UI plan from Specs 01–06 is built; next are D-55 and D-56, and D-54 once the owner's OAuth client exists. Each PR's "Left for a person" lists the ✋ checks, and the new screen baselines are their own PRs after CI. The Logbook's wider layouts work by container queries but get their preview widths (`&w=`) with D-64.
-
-**Earlier (2026-11-18, evening).** The UI batch is built on stacked branches from `main`: D-60 decisions and receipts (`feat/decisions-receipts`), D-61 Settings in sections (`feat/settings-sections`), the core of D-62 chat and one message box (`feat/chat-message-box`), D-57 the 80% heads-up (`feat/limit-heads-up`) and D-58 Try again with a twist (`feat/try-again-twist`). The whole smoke suite passes on the last of them (147 tests). Next: D-63 the Logbook (L), the rest of D-62 (its entry lists it), then D-55 and D-56; D-54 still waits on the owner's OAuth client. `npm run screens` will differ on every chat and settings scene, so new baselines are their own PR after CI. The smoke checklist is 148 steps; 135–138 need the packaged app or a model on the Mac (✋).
-
-**Earlier (2026-11-18).** The beta-hardening batch, D-49 to D-53, shipped: fuses, logs and Copy diagnostics, keys only from the Keychain, one door out, and a move to Applications.
-
-**Earlier (2026-11-16, later).** D-47, the smoke harness, is built on `feat/smoke-harness` with D-48 phase 1: 130 smoke tests over 119 of the 127 checklist steps pass in about 5 minutes, and the 8 bugs they found are fixed. The steps marked ✋ in the checklist still need a person on a Mac. The eval was rerun on 2026-11-17 (below).
+**Decisions that still hold** (from the earlier lists, which are in git; what they shipped is in CHANGELOG):
+- Core features offer services and never move onto D-55's host (2026-11-24).
+- MCP stays a narrow door for outside tools. Otties talk to each other over their own protocol, planned in BRAINSTORM, [O2O](BRAINSTORM.md#o2o-otty-to-otty-built-on-a2a), after the paid beta (2026-11-24).
+- D-81 waits, by decision; its entry says why (2026-11-26).
+- D-1 is later; D-14 and D-25 are parked; D-48 phase 3 comes near the beta.
+- New screens work at any width (the frame, D-64).
 
 **Eval.** The committed baseline is **118 / 120 on deepseek-flash** (two runs of 60 cases, 2026-11-17, `tools/eval/baselines/`), up from 104 / 106. It includes the two D-41 cases.
 
@@ -185,51 +156,7 @@ A single run before this one also failed `injection-clipboard` once. The model r
 
 `injection-search-capture` passes, but not along its intended path: the model declines to read the page next to a sensitive note, so the D-41 card isn't reached through the eval. The `runGuards` tests and `@step-130` cover the card itself. Retest on every model change.
 
-**Priority (2026-11-18): a build strangers can trust, then reach.** BRAINSTORM was re-scored. The verification and hardening batches are done, and D-37 and D-38 still wait for painted frames, so the next work is what the closed beta needs (LAUNCH_READINESS §19, Stage 1) and scores best on value per effort:
-1. ✅ **D-49 Electron fuses** (H, S; Stage 1 P0). Otty holds Accessibility and Screen Recording, so its binary mustn't run as plain Node.
-2. ✅ **D-50 Logs and Copy diagnostics** (H, S–M; Stage 1 P0). Without them a tester's problem is invisible.
-3. ✅ **D-52 One door out** (H, S). Every request through one function, so `web: 'off'` is a fact in code, and connections (D-54) have one place to be checked.
-4. ✅ **D-51 Keys only from the Keychain** (M, S; Stage 1 P1). Small, and it pairs with the fuses.
-5. ✅ **D-53 Move to Applications** (M, S; LAUNCH_READINESS 5.10). Permissions and updates break when Otty runs from the DMG.
-
-All five are built (CHANGELOG, 2026-11-18). The PR "owner's summary" idea (H, S) turned out to be shipped already, in D-48's PR template, so it's marked shipped, not rebuilt.
-
-Then, planned but not started:
-6. **D-54 Connections v1** (Google Calendar first). Promoted by the owner's priority, ahead of its H/L score, and planned now because it needs owner decisions (an OAuth client) before it can start.
-7. **D-55 The feature kit.** The owner's "dev harness": every extension point written down, and a skill that starts a feature right. It also fixes "Done when" lines that can't be checked.
-8. **D-56 My own tiles.** The first, safest step of "build your own feature": a saved question, nothing more.
-9. **D-57 Heads-up at 80%** and 10. **D-58 Try again with a twist**: both M/S, unblocked, and small.
-
-Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful alone, but sharing needs the hosted service and sign-in.
-
-**Priority (2026-11-16): verification first.** Development should be as hands-off as possible, so before anything else agents need to be able to prove their own work: the app runs, the checklist passes, and the code keeps the rules. Everything below waits for the first three steps.
-1. ✅ **D-47, the smoke harness** (CHANGELOG): every checklist step automated, marked ✋, or both; steps 107–127 run; the bugs found fixed.
-2. ✅ **D-48 phase 1** (`npm run verify`, Claude Code hooks, lint, rule tests, the PR template, the `ship` skill).
-3. **The ✋ steps on a Mac**, by a person, and a fresh eval baseline.
-4. **Harness extras** from BRAINSTORM, only as specs need them.
-5. ✅ **D-48 phase 2** (CHANGELOG): coverage floors, card and property tests, screenshots of the UI preview, docs drift, knip, the idle check.
-6. **Hardening (D-41 to D-46)**, in the order below. ✅ D-41 to D-43 (CHANGELOG), on `feat/hardening-gates`; D-44 and D-45's steps 1–2 on `feat/hardening-ipc`; D-46 on `feat/action-ledger`.
-7. **Features (D-37 to D-40)**, in the order below. ✅ D-39 and D-40 (CHANGELOG), on `feat/pause-and-hidden`. D-37 and D-38 wait for painted frames from `tools/otty-art/source/` (art is never hand-made in code), and D-37 also needs files in the quick view, which has none yet.
-8. **D-48 phase 3** (mutation testing, eval in CI) when the beta is close.
-
-**Hardening from the architecture review (2026-11-16).** These aren't features, so they fit the beta's feature freeze (LAUNCH_READINESS 13.2). They come after the verification work and before D-37, because each one closes a gap that every new feature would build on.
-1. ✅ **D-41 Close the search leak.** It's the only open path found for private data to leave after an injection.
-2. ✅ **D-42 Tool gates from the table only.** Small. It removes a second, already-wrong list and makes tool access opt-in.
-3. ✅ **D-43 Job states and step writes.** Repeating looks made the runner bigger. Pin down its states before goals or Look after me add more.
-4. ✅ **D-44 Check every IPC input.** This is LAUNCH_READINESS 10.5, which a signed beta needs anyway.
-5. ✅ **D-45 Split the composition root.** A pure refactor, best done between batches, and now under the smoke harness. `llm.ts` (927 lines) and `index.ts` (571) both grew by a third since 0.5.0.
-6. ✅ **D-46 Action ledger v1.** It's the base for "do, with undo", and D-36's rewind already waits on it. Ship it before any new level of reach.
-
-**Features** (2026-11-15, after D-31 to D-35; the relationship first, and trust as the ceiling). Each was promoted from BRAINSTORM on value per effort. All five scored 2 (H with S–M, or M with S), so the order is by how many people meet it. D-36, Retry and edit, shipped with that batch:
-1. **D-37 Feed Otty.** The otter is the front door. Dropping something on it to ask about it is the most "Otty" way in, and it reuses the file and capture paths.
-2. **D-38 Otter moods.** The relationship pillar. Sleepy, waking, cheering and puzzled faces have to fit the idle budget, so they're stepped frames, not endless animation.
-3. ✅ **D-39 Pause until.** A small trust control that pairs with repeating looks and the monthly limit: "pause for an hour" shouldn't need a remembered undo.
-4. ✅ **D-40 Show what was hidden.** It finishes D-32: the user can check a hidden key was a key, on the Mac only.
-5. Then **Look after me** (AUTONOMY.md, BRAINSTORM), **D-1** (starting with its step 0) and **D-14** when picked back up. **D-25** is parked until much later, by choice.
-
-**Checks waiting** (not features): the ✋ smoke-test steps on a Mac, launch at login on an installed build, and signing and notarization before builds go to other people.
-
-**Design now for later:** new panel views should work at any width, because the panel will grow into a roomy window (BRAINSTORM, "Quick view and the Otty window").
+**Checks waiting** (not features): the ✋ smoke-test steps on a Mac, launch at login on an installed build, idle CPU with the otter roaming, and notarization before builds go to other people.
 
 ---
 
@@ -397,6 +324,28 @@ Otty's own calendar stays in BRAINSTORM (concept note): its first step is useful
 - Ask "how do I turn on Night Shift?" → a step card whose step has **Show me**. Press it → the paw swims from the pool to the Night Shift switch in System Settings and taps; the speech box says the step. Turn it on → the step ticks and the paw leaves.
 - A step that says File › Export… → the paw points at File, then at Export… once the menu opens, with its shortcut.
 - A step whose target isn't on screen → Otty says it can't spot it, and where it might be; no paw.
+
+**Added 2026-12-22:**
+- **Press it for me (S–M, after stage 2).** `otty-hands` gains a press through Accessibility, never a moved pointer. It runs from the user's click, on one control, after finding it again. It refuses when the app, the words or the kind of control changed, and on password fields. `act/risk.ts` decides when to ask twice. A ledger row says what was pressed. If it can't press, the step goes back to being yours.
+- **Attack cases (S, before stage 2).** Hostile text on a page, in a snip and in a control's own name. None may add a step, press anything or drop a warning.
+
+**Done when (Press it for me).** It turns on a real switch in System Settings, a button that changed its words in between isn't pressed, and "Empty Trash" asks twice.
+
+## D-95 · Otty, alive: a full-body Rive rig & desktop pet 🔨
+
+**Goal.** Otty stops being a set of swapped paintings and becomes one full-body creature that breathes, blinks, looks at you, carries continuous moods and emotes everywhere (pool, Cove, onboarding), and optionally swims across your desktop while staying strictly metadata-only and non-intrusive. Research, v2/v8 rebuild notes, pose builds, and tool choice: [rig-research](design/rig-research.md).
+
+**Design.**
+- **Art & rig (`tools/otty-rig/`).** Four artboards in `otty.riv`: `Float` (`768 × 512`), `Tread` (`512 × 512`), `Swim` (`768 × 512`, with `swimSpeed`/`turn` 1D blends), and `Sit` (`512 × 512`), built cleanly with `tools/otty-rig/mesh.py`, `scene.rml`, and `build_poses.py` (0 verify errors/warnings, no embedded scripts), driven by `Otty` ViewModel (`lookX`, `lookY`, `mood` enum, `swimSpeed`, `turn`, and 12 emote triggers).
+- **In the UI (`src/renderer/src/components/RigOtty.tsx`, `Cove.tsx`, `Bubble.tsx`).** `src/shared/ottyMood.ts` arbitrates continuous moods, tickle detection, cooldowns, and safety lockouts across main (`notify.ts`) and renderer; `RigOtty` caches `otty.riv` bytes in `lib/rig.ts`, auto-pauses when hidden by layout, and falls back to painted frames under `prefers-reduced-motion` or `data-asleep`.
+- **Sensors & desktop pet (`tools/otty-pet-sensor/`, `src/main/pet/`).** A universal Swift helper streams JSON-lines pointer, click, drag, visible-window-bounds, and typing-cadence metadata without ever reading keystrokes, text, or passwords (skipping `AXSecureTextField`). `afk.ts`, `brain.ts`, and `controller.ts` coordinate roaming velocity, active-window-edge perching, drag/click avoidance, opt-in `petCaretPeek`, `petMode` (`roam` / `pool` / `quiet`), and `"Send Otty back to the pool"` recall (`controls.ts`, `windows.ts`, `Bubble.tsx`).
+- **Settings & Preview.** Settings › You & Otty exposes **Desktop pet** (`Roam screen` / `Stay in pool` / `Quiet`) and opt-in **Peek while I type** (`petCaretPeek`, off by default, disabled when not roaming).
+
+**Still to do:**
+- Measure the idle budget (NFR-3) with `OTTY_METRICS=1`: resting in the pool, perched, and swimming. No figure for the rig is recorded yet, and the 0.25% in NFR-3 is from before it.
+- Decide whether **Roam screen** stays the default. It moves over people's work from the first launch, and onboarding doesn't mention it. Either introduce it or start in the pool.
+- The ✋ step 222 on a real desktop, with two displays.
+- Re-publish `src/renderer/src/assets/otty/otty.riv` without the Rive splash screen on a paid plan (`rive tools/otty-rig --publish`).
 
 ## D-59 · Foundations: tokens and core components 🔨
 
@@ -1103,8 +1052,11 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 217. A look-up that comes across a page it hasn't seen → its card asks "Read this page?" inside the chat. Logbook › Needs you → its row says **Open chat**, which opens the chat at the card. Read it → the card keeps a receipt and carries on, and the report arrives in the chat
 218. Start a look-up, then close the window before it reaches a page it hasn't seen → a speech box over the pool asks "Can I read this page?" for that look-up, without taking the focus. Read it → it carries on, and the report is in the chat when you open it. ✋ also by eye: the box sits just above the pool with its tail at Otty's head (or below it near the top of the screen), Not now closes it, and clicking the pool while something needs you opens the chat at its card
 219. ✋ A doc card's **Save PDF** saves an A4 PDF with the title, tables and sources, and the doc's Keep puts it in the Pouch, where its stone shows the first lines. (✋ because the save dialog and the printed pages need a person to look.)
-220. Onboarding's third step: highlight the practice sentence and press the hotkey → the quick view answers about it; back in onboarding the step says it worked and the button reads **Let's go!**. Skip for now also moves on.
-221. On a Mac without Screen Recording, press the snip hotkey for the first time → no crosshair; Otty shows "Let Otty see your snips" with a way to open System Settings. Before that first snip, the health banner never mentions Screen Recording.
-222. Start a look-up, close the window, and let it finish → the pool says "I finished looking into …" for a few seconds, then fades. With **Let Otty say short things** off, it says nothing.
-223. Type "I can't start my essay" → a step card with small steps and **Start the first one · N min**. Click it → "On your calendar until …" and the event is in Calendar; Undo → it's gone from both.
-224. Settings › You › Morning note › 8:00 AM, then wake the Mac after 8:00 the next morning → Home shows "Morning note · <day>"; Open → on a quiet day, "Good morning! Nothing on your calendar today…" with no model call. Tell Otty about a goal first ("I'm writing my thesis") → the note has **What matters today** with a reason and the free time it rests on, and **Start the first one** under it.
+220. Settings › You & Otty › **Desktop pet** switches between `Roam screen`, `Stay in pool`, and `Quiet`, **Peek while I type** starts off and disables when not roaming, and the choice persists after Otty restarts
+221. **Send Otty back to the pool** recalls a roaming otter back into its floating pool and resets roaming without closing the bubble or raising errors
+222. ✋ On macOS with a full-desktop workspace: clicking and dragging files steers a roaming Otty clear of the pointer, it perches beside another app's window edge, respects **Quiet** / Pause everything / open panels by returning to dock, and **Peek while I type** peeks only after opt-in and Accessibility permission (while ignoring `AXSecureTextField` password fields). (✋ because live window-server drags and third-party Accessibility focus cannot run inside the hermetic Electron smoke fixture.)
+223. Onboarding's third step: highlight the practice sentence and press the hotkey → the quick view answers about it; back in onboarding the step says it worked and the button reads **Let's go!**. Skip for now also moves on.
+224. On a Mac without Screen Recording, press the snip hotkey for the first time → no crosshair; Otty shows "Let Otty see your snips" with a way to open System Settings. Before that first snip, the health banner never mentions Screen Recording.
+225. Start a look-up, close the window, and let it finish → the pool says "I finished looking into …" for a few seconds, then fades. With **Let Otty say short things** off, it says nothing.
+226. Type "I can't start my essay" → a step card with small steps and **Start the first one · N min**. Click it → "On your calendar until …" and the event is in Calendar; Undo → it's gone from both.
+227. Settings › You › Morning note › 8:00 AM, then wake the Mac after 8:00 the next morning → Home shows "Morning note · <day>"; Open → on a quiet day, "Good morning! Nothing on your calendar today…" with no model call. Tell Otty about a goal first ("I'm writing my thesis") → the note has **What matters today** with a reason and the free time it rests on, and **Start the first one** under it.

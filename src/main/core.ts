@@ -23,7 +23,7 @@ import { calendarRange } from './calendar/range'
 import { setOttyCalendar } from './connections/tools'
 import { capStatus } from '../shared/cap'
 import { retentionCutoff } from './store/retention'
-import { forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
+import { forward, setShownChat, signalOtty, speak, tellActivity, tellLogbook, tellSettings } from './notify'
 import { morningLine, reportLine } from './say'
 import { createMorning } from './morning'
 import { needsYouEntries } from './logbook'
@@ -108,8 +108,10 @@ export function pebbles() {
 export function keepPebble(answerId: string, index: number, keep: boolean): boolean {
   const found = chat.pebbleAt(answerId, index)
   if (!found) return false
-  if (keep) pebbles().keep({ ...found.pebble, chatId: found.chatId, answerId, index, kept: Date.now(), chatTitle: found.title, chatAt: found.updatedAt })
-  else pebbles().drop(answerId, index)
+  if (keep) {
+    pebbles().keep({ ...found.pebble, chatId: found.chatId, answerId, index, kept: Date.now(), chatTitle: found.title, chatAt: found.updatedAt })
+    signalOtty({ kind: 'pebble-kept' })
+  } else pebbles().drop(answerId, index)
   return true
 }
 

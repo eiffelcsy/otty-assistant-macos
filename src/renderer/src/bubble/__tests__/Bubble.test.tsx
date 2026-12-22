@@ -10,6 +10,7 @@ const otty = {
   onBubbleState: () => () => {},
   onBubbleBadge: () => () => {},
   onBubbleMood: () => () => {},
+  onBubbleLook: () => () => {},
   dropFiles: vi.fn(async (files: File[]) => files.map((f, i) => ({ id: `id${i}`, name: f.name }))),
   feedOtty: vi.fn(async () => {}),
   feedOttyText: vi.fn(async () => {}),
@@ -250,5 +251,43 @@ describe('the water (D-83)', () => {
     fireEvent.pointerEnter(pool(container))
     fireEvent.pointerEnter(pool(container))
     expect(container.querySelectorAll('.pool__ring').length).toBe(1)
+  })
+
+  it('morphs into roaming posture on pet:state and returns to pool when docked', () => {
+    vi.useFakeTimers()
+    let petCb: (s: { posture: 'in-pool' | 'swimming' | 'perched' | 'peeking'; facing: 'left' | 'right'; swimSpeed: number; turn: number; roaming: boolean }) => void = () => {}
+    Object.assign(window.otty, { onPetState: (cb: typeof petCb) => ((petCb = cb), () => {}) })
+    const { container, unmount } = render(<Bubble />)
+    act(() => petCb({ posture: 'swimming', facing: 'left', swimSpeed: 75, turn: -20, roaming: true }))
+    expect(pool(container).classList.contains('pool--roaming')).toBe(true)
+    expect(container.querySelector('.pool__otty--roam')).not.toBeNull()
+    expect(container.querySelector('.pet-rig__facing--left')).not.toBeNull()
+    expect(container.querySelectorAll('.pet-rig__layer--active').length).toBe(1)
+    expect(container.querySelector('.pet-rig__layer--sit')?.classList.contains('pet-rig__layer--active')).toBe(false)
+
+    // Transitioning swimming <-> perched switches the active layer without unmounting roaming stage
+    act(() => petCb({ posture: 'perched', facing: 'right', swimSpeed: 0, turn: 0, roaming: true }))
+    expect(container.querySelector('.pet-rig__facing--left')).toBeNull()
+    expect(container.querySelector('.pet-rig__layer--sit')?.classList.contains('pet-rig__layer--active')).toBe(true)
+
+    // Carrying a roaming Otty keeps it roaming (showing Sit/carried) instead of flashing the pool
+    const root = pool(container)
+    root.setPointerCapture = () => {}
+    fireEvent.pointerDown(root, { button: 0, pointerId: 1, screenX: 100, screenY: 100 })
+    fireEvent.pointerMove(root, { pointerId: 1, screenX: 120, screenY: 100 })
+    expect(root.classList.contains('pool--carried')).toBe(true)
+    expect(root.classList.contains('pool--roaming')).toBe(true)
+    fireEvent.pointerUp(root, { button: 0, pointerId: 1 })
+
+    // Docking in pool starts exit fade and cleans up roaming stage after 300ms (and cleans up on unmount)
+    act(() => petCb({ posture: 'in-pool', facing: 'right', swimSpeed: 0, turn: 0, roaming: false }))
+    expect(pool(container).classList.contains('pool--roaming')).toBe(false)
+    expect(container.querySelector('.pool__otty--roam')).toBeNull()
+    expect(container.querySelector('.pool__otty--roam-exit')).not.toBeNull()
+    act(() => void vi.advanceTimersByTime(300))
+    expect(container.querySelector('.pool__otty--roam-exit')).toBeNull()
+    unmount()
+    expect(vi.getTimerCount()).toBe(0)
+    vi.useRealTimers()
   })
 })

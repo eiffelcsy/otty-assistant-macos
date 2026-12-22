@@ -23,7 +23,8 @@ import type {
 } from '../../src/shared/types'
 import { searchThreads } from '../../src/main/store/search'
 import { draw } from '../../src/renderer/src/draw/render'
-import type { BubbleMood, DrawingView } from '../../src/shared/types'
+import type { BubbleMood, BubbleState, DrawingView } from '../../src/shared/types'
+import { DEFAULT_PET_STATE } from '../../src/shared/ottyPet'
 import type { Thread } from '../../src/main/store/types'
 import { entryDetails, logbook, type LogSources } from '../../src/main/logbook'
 import { home } from '../../src/main/home'
@@ -31,7 +32,8 @@ import type { Job } from '../../src/main/jobs/types'
 import type { ActionRow } from '../../src/main/ledger'
 
 // ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
-//   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool)
+//   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
+//   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
 const q = new URLSearchParams(location.search)
 const scene = q.get('scene') ?? 'chat'
@@ -125,9 +127,12 @@ const settings: PublicSettings = {
   model: 'deepseek-flash',
   thinking: false,
   showBubble: true,
+  petMode: 'roam',
+  petCaretPeek: false,
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
+  databaseFailed: false,
   takenHotkeys: q.get('taken') || scene === 'settings-keys' ? ['Command+Alt+Shift+Space'] : [],
   onboarded: scene !== 'onboarding',
   shareAppContext: true,
@@ -992,7 +997,10 @@ const api: OttyApi = {
     const press = (sel: string, text?: string, tries = 20, exact = false): void => {
       if (pressed.has(sel + text)) return
       const el = [...document.querySelectorAll<HTMLElement>(sel)].find((e) => !text || (exact ? e.querySelector('.set-row__title')?.textContent === text : e.textContent?.includes(text)))
-      if (!el) return void (tries && setTimeout(() => press(sel, text, tries - 1, exact), 50))
+      if (!el) {
+        if (tries) setTimeout(() => press(sel, text, tries - 1, exact), 50)
+        return
+      }
       pressed.add(sel + text)
       el.click()
     }
@@ -1066,7 +1074,11 @@ const api: OttyApi = {
   setPracticing: async () => {},
   practiceAsk: async () => {},
   onPracticeKey: () => () => {},
-  onBubbleState: () => () => {},
+  onBubbleState: (cb: (state: BubbleState) => void) => {
+    if (scene !== 'pool-happy') return () => {}
+    const t = setInterval(() => (cb('happy'), setTimeout(() => cb('idle'), 2500)), 4000)
+    return () => clearInterval(t)
+  },
   // Spec 13, Part 5: the pool's scenes set its mood or badge once it has rendered.
   onBubbleMood: (cb: (mood: BubbleMood) => void) => {
     const mood: BubbleMood = scene === 'pool-working' ? 'working' : scene === 'pool-waiting' ? 'waiting' : scene === 'pool-paused' ? 'paused' : null
@@ -1075,6 +1087,35 @@ const api: OttyApi = {
   },
   onBubbleBadge: (cb: (on: boolean) => void) => {
     if (scene === 'pool-answer') setTimeout(() => cb(true), 50)
+    return () => {}
+  },
+  // The preview's page hears the pointer itself, so there is no screen-wide one to send (D-95).
+  onBubbleLook: () => () => {},
+  petInteract: () => {},
+  petRecall: noop,
+  onOttyMood: (cb) => {
+    const base = {
+      mood: scene === 'pool-working' ? 'working' : scene === 'pool-waiting' ? 'waiting' : scene === 'pool-paused' ? 'sleepy' : 'idle',
+      paused: scene === 'pool-paused',
+      asleep: false,
+      startled: false,
+      feeding: false,
+      munching: false,
+      carried: false,
+      safetyLocked: scene === 'pool-waiting' || scene === 'pool-paused',
+      emote: null
+    } as const
+    setTimeout(() => cb({ ...base }), 50)
+    if (scene !== 'pool-happy') return () => {}
+    let id = 0
+    const t = setInterval(() => {
+      cb({ ...base, mood: 'happy', emote: { id: ++id, name: 'heart' } })
+      setTimeout(() => cb({ ...base, mood: 'idle', emote: null }), 2500)
+    }, 4000)
+    return () => clearInterval(t)
+  },
+  onPetState: (cb) => {
+    setTimeout(() => cb({ ...DEFAULT_PET_STATE }), 50)
     return () => {}
   },
   onWindowVisible: () => () => {},

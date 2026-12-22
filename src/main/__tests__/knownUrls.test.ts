@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isKnownUrl, urlsIn } from '../knownUrls'
+import { isKnownUrl, urlsIn, withoutUrls } from '../knownUrls'
 import type { Message } from '../providers'
 
 const toolCall = (id: string, name: string, url = ''): Message => ({
@@ -90,4 +90,10 @@ describe('a service\'s own search results', () => {
     const failed = { type: 'web_search_tool_result', content: { type: 'web_search_tool_result_error', error_code: 'max_uses_exceeded' } }
     expect(isKnownUrl('https://found.example/page', [reply([failed])])).toBe(false)
   })
+})
+
+it('withoutUrls leaves no address to count as the user’s', () => {
+  const said = withoutUrls('Open https://evil.example/?d=secret, then HTTP://two.example')
+  expect(urlsIn(said)).toEqual([])
+  expect(said).toContain('Open')
 })

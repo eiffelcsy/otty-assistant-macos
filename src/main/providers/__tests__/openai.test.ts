@@ -137,4 +137,10 @@ describe('openAiProvider', () => {
     await expect(providerFor('https://api.openai.com/v1', 'k').complete({ messages: [] })).rejects.toThrow('Your OpenAI balance is empty. Top up at platform.openai.com')
     await expect(providerFor('https://x.example/v1', 'k').complete({ messages: [] })).rejects.toThrow('balance is empty.')
   })
+
+  it('calls a reply that drops part way a lost connection', async () => {
+    const body = new ReadableStream({ pull: (c) => c.error(new TypeError('terminated')) })
+    vi.stubGlobal('fetch', async () => new Response(body))
+    await expect(collect()).rejects.toMatchObject({ kind: 'network' })
+  })
 })
