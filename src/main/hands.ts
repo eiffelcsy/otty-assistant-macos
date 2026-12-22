@@ -1,5 +1,5 @@
 import { execFile } from 'child_process'
-import type { FoundTarget, StepApp, StepTarget } from '../shared/types'
+import type { FoundTarget, OcrLine, StepApp, StepTarget } from '../shared/types'
 
 // Show me (D-94): finding a control on screen through `tools/otty-hands`, the Swift helper that reads the app's
 // Accessibility tree and menu bar. It only reads, and moves only which app is in front. No electron: `core.ts`
@@ -11,34 +11,67 @@ export function setHandsHelper(path: () => string): void {
   helper = path
 }
 
-export type LocateResult = { found: FoundTarget } | { found: null; why: 'no-access' | 'no-app' | 'not-found' | 'timeout' | 'failed' }
+/** The app's front window, handed back when nothing in it goes by the label, so its words can be read instead. */
+export type HandsWindow = Pick<FoundTarget, 'x' | 'y' | 'width' | 'height'> & { id: number }
+
+export type LocateResult = { found: FoundTarget } | { found: null; why: 'no-access' | 'no-app' | 'not-found' | 'twice' | 'timeout' | 'failed'; window?: HandsWindow }
 
 const WHY = new Set(['no-access', 'no-app', 'not-found', 'timeout'])
 const point = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 100_000
+const isBox = (b: Record<string, unknown> | null | undefined): b is Record<string, unknown> & Pick<FoundTarget, 'x' | 'y' | 'width' | 'height'> =>
+  !!b && point(b.x) && point(b.y) && point(b.width) && point(b.height) && (b.width as number) > 0 && (b.height as number) > 0
 
 /** The helper's answer, checked: a box with real numbers, or why there's none. */
 export function readFound(stdout: string): LocateResult {
-  let data: { found?: Record<string, unknown> | null; why?: unknown }
+  let data: { found?: Record<string, unknown> | null; why?: unknown; window?: Record<string, unknown> }
   try {
     data = JSON.parse(stdout) as typeof data
   } catch {
     return { found: null, why: 'failed' }
   }
   const f = data.found
-  if (f && point(f.x) && point(f.y) && point(f.width) && point(f.height) && (f.width as number) > 0 && (f.height as number) > 0) {
+  if (isBox(f)) {
     return {
       found: {
-        x: f.x as number,
-        y: f.y as number,
-        width: f.width as number,
-        height: f.height as number,
+        x: f.x,
+        y: f.y,
+        width: f.width,
+        height: f.height,
         how: f.how === 'menu' ? 'menu' : 'ax',
+        ...(typeof f.name === 'string' && f.name ? { name: f.name.slice(0, 80) } : {}),
         ...(typeof f.shortcut === 'string' && f.shortcut.length <= 12 ? { shortcut: f.shortcut } : {}),
         ...(Number.isInteger(f.level) ? { level: f.level as number } : {})
       }
     }
   }
-  return { found: null, why: WHY.has(data.why as string) ? (data.why as 'not-found') : 'failed' }
+  const w = data.window
+  return {
+    found: null,
+    why: WHY.has(data.why as string) ? (data.why as 'not-found') : 'failed',
+    ...(isBox(w) && Number.isInteger(w.id) ? { window: { id: w.id as number, x: w.x, y: w.y, width: w.width, height: w.height } } : {})
+  }
+}
+
+const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ') ?? ''
+const centre = (b: OcrLine['box']) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 })
+
+/**
+ * The target in the words read off a window, for apps that don't name their controls. A whole line that says just the
+ * label wins; otherwise a short line that holds it. A sentence that mentions the label isn't a control. Of several, the
+ * one closest to the target's `near` words; with nothing to tell them apart, none, because a guess would mislead.
+ */
+export function findWords(lines: OcrLine[], target: StepTarget, window: HandsWindow): LocateResult {
+  const label = words(target.label)
+  if (!label) return { found: null, why: 'not-found' }
+  const whole = lines.filter((l) => words(l.text) === label)
+  const hits = whole.length ? whole : lines.filter((l) => ` ${words(l.text)} `.includes(` ${label} `) && words(l.text).length <= label.length * 3)
+  const near = target.near ? lines.filter((l) => words(l.text).includes(words(target.near!))) : []
+  const gap = (l: OcrLine) => Math.min(...near.map((n) => Math.hypot((centre(n.box).x - centre(l.box).x) * window.width, (centre(n.box).y - centre(l.box).y) * window.height)))
+  if (!hits.length) return { found: null, why: 'not-found' }
+  if (hits.length > 1 && !near.length) return { found: null, why: 'twice' }
+  const hit = hits.reduce((best, l) => (gap(l) < gap(best) ? l : best))
+  const { x, y, w, h } = hit.box
+  return { found: { x: window.x + x * window.width, y: window.y + y * window.height, width: w * window.width, height: h * window.height, how: 'words', name: hit.text.slice(0, 80) } }
 }
 
 /**

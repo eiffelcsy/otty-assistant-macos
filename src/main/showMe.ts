@@ -22,6 +22,8 @@ export function missingNote(target: StepTarget, why: Exclude<LocateResult, { fou
       return target.menu?.length
         ? `I can’t spot “${target.label}” on your screen. It may be in the ${target.menu[0]} menu.`
         : `I can’t spot “${target.label}” on your screen. It may be on another tab, or further down.`
+    case 'twice':
+      return `“${target.label}” is on your screen in more than one place, so I can’t tell which one it is.`
     default:
       return 'Otty couldn’t look for it just now. Try Show me again.'
   }
@@ -44,9 +46,10 @@ const partway = (target: StepTarget, found: FoundTarget) => found.how === 'menu'
 export async function showMe(hands: PointHands, target: StepTarget, app: StepApp | null, alive: () => boolean, say?: string): Promise<string | null> {
   const first = await hands.locate(target, app)
   if (!first.found) return missingNote(target, first.why)
-  const risky = riskyLabel([target.label, ...(target.menu ?? [])].join(' '))
   let found: FoundTarget = first.found
   for (let hops = 0; alive() && hops < 12; hops++) {
+    // The control's own words count too: a page or a wrong label can't talk the paw past its warning.
+    const risky = riskyLabel([target.label, ...(target.menu ?? []), found.name ?? ''].join(' '))
     hands.point(found, pointWords(target, found, say), risky)
     if (!partway(target, found)) return null
     const next = await hands.locate(target, app, found.level)

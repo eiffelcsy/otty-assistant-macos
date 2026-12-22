@@ -1,7 +1,7 @@
 import { clipboard, ClipboardItem, desktopCapturer, nativeImage, systemPreferences, type Display, type NativeImage } from 'electron'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
-import { existsSync, unlinkSync } from 'fs'
+import { existsSync, readFileSync, rmSync, unlinkSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type { AppInfo, PanelOpenPayload } from '../shared/types'
@@ -167,6 +167,20 @@ export async function captureScreenshot(): Promise<PanelOpenPayload> {
   }
 }
 
+/** One window's picture, for reading its words on this Mac (Show me). Null without Screen Recording. */
+export async function captureWindow(id: number): Promise<Buffer | null> {
+  if (!isMac || !screenAllowed()) return null
+  const path = join(tmpdir(), `otty-window-${Date.now()}.png`)
+  try {
+    await run('screencapture', ['-x', '-o', '-t', 'png', '-l', String(id), path])
+    return readFileSync(path)
+  } catch {
+    return null
+  } finally {
+    rmSync(path, { force: true })
+  }
+}
+
 // Browsers whose current page address can be read over AppleScript. Firefox has no such dictionary.
 const BROWSERS: Record<string, string> = {
   'com.apple.Safari': 'URL of front document',
@@ -189,7 +203,11 @@ const FRONTMOST_SCRIPT = [
   'try',
   'set t to name of front window of p',
   'end try',
-  'return (unix id of p as text) & linefeed & name of p & linefeed & b & linefeed & t',
+  'set v to ""',
+  'try',
+  'set v to short version of application file of p',
+  'end try',
+  'return (unix id of p as text) & linefeed & name of p & linefeed & b & linefeed & t & linefeed & v',
   'end tell'
 ]
 
@@ -213,10 +231,11 @@ export async function frontmostApp(): Promise<AppInfo | null> {
   if (!isMac || !getStored().shareAppContext) return null
   try {
     const { stdout } = await run('osascript', FRONTMOST_SCRIPT.flatMap((l) => ['-e', l]), { timeout: 800 })
-    const [pid, name, bundle, title] = stdout.replace(/\n$/, '').split('\n')
+    const [pid, name, bundle, title, version] = stdout.replace(/\n$/, '').split('\n')
     if (!name || Number(pid) === process.pid) return null
     const info: AppInfo = { name, pid: Number(pid), ...(bundle ? { bundleId: bundle } : {}) }
     if (title && title !== name) info.title = title.slice(0, 200)
+    if (/^\d+(\.\d+){0,3}$/.test(version ?? '')) info.version = version
     const page = await browserUrl(bundle)
     if (page) {
       info.url = page.url

@@ -76,6 +76,8 @@ export interface AppInfo {
   /** Where a step card acts. Never sent to the model. */
   bundleId?: string
   pid?: number
+  /** The app's version ("14.2"), so steps fit the one in front. */
+  version?: string
 }
 
 /** What a step's button does. These are the general verbs of using a Mac, not app integrations. */
@@ -105,8 +107,10 @@ export interface FoundTarget {
   y: number
   width: number
   height: number
-  /** How it was found: the app's Accessibility tree, or its menu bar. */
-  how: 'ax' | 'menu'
+  /** How it was found: the app's Accessibility tree, its menu bar, or its words read off its window. */
+  how: 'ax' | 'menu' | 'words'
+  /** What the control calls itself, which may be more than the label asked for ("Delete all photos"). */
+  name?: string
   /** The menu item's own shortcut, such as ⌘E, when the target is one. */
   shortcut?: string
   /** For a menu path: which level is showing and pointed at. Short of the last, the paw points at a menu to open. */

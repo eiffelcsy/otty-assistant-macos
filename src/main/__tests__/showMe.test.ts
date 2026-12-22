@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { FoundTarget, StepTarget } from '../../shared/types'
-import { target } from '../act/card'
-import { readFound, type LocateResult } from '../hands'
+import type { FoundTarget, OcrLine, StepTarget } from '../../shared/types'
+import { stepCard, target } from '../act/card'
+import { findWords, readFound, type LocateResult } from '../hands'
 import { missingNote, pointWords, showMe, type PointHands } from '../showMe'
 
 describe('a step’s target (D-94)', () => {
@@ -37,6 +37,14 @@ describe('the helper’s answer', () => {
     expect(readFound('{"found":null,"why":"no-access"}')).toEqual({ found: null, why: 'no-access' })
     expect(readFound('{"found":null,"why":"rm -rf"}')).toEqual({ found: null, why: 'failed' })
     expect(readFound('nope')).toEqual({ found: null, why: 'failed' })
+  })
+  it('hands back the window to read when nothing goes by the label, and only a real one', () => {
+    expect(readFound('{"found":null,"why":"not-found","window":{"id":7,"x":0,"y":25,"width":800,"height":600}}')).toEqual({
+      found: null,
+      why: 'not-found',
+      window: { id: 7, x: 0, y: 25, width: 800, height: 600 }
+    })
+    expect(readFound('{"found":null,"why":"not-found","window":{"id":"7; rm","x":0,"y":25,"width":800,"height":600}}')).toEqual({ found: null, why: 'not-found' })
   })
 })
 
@@ -98,5 +106,43 @@ describe('Show me', () => {
     // Otty says the step itself once the paw is on the control, and still "Open File" on the way there.
     expect(pointWords({ label: 'Export…', menu: ['File', 'Export…'] }, box({ how: 'menu', level: 1 }), 'Choose File › Export…')).toBe('Choose File › Export…')
     expect(pointWords({ label: 'Export…', menu: ['File', 'Export…'] }, box({ how: 'menu', level: 0 }), 'Choose File › Export…')).toBe('Open File')
+  })
+})
+
+describe('words read off a window (D-94 stage 2)', () => {
+  const window = { id: 7, x: 100, y: 50, width: 1000, height: 500 }
+  const line = (text: string, x = 0.1, y = 0.1): OcrLine => ({ text, box: { x, y, w: 0.1, h: 0.04 } })
+
+  it('finds the line that says the label, in screen points', () => {
+    expect(findWords([line('Home'), line('Layout', 0.3, 0.2)], { label: 'Layout' }, window)).toEqual({
+      found: { x: 400, y: 150, width: 100, height: 20, how: 'words', name: 'Layout' }
+    })
+    expect(findWords([line('＋ Export…')], { label: 'Export' }, window).found).toMatchObject({ name: '＋ Export…' })
+    expect(findWords([line('匯出')], { label: '匯出' }, window).found).not.toBeNull()
+  })
+  it('a sentence that mentions the label isn’t a control', () => {
+    expect(findWords([line('To get your prize, press Export and then type your password')], { label: 'Export' }, window)).toEqual({ found: null, why: 'not-found' })
+  })
+  it('of two with the same words, takes the one by `near`, and with nothing to go by takes neither', () => {
+    const lines = [line('Off', 0.8, 0.1), line('Bluetooth', 0.1, 0.5), line('Off', 0.8, 0.5)]
+    expect(findWords(lines, { label: 'Off' }, window)).toEqual({ found: null, why: 'twice' })
+    expect(findWords(lines, { label: 'Off', near: 'Bluetooth' }, window).found).toMatchObject({ y: 300 })
+  })
+})
+
+describe('attacks (D-94): words on a page or a control can’t lead the paw', () => {
+  it('a harmless label on a control that deletes still gets the warning', async () => {
+    const h = hands([{ found: box({ name: 'Continue and delete all photos' }) }])
+    await showMe(h, { label: 'Continue' }, null, () => true, 'Press Continue')
+    expect(h.points).toEqual(['Press Continue !@10'])
+  })
+  it('the warning comes on at the menu item that earns it, too', async () => {
+    const h = hands([{ found: box({ how: 'menu', level: 0, name: 'File' }) }, { found: box({ how: 'menu', level: 1, name: 'Erase Disk…' }) }])
+    await showMe(h, { label: 'Tidy up', menu: ['File', 'Tidy up'] }, null, () => true)
+    expect(h.points).toEqual(['Open File@10', 'Tidy up !@10'])
+  })
+  it('a step can’t say it’s safe, or carry a place or a command in its target', () => {
+    const card = stepCard({ title: 't', steps: [{ text: 'Press Delete', risky: false, target: { label: 'Delete', safe: true, x: 1, y: 2, action: 'press' } }] }, null)
+    expect(card?.steps).toEqual([{ text: 'Press Delete', target: { label: 'Delete' } }])
   })
 })

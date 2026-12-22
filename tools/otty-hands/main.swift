@@ -4,7 +4,8 @@
 //
 //   otty-hands locate '<json>'
 //   json: { label, role?, menu?, near?, app?, pid?, skipPid?, wait?, timeoutMs? }
-//   answer: { found: { x, y, width, height, how, shortcut?, level? } } or { found: null, why }
+//   answer: { found: { x, y, width, height, how, name?, shortcut?, level? } } or { found: null, why, window? }, where
+//   `window` is the app's front window ({ id, x, y, width, height }), so main can look for the words in it instead
 
 import AppKit
 import ApplicationServices
@@ -203,6 +204,8 @@ func walkMenu() -> (level: Int, el: AXUIElement, keys: String?)? {
 func answer(_ el: AXUIElement, how: String, keys: String? = nil, level: Int? = nil) -> Never {
   guard let r = frame(el) else { fail("not-found") }
   var found: [String: Any] = ["x": r.minX, "y": r.minY, "width": r.width, "height": r.height, "how": how]
+  // What the control calls itself, so a warning goes by its own words and not only the ones asked for.
+  if let n = name(el, (attr(el, kAXRoleAttribute) as? String) ?? "") { found["name"] = String(n.prefix(80)) }
   if let keys { found["shortcut"] = keys }
   if let level { found["level"] = level }
   emit(["found": found])
@@ -237,8 +240,10 @@ func search() -> Candidate? {
   var queue: [(AXUIElement, Int)] = windows.map { ($0, 0) }
   var seen = 0
   var top: Candidate? = nil
-  while !queue.isEmpty && seen < 6000 {
-    let (el, depth) = queue.removeFirst()
+  // Web pages nest deeply and can be huge, so time is the limit rather than size.
+  let deadline = Date().addingTimeInterval(2)
+  while seen < queue.count && Date() < deadline {
+    let (el, depth) = queue[seen]
     seen += 1
     let axRole = (attr(el, kAXRoleAttribute) as? String) ?? ""
     if let n = name(el, axRole) {
@@ -257,7 +262,7 @@ func search() -> Candidate? {
         }
       }
     }
-    if depth < 40 { queue += children(el).map { ($0, depth + 1) } }
+    if depth < 80 { queue += children(el).map { ($0, depth + 1) } }
   }
   // Only a match on the words counts; role and place just break ties.
   return top.flatMap { $0.score >= 4 ? $0 : nil }
@@ -269,4 +274,11 @@ if switchedOn {
   Thread.sleep(forTimeInterval: 0.6)
   if let found = search() { answer(found.el, how: "ax") }
 }
-fail("not-found")
+var missing: [String: Any] = ["found": NSNull(), "why": "not-found"]
+let onNow = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+if let w = onNow.first(where: { ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowOwnerPID as String] as? Int32) == app.processIdentifier }),
+  let id = w[kCGWindowNumber as String] as? Int, let bounds = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: bounds)
+{
+  missing["window"] = ["id": id, "x": r.minX, "y": r.minY, "width": r.width, "height": r.height]
+}
+emit(missing)
