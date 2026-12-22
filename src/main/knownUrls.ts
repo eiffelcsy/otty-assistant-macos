@@ -30,6 +30,9 @@ export function urlsIn(text: string): string[] {
   return [...found]
 }
 
+/** The model's own words, safe to put in a user message, where an address would count as the user's. */
+export const withoutUrls = (text: string): string => text.replace(URL_PATTERN, '(an address)')
+
 function userText(content: Extract<Message, { role: 'user' }>['content']): string {
   if (typeof content === 'string') return content
   return content.map((part) => (part.type === 'text' ? part.text : '')).join('\n')

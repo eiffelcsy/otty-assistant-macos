@@ -165,4 +165,18 @@ describe('the connection’s own lookup (DNS rebinding)', () => {
       server.close()
     }
   })
+
+  it.each([
+    ['its header', 'text/html; charset=gbk', ''],
+    ['its <meta> tag', 'text/html', '<meta charset="gbk">']
+  ])('reads a page in the charset named by %s', async (_where, type, meta) => {
+    const body = Buffer.concat([Buffer.from(`${meta}<p>`), Buffer.from([0xc4, 0xe3, 0xba, 0xc3]), Buffer.from('</p>')]) // 你好
+    const fetcher = (async () => new Response(body, { headers: { 'content-type': type } })) as unknown as typeof fetch
+    expect(await readPageFromMac('https://example.com/', fetcher, publicDns)).toContain('你好')
+  })
+
+  it('falls back to UTF-8 for a charset nobody knows', async () => {
+    const fetcher = (async () => new Response('<p>你好</p>', { headers: { 'content-type': 'text/html; charset=nope' } })) as unknown as typeof fetch
+    expect(await readPageFromMac('https://example.com/', fetcher, publicDns)).toContain('你好')
+  })
 })

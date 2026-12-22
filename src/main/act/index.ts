@@ -90,11 +90,14 @@ const MENU_SCRIPT = [
 const otherDots = (s: string) => (s.endsWith('…') ? `${s.slice(0, -1)}...` : s.endsWith('...') ? `${s.slice(0, -3)}…` : s)
 
 async function clickMenu(path: string[], app: StepApp): Promise<ActResult> {
-  for (const attempt of [path, [...path.slice(0, -1), otherDots(path.at(-1)!)]]) {
+  const last = path.at(-1)!
+  for (const item of new Set([last, otherDots(last)])) {
     try {
-      await script(MENU_SCRIPT, [app.name, ...attempt])
+      await script(MENU_SCRIPT, [app.name, ...path.slice(0, -1), item])
       return { ok: true }
-    } catch {
+    } catch (err) {
+      // Timed out: the click may have worked and opened a dialog, so clicking again could do it twice.
+      if ((err as { killed?: boolean }).killed) return { ok: false, message: 'That app is taking a while. Check whether it worked before you try again.' }
       /* try the other spelling */
     }
   }

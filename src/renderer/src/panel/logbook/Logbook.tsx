@@ -23,9 +23,11 @@ async function press(kind: LogControl['kind'], id: string, onOpenChat: (chatId: 
     case 'stop':
       return window.otty.stopActivity(job)
     case 'carry-on':
-      return void (await window.otty.saveSettings({ workPaused: false }))
+      await window.otty.saveSettings({ workPaused: false })
+      return
     case 'undo':
-      return void (await window.otty.undoChange(id))
+      await window.otty.undoChange(id)
+      return
     case 'open-work':
       return window.otty.openWork(job).then(() => onOpenChat(''))
     case 'open':

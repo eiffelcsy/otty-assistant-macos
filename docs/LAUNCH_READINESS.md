@@ -10,18 +10,18 @@ Sizes use the DEVLOG's effort scale (S, M, L, defined under "How to use this doc
 
 ## 0. Summary
 
-**Where Otty stands.** The product is well ahead of the business around it. Otty has a broad feature set, an unusually careful safety design, 746 passing unit tests, a real-model eval, and CI on every PR. Almost none of the things that turn an app into a product exist yet: it's unsigned, it has no updater, no accounts, no payments, no crash or error reports, no privacy policy, no licence, and no way to support a user who isn't sitting next to you.
+**Where Otty stands.** The product is well ahead of the business around it. Otty has a broad feature set, an unusually careful safety design, 1,522 passing unit tests, 203 smoke tests, a real-model eval, and CI on every PR (checked 2026-12-22). Since the first look it has also gained self-updates (D-88), log files and Copy diagnostics (D-50), and Send feedback (D-79). It still isn't notarized, and it has no accounts, no payments, no crash reports, no privacy policy and no licence.
 
 **The biggest issue isn't technical: the business model and the main user don't fit together.** Otty is built for "someone who has never heard of an API" (REQUIREMENTS §1), but today the first thing it asks for is an API key from DeepSeek, Anthropic or OpenAI. That works for you and for technical friends. It will lose most of the people Otty is designed for in the first minute. It also leaves you nothing to charge for: users pay the AI company, not you. **Decide how Otty makes money (§2) before anything else**, because the answer decides whether you need a server, accounts and billing, which together are most of the work.
 
-**The closed beta is postponed (2026-12-02),** by the owner's choice, to refine the product first (DEVLOG, Priority 2026-12-02). The list below stands for when it returns.
+**The closed beta is postponed (2026-12-02),** by the owner's choice, to refine the product first (still true in DEVLOG, Priority 2026-12-22). The list below stands for when it returns.
 
-**The five things blocking even a closed beta** (status as of 2026-11-29: 2, 3 and 4 are done or nearly; signing and the privacy notice remain):
+**The five things blocking even a closed beta** (status as of 2026-12-22: 2 is done and 3 nearly; notarization and the privacy notice remain, and 4 has come back as a new stack):
 
 1. **Signing and notarization** (§5). Without them macOS warns that the app is from an unidentified developer and may be harmful, and Accessibility and Screen Recording grants are lost on every update. Testers will think Otty is broken.
 2. **Auto-update** (§6). Without it, every fix means asking each tester to download a new DMG, and a security fix in Electron can't reach anyone. ✅ Built (D-88): self-signed releases update themselves from GitHub.
-3. **A way to find out what went wrong** (§14). There are no log files, no crash reports and no "send diagnostics" button. With a tester in another city, you would be blind. ✅ Mostly built: log files and Copy diagnostics (D-50), Send feedback and How do I… (D-79). Crash reports are still missing.
-4. **The unshipped stack** (§13). PRs 51, 52 and 53 (D-29 to D-36) are stacked and unmerged, and D-31 to D-36 haven't been run in the real app. Merge, run the smoke test and freeze features for the beta. ✅ Merged and smoke-tested.
+3. **A way to find out what went wrong** (§14). With a tester in another city, you would be blind. ✅ Mostly built: log files and Copy diagnostics (D-50), Send feedback and How do I… (D-79). Crash reports are still missing.
+4. **The unshipped stack** (§13). PRs 51, 52 and 53 (D-29 to D-36) are stacked and unmerged, and D-31 to D-36 haven't been run in the real app. Merge, run the smoke test and freeze features for the beta. ✅ Merged and smoke-tested. **Again open (2026-12-22):** seven branches ending in `feat/show-me` are unmerged and only on the owner's Mac (DEVLOG, priority 1).
 5. **A privacy policy and terms** (§12). Otty reads people's screens, highlights and files, and remembers things about them. Testers deserve to know in writing what happens to that, and you need the terms to limit your own liability.
 
 **Add these before taking money:** the hosted AI service, accounts, payments through a merchant of record, a website and a support channel. The pool model, prices, onboarding, moat and order are in **§22, Monetisation roadmap**.
@@ -54,9 +54,9 @@ Worth listing, because a lot of this is rare in early apps and it's the base for
 | Transparency | "What left the Mac" (`sent.ts`, Activity), usage meter, monthly limit, Pause everything | Directly reusable as marketing and as compliance evidence |
 | Providers | One adapter per API format (`providers/`), profiles, presets for DeepSeek, Claude, OpenAI, local and custom | Makes a hosted "Otty" service a new preset rather than a rewrite (§9) |
 | Data | SQLite with forward-only migrations, a guard against a newer schema (`db.ts` throws), retention setting, old shapes read by `upgrade.ts` | Updates won't silently corrupt chats |
-| Tests | 54 test files, 746 tests, a search contract test, a cache byte-for-byte test, a real-model eval (118/120 baseline) with injection cases | Strong base for a release gate |
-| CI | `ci.yml` (typecheck, test, build on macOS for every PR, `main` protected), `dmg.yml` (unsigned arm64 and x64 DMGs, draft release on `v*` tags), Dependabot | Half of a release pipeline exists |
-| Docs | REQUIREMENTS, DEVLOG with a 127-step smoke test, CHANGELOG, BRAINSTORM, AUTONOMY | Makes it possible to hand parts of this to someone else |
+| Tests | 150 test files, 1,522 tests, 203 smoke tests, a search contract test, a cache byte-for-byte test, a real-model eval (118/120 baseline) with injection cases | Strong base for a release gate |
+| CI | `ci.yml` (typecheck, test, build on macOS for every PR, `main` protected), `dmg.yml` (self-signed arm64 and x64 DMGs and the update feed, published on `v*` tags), Dependabot | Half of a release pipeline exists |
+| Docs | REQUIREMENTS, DEVLOG with a 222-step smoke checklist, CHANGELOG, BRAINSTORM, AUTONOMY | Makes it possible to hand parts of this to someone else |
 
 ---
 
@@ -175,6 +175,7 @@ A free hosted allowance will be farmed by people creating many accounts to get f
 | --- | --- | --- |
 | ChatGPT for Mac, Claude for Mac, Perplexity | General assistant, screen sharing, often a ⌥Space hotkey | Lives at the cursor, explains rather than answers, teaches terms, shows what left the Mac, and it's a friend, not a chat box |
 | Apple Intelligence (Writing Tools, Siri) | Proofreading and summaries built into macOS, free | Explains *why*, works in any app including where Writing Tools don't, any language pair, any model |
+| OpenAI's Skydive (2026-12-14; macOS 26, paid plans) | Points at the button to press, or operates the Mac itself by voice from a live view of the screen | Finds the control on the Mac with no picture sent, waits for a real yes, shows and undoes what it did, works with any model from macOS 13. Skydive is faster and reaches further. Pointing is built and not merged (D-94). [Research](design/skydive-research.md) |
 | Raycast AI and similar launchers | Power-user AI at a hotkey | Built for non-technical people; no commands to learn |
 | Browser extensions | Explain this page | Works across every app, not just the browser |
 | Meta's Muse (US-only since 2026-09-08; free, plus $20 and $100 plans) | A personal agent with goals, background work, approvals, an activity log, artifacts, connectors with read or write, memory, an avatar and a name, macOS control, and building its own tools | Muse runs in Meta's cloud, acts (buys, calls, emails) and trains on queries unless you opt out. Otty lives on your Mac and sees your screen; it prepares and asks, undoes what it does, shows everything that left, works in Cantonese for SG and HK, and is a pet in a place rather than an assistant with a face. BRAINSTORM, [Learning from Muse](BRAINSTORM.md#learning-from-muse-2026-11-24) |
@@ -189,7 +190,7 @@ A free hosted allowance will be farmed by people creating many accounts to get f
 
 ## 5. Signing, notarization and the build
 
-Today: `identity: null` in `electron-builder.yml`, `CSC_IDENTITY_AUTO_DISCOVERY: 'false'` in `dmg.yml`, README tells users to right-click → Open.
+Today (2026-12-22): releases are signed with a self-signed certificate by `build/afterSign.cjs` (D-88), not notarized. Moving to a Developer ID means every installed copy has to be downloaded again by hand, so do it before the beta. Also: `identity: null` in `electron-builder.yml`, `CSC_IDENTITY_AUTO_DISCOVERY: 'false'` in `dmg.yml`, README sends users to Privacy & Security › Open Anyway.
 
 | # | Item | Size | Notes |
 | --- | --- | --- | --- |

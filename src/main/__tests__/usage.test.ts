@@ -81,7 +81,9 @@ describe('counting what the loop does', () => {
       context: { allowed: CHAT_TOOLS, confirm: async () => true, knownUrl: () => true },
       maxRounds: 3,
       signal: new AbortController().signal,
-      onEvent: (e) => void (e.type === 'usage' && usage.push(e.usage.input))
+      onEvent: (e) => {
+        if (e.type === 'usage') usage.push(e.usage.input)
+      }
     })
     expect(usage).toEqual([100])
     expect(added).toEqual(expect.arrayContaining([['requests', 1], ['input', 100], ['output', 5], ['cached', 60]]))

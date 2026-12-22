@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ConnectionsState, KeepChats, MonthlyCap, PublicSettings, SettableKey, SettingsCounts, UsageReport } from '../../../../shared/types'
+import type { PetMode } from '../../../../shared/ottyPet'
 import { lookupsGoTo, serviceAt, serviceById } from '../../../../shared/services'
 import { findRanges, parseQuery } from '../../../../shared/match'
 import { connectionReady, ConnectionFields } from '../../components/ConnectionFields'
@@ -30,6 +31,8 @@ const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
 /** Every row Find a setting can reach, with a few words people might use instead. */
 const FINDABLE: { id: string; section: SectionId; title: string; words?: string }[] = [
   { id: 'showBubble', section: 'you', title: 'Show the floating otter', words: 'bubble button' },
+  { id: 'petMode', section: 'you', title: 'Desktop pet', words: 'roam swim pool screen perch' },
+  { id: 'petCaretPeek', section: 'you', title: 'Peek while I type', words: 'cursor caret typing peek' },
   { id: 'speaks', section: 'you', title: 'Let Otty say short things', words: 'speech bubble talk copied' },
   { id: 'notifyDone', section: 'you', title: 'Tell me when something is ready', words: 'notification alert' },
   { id: 'openAtLogin', section: 'you', title: 'Open Otty when I log in', words: 'startup launch restart' },
@@ -66,6 +69,12 @@ const KEEP: { value: KeepChats; label: string }[] = [
   { value: '30d', label: '30 days' },
   { value: '1y', label: '1 year' },
   { value: 'forever', label: 'Forever' }
+]
+
+const PET_MODES: { value: PetMode; label: string }[] = [
+  { value: 'roam', label: 'Roam screen' },
+  { value: 'pool', label: 'Stay in pool' },
+  { value: 'quiet', label: 'Quiet' }
 ]
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
@@ -229,6 +238,22 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
         <>
           <Group label="Otty on your screen">
             <SwitchRow {...row('showBubble')} title="Show the floating otter" description="Click it to open Otty. Right-click for Pause and more." on={shown.showBubble} onChange={(v) => void save('showBubble', v)} />
+            <ChoiceRow
+              {...row('petMode')}
+              title="Desktop pet"
+              description="Let Otty swim around your screen and perch on windows, stay in the pool, or stay quiet."
+              value={shown.petMode ?? 'roam'}
+              options={PET_MODES}
+              onChange={(v) => void save('petMode', v)}
+            />
+            <SwitchRow
+              {...row('petCaretPeek')}
+              title="Peek while I type"
+              description="Otty can perch near your text cursor when you pause. Never reads what you type or password fields."
+              disabled={!shown.showBubble || (shown.petMode ?? 'roam') !== 'roam'}
+              on={Boolean(shown.petCaretPeek)}
+              onChange={(v) => void save('petCaretPeek', v)}
+            />
             <SwitchRow
               {...row('speaks')}
               title="Let Otty say short things"

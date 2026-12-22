@@ -1,11 +1,12 @@
-import type { ChatMessage, HomeLanguage, RewindPlan, Twist } from '../../shared/types'
+import type { Capture, ChatMessage, HomeLanguage, RewindPlan, Twist } from '../../shared/types'
 import type { Ledger } from '../ledger'
 import type { SessionDeps, SessionHooks } from '../llm'
 import { undo } from '../memory'
-import { withNote } from '../language'
+import { turnNote, withNote } from '../language'
+import type { Message } from '../providers'
 import { questionWhat } from '../sent'
 import type { Thread } from '../store'
-import { contentText, safely, TWIST, UNDO_NOTE, type Answer, type Turn } from './turn'
+import { contentText, safely, TWIST, UNDO_NOTE, userContent, type Answer, type Turn } from './turn'
 
 // Try again and Edit on the latest turn (D-36), split from `llm.ts`: what it would take back, taking back what the
 // user ticked, and the question sent again unchanged, so the cache holds.
@@ -22,16 +23,16 @@ export async function planOf(chatId: string, answers: Answer[], ledger: Ledger |
     const steps = rows.some((r) => r.tool.startsWith('step:')) ? ['Steps you ran from the card stay done.'] : []
     const lasting = rows.filter((r) => r.undo === 'none' && !r.tool.startsWith('step:')).map((r) => r.summary)
     return { undo: [...memories, ...reminders, ...jobs], lasting: [...lasting, ...steps] }
-}
-const undo: RewindPlan['undo'] = []
-const lasting: string[] = []
-for (const a of answers) {
-  for (const n of a.memories ?? []) if (!n.undone) undo.push({ id: `memory:${a.id}:${n.memoryId}`, label: UNDO_NOTE[n.action](n.text) })
-  for (const j of a.jobs ?? []) if (await live(j.id)) undo.push({ id: `job:${j.id}`, label: `Stop looking into “${j.title}”` })
-  lasting.push(...(a.lasting ?? []))
-  if (a.steps?.steps.some((st) => st.done && st.action)) lasting.push('Steps you ran from the card stay done.')
-}
-return { undo, lasting }
+  }
+  const undo: RewindPlan['undo'] = []
+  const lasting: string[] = []
+  for (const a of answers) {
+    for (const n of a.memories ?? []) if (!n.undone) undo.push({ id: `memory:${a.id}:${n.memoryId}`, label: UNDO_NOTE[n.action](n.text) })
+    for (const j of a.jobs ?? []) if (await live(j.id)) undo.push({ id: `job:${j.id}`, label: `Stop looking into “${j.title}”` })
+    lasting.push(...(a.lasting ?? []))
+    if (a.steps?.steps.some((st) => st.done && st.action)) lasting.push('Steps you ran from the card stay done.')
+  }
+  return { undo, lasting }
 }
 
 /** Runs the undos the user ticked. Only a reminder this turn's ledger rows name: the renderer can't remove any other. */
@@ -47,16 +48,26 @@ export async function undoChosen({ deps, hooks }: { deps: SessionDeps; hooks: Se
       await hooks.withdrawJob?.(j.id).catch((err) => console.error('Could not stop a look', err))
       deps.ledger()?.markUndone(chatId, 'job', j.id)
     }
-}
-const reminders = (deps.ledger()?.forAnswers(chatId, answers.map((a) => a.id)) ?? []).filter((r) => r.undo === 'reminder' && r.ref && !r.undoneAt)
-for (const ref of reminders.flatMap((r) => (wanted.has(`reminder:${r.ref}`) ? [r.ref!] : []))) {
-  try {
-    await deps.mac.unremind(ref)
-    deps.ledger()?.markUndone(chatId, 'reminder', ref)
-  } catch (err) {
-    console.error('Could not remove a reminder', err)
+  }
+  const reminders = (deps.ledger()?.forAnswers(chatId, answers.map((a) => a.id)) ?? []).filter((r) => r.undo === 'reminder' && r.ref && !r.undoneAt)
+  for (const ref of reminders.flatMap((r) => (wanted.has(`reminder:${r.ref}`) ? [r.ref!] : []))) {
+    try {
+      await deps.mac.unremind(ref)
+      deps.ledger()?.markUndone(chatId, 'reminder', ref)
+    } catch (err) {
+      console.error('Could not remove a reminder', err)
+    }
   }
 }
+
+/** Saved chats keep no pictures, so a snip from before a restart can't come back. */
+export const keptCaptures = (captures: Capture[]): Capture[] => captures.filter((c) => c.context.kind === 'text' || c.context.dataUrl)
+
+/** A failed question from before a restart, put together again from what the chat shows. Its files are gone, so the model is told. */
+export function askedAgain(user: Extract<ChatMessage, { role: 'user' }>, home: HomeLanguage | null): Message {
+  const files = user.files?.length ? `[These files can’t be read any more: ${user.files.map((f) => f.name).join(', ')}. Ask the user to attach them again if they’re needed.]` : ''
+  const note = [turnNote(user.language ?? 'en', home), files].filter(Boolean).join('\n')
+  return { role: 'user', content: withNote(userContent(user.text, keptCaptures(user.captures), user.app), note) }
 }
 
 /** Try again: the stored question, sent as it was, with a twist's note after it (D-58). */

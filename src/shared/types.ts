@@ -1,6 +1,8 @@
 import type { ServiceId } from './services'
 import type { MyTile } from './tiles'
 import type { HomeWidget } from './homeWidgets'
+import type { OttyMoodSnapshot, PetInteraction } from './ottyMood'
+import type { PetMode, PetStateSnapshot } from './ottyPet'
 
 // Types shared by main, preload and renderer. Type-only: no runtime code here.
 
@@ -171,11 +173,17 @@ export interface PublicSettings {
   model: string
   thinking: boolean
   showBubble: boolean
+  /** Desktop-pet roaming behavior (`roam`, `pool`, or `quiet`). */
+  petMode?: PetMode
+  /** Whether Otty peeks out near the text caret while typing. */
+  petCaretPeek?: boolean
   askHotkey: string
   snapHotkey: string
   screenHotkey: string
   /** Shortcuts another app already owns, so they do nothing. */
   takenHotkeys: string[]
+  /** True when `otty.db` couldn't be opened, so nothing new is kept after a quit. */
+  databaseFailed: boolean
   onboarded: boolean
   /** Send the frontmost app's name, window title and page address with each question. */
   shareAppContext: boolean
@@ -266,7 +274,7 @@ export interface SentItem {
   group?: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'canOpenAtLogin' | 'keychain'>> {
+export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'canOpenAtLogin' | 'keychain'>> {
   /** Plaintext key from the settings form; main encrypts it. Empty string clears it. */
   apiKey?: string
 }
@@ -301,6 +309,8 @@ export type SettableKey =
   | 'capNoticed'
   | 'myTiles'
   | 'homeWidgets'
+  | 'petMode'
+  | 'petCaretPeek'
 
 export interface Permissions {
   platform: string
@@ -1070,6 +1080,14 @@ export interface OttyApi {
   feedOtty(ids: string[]): Promise<void>
   /** Text dragged onto the otter: a new chat with it as a highlight from the app it came from (D-37 step 2). */
   feedOttyText(text: string): Promise<void>
+  /** Playful or feeding interaction with Otty (pat, tickle, poke, drag, carry). */
+  petInteract(action: PetInteraction): void
+  /** Recalls Otty back to its pool and resets roaming. */
+  petRecall(): Promise<void>
+  /** Current mood, safety lock, and any newly triggered emote from main's mood arbiter. */
+  onOttyMood(cb: (snapshot: OttyMoodSnapshot) => void): () => void
+  /** Current desktop-pet posture, facing, swim parameters, and roaming state. */
+  onPetState(cb: (state: PetStateSnapshot) => void): () => void
 
   onChatEvent(cb: (e: ChatEvent) => void): () => void
   onPanelOpen(cb: (p: PanelOpenPayload) => void): () => void
@@ -1079,6 +1097,8 @@ export interface OttyApi {
   onBubbleMood(cb: (mood: BubbleMood) => void): () => void
   /** True while an answer is waiting that the user hasn't seen. */
   onBubbleBadge(cb: (on: boolean) => void): () => void
+  /** Where the pointer is on the screen, in the pool's own page coordinates, while the pool shows (D-95). */
+  onBubbleLook(cb: (at: { x: number; y: number }) => void): () => void
   /** Whether this window is on screen. */
   onWindowVisible(cb: (visible: boolean) => void): () => void
   /** Which state the Otty window is in: on load and after every Expand or Shrink. */
