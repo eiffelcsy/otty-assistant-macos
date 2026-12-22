@@ -928,6 +928,7 @@ const api: OttyApi = {
   quickState: () => {},
   bubbleMenu: () => {},
   bubbleDrag: () => {},
+  chatReady: () => {},
   feedOtty: async () => {},
   feedOttyText: async () => {},
   keepPebble: async () => true,

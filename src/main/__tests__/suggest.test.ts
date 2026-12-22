@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // D-80: suggestHotkey tries a fixed list with globalShortcut, skipping Otty's other two shortcuts.
 const shortcut = vi.hoisted(() => ({ taken: new Set<string>(), register: vi.fn(), unregister: vi.fn() }))
 const stored = vi.hoisted(() => ({ askHotkey: 'Alt+Space', snapHotkey: 'Alt+Shift+Space', screenHotkey: 'Command+Alt+Shift+Space' }))
+const windows = vi.hoisted(() => {
+  const win = (id: number) => ({ isDestroyed: () => false, webContents: { id, reload: vi.fn() } })
+  return { panel: win(1), bubble: win(2), replay: vi.fn() }
+})
 
 vi.mock('electron', () => ({
   app: {},
@@ -12,13 +16,13 @@ vi.mock('electron', () => ({
 }))
 vi.mock('../settings', () => ({ getStored: () => stored, update: vi.fn(), setTakenHotkeys: vi.fn() }))
 vi.mock('../captureRoute', () => ({}))
-vi.mock('../core', () => ({ activityChanged: vi.fn(), chat: {}, forgetAllChats: vi.fn(), jobs: {}, tidyOldChats: vi.fn() }))
+vi.mock('../core', () => ({ activityChanged: vi.fn(), chat: { replay: windows.replay }, forgetAllChats: vi.fn(), jobs: {}, tidyOldChats: vi.fn() }))
 vi.mock('../notify', () => ({ answerPool: vi.fn(), askedNow: () => null, askFromPool: vi.fn(), onAsking: vi.fn(), dropQuestion: vi.fn(), setQuiet: vi.fn(), tellLogbook: vi.fn(), tellSettings: vi.fn() }))
 vi.mock('../trayIcon', () => ({ trayIcon: vi.fn() }))
 vi.mock('../roomy', () => ({ setAppMenu: vi.fn() }))
-vi.mock('../windows', () => ({ expandPanel: vi.fn(), getBubble: vi.fn(), getPanel: vi.fn(), openSettings: vi.fn(), shrinkPanel: vi.fn() }))
+vi.mock('../windows', () => ({ expandPanel: vi.fn(), getBubble: () => windows.bubble, getPanel: () => windows.panel, getQuick: () => null, openSettings: vi.fn(), shrinkPanel: vi.fn() }))
 
-import { suggestHotkey } from '../controls'
+import { chatReady, refreshOtty, suggestHotkey } from '../controls'
 
 beforeEach(() => {
   shortcut.taken = new Set()
@@ -54,5 +58,19 @@ describe('suggestHotkey (D-80)', () => {
     shortcut.register.mockReturnValue(false)
     expect(suggestHotkey('snapHotkey')).toBeNull()
     expect(shortcut.unregister).not.toHaveBeenCalled()
+  })
+})
+
+describe('Refresh Otty (D-89)', () => {
+  it('sends the chat back once the reloaded window says it’s listening, and not to one that wasn’t reloaded', () => {
+    chatReady(1)
+    expect(windows.replay).not.toHaveBeenCalled()
+    refreshOtty()
+    expect(windows.panel.webContents.reload).toHaveBeenCalled()
+    expect(windows.bubble.webContents.reload).toHaveBeenCalled()
+    expect(windows.replay).not.toHaveBeenCalled()
+    chatReady(1)
+    chatReady(1)
+    expect(windows.replay).toHaveBeenCalledTimes(1)
   })
 })

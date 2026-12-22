@@ -162,6 +162,8 @@ export function useChat(onReset?: () => void) {
       }),
     []
   )
+  // After the listener above, so a chat sent back to a reloaded window can't arrive too early.
+  useEffect(() => window.otty.chatReady(), [])
 
   const last = messages[messages.length - 1]
   // Until the first word, tools included: the thinking row says what the running tool is doing (D-62). Not while a

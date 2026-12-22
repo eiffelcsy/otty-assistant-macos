@@ -1060,6 +1060,8 @@ export interface OttyApi {
   searchChats(q: string): Promise<ChatSearchHit[]>
   deleteChat(id: string): Promise<void>
   clearChats(): Promise<void>
+  /** This window is listening for chat events. */
+  chatReady(): void
   respondConfirm(confirmId: string, allow: boolean, always?: boolean): Promise<void>
   /** Takes back "Always for this site". */
   removeGrant(tool: Grant['tool'], host: string): Promise<void>

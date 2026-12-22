@@ -6,6 +6,7 @@ import { hiddenLines } from '../hiddenLines'
 import { memoryStore } from '../memory'
 import { isSecret } from '../memory/guard'
 import { chat, deleteChat, forgetAllChats, keepPebble, pebbles, resetChat, stuckOnStep } from '../core'
+import { chatReady } from '../controls'
 import { getPanel, getQuick, showPanelByBubble } from '../windows'
 import { BrowserWindow } from 'electron'
 import { handle, on } from './check'
@@ -20,6 +21,7 @@ export function registerChat(): void {
   })
   handle('chat:stop', () => chat.stop())
   handle('chat:reset', () => resetChat())
+  on('chat:ready', (e) => chatReady(e.sender.id))
   handle('chat:confirm', (_e, id: string, allow: boolean, always?: boolean) => chat.respondConfirm(id, allow, always))
   handle('chat:undo-receipt', (_e, answerId: string, at: number) => chat.undoReceipt(answerId, at))
   handle('chat:rewind-plan', (_e, id: string) => chat.rewindPlan(id))

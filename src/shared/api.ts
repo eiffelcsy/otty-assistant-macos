@@ -165,6 +165,7 @@ export const CHANNELS = {
   'chats:search': { method: 'searchChats', views: PANEL, args: [text(2_000)] },
   'chats:delete': { method: 'deleteChat', views: PANEL, args: [id] },
   'chats:clear': { method: 'clearChats', views: PANEL, args: [] },
+  'chat:ready': { method: 'chatReady', send: true, views: CHAT, args: [] },
   'chat:confirm': { method: 'respondConfirm', views: CHAT, args: [id, bool, optional(bool)] },
   'chat:rewind-plan': { method: 'rewindPlan', views: CHAT, args: [id] },
   'chat:rewind': { method: 'rewind', views: CHAT, args: [id, list(id, 50), oneOf('retry', 'edit'), optional(oneOf('shorter', 'simpler', 'detail'))] },

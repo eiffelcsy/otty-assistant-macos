@@ -170,16 +170,21 @@ export function openRoomy(): void {
 
 /**
  * Refresh Otty: reloads Otty's windows when one stops answering or looks wrong. Everything that matters lives in main
- * (chats, a running answer, drafts, settings, jobs), so nothing is lost; the chat on show is sent back once the panel
- * has loaded, and the panel keeps its screen in its sessionStorage.
+ * (chats, a running answer, drafts, settings, jobs), so nothing is lost; the chat on show is sent back once the window
+ * says it's listening (a loaded page may not be yet), and the panel keeps its screen in its sessionStorage.
  */
+const reloading = new Set<number>()
 export function refreshOtty(): void {
-  const panel = getPanel()
-  if (panel && !panel.isDestroyed()) {
-    panel.webContents.once('did-finish-load', () => chat.replay())
-    panel.webContents.reload()
+  for (const w of [getPanel(), getQuick(), getBubble()]) {
+    if (!w || w.isDestroyed()) continue
+    if (w !== getBubble()) reloading.add(w.webContents.id)
+    w.webContents.reload()
   }
-  for (const w of [getBubble(), getQuick()]) if (w && !w.isDestroyed()) w.webContents.reload()
+}
+
+/** A window that shows the chat is listening. Only one that was just reloaded is sent it again. */
+export function chatReady(webContentsId: number): void {
+  if (reloading.delete(webContentsId)) chat.replay()
 }
 
 export function menuTemplate(): Item[] {
