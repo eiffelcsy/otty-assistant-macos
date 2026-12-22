@@ -1,21 +1,26 @@
 name: ci
 
+# Mac runners are scarce (a run can wait an hour for one), so the Mac jobs run once per change: on a PR into main, and
+# each night on main if it moved. A PR stacked on another gets only the Linux job until it's retargeted to main and
+# pushed or reopened; `gh workflow run ci --ref <branch>` runs everything on any branch.
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
 
-# A new push to a branch cancels that branch's older run.
+# A new push to a branch cancels that branch's older run, but never the nightly one.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # Docs-only PRs skip the slow Mac jobs (screens, smoke). `ci` always runs: unit tests read the docs (the smoke
-  # checklist), and it's the required check. Pushes to main run everything.
+  # Whether the Mac jobs (screens, smoke) run. `ci` always does: unit tests read the docs (the smoke checklist).
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -23,23 +28,34 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      code: ${{ steps.diff.outputs.code }}
+      mac: ${{ steps.plan.outputs.mac }}
     steps:
-      - id: diff
+      - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          if [ -z "$PR" ]; then echo code=true >> "$GITHUB_OUTPUT"; exit 0; fi
+          plan() { echo "mac=$1" >> "$GITHUB_OUTPUT"; echo "Mac jobs: $1 ($2)"; exit 0; }
+          case "$EVENT" in
+            workflow_dispatch) plan true 'asked for' ;;
+            push) plan false 'the PR ran them, and tonight does again' ;;
+            schedule)
+              since=$(date -u -d '25 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+              new=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&since=$since&per_page=1" -q length) || plan true 'could not tell what is new'
+              [ "$new" = 0 ] && plan false 'main has not moved'
+              plan true 'main moved' ;;
+          esac
+          [ "$BASE" = main ] || plan false "stacked on $BASE"
           # A diff GitHub won't list (too large) counts as code.
-          files=$(gh pr diff "$PR" --name-only -R "$GITHUB_REPOSITORY") || { echo code=true >> "$GITHUB_OUTPUT"; exit 0; }
-          if printf '%s\n' "$files" | grep -qvE '^(docs/|\.claude/|[^/]+\.md$)'; then code=true; else code=false; fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "Code changed: $code"
+          files=$(gh pr diff "$PR" --name-only -R "$GITHUB_REPOSITORY") || plan true 'diff too large to list'
+          printf '%s\n' "$files" | grep -qvE '^(docs/|\.claude/|[^/]+\.md$)' && plan true 'code changed'
+          plan false 'docs only'
 
   ci:
-    # Otty is a macOS app, and the D-1 OCR helper will need swiftc.
-    runs-on: macos-latest
+    # On Linux, where a runner is free at once. Nothing here needs a Mac: the Swift helpers are built by smoke and dmg.
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -71,12 +87,7 @@ jobs:
 
   screens:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
-    # Two shards, so the 250-odd screenshots take half as long.
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
+    if: needs.changes.outputs.mac == 'true'
     # D-48: every UI preview view and scene, light and dark, against the committed screenshots. Pinned, because the
     # baselines come from this Mac (tools/ui-preview/screens/from-ci.mjs): another macOS draws Chinese differently.
     runs-on: macos-26
@@ -98,21 +109,22 @@ jobs:
 
       - run: npm ci
       - run: npx playwright install chromium
-      - run: npm run screens -- --shard=${{ matrix.shard }}/2
+      # Three at once: a screenshot mostly waits for its scene to settle, so one runner does what two did.
+      - run: npm run screens -- --workers=3
 
       - name: Keep the diff images
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: screens-diff-${{ matrix.shard }}
+          name: screens-diff
           path: tools/ui-preview/screens/results/
           retention-days: 14
 
   smoke:
-    # D-47: the real app, driven by Playwright against a fake world. Nothing leaves the runner. Only for PRs into main
-    # and pushes to it, so a stack of PRs runs it once, when each one is retargeted to main.
+    # D-47: the real app, driven by Playwright against a fake world. Nothing leaves the runner. Every spec,
+    # every time: most changes touch something every screen shares, so picking specs would save almost nothing.
     needs: changes
-    if: needs.changes.outputs.code == 'true' && (github.event_name == 'push' || github.base_ref == 'main')
+    if: needs.changes.outputs.mac == 'true'
     # Three shards, each building the app on its own runner: one at a time on a runner (windows and focus are global),
     # but three runners at once.
     strategy:
