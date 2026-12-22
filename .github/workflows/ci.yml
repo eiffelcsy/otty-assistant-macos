@@ -69,7 +69,7 @@ jobs:
       - name: Cache Electron binary
         uses: actions/cache@v6
         with:
-          path: ~/Library/Caches/electron
+          path: ~/.cache/electron
           key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: electron-${{ runner.os }}-
 
