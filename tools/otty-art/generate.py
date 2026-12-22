@@ -77,6 +77,12 @@ SAME_FLOAT = (
     'fur and brush style identical, and a plain pure white background; change only: '
 )
 
+PROP = (
+    'Paint one small comic emotion symbol or tiny object for Otty, in the SAME soft dry-brush children\'s-book style as '
+    'the reference: visible brush strokes, soft warm edges, no harsh outlines. No otter, no animals. The object alone, '
+    'centred with plenty of space all round, nothing cut off, on a plain pure white background with no shadow: '
+)
+
 PIECE = (
     'Paint one object for Otty\'s lake cove, in the SAME soft dry-brush children\'s-book style as the reference: '
     'visible brush strokes, soft edges, no outlines, muted warm colours that sit with the otter\'s browns and creams. '
@@ -205,6 +211,37 @@ RECIPES: dict[str, tuple[str, str] | tuple[str, str, str]] = {
               'storybook sky. No sky drawn.', '1536x1024'),
     'cloud-wide': (CLOUD + 'One long, low, wispy cloud, much wider than tall.', '1536x1024'),
     'cloud-puff': (CLOUD + 'One soft, rounded, puffy cloud, a little wider than tall.', '1536x1024'),
+    # D-95 props: emotes over the head (manpu) and things Otty holds.
+    'prop-heart': (PROP + 'one small plump heart, soft rosy pink with a lighter highlight.', '1024x1024'),
+    'prop-sparkle': (PROP + 'one small four-pointed sparkle star, soft warm cream-yellow with a gentle glow.',
+                     '1024x1024'),
+    'prop-lightbulb': (PROP + 'one small old-fashioned round lightbulb, switched on and glowing a warm soft yellow, '
+                       'with a little brass screw base and a few short soft light rays around it.', '1024x1024'),
+    'prop-tornado': (PROP + 'one small cute grumpy storm: a little swirling grey-blue whirlwind funnel spinning under a '
+                     'small round dark cloud, with a tiny zigzag of lightning. Cute and soft, never scary.',
+                     '1024x1024'),
+    'prop-sweat': (PROP + 'one single drop of sweat like in a comic, a soft light-blue teardrop shape with a white '
+                   'highlight.', '1024x1024'),
+    'prop-note': (PROP + 'one small musical eighth note, soft warm dark brown.', '1024x1024'),
+    'prop-question': (PROP + 'one small, soft, curly question mark shape, painted with a dry brush in warm dark '
+                      'brown.', '1024x1024'),
+    # Painted like the clouds, white on black, so its brightness is its opacity.
+    'prop-steam': ('Paint only a soft, curling wisp of rising steam, in the SAME soft dry-brush style as the reference: '
+                   'visible brush strokes, soft feathered edges, taller than wide. Pure white and light greys only, '
+                   'centred with plenty of space all round, on a plain, flat, pure black background, nothing else.',
+                   '1024x1024'),
+    'prop-petal': (PROP + 'one single soft pink flower petal, gently curled, for confetti.', '1024x1024'),
+    'prop-splash': (PROP + 'a small splash of a few clear water droplets flying up and out, soft teal and white.',
+                    '1024x1024'),
+    'prop-clam': (PROP + 'one small closed clam shell, ridged, in soft creamy beige and warm grey, seen from the side.',
+                  '1024x1024'),
+    'prop-clam-open': (PROP + 'one small clam shell cracked open into its two halves, soft creamy beige and warm grey '
+                       'outside, pearly pale pink inside, with a small soft treat inside.', '1024x1024'),
+    'prop-stone': (PROP + 'one small smooth flat round stone, warm grey, the kind an otter uses to crack shells.',
+                   '1024x1024'),
+    'prop-cup': (PROP + 'one tiny round clay teacup with no handle, warm cream glaze, with a little warm tea inside.',
+                 '1024x1024'),
+    'prop-seaglass': (PROP + 'one small smooth piece of soft teal frosted sea glass.', '1024x1024'),
 }
 
 
@@ -228,11 +265,21 @@ def multipart(fields: dict[str, str], files: dict[str, tuple[str, bytes, str]]) 
     return out.getvalue(), f'multipart/form-data; boundary={b}'
 
 
-def paint(prompt: str, size: str, reference: str = 'idle.webp') -> Image.Image:
-    ref = io.BytesIO()
-    Image.open(SRC / reference).convert('RGB').save(ref, 'PNG')
+def png(img: Image.Image) -> bytes:
+    out = io.BytesIO()
+    img.save(out, 'PNG')
+    return out.getvalue()
+
+
+def paint(prompt: str, size: str, reference: str | Image.Image = 'idle.webp',
+          mask: Image.Image | None = None) -> Image.Image:
+    """`mask` (rig.py): an RGBA picture the reference's size, transparent where the model may repaint."""
+    ref = reference if isinstance(reference, Image.Image) else Image.open(SRC / reference)
+    files = {'image[]': ('idle.png', png(ref.convert('RGB')), 'image/png')}
+    if mask:
+        files['mask'] = ('mask.png', png(mask), 'image/png')
     body, ctype = multipart({'model': MODEL, 'prompt': STYLE + prompt, 'size': size, 'quality': 'high', 'n': '1'},
-                            {'image[]': ('idle.png', ref.getvalue(), 'image/png')})
+                            files)
     req = urllib.request.Request('https://api.openai.com/v1/images/edits', body,
                                  {'Authorization': f'Bearer {key()}', 'Content-Type': ctype})
     try:

@@ -222,7 +222,7 @@ export function Panel() {
     push('settings')
     setSettingsAt(section)
   }
-  const navRef = useRef({ go, back, newChat: () => {}, attach: () => {}, help: () => {}, feed: (files: PendingFile[]) => void files })
+  const navRef = useRef({ go, back, newChat: () => {}, attach: () => {}, help: () => {}, feed: (_files: PendingFile[]) => {} })
   const roomyRef = useRef(roomy)
   useEffect(() => {
     roomyRef.current = roomy

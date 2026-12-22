@@ -44,7 +44,7 @@ Read from the code on 2026-11-20.
 **The gaps:**
 
 - **A job's history only grows.** Every `read_page` result (up to `PAGE_MAX_CHARS`, 24,000 characters, in `web.ts`) stays in the job's history for every later request. `LIMITS` allows 24 rounds and 30 lookups. A rough estimate: an English page near the cap is about 6k tokens and a Chinese one can be well over 10k, so somewhere around a dozen full pages, fewer in Chinese, fills `contextTokens` (128k). The service then refuses with "prompt is too long" (`errors.ts`), and the job fails at the point where it had learned the most. The whole history is also resent every round, so input grows with the square of the job's length, and only the cache keeps that affordable.
-- **Chats have the same shape**, more slowly. The D-13 history budget is still `considering` in BRAINSTORM.
+- **Chats have the same shape**, more slowly. Since D-78 a chat that's too long makes room once and carries on; making room earlier is still open (item 2).
 - **Nothing reports cost in the eval.** `npm run eval` scores answers; it doesn't say what a case cost, cached and uncached, so a change that saves tokens but costs more (lesson 1) would look like a win.
 - **One model and one effort level for every step of a job.** Reading a page and writing the final report get the same thinking.
 - **A repeating look starts from nothing each time.** A series run (D-34) re-does the searching it did last week.
@@ -164,7 +164,7 @@ Impact M (H once Connections land) · Effort S now, M with Connections · Long-h
 
 **What it is.** When a service says the prompt is too long, compact and retry once. **Who does it:** Codex CLI, Claude Code, OpenCode.
 
-**For Otty.** Today the chat gets "This chat has grown too long" and a job fails. With item 2 in place, the same step can run once on that error and retry. A safety net, not the plan: hitting it often means item 2's threshold is wrong.
+**For Otty.** ✅ Shipped (D-78): `compact.ts` makes room in code and tries once more, in chats and jobs. Making room before the limit is still item 2. A safety net, not the plan: hitting it often means item 2's threshold is wrong.
 
 Impact M · Effort S (after item 2) · Long-horizon: high for reliability.
 

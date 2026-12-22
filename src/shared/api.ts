@@ -65,7 +65,9 @@ export const SETTABLE = {
   monthlyCap: checkedLater,
   capNoticed: (x) => typeof x === 'string' && /^\d{4}-\d{2}$/.test(x),
   myTiles: validTiles,
-  homeWidgets: validWidgets
+  homeWidgets: validWidgets,
+  petMode: oneOf('roam', 'pool', 'quiet'),
+  petCaretPeek: bool
 } as const satisfies Record<SettableKey, Guard>
 
 /**
@@ -218,7 +220,9 @@ export const CHANNELS = {
   'bubble:menu': { method: 'bubbleMenu', send: true, views: ['bubble'], args: [] },
   'bubble:drag': { method: 'bubbleDrag', send: true, views: ['bubble'], args: [oneOf('start', 'end')] },
   'bubble:feed': { method: 'feedOtty', views: ['bubble'], args: [list(id, 5)] },
-  'bubble:feed-text': { method: 'feedOttyText', views: ['bubble'], args: [text(200_000)] }
+  'bubble:feed-text': { method: 'feedOttyText', views: ['bubble'], args: [text(200_000)] },
+  'pet:interact': { method: 'petInteract', send: true, views: ['bubble', 'panel'], args: [oneOf('pat', 'tickle', 'poke', 'feed-over', 'feed-leave', 'feed-drop', 'carry-start', 'carry-end')] },
+  'pet:recall': { method: 'petRecall', views: ['bubble', 'panel'], args: [] }
 } as const satisfies Record<string, ChannelSpec>
 
 export type Channel = keyof typeof CHANNELS
@@ -247,6 +251,9 @@ export const EVENTS = {
   'bubble:state': { method: 'onBubbleState' },
   'bubble:mood': { method: 'onBubbleMood' },
   'bubble:badge': { method: 'onBubbleBadge' },
+  'bubble:look': { method: 'onBubbleLook' },
+  'otty:mood': { method: 'onOttyMood' },
+  'pet:state': { method: 'onPetState' },
   'window:visible': { method: 'onWindowVisible' },
   'window:state': { method: 'onWindowState' },
   'window:glide': { method: 'onWindowGlide' },

@@ -1,7 +1,7 @@
 import { screen } from 'electron'
 import type { PanelOpenPayload } from '../shared/types'
 import { captureScreenshot, captureSelection, captureWholeScreen, frontmostApp, withWindowsHidden } from './capture'
-import { celebrate } from './notify'
+import { celebrate, signalOtty } from './notify'
 import { getPanel, getQuick, openPanel, prepareQuickAtCursor, quickIsCollecting, shownWindows } from './windows'
 
 // D-45: where a capture goes. The three ways in (highlight, snip, whole screen) share one `deliver`: the open
@@ -25,6 +25,7 @@ function openQuick(payload: PanelOpenPayload): void {
 }
 
 function deliver(payload: PanelOpenPayload, target: Target, fresh: 'quick' | 'bubble'): void {
+  if (payload.context) signalOtty({ kind: 'capture' })
   if (target === 'panel') {
     // Added to its tray, leaving the panel where it is.
     const panel = getPanel()

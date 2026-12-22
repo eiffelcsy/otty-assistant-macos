@@ -4,6 +4,14 @@
 >
 > Written 2026-11-18 from the ui-preview scenes, the copy, and the confirm-card and Activity code. Not tested on a real Mac, so permissions, hotkeys and VoiceOver were not checked first-hand.
 
+> **Checked 2026-12-22: most of this shipped, though the boxes below weren't ticked as it did.** The Logbook (#4) is D-63; the frame, header and one message box (#10, A1–A3) are D-62, D-64 and D-65; Settings (#2) is D-61; look-ups (#8) are D-60, D-63 and D-87. What was checked in the code and is still open:
+> - **Always for this site** (#1): waits for the policy decision (DEVLOG, priority 10).
+> - **One hotkey that works out what you mean** (#5): there are still three.
+> - **Step card buttons** (#9): still **Done**, **Done, check it** and I'm stuck. Settle it with D-94, which adds more.
+> - **First run**: ending with a real answer is built on `feat/first-minute`, not merged.
+>
+> The wording (#7), quick view (#11) and clock (#12) items weren't checked again. Once they are, move what's left to BRAINSTORM and delete this file.
+
 ## How to use this doc
 
 Each issue has a **Problem** and **Actions**. When you take one on, plan it as a DEVLOG entry and tick it here with the entry's number (`→ D-xx`). When an action is dropped, strike it and say why in one line.

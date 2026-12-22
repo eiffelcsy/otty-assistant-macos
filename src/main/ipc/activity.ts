@@ -18,7 +18,10 @@ export function registerActivity(): void {
     const item = await find(id)
     const chatId = item?.chatId
     if (!chatId) return
-    if (item.work?.chatId === chatId) return void (await chat.openWork(chatId, id))
+    if (item.work?.chatId === chatId) {
+      await chat.openWork(chatId, id)
+      return
+    }
     const report = jobs.report(chatId)
     if (report && !getStored().rememberChats) chat.showThread(report)
     else await chat.open(chatId)

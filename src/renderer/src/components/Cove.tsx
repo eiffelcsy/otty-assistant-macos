@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { m, useMotionValue, useReducedMotion, useSpring, type MotionValue } from 'motion/react'
+import { createTickleDetector, type OttyMoodSnapshot } from '../../../shared/ottyMood'
 import dawnShore from '../assets/cove/cove-dawn-shore.webp'
 import dawnWater from '../assets/cove/cove-dawn-water.webp'
 import dayShore from '../assets/cove/cove-day-shore.webp'
@@ -23,6 +24,7 @@ import { coveGlass, coveTime, untilNextCove, type CoveTime } from '../lib/cove'
 import { leafShift, nextVisit, type Visit } from '../lib/visitors'
 import { T, glide } from '../lib/motion'
 import { InWater, Ripple, RefractFilter } from './InWater'
+import { RigGroup, RigOtty, type RigEmoteEvent } from './RigOtty'
 
 const PAINTINGS: Record<CoveTime, [shore: string, water: string, sky: string]> = {
   dawn: [dawnShore, dawnWater, dawnSky],
@@ -289,16 +291,55 @@ export function CoveOtty() {
   const [squish, setSquish] = useState(0)
   const [arriving] = useState(() => !arrived)
   const { time } = useCoveTime()
+  const [snapshot, setSnapshot] = useState<OttyMoodSnapshot | null>(null)
+  const [localEmote, setLocalEmote] = useState<RigEmoteEvent | null>(null)
+  const tickle = useMemo(() => createTickleDetector(), [])
+
+  useEffect(() => window.otty?.onOttyMood?.(setSnapshot), [])
+
+  const mood = snapshot?.mood ?? 'idle'
+  const active = !(snapshot?.paused ?? false)
+  const emote = snapshot?.emote ?? localEmote
+  const triggerLocal = (name: RigEmoteEvent['name']) => setLocalEmote((prev) => ({ id: (prev?.id ?? 0) + 1, name }))
+
   return (
-    <button className="cove-otty" aria-label="Otty" data-arriving={arriving || undefined} onClick={() => setSquish((n) => n + 1)}>
+    <button
+      className="cove-otty"
+      aria-label="Otty"
+      data-arriving={arriving || undefined}
+      onClick={() => {
+        setSquish((n) => n + 1)
+        if (window.otty?.petInteract) window.otty.petInteract('pat')
+        else triggerLocal('heart')
+      }}
+      onPointerMove={(e) => {
+        if (!tickle.move(e.clientX)) return
+        if (window.otty?.petInteract) window.otty.petInteract('tickle')
+        else triggerLocal('tickle')
+      }}
+      onPointerLeave={() => tickle.reset()}
+    >
       <span key={squish} className={`cove-otty__squish${squish ? ' cove-otty__squish--on' : ''}`}>
-        <span className="cove-otty__body">
-          <img className="cove-otty__refl" src={float} alt="" draggable={false} />
-          {/* The ripple goes over the submerged part and under the part above the water, as in the pool (D-83). */}
-          <InWater part="under" water={PAINTINGS[time][1]} maskSrc={float} frames={<img className="cove-otty__img" src={float} alt="" draggable={false} />} />
-          <Ripple trigger={squish} className="cove-otty__ripple" />
-          <InWater part="above" className="cove-otty__above" water={PAINTINGS[time][1]} maskSrc={float} frames={<img className="cove-otty__img" src={float} alt="" draggable={false} />} />
-        </span>
+        <RigGroup>
+          <span className="cove-otty__body">
+            <img className="cove-otty__refl" src={float} alt="" draggable={false} />
+            {/* The ripple goes over the submerged part and under the part above the water, as in the pool (D-83). */}
+            <InWater
+              part="under"
+              water={PAINTINGS[time][1]}
+              maskSrc={float}
+              frames={<RigOtty part="under" src={float} frameClassName="cove-otty__img" mood={mood} emote={emote} active={active} lookMode="window" />}
+            />
+            <Ripple trigger={squish} className="cove-otty__ripple" />
+            <InWater
+              part="above"
+              className="cove-otty__above"
+              water={PAINTINGS[time][1]}
+              maskSrc={float}
+              frames={<RigOtty part="above" src={float} frameClassName="cove-otty__img" mood={mood} emote={emote} active={active} lookMode="window" />}
+            />
+          </span>
+        </RigGroup>
       </span>
     </button>
   )

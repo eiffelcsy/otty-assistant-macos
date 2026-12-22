@@ -57,12 +57,15 @@ async function post(config: OpenAiConfig, body: object, signal?: AbortSignal): P
   return res
 }
 
-async function* sse(res: Response): AsyncGenerator<any> {
+async function* sse(res: Response, profile: Profile): AsyncGenerator<any> {
   const reader = res.body!.getReader()
   const decoder = new TextDecoder()
   let buf = ''
   for (;;) {
-    const { done, value } = await reader.read()
+    // The connection can drop part way through a reply, too.
+    const { done, value } = await reader.read().catch((err) => {
+      throw networkError(err, profile)
+    })
     if (done) return
     buf += decoder.decode(value, { stream: true })
     let nl: number
@@ -122,7 +125,7 @@ export function openAiProvider(config: () => OpenAiConfig): Provider {
       let usage: Usage | undefined
       const calls: ToolCall[] = []
 
-      for await (const chunk of sse(res)) {
+      for await (const chunk of sse(res, c.profile)) {
         if (chunk.usage) {
           usage = usageOf(chunk.usage)
           if (measure) logCache(chunk.usage, firstToken - sentAt)

@@ -97,8 +97,20 @@ async function assertPublic(url: URL, resolve: Resolve): Promise<void> {
   if (!addresses.length || addresses.some(isPrivateAddress)) throw blocked()
 }
 
+const META_CHARSET = /<meta[^>]+charset=["']?([\w-]+)/i
+
+/** Text in the charset its header or its <meta> tag names: many Chinese pages are still in GBK or Big5. */
+function decodeBody(bytes: Buffer, type: string): string {
+  const charset = type.match(/charset=["']?([\w-]+)/i)?.[1] ?? bytes.toString('latin1', 0, 1024).match(META_CHARSET)?.[1]
+  try {
+    return new TextDecoder(charset).decode(bytes)
+  } catch {
+    return bytes.toString('utf8') // a charset nobody knows
+  }
+}
+
 /** The body as text, stopping at the size limit. */
-async function bodyText(res: Response): Promise<string> {
+async function bodyText(res: Response, type: string): Promise<string> {
   const reader = res.body?.getReader()
   if (!reader) return ''
   const chunks: Uint8Array[] = []
@@ -110,7 +122,7 @@ async function bodyText(res: Response): Promise<string> {
     size += value.length
   }
   await reader.cancel().catch(() => {})
-  return Buffer.concat(chunks).toString('utf8')
+  return decodeBody(Buffer.concat(chunks), type)
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“' }
@@ -215,7 +227,7 @@ async function readThrough(start: URL, dispatcher: ReturnType<typeof connectingV
     if (!res.ok) throw new WebError('That page couldn’t be opened. It may need a sign-in.', false)
     const type = res.headers.get('content-type') ?? ''
     if (!READABLE.test(type)) throw new WebError('That address isn’t a page Otty can read.', false)
-    const raw = await bodyText(res)
+    const raw = await bodyText(res, type)
     const { title, text } = /plain/i.test(type) ? { title: '', text: raw.trim() } : htmlToText(raw)
     if (!text) throw new WebError('That page had no text Otty could read.', false)
     return formatPage(title, url.href, text)
