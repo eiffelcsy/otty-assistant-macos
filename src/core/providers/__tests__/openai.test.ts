@@ -144,3 +144,13 @@ describe('openAiProvider', () => {
     await expect(collect()).rejects.toMatchObject({ kind: 'network' })
   })
 })
+
+describe('what a request used', () => {
+  it.each([
+    [{ prompt_tokens: 9, completion_tokens: 2, prompt_cache_hit_tokens: 7 }],
+    [{ prompt_tokens: 9, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 7 } }]
+  ])('reads the cached part as DeepSeek and OpenAI say it', async (usage) => {
+    vi.stubGlobal('fetch', async () => Response.json({ model: 'm', choices: [{ message: { content: 'Hi' } }], usage }))
+    expect((await provider.complete({ messages: [] })).usage).toEqual({ input: 9, output: 2, cached: 7 })
+  })
+})

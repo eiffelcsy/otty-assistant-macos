@@ -23,7 +23,7 @@ function offered(): Set<string> {
 describe('tool safety labels', () => {
   it('labels every tool the model can be offered, and nothing else', () => {
     // Connection tools are offered only with a connection saved (D-54), and none is in these tests.
-    expect([...offered()].sort()).toEqual(Object.keys(SAFETY).filter((n) => !CONNECTION_TOOLS.includes(n)).sort())
+    expect([...offered()].sort()).toEqual(Object.keys(SAFETY).filter((n) => !CONNECTION_TOOLS.includes(n) && n !== 'delegate').sort())
   })
 
   it('works out the lists from the table, and they match what Otty has always done', () => {

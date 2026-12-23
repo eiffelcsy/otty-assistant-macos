@@ -2,10 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { decide, grantFor, permit, type PolicyRun } from '../policy'
-import { CHAT_TOOLS, JOB_TOOLS, SAFETY } from '../toolSafety'
+import { JOB_TOOLS, SAFETY } from '../toolSafety'
 
 const NUS = 'https://www.nus.edu.sg/calendar'
-const run = (over: Partial<PolicyRun> = {}): PolicyRun => ({ allowed: CHAT_TOOLS, knownUrl: () => false, ...over })
+const run = (over: Partial<PolicyRun> = {}): PolicyRun => ({ allowed: new Set(Object.keys(SAFETY)), knownUrl: () => false, ...over })
 const granted: PolicyRun['granted'] = (tool, host) => tool === 'read_page' && host === 'www.nus.edu.sg'
 const both = { private: true, outside: true }
 
@@ -24,7 +24,8 @@ describe('one decision for every tool call', () => {
 
   it('anything whose change or words can’t be taken back asks, unless it only reads, copies or uses a known address', () => {
     const quiet = Object.entries(SAFETY).filter(([, s]) => s.asks === 'never' && (s.leaves || s.changes === 'lasting')).map(([n]) => n)
-    expect(quiet).toEqual(['copy_to_clipboard'])
+    // `delegate` (D-100) sends a job's own words to the same model the job already talks to.
+    expect(quiet).toEqual(['copy_to_clipboard', 'delegate'])
   })
 
   it('reads an address Otty knows, and refuses one the user already said no to, granted or not', () => {

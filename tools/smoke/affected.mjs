@@ -53,7 +53,7 @@ export const AREAS = [
   [['src/core/calendar/**', 'src/renderer/src/calendar/**', 'src/core/tools/calendar.ts', 'src/main/ipc/calendar.ts', 'tools/otty-calendar/**'], ['calendar', 'home', 'connections']],
   [['src/core/logbook/**', 'src/renderer/src/panel/logbook/**', 'src/main/ipc/activity.ts'], ['logbook', 'ledger', 'sent', 'jobs', 'home']],
   [['src/core/home/**', 'src/renderer/src/home/**', 'src/shared/homeWidgets.ts'], ['home', 'flow', 'quiet']],
-  [['src/core/jobs/**', 'src/shared/repeat.ts', 'src/shared/cap.ts'], ['jobs', 'schedule', 'logbook', 'activity', 'long', 'home', 'work']],
+  [['src/core/jobs/**', 'src/core/runs/**', 'src/core/tools/delegate.ts', 'src/shared/repeat.ts', 'src/shared/cap.ts'], ['engine', 'jobs', 'schedule', 'logbook', 'activity', 'long', 'home', 'work']],
   [['src/core/connections/**', 'src/main/ipc/connections.ts', 'src/renderer/src/components/ConnectForm.tsx', 'src/shared/connectionDraft.ts'], ['connections', 'calendar']],
   [['src/main/files/**', 'src/renderer/src/components/FileChips.tsx', 'src/renderer/src/lib/useAttachments.ts'], ['files', 'keys']],
   [['src/core/memory/**'], ['memory', 'rewind']],

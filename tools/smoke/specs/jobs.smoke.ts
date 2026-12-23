@@ -105,7 +105,7 @@ test.describe('the card', () => {
     await expect(look(panel)).toContainText(/\d+ pages? read/)
     // The job was only given its brief and the read-only tools.
     const first = jobRequests(world)[0]
-    expect(toolNames(first).sort()).toEqual(['read_page', 'search_web'])
+    expect(toolNames(first).sort()).toEqual(['delegate', 'read_page', 'search_web'])
     expect((first.messages ?? []).map((m) => textOf(m.content)).join('\n')).not.toContain(RAIL.question)
   })
 })

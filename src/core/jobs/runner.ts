@@ -204,7 +204,7 @@ export class JobRunner {
   }
 
   private ping(): void {
-    for (const hear of [...this.ears]) hear()
+    for (const hear of this.ears) hear()
   }
 
   /** Resolves at the next change, or when `signal` aborts. */
