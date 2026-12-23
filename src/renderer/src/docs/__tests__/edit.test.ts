@@ -3,7 +3,7 @@ import { blockType, enter, heading, indent, link, parseTable, toggleCheck, wrap,
 
 describe('the editor’s keys', () => {
   it('cuts a paragraph, carries a list on, and leaves it on an empty item', () => {
-    expect(enter('one two', 4, 4)).toEqual({ split: ['one', 'two'] })
+    expect(enter('one two', 4, 4)).toEqual({ split: ['one ', 'two'] })
     expect(enter('- [x] a', 7, 7)).toEqual({ edit: { text: '- [x] a\n- [ ] ', from: 14, to: 14 } })
     expect(enter('2. a', 4, 4)).toMatchObject({ edit: { text: '2. a\n3. ' } })
     expect(enter('- a\n- ', 6, 6)).toEqual({ split: ['- a', ''] })

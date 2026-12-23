@@ -1,5 +1,4 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { randomUUID } from 'crypto'
 import { applyChanges, diffBlocks, docPreview, rebase } from '../../shared/docs/blocks'
 import type { DocKind, DocProposal, DocSummary, DocVersion, DocVersionInfo, DocView, OttyDoc } from '../../shared/types'
 
@@ -83,7 +82,7 @@ export class DocStore {
   create({ kind, title, content, madeBy, chatId }: NewDoc): OttyDoc | undefined {
     if (content.length > MAX_CONTENT) return undefined
     const at = this.now()
-    const doc: OttyDoc = { id: randomUUID(), kind, title: cleanTitle(title), ...(chatId ? { chatId } : {}), current: 1, createdAt: at, updatedAt: at }
+    const doc: OttyDoc = { id: crypto.randomUUID(), kind, title: cleanTitle(title), ...(chatId ? { chatId } : {}), current: 1, createdAt: at, updatedAt: at }
     this.rows.put(doc)
     this.rows.putVersion({ docId: doc.id, n: 1, base: 0, body: content, madeBy, status: 'current', note: '', at })
     this.changed(doc.id)

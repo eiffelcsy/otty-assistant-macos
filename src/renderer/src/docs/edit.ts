@@ -49,7 +49,8 @@ export function enter(text: string, from: number, to: number): Entered {
     const next = type === 'quote' ? '> ' : `${mark[1]}${mark[2].replace(/\d+/, (n) => String(Number(n) + 1))}${mark[3]}${mark[4] ? '[ ] ' : ''}`
     return { edit: at(`${head}\n${next}${tail}`, from + 1 + next.length) }
   }
-  return { split: [head.replace(/\s+$/, ''), tail.replace(/^\s+/, '')] }
+  // The space stays with the first half, where it can't be seen, so Backspace puts the line back as it was.
+  return { split: [head.replace(/\n+$/, '') + (/^ */.exec(tail)?.[0] ?? ''), tail.replace(/^\s+/, '')] }
 }
 
 /** Tab and ⇧Tab in a list: the lines in the selection, one level in or out. Null outside a list. */

@@ -97,6 +97,7 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
   /** What main has, and what's typed but not yet sent to it. */
   const stored = useRef({ body: '', n: 0 })
   const pending = useRef<string | null>(null)
+  const wrote = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const load = useCallback(async () => {
@@ -115,8 +116,10 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
     async (done = false) => {
       clearTimeout(timer.current)
       const text = pending.current
-      if (text === null && !done) return
+      // Leaving only ever ends a version this visit typed into: before the page has loaded there's nothing to send.
+      if (stored.current.n === 0 || (text === null && !(done && wrote.current))) return
       pending.current = null
+      wrote.current = !done
       stored.current.body = text ?? stored.current.body
       const n = await window.otty.saveDoc(id, stored.current.body, stored.current.n, done)
       if (n) stored.current.n = n

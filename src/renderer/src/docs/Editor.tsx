@@ -480,7 +480,11 @@ function Suggestion({ change, onDecide }: { change: Change; onDecide?: (ids: str
     <div className={`doc-change doc-change--${change.kind} doc-block--${blockType(text)}`} data-change={change.id} tabIndex={0} role="group" aria-label={change.kind === 'add' ? t('Added by Otty') : change.kind === 'remove' ? t('Removed by Otty') : t('Changed by Otty')}>
       {marks ? (
         <p className="doc-change__words">
-          {marks.map((p, i) => (p.kind === 'same' ? p.text : p.kind === 'added' ? <ins key={i}>{p.text}</ins> : <del key={i}>{p.text}</del>))}
+          {marks.map((p, i) => {
+            // The marks of bold, struck and headings aren't words to read.
+            const words = p.text.replace(/\*\*|~~|^#{1,6} /g, '')
+            return p.kind === 'same' ? words : p.kind === 'added' ? <ins key={i}>{words}</ins> : <del key={i}>{words}</del>
+          })}
         </p>
       ) : (
         <>

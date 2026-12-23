@@ -337,7 +337,7 @@ function Header(p: FrameProps & { compact: boolean; scrolled: boolean; lead?: Re
         {p.actions}
         {/* Pause has one place at each width: here when compact, at the foot of the rail or sidebar otherwise. */}
         {p.compact && <PauseButton paused={p.paused} />}
-        {(p.compact || (p.place === 'chat' && !p.list)) && (
+        {((p.compact && !p.titleNode) || (p.place === 'chat' && !p.list)) && (
           <button className="icon-btn" title="New chat ⌘N" aria-label="New chat" onClick={p.onNewChat}>
             <Icon name="comment-medical" />
           </button>
