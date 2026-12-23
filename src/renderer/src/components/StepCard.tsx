@@ -1,6 +1,10 @@
-import { useState } from 'react'
-import type { PressOffer, Step, StepCard as Card } from '../../../shared/types'
+import { useEffect, useRef, useState } from 'react'
+import type { PressOffer, Step, StepCard as Card, StepSpot } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
+import { checklistCode } from '../../../shared/checklist'
+import { ConfirmCard } from './ConfirmCard'
 import { Icon } from './Icon'
+import { KeepList } from './KeepList'
 
 /** The button's words. With no app to act in, only what works anywhere gets one. */
 function buttonLabel(step: Step, app?: string): string | null {
@@ -21,7 +25,34 @@ function buttonLabel(step: Step, app?: string): string | null {
   }
 }
 
-function StepRow({ answerId, step, index, current, app, stuck }: { answerId: string; step: Step; index: number; current: boolean; app?: string; stuck: boolean }) {
+/** D-113: the step's control, cut out of the picture the question carried, ringed. */
+const CROP = { w: 280, h: 140 }
+function Spot({ spot, n }: { spot: StepSpot; n: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const { box } = spot
+  // Twice the control's size at least, at most the picture itself.
+  const w = Math.min(spot.width, Math.max(CROP.w, box.width * 2))
+  const h = Math.min(spot.height, Math.max(CROP.h, box.height * 3))
+  const x = Math.max(0, Math.min(spot.width - w, box.x + box.width / 2 - w / 2))
+  const y = Math.max(0, Math.min(spot.height - h, box.y + box.height / 2 - h / 2))
+  const scale = Math.min(1, CROP.w / w, CROP.h / h)
+  useEffect(() => {
+    const img = new Image()
+    img.onload = () => canvas.current?.getContext('2d')?.drawImage(img, x, y, w, h, 0, 0, w * scale, h * scale)
+    img.src = spot.src
+  }, [spot.src, x, y, w, h, scale])
+  const at = { left: (box.x - x) * scale, top: (box.y - y) * scale, width: box.width * scale, height: box.height * scale }
+  return (
+    <figure className="step__spot" role="img" aria-label={t('Step {n} on your picture', { n })} style={{ width: w * scale, height: h * scale }}>
+      <canvas ref={canvas} width={Math.round(w * scale)} height={Math.round(h * scale)} />
+      <span className="step__spot-box" style={at}>
+        <span className="step__spot-n">{n}</span>
+      </span>
+    </figure>
+  )
+}
+
+function StepRow({ answerId, step, index, current, app, stuck, spot }: { answerId: string; step: Step; index: number; current: boolean; app?: string; stuck: boolean; spot?: StepSpot }) {
   const [sure, setSure] = useState(false)
   const [working, setWorking] = useState(false)
   /** After Show me: whether Otty can press what the paw is on, and whether it asks first. */
@@ -74,7 +105,7 @@ function StepRow({ answerId, step, index, current, app, stuck }: { answerId: str
                 Show me
               </button>
             )}
-            {offer && (
+            {typeof offer === 'string' && (
               <button className={`btn btn--small ${offer === 'ask' ? 'btn--warn' : 'btn--soft'}`} onClick={() => void pressIt()}>
                 {offerSure ? 'Sure? Press it' : 'Press it for me'}
               </button>
@@ -96,14 +127,25 @@ function StepRow({ answerId, step, index, current, app, stuck }: { answerId: str
             )}
           </div>
         )}
+        {spot && !step.done && <Spot spot={spot} n={index + 1} />}
         {step.note && <div className="step__note">{step.note}</div>}
+        {offer && typeof offer === 'object' && (
+          <ConfirmCard
+            confirmId={`look-${answerId}-${index}`}
+            card={offer.look}
+            since={Date.now()}
+            onAnswer={async (yes) => {
+              setOffer(await window.otty.lookStep(answerId, index, yes))
+            }}
+          />
+        )}
         {current && stuck && (
           <div className="step__row">
             <button className="btn btn--small btn--soft" onClick={() => void window.otty.tickStep(answerId, index, true)}>
               Done
             </button>
-            <button className="btn btn--small btn--soft" onClick={() => void window.otty.checkStep(answerId, index)}>
-              Done, check it
+            <button className="icon-btn" title={t('Let Otty check it')} aria-label={t('Let Otty check it')} onClick={() => void window.otty.checkStep(answerId, index)}>
+              <Icon name="eye" />
             </button>
             <button className="step__stuck" onClick={() => void window.otty.stuckOnStep(answerId, index)}>
               I’m stuck
@@ -139,7 +181,28 @@ function StartFirst({ answerId, start }: { answerId: string; start: NonNullable<
 }
 
 /** A checklist under an answer. The model proposes; nothing happens until the user presses a button. */
-export function StepCard({ answerId, card, guiding = false, stuck = true }: { answerId: string; card: Card; guiding?: boolean; stuck?: boolean }) {
+/** "Worked here before · Pages 14.2", or the page the steps came from. Nothing when it's what the model knows. */
+function From({ from }: { from: NonNullable<Card['from']> }) {
+  if (from.kind === 'page') {
+    return (
+      <div className="step-card__from">
+        <a href={from.url} target="_blank" rel="noreferrer">
+          {t('From {host}', { host: new URL(from.url).hostname.replace(/^www\./, '') })}
+        </a>
+      </div>
+    )
+  }
+  const app = [from.app, from.version].filter(Boolean).join(' ')
+  return <div className="step-card__from">{from.now ? t('Worked in {app}. You have {now}.', { app, now: from.now }) : t('Worked here before · {app}', { app })}</div>
+}
+
+export function StepCard({ answerId, card, guiding = false, stuck = true, keepAt = -1 }: { answerId: string; card: Card; guiding?: boolean; stuck?: boolean; keepAt?: number }) {
+  const [spots, setSpots] = useState<StepSpot[]>([])
+  // Read once the answer is finished, so the steps are all there.
+  const aims = stuck ? checklistCode(card) : ''
+  useEffect(() => {
+    if (aims) void window.otty.stepSpots?.(answerId).then(setSpots, () => {})
+  }, [answerId, aims])
   const done = card.steps.filter((s) => s.done).length
   const current = card.steps.findIndex((s) => !s.done)
   const left = card.steps.filter((s) => !s.done && s.target).length
@@ -150,10 +213,11 @@ export function StepCard({ answerId, card, guiding = false, stuck = true }: { an
         <span className="step-card__count">
           {done} of {card.steps.length}
         </span>
+        {keepAt >= 0 && <KeepList answerId={answerId} index={keepAt} />}
       </div>
       <ol className="step-list">
         {card.steps.map((s, i) => (
-          <StepRow key={i} answerId={answerId} step={s} index={i} current={i === current} app={card.app?.name} stuck={stuck} />
+          <StepRow key={i} answerId={answerId} step={s} index={i} current={i === current} app={card.app?.name} stuck={stuck} spot={spots.find((x) => x.index === i)} />
         ))}
       </ol>
       {/* D-94: one place to point at is Show me's; two or more, Otty can follow along. */}
@@ -177,6 +241,7 @@ export function StepCard({ answerId, card, guiding = false, stuck = true }: { an
         )
       )}
       {card.start && !card.steps[0].done && <StartFirst answerId={answerId} start={card.start} />}
+      {card.from && <From from={card.from} />}
     </div>
   )
 }

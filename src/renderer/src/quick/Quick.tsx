@@ -327,16 +327,18 @@ export function Quick() {
                 <span className="quick__go">
                   {captures.length > 0 && captures.length < MAX_CAPTURES && (
                     <button
-                      className={`quick__key${pinned ? ' quick__key--on' : ''}`}
-                      title="Keep this open while you highlight or snip in other apps"
+                      className={`icon-btn${pinned ? ' icon-btn--on' : ''}`}
+                      title="Add more: keep this open while you highlight or snip in other apps"
+                      aria-label="Add more"
+                      aria-pressed={pinned}
                       onClick={() => setPinned((on) => !on)}
                     >
-                      <Icon name="plus" /> add more
+                      <Icon name="plus" />
                     </button>
                   )}
                   {proofread && (
-                    <button className="quick__key" title="Fix mistakes and explain each one" onClick={() => ask(proofread)}>
-                      <Icon name="pencil" /> check writing
+                    <button className="icon-btn" title="Check writing: fix mistakes and explain each one" aria-label="Check writing" onClick={() => ask(proofread)}>
+                      <Icon name="pencil" />
                     </button>
                   )}
                   {home && showSwitch && <LanguagePill home={home} value={pick} onChange={setPick} />}

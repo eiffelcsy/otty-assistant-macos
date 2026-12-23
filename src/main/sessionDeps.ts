@@ -7,6 +7,7 @@ import { getStored } from '../core/settings'
 import { chatStore, pruneOldChats } from '../core/store'
 import { eventStore } from '../core/calendar/hub'
 import type { SessionDeps } from '../core/llm'
+import { knowhowStore } from '../core/knowhow'
 
 // D-45: what a chat session reaches outside itself, wired to the app's real settings, stores and model service.
 // `ChatSession` only ever goes through these, so a test or another kind of run can hand it its own.
@@ -20,5 +21,6 @@ export const liveDeps: SessionDeps = {
   ledger: actions,
   keepHidden,
   mac: macHands,
-  eventStore
+  eventStore,
+  knowhow: knowhowStore
 }

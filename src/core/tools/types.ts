@@ -1,6 +1,6 @@
 import type { PolicyRun } from '../policy'
 import type { UndoKind } from '../ledger'
-import type { ConfirmCard, ConnectionKind, FoundTarget, StepAction, StepApp, StepTarget } from '../../shared/types'
+import type { ConfirmCard, ConnectionKind, FoundTarget, OcrLine, StepAction, StepApp, StepTarget } from '../../shared/types'
 import type { LocateResult, WatchState } from '../hands'
 import type { ActResult } from '../act/types'
 
@@ -64,6 +64,13 @@ export interface MacHands {
   /** D-94: Otty's paw points at it, without the focus. It goes by itself, or with `unpoint`. With `onEsc` it stays, and Esc says so. */
   point?(found: FoundTarget, words: string, risky: boolean, onEsc?: () => void): void
   unpoint?(): void
+  /** D-113: several controls already on screen, and numbered marks on them. */
+  locateMany?(targets: StepTarget[], app: StepApp | null): Promise<(FoundTarget | null)[]>
+  mark?(marks: { n: number; on: FoundTarget }[]): void
+  /** The words on one of the user's own pictures, read on this Mac. */
+  readWords?(dataUrl: string): Promise<OcrLine[] | null>
+  /** One window's picture, only for the look the user agreed to (`pointPicture`). */
+  windowPicture?(id: number): Promise<string | null>
 }
 
 /** Calls already made by work that can be resumed. `claim` is true only the first time for a run and call. */

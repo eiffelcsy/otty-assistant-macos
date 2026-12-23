@@ -63,7 +63,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'homeLanguage', section: 'you', title: 'Help in my own language', words: 'chinese 中文 language' },
   { id: 'languageSwitch', section: 'you', title: 'Show the language switch', words: 'chinese 中文 language toggle button en' },
   { id: 'tiles', section: 'tiles', title: 'Add a tile', words: 'button action prompt my own' },
-  { id: 'askHotkey', section: 'keys', title: 'Ask about highlighted text', words: 'hotkey shortcut key' },
+  { id: 'askHotkey', section: 'keys', title: 'Ask Otty', words: 'hotkey shortcut key highlighted text' },
   { id: 'snapHotkey', section: 'keys', title: 'Snip part of the screen', words: 'hotkey shortcut screenshot' },
   { id: 'screenHotkey', section: 'keys', title: 'The whole screen', words: 'hotkey shortcut screenshot' },
   { id: 'talkHotkey', section: 'keys', title: 'Talk to Otty', words: 'voice speak microphone dictation hotkey shortcut' },
@@ -72,6 +72,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'keepChats', section: 'privacy', title: 'Keep chats for', words: 'retention delete days' },
   { id: 'learn', section: 'privacy', title: 'Let Otty note things about me', words: 'memory learn' },
   { id: 'notebook', section: 'privacy', title: 'Open the Notebook', words: 'memory notes what otty knows' },
+  { id: 'pointPicture', section: 'privacy', title: 'Let Otty look at a window to find a button', words: 'picture screenshot show me point' },
   { id: 'shareAppContext', section: 'privacy', title: 'Tell Otty which app I’m using', words: 'window title page address' },
   { id: 'sent', section: 'privacy', title: 'See what left my Mac', words: 'sent privacy log' },
   { id: 'changed', section: 'privacy', title: 'See what Otty changed', words: 'ledger undo' },
@@ -153,6 +154,8 @@ function summary(id: SectionId, s: PublicSettings, usage: UsageReport | null, li
 export function Settings({ settings, onSaved, section, onSection, onOpenLogbook, onOpenNotebook }: Props) {
   const [usage, setUsage] = useState<UsageReport | null>(null)
   const [query, setQuery] = useState('')
+  /** "More shortcuts" is unfolded. */
+  const [allKeys, setAllKeys] = useState(false)
   const [found, setFound] = useState<string | null>(null)
   const [saved, setSaved] = useState(0)
   const [failed, setFailed] = useState<SettableKey | null>(null)
@@ -250,6 +253,8 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
   }
 
   const row = (id: string) => ({ found: found === id, failed: failed === id })
+  // A shortcut that needs a change, or one that was searched for, is never folded away.
+  const moreKeys = allKeys || (['snapHotkey', 'screenHotkey'] as const).some((k) => found === k || clash === k || settings.takenHotkeys.includes(settings[k]))
   const title = SECTIONS.find((s) => s.id === section)!.title
   return (
     <div className="settings">
@@ -370,16 +375,20 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
         <Group label="Shortcuts">
           {(
             [
-              ['askHotkey', 'Ask about highlighted text', undefined],
-              ['snapHotkey', 'Snip part of the screen', undefined],
-              ['screenHotkey', 'The whole screen', 'Includes everything on it, such as notifications and other windows. Nothing is sent until you ask.'],
-              ['talkHotkey', 'Talk to Otty', 'Hold it while you talk. Your Mac turns it into words, and you send them.']
+              ['askHotkey', t('Ask Otty'), t('Selected words, a part of the screen, or press it twice for all of it')],
+              ['talkHotkey', 'Talk to Otty', 'Hold it while you talk. Your Mac turns it into words, and you send them.'],
+              ...(moreKeys
+                ? ([
+                    ['snapHotkey', 'Snip part of the screen', undefined],
+                    ['screenHotkey', 'The whole screen', 'Includes everything on it, such as notifications and other windows. Nothing is sent until you ask.']
+                  ] as const)
+                : [])
             ] as const
-          ).map(([key, t, d]) => (
+          ).map(([key, title, d]) => (
             <KeysRow
               key={key}
               {...row(key)}
-              title={t}
+              title={title}
               description={d}
               value={settings[key]}
               clash={clash === key || settings.takenHotkeys.includes(settings[key])}
@@ -388,6 +397,11 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               onChange={(v) => void record(key, v)}
             />
           ))}
+          {!moreKeys && (
+            <button className="btn btn--quiet btn--small" onClick={() => setAllKeys(true)}>
+              {t('More shortcuts')}
+            </button>
+          )}
           <ChoiceRow
             {...row('talkLanguage')}
             title="I talk in"
@@ -525,6 +539,13 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
           description="The app’s name, window title and page address (without anything after “?”)."
           on={shown.shareAppContext}
           onChange={(v) => void save('shareAppContext', v)}
+        />
+        <SwitchRow
+          {...row('pointPicture')}
+          title={t('Let Otty look at a window to find a button')}
+          description={t('Only when it can’t find it by name. Sends one picture of that window to your model.')}
+          on={shown.pointPicture}
+          onChange={(v) => void save('pointPicture', v)}
         />
       </Group>
       {settings.grants.length > 0 && (

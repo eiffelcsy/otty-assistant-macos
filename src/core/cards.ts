@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { domainToUnicode } from 'node:url'
 import type { ConfirmCard, Receipt } from '../shared/types'
 import { describeWhen } from '../shared/when'
@@ -74,4 +75,14 @@ export function receiptFor(card: ConfirmCard, allowed: boolean, why?: string): R
   const what = card.kind === 'use' ? `${card.service}: ${card.item}` : card.host ?? (card.query !== undefined ? `“${cut(card.query, 60)}”` : `“${card.item ?? ''}”`)
   const verb = !allowed ? 'Skipped' : card.kind === 'job' && card.yes === 'Schedule it' ? 'Scheduled' : DONE[card.kind]
   return { allowed, verb, what, ...(why ? { why } : {}) }
+}
+
+/** One picture of one window, to find a button that has no name (D-113). */
+export function pictureCard(app: string, label: string, service: string): ConfirmCard {
+  return {
+    kind: 'use',
+    title: t('Look at your {app} window to find “{label}”?', { app, label: cut(label, 60) }),
+    yes: t('Send one picture'),
+    item: t('One picture goes to {service}.', { service })
+  }
 }

@@ -125,7 +125,16 @@ export interface FoundTarget {
 }
 
 /** After Show me: Otty can press that control (`ask`: only after a "Sure?"), or null when it's the user's to press. */
-export type PressOffer = 'press' | 'ask' | null
+export type PressOffer = 'press' | 'ask' | { look: ConfirmCard } | null
+
+/** A step's control found on a picture the question carried (D-113), in that picture's pixels. */
+export interface StepSpot {
+  index: number
+  src: string
+  width: number
+  height: number
+  box: { x: number; y: number; width: number; height: number }
+}
 
 /** What the pointing window shows (D-94): where, in the window's own points, and what Otty says beside it. */
 /** A small numbered mark on a control of a later step (D-113). */
@@ -277,6 +286,8 @@ export interface PublicSettings {
   onboarded: boolean
   /** Send the frontmost app's name, window title and page address with each question. */
   shareAppContext: boolean
+  /** "Let Otty look at a window to find a button": one picture of that window may go to the model. */
+  pointPicture: boolean
   /** Save chats (text only) to disk so they show under Recent chats. */
   rememberChats: boolean
   keepChats: KeepChats
@@ -393,6 +404,7 @@ export type SettableKey =
   | 'openAtLogin'
   | 'thinking'
   | 'shareAppContext'
+  | 'pointPicture'
   | 'rememberChats'
   | 'learn'
   | 'keepChats'
@@ -1015,10 +1027,10 @@ export interface PouchItem {
   state?: boolean[]
   answerId: string
   index: number
-  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc'
+  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'checklist'
   title: string
   /** The fence language and source, drawn by Otty's own renderer. */
-  drawing: 'mermaid' | 'svg' | 'slides' | 'doc'
+  drawing: 'mermaid' | 'svg' | 'slides' | 'doc' | 'checklist'
   code: string
   /** Absent when no shelf. */
   shelf?: string
@@ -1102,6 +1114,13 @@ export interface OttyApi {
   showStep(answerId: string, index: number): Promise<PressOffer>
   /** D-94: presses the one control Show me just found. Nothing when the paw isn't on it any more. */
   pressStep(answerId: string, index: number, sure?: boolean): Promise<void>
+  /** Yes or no to one picture of the window, after Show me couldn't find the step's control. */
+  lookStep(answerId: string, index: number, yes: boolean): Promise<PressOffer>
+  stepSpots(answerId: string): Promise<StepSpot[]>
+  /** Ticks a step of a kept checklist; step -1 clears them all. */
+  checkKept(answerId: string, index: number, step: number, on: boolean): Promise<PouchItem[]>
+  /** A new chat with the kept steps as a step card. */
+  doKept(answerId: string, index: number): Promise<{ chatId: string; answerId: string } | null>
   stopShowing(): Promise<void>
   /** Guide me (D-94): the paw goes from step to step as you do them. `stopShowing` ends it. */
   guideMe(answerId: string): Promise<void>

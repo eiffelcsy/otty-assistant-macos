@@ -19,8 +19,8 @@ export type HealthProblem =
 
 const WHAT: Record<HotkeySetting, string> = {
   askHotkey: 'asking about highlighted text',
-  snapHotkey: 'snapping part of the screen',
-  screenHotkey: 'capturing the whole screen',
+  snapHotkey: 'snipping part of the screen',
+  screenHotkey: 'snipping the whole screen',
   talkHotkey: 'talking to Otty'
 }
 

@@ -14,7 +14,7 @@ export function setHandsHelper(path: () => string): void {
 }
 
 /** The app's front window, handed back when nothing in it goes by the label, so its words can be read instead. */
-export type HandsWindow = Pick<FoundTarget, 'x' | 'y' | 'width' | 'height' | 'pid'> & { id: number; secure?: boolean }
+export type HandsWindow = Pick<FoundTarget, 'x' | 'y' | 'width' | 'height' | 'pid'> & { id: number; secure?: boolean; app?: string; bundleId?: string }
 
 export type LocateResult = { found: FoundTarget } | { found: null; why: 'no-access' | 'no-app' | 'not-found' | 'twice' | 'timeout' | 'failed'; window?: HandsWindow }
 
@@ -53,7 +53,7 @@ export function readFound(stdout: string): LocateResult {
   return {
     found: null,
     why: WHY.has(data.why as string) ? (data.why as 'not-found') : 'failed',
-    ...(isBox(w) && Number.isInteger(w.id) ? { window: { id: w.id as number, x: w.x, y: w.y, width: w.width, height: w.height, ...(Number.isInteger(w.pid) ? { pid: w.pid as number } : {}), ...(w.secure === true ? { secure: true } : {}) } } : {})
+    ...(isBox(w) && Number.isInteger(w.id) ? { window: { id: w.id as number, x: w.x, y: w.y, width: w.width, height: w.height, ...(Number.isInteger(w.pid) ? { pid: w.pid as number } : {}), ...(w.secure === true ? { secure: true } : {}), ...(typeof w.app === 'string' && w.app ? { app: w.app.slice(0, 60) } : {}), ...(typeof w.bundle === 'string' && w.bundle ? { bundleId: w.bundle } : {}) } } : {})
   }
 }
 

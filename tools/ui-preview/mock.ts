@@ -147,6 +147,7 @@ const settings: PublicSettings = {
   takenHotkeys: q.get('taken') || scene === 'settings-keys' ? ['Command+Alt+Shift+Space'] : [],
   onboarded: scene !== 'onboarding',
   shareAppContext: true,
+  pointPicture: false,
   rememberChats: true,
   keepChats: '1y',
   homeLanguage: q.get('home') === 'none' ? null : 'zh-HK',

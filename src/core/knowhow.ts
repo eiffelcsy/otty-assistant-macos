@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { findRanges, fold, parseQuery } from '../shared/match'
 import { maskSecrets } from '../shared/secrets'
+import { database } from './store'
 
 // Know-how that stays (D-113): steps that worked here before, by app and version. Saved only when Guide me finished
 // them, so it's what really worked. Controls only: never anything the user typed into an app.
@@ -111,4 +112,18 @@ export function knowhowNote(rows: Knowhow[], app: string): string {
   if (!rows.length) return ''
   const one = (k: Knowhow) => `${k.task}${k.version ? ` (version ${k.version})` : ''}: ${k.steps.map((s, i) => `${i + 1}. ${s.text}${s.target ? ` [${s.target}]` : ''}`).join(' ')}`
   return `[Steps that worked before in ${app}: ${rows.map(one).join(' | ')}. The screen wins over these.]`
+}
+
+let store: KnowhowStore | null = null
+
+export function knowhowStore(): KnowhowStore {
+  if (!store) {
+    try {
+      store = new SqliteKnowhow(database())
+    } catch (err) {
+      console.error('Could not open what Otty knows how to do', err)
+      store = new MemoryKnowhow()
+    }
+  }
+  return store
 }

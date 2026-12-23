@@ -3,6 +3,8 @@ import type { PouchItem } from '../../../shared/types'
 import type { Drawn } from '../draw/render'
 import { SlideView } from '../draw/SlideView'
 import { ChoiceRow } from '../panel/settings/rows'
+import { t } from '../../../shared/i18n'
+import { parseChecklist } from '../../../shared/checklist'
 import { docLines, drawOne, fromLine } from './Stone'
 
 // A stone's card (D-77, Spec 12 Part 4): the picture big, its shelf, and what to do with it. Esc closes it.
@@ -19,9 +21,12 @@ interface Props {
   onShelf: (shelf: string | null) => void
   onOpenChat: (chatId: string, answerId: string) => void
   onPutBack: () => void
+  /** A checklist's tick; step -1 clears them all. */
+  onCheck: (step: number, on: boolean) => void
+  onDo: () => void
 }
 
-export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBack }: Props) {
+export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBack, onCheck, onDo }: Props) {
   const card = useRef<HTMLDivElement>(null)
   const [picture, setPicture] = useState<Drawn | null>(null)
   const [adding, setAdding] = useState(false)
@@ -63,6 +68,9 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
 
   return (
     <div className="pouch-card" role="dialog" aria-label={item.title} tabIndex={-1} ref={card} onKeyDown={onKey}>
+      {item.drawing === 'checklist' ? (
+        <KeptSteps item={item} onCheck={onCheck} />
+      ) : (
       <div className="pouch-card__pic">
         {item.drawing === 'doc' ? (
           <span className="stone__doc">{docLines(item.code)}</span>
@@ -72,6 +80,7 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
           <SlideView page={picture.pages[0]} className="pouch-card__slide" />
         ) : null}
       </div>
+      )}
       <h3 className="pouch-card__title">{item.title}</h3>
       <div className="pouch-card__from">{fromLine(item)}</div>
       {adding ? (
@@ -115,10 +124,36 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
             Go to the chat
           </button>
         )}
-        <button className="btn btn--primary" onClick={bigView} disabled={item.drawing !== 'doc' && (!picture || picture.kind === 'error')}>
+        {item.drawing === 'checklist' ? (
+          <button className="btn btn--primary" onClick={onDo}>
+            {t('Do it with me')}
+          </button>
+        ) : (
+          <button className="btn btn--primary" onClick={bigView} disabled={item.drawing !== 'doc' && (!picture || picture.kind === 'error')}>
           Open big
         </button>
+        )}
       </div>
+    </div>
+  )
+}
+
+/** A kept checklist's steps, ticked where you left them. */
+function KeptSteps({ item, onCheck }: { item: PouchItem; onCheck: (step: number, on: boolean) => void }) {
+  const list = parseChecklist(item.code)
+  return (
+    <div className="pouch-card__list">
+      {list?.steps.map((step, i) => (
+        <label key={i} className="pouch-card__step">
+          <input type="checkbox" checked={item.state?.[i] === true} onChange={(e) => onCheck(i, e.target.checked)} />
+          <span>{step.text}</span>
+        </label>
+      ))}
+      {item.state?.some(Boolean) && (
+        <button className="btn btn--quiet btn--small" onClick={() => onCheck(-1, false)}>
+          {t('Start over')}
+        </button>
+      )}
     </div>
   )
 }

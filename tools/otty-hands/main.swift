@@ -461,6 +461,6 @@ let onNow = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopEle
 if let w = onNow.first(where: { ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowOwnerPID as String] as? Int32) == app.processIdentifier }),
   let id = w[kCGWindowNumber as String] as? Int, let bounds = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: bounds)
 {
-  missing["window"] = ["id": id, "pid": Int(app.processIdentifier), "x": r.minX, "y": r.minY, "width": r.width, "height": r.height, "secure": sawSecure]
+  missing["window"] = ["id": id, "pid": Int(app.processIdentifier), "x": r.minX, "y": r.minY, "width": r.width, "height": r.height, "secure": sawSecure, "app": app.localizedName ?? "", "bundle": app.bundleIdentifier ?? ""]
 }
 emit(missing)

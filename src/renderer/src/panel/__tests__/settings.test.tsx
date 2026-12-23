@@ -29,6 +29,7 @@ const base: PublicSettings = {
   databaseFailed: false,
   onboarded: true,
   shareAppContext: true,
+  pointPicture: false,
   rememberChats: true,
   keepChats: '1y',
   homeLanguage: 'zh-HK',
