@@ -84,7 +84,7 @@ export function MessageBox({ value, onChange, onSend, placeholder, label, canSen
             }
           }}
         />
-        {!paused && extra}
+        {!paused && !(busy && onStop) && extra}
         {!noSend &&
           (paused ? (
             <button className="btn btn--quiet btn--small message-box__paused" title="Otty is paused. Let it carry on" onClick={() => void window.otty.saveSettings({ workPaused: false })}>
