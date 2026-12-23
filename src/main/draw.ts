@@ -62,7 +62,7 @@ export function validExport(d: unknown): DrawingExport | null {
 
 /** A doc on A4 pages (D-87): the window's HTML in plain print type. Printed with no scripts and nothing fetched. */
 const docPage = (html: string): string =>
-  `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm 20mm}body{font:11pt/1.55 -apple-system,"Helvetica Neue","PingFang HK",sans-serif;color:#221f20}h1{font-size:20pt;line-height:1.25;margin:0 0 10pt}h2{font-size:14pt;margin:16pt 0 6pt}h3{font-size:12pt;margin:12pt 0 4pt}p,ul,ol,table{margin:0 0 8pt}a{color:#2f5d3a;text-decoration:none}table{border-collapse:collapse}td,th{border:0.5pt solid #ccc;padding:3pt 6pt}img{display:none}button{all:unset}</style></head><body>${html}</body></html>`
+  `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm 20mm}body{font:11pt/1.55 -apple-system,"Helvetica Neue","PingFang HK",sans-serif;color:#221f20}h1{font-size:20pt;line-height:1.25;margin:0 0 10pt}h2{font-size:14pt;margin:16pt 0 6pt}h3{font-size:12pt;margin:12pt 0 4pt}p,ul,ol,table{margin:0 0 8pt}a{color:#2f5d3a;text-decoration:none}table{border-collapse:collapse}td,th{border:0.5pt solid #ccc;padding:3pt 6pt}pre{font-size:9.5pt;white-space:pre-wrap}img{max-width:100%}img:not([src^="data:"]){display:none}button{all:unset}</style></head><body>${html}</body></html>`
 
 async function render<T>(html: string, w: number, h: number, work: (win: BrowserWindow) => Promise<T>): Promise<T> {
   const win = new BrowserWindow({
@@ -83,7 +83,7 @@ async function render<T>(html: string, w: number, h: number, work: (win: Browser
 }
 
 /** A sharp picture: drawn at twice its size. */
-async function png(d: Extract<DrawingExport, { kind: 'picture' }>): Promise<Buffer> {
+export async function png(d: Extract<DrawingExport, { kind: 'picture' }>): Promise<Buffer> {
   const { w, h } = size(d)
   return render(pictureHtml(d, w * 2, h * 2), w * 2, h * 2, async (win) => {
     const shot = await win.webContents.capturePage()
@@ -101,7 +101,7 @@ async function pdf(d: DrawingExport): Promise<Buffer> {
 }
 
 /** Copy as picture, or Save as PNG or PDF through the Mac's own save dialog (the user's click is the confirm). */
-export async function exportDrawing(raw: unknown, how: 'copy' | 'png' | 'pdf', parent: BrowserWindow | null): Promise<DrawingResult> {
+export async function exportDrawing(raw: unknown, how: 'copy' | 'png' | 'pdf', parent: BrowserWindow | null, saved?: (path: string) => void): Promise<DrawingResult> {
   const d = validExport(raw)
   if (!d) return 'failed'
   try {
@@ -122,6 +122,7 @@ export async function exportDrawing(raw: unknown, how: 'copy' | 'png' | 'pdf', p
     if (canceled || !filePath) return 'cancelled'
     const bytes = how === 'png' ? await png(d as Extract<DrawingExport, { kind: 'picture' }>) : await pdf(d)
     await writeFile(filePath, bytes)
+    saved?.(filePath)
     return 'saved'
   } catch (err) {
     console.error('Drawing export failed', err)

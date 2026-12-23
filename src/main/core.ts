@@ -19,6 +19,7 @@ import { MemoryLedger, setLedger, SqliteLedger } from '../core/ledger'
 import { forgetHidden } from '../core/hiddenLines'
 import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from '../core/pebbles'
 import { eventStore } from '../core/calendar/hub'
+import { docStore, setDocsListener } from '../core/docs/hub'
 import { calendarRange } from '../core/calendar/range'
 import { canvasDeadlines, setOttyCalendar } from '../core/connections/tools'
 import { capStatus } from '../shared/cap'
@@ -34,7 +35,7 @@ import type { LogSources } from '../core/logbook'
 import type { HomeSources } from '../core/home'
 import type { CalendarItem } from '../shared/types'
 import { serviceAt, serviceById } from '../shared/services'
-import { sayLineNow, shownWindows } from './windows'
+import { getPanel, sayLineNow, shownWindows } from './windows'
 import { refreshAll } from '../core/connections'
 import { setCalendarHelper } from '../core/connections/apple'
 import { setOpener } from '../core/connections/oauth'
@@ -133,7 +134,11 @@ export function undoPutBack(answerId: string, index: number): boolean {
 export function forgetPouch(): void {
   pebbles().clear()
   unsavedPebbles.clear()
+  docStore().clear()
 }
+
+// D-118: the panel hears when a document changes.
+setDocsListener((id) => getPanel()?.webContents.send('docs:changed', { id }))
 
 // D-73: Otty's own calendar, kept whatever "Remember my chats" says. Plugged in for the connections' reads and the chat.
 export { eventStore }

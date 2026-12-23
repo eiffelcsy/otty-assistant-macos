@@ -1017,6 +1017,27 @@ export interface PouchItem {
 }
 
 export interface OttyApi {
+  /** D-118: documents. Windows send ids; main looks each one up. */
+  listDocs(): Promise<DocSummary[]>
+  getDoc(id: string): Promise<DocView | null>
+  /** The user's own edit, measured from version `base`. `done`: they're leaving the page. Resolves to the version now on show. */
+  saveDoc(id: string, body: string, base: number, done?: boolean): Promise<number | null>
+  /** Keeps or leaves some of the changes of proposal `n`. */
+  decideDoc(id: string, n: number, changeIds: string[], keep: boolean): Promise<boolean>
+  docVersions(id: string): Promise<DocVersionInfo[]>
+  docVersion(id: string, n: number): Promise<DocVersion | null>
+  restoreDoc(id: string, n: number): Promise<boolean>
+  renameDoc(id: string, title: string): Promise<boolean>
+  /** A new empty one, or one made from the report that is Pebble `index` of an answer. Resolves to its id. */
+  createDoc(kind: DocKind, answerId?: string, index?: number): Promise<string | null>
+  removeDoc(id: string): Promise<boolean>
+  undoRemoveDoc(id: string): Promise<boolean>
+  exportDoc(id: string, how: DocExportKind, extras?: DocExtras): Promise<DrawingResult>
+  /** Shows the file last saved from a document in the Finder. */
+  revealExport(): Promise<void>
+  /** Shows the document's own chat. `create` starts one. Resolves to its id, or null when there's none yet. */
+  docChat(id: string, create: boolean, focus?: string): Promise<string | null>
+  onDocs(cb: (e: { id: string }) => void): () => void
   getSettings(): Promise<PublicSettings>
   saveSettings(update: SettingsUpdate): Promise<PublicSettings>
   /** Saves one setting as it changes (D-61). Null when main refused it. */

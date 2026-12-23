@@ -107,6 +107,11 @@ function unfenced(source: string): string {
   return tabSeparated(inner) || tablesIn(parser.parse(inner) as Node).length ? inner : source
 }
 
+/** A whole document for the clipboard (D-118): its Markdown, and the same as safe HTML for Word, Pages and Mail. */
+export function richFormats(markdown: string): Required<CopyFormats> {
+  return { text: markdown, html: renderHtml(parser.parse(markdown) as Node) }
+}
+
 /**
  * Text with a table goes on the clipboard as HTML too, so Word, Pages and Mail paste a real table
  * and spreadsheets get cells. Anything else stays exactly as written.

@@ -120,6 +120,9 @@ export function rebase(base: string, mine: string, theirs: string): string | nul
   return applyChanges(base, all, new Set(all.map((c) => c.id)))
 }
 
+/** A block shown as a picture: a diagram, a drawing or a kept Pebble. Word gets one picture for each, in order. */
+export const isDrawn = (block: string): boolean => /^(```|~~~)(mermaid|svg)\b|^!\[[^\]]*\]\(pebble:[^)]+\)$/.test(block)
+
 /** A document's first words without Markdown marks, for its card and stone. */
 export const docPreview = (md: string, max = 240): string =>
   md

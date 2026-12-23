@@ -159,6 +159,22 @@ export const CHANNELS = {
   'pouch:drop': { method: 'putBack', views: PANEL, args: [id, int(0, 100)] },
   'pouch:undo-drop': { method: 'undoPutBack', views: PANEL, args: [id, int(0, 100)] },
   'pouch:forget': { method: 'forgetPouch', views: PANEL, args: [] },
+  // D-118: documents (`ipc/docs.ts`). A window sends ids and its own typing; main looks everything else up.
+  'docs:list': { method: 'listDocs', views: PANEL, args: [] },
+  'docs:get': { method: 'getDoc', views: PANEL, args: [id] },
+  'docs:save': { method: 'saveDoc', views: PANEL, args: [id, text(2_000_000), int(0, Number.MAX_SAFE_INTEGER), optional(bool)] },
+  'docs:decide': { method: 'decideDoc', views: PANEL, args: [id, int(0, Number.MAX_SAFE_INTEGER), list(text(40), 5_000), bool] },
+  'docs:versions': { method: 'docVersions', views: PANEL, args: [id] },
+  'docs:version': { method: 'docVersion', views: PANEL, args: [id, int(0, Number.MAX_SAFE_INTEGER)] },
+  'docs:restore': { method: 'restoreDoc', views: PANEL, args: [id, int(0, Number.MAX_SAFE_INTEGER)] },
+  'docs:rename': { method: 'renameDoc', views: PANEL, args: [id, text(200)] },
+  'docs:create': { method: 'createDoc', views: PANEL, args: [oneOf('doc'), optional(id), optional(int(0, 100))] },
+  'docs:remove': { method: 'removeDoc', views: PANEL, args: [id] },
+  'docs:undo-remove': { method: 'undoRemoveDoc', views: PANEL, args: [id] },
+  // The extras are checked as they're used (`validExport`).
+  'docs:export': { method: 'exportDoc', views: PANEL, args: [id, oneOf('docx', 'pdf', 'md', 'copy'), optional(record)] },
+  'docs:reveal': { method: 'revealExport', views: PANEL, args: [] },
+  'docs:chat': { method: 'docChat', views: PANEL, args: [id, bool, optional(text(8_000))] },
   'chat:send': { method: 'sendMessage', views: CHAT, args: [text(200_000), list(record, 50), optional(record)] },
   'chat:stop': { method: 'stop', views: CHAT, args: [] },
   'chat:reset': { method: 'resetChat', views: CHAT, args: [] },
@@ -281,6 +297,7 @@ export const EVENTS = {
   'window:visible': { method: 'onWindowVisible' },
   'window:state': { method: 'onWindowState' },
   'window:glide': { method: 'onWindowGlide' },
+  'docs:changed': { method: 'onDocs' },
   'frame:command': { method: 'onFrameCommand' },
   'practice:key': { method: 'onPracticeKey' }
 } as const satisfies Record<string, { method: keyof OttyApi; held?: true }>
