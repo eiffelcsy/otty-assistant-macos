@@ -76,8 +76,12 @@ const mailOf = (m: any, text: string): Mail => ({
 
 const limits = { scanned: LIMITS.mailScanned, max: LIMITS.mailHits, budgetMs: LIMITS.connectMs - 2000 }
 
-export const appleMailCheck = async (): Promise<void> => void (await run('accounts', {}, true))
-export const appleMailOpen = async (): Promise<void> => void (await run('activate', {}, true))
+export const appleMailCheck = async (): Promise<void> => {
+  await run('accounts', {}, true)
+}
+export const appleMailOpen = async (): Promise<void> => {
+  await run('activate', {}, true)
+}
 
 /** Searches subjects and senders only: reading every body through scripting is far too slow. */
 export async function appleMailSearch(q: MailQuery, open: boolean): Promise<Mail[]> {
@@ -92,4 +96,6 @@ export async function appleMailRead(id: string, open: boolean): Promise<Mail> {
   return mailOf(m, body(String(m.text ?? '')))
 }
 
-export const appleMailDraft = async (draft: Draft): Promise<void> => void (await run('draft', draft, true))
+export const appleMailDraft = async (draft: Draft): Promise<void> => {
+  await run('draft', draft, true)
+}

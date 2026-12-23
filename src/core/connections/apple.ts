@@ -123,5 +123,9 @@ export async function appleReminder(id: string): Promise<{ title: string; list: 
   return { title: clean(r.title, 200), list: clean(r.list, 100) }
 }
 
-export const appleTick = async (id: string, done: boolean): Promise<void> => void (await change('complete-reminder', { id, done }))
-export const appleUnremind = async (id: string): Promise<void> => void (await run(['remove-reminder', JSON.stringify({ id })]))
+export const appleTick = async (id: string, done: boolean): Promise<void> => {
+  await change('complete-reminder', { id, done })
+}
+export const appleUnremind = async (id: string): Promise<void> => {
+  await run(['remove-reminder', JSON.stringify({ id })])
+}

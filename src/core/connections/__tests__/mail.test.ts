@@ -75,9 +75,9 @@ describe('Gmail', () => {
   it('a subject can’t add a header, and the only request is a draft', async () => {
     sendMock.mockResolvedValueOnce(reply({ id: 'd1', message: { id: 'm1' } }))
     await gmailDraft('t', { to: ['a@x.com'], subject: 'Hi\r\nBcc: evil@evil.example', body: 'x' })
-    const raw = Buffer.from(JSON.parse(String(sendMock.mock.calls[0][1]!.body)).message.raw, 'base64url').toString()
+    const raw = Buffer.from(JSON.parse(sendMock.mock.calls[0][1]!.body as string).message.raw, 'base64url').toString()
     expect(raw).not.toMatch(/^Bcc:/m)
-    expect(String(sendMock.mock.calls[0][0])).toMatch(/\/drafts$/)
+    expect(sendMock.mock.calls[0][0] as string).toMatch(/\/drafts$/)
   })
 })
 
