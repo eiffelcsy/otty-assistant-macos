@@ -20,6 +20,9 @@
 /* A chat's title can be long; the chip stays on its line. */
 .tool-chip--source {
   max-width: 100%;
+}
+
+.tool-chip--source span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

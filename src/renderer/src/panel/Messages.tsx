@@ -235,7 +235,8 @@ function ToolChip({ tool: t }: { tool: ToolChipInfo }) {
   if (t.open)
     return (
       <button className="tool-chip tool-chip--tap tool-chip--source" title={tr('Open that chat')} onClick={() => void window.otty.openChat(t.open!.chatId, t.open!.messageId)}>
-        {words}
+        <Icon name={t.icon ?? 'tools'} />
+        <span>{t.label}</span>
       </button>
     )
   if (!t.copy) return <span className={`tool-chip tool-chip--${t.status}`}>{words}</span>
