@@ -21,13 +21,13 @@ function masker() {
   let hidden = 0
   const lines: string[] = []
   return {
-    mask(text: string): string {
+    mask: (text: string): string => {
       const m = maskSecrets(text, { lines: true })
       hidden += m.hidden
       lines.push(...(m.lines ?? []))
       return m.text
     },
-    found: () => (hidden ? { hidden, hiddenLines: lines } : {})
+    found: (): { hidden?: number; hiddenLines?: string[] } => (hidden ? { hidden, hiddenLines: lines } : {})
   }
 }
 

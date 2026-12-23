@@ -41,7 +41,8 @@ export function colName(i: number): string {
   for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s
   return s
 }
-const colIndex = (name: string): number => [...name].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1
+/** `A` → 0. Only ever given capital letters. */
+const colIndex = (name: string): number => name.split('').reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1
 
 /** `_x000D_` is how Excel writes characters XML can't hold. */
 const unescapeX = (s: string) => (s.includes('_x') ? s.replace(/_x([0-9A-Fa-f]{4})_/g, (_, h: string) => String.fromCharCode(parseInt(h, 16))) : s)

@@ -2,7 +2,6 @@ import { execFile } from 'child_process'
 import { readFile } from 'fs/promises'
 import { basename, extname } from 'path'
 import { promisify } from 'util'
-import type { PDFPageProxy } from 'pdfjs-dist'
 import type { FileKind } from '../../shared/types'
 import { FileError } from './errors'
 import { codeLanguage } from './languages'
@@ -110,9 +109,10 @@ export async function extract(path: string, kind: Exclude<FileKind, 'image'>, na
     const { parts, ...found } = masked(nb.cells.map((c) => c.text))
     return { kind, lang: nb.lang, cells: nb.cells.map((c, i) => ({ ...c, text: parts[i] })), ...found }
   }
-  const { parts, ...found } = masked([decodeText(buf)])
-  if (kind === 'code') return { kind, lang: codeLanguage(name) ?? 'Code', text: parts[0], ...found }
-  return { kind: 'text', text: parts[0], ...found }
+  const { text, hidden, lines } = maskSecrets(decodeText(buf), { lines: true })
+  const found = hidden ? { hidden, hiddenLines: lines } : {}
+  if (kind === 'code') return { kind, lang: codeLanguage(name) ?? 'Code', text, ...found }
+  return { kind: 'text', text, ...found }
 }
 
 function wordText(kind: 'doc' | 'docx', text: string): Extracted {
@@ -152,8 +152,12 @@ async function textutil(path: string): Promise<string> {
   return text
 }
 
+const loadPdfjs = () => import('pdfjs-dist/legacy/build/pdf.mjs')
+type Pdfjs = Awaited<ReturnType<typeof loadPdfjs>>
+type PdfPage = Awaited<ReturnType<Awaited<ReturnType<Pdfjs['getDocument']>['promise']>['getPage']>>
+
 /** The biggest picture on a page as a PNG: a scan is usually one picture per page. */
-async function pagePicture(page: PDFPageProxy, OPS: typeof import('pdfjs-dist').OPS): Promise<Buffer | null> {
+async function pagePicture(page: PdfPage, OPS: Pdfjs['OPS']): Promise<Buffer | null> {
   const ops = await page.getOperatorList()
   let best: Raster | null = null
   for (let i = 0; i < ops.fnArray.length; i++) {
@@ -173,7 +177,7 @@ async function pagePicture(page: PDFPageProxy, OPS: typeof import('pdfjs-dist').
 }
 
 async function pdfDoc(buf: Buffer): Promise<Extracted> {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const pdfjs = await loadPdfjs()
   // A utility process doesn't look like plain Node to pdfjs, so it would try a Web Worker.
   // Loading the worker module here makes it parse on this thread instead.
   ;(globalThis as { pdfjsWorker?: unknown }).pdfjsWorker ??= await import('pdfjs-dist/legacy/build/pdf.worker.mjs')

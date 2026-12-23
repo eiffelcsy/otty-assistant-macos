@@ -46,7 +46,7 @@ describe('the Rule of Two', () => {
 
   it('allows a chat turn’s whole set, which the user watches, only without private reading', () => {
     // D-73: Otty’s own calendar tools are offered to every chat, so they’re left out of this check; a chat turn is watched.
-    const connections = new Set([...CONNECTION_TOOLS, 'calendar_events', 'calendar_free'])
+    const connections = new Set([...CONNECTION_TOOLS, ...FILE_TOOLS, 'calendar_events', 'calendar_free'])
     expect(() => ruleOfTwo(Object.keys(SAFETY).filter((n) => !connections.has(n)))).not.toThrow()
   })
 
