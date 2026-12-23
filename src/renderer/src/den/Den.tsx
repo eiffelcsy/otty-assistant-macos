@@ -5,9 +5,9 @@ import { t, uiLocale } from '../../../shared/i18n'
 import floatPaddle from '../assets/otty/float-paddle.webp'
 import floatPaddle2 from '../assets/otty/float-paddle-2.webp'
 import float from '../assets/otty/float.webp'
-import { CoveOtty } from '../components/Cove'
+import { CoveOtty, useCoveWater } from '../components/Cove'
 import { Icon } from '../components/Icon'
-import { Ripple } from '../components/InWater'
+import { InWater, Ripple } from '../components/InWater'
 import { glide, swell, T } from '../lib/motion'
 import { KeepsakeShell, Shell } from './shells'
 
@@ -73,6 +73,7 @@ function Stage({ page, onPage }: { page: DenPage; onPage: (p: DenPage | null) =>
   const stage = useRef<HTMLDivElement>(null)
   const down = useRef<{ x: number; y: number } | null>(null)
   const play = usePlay(stage)
+  const water = useCoveWater()
   const [ring, setRing] = useState(0)
   const eat = () => {
     if (!page.snacks) return
@@ -120,33 +121,33 @@ function Stage({ page, onPage }: { page: DenPage; onPage: (p: DenPage | null) =>
       >
         <CoveOtty />
         <Ripple trigger={ring} className="den__ring" />
-      </div>
-      <span className="den__swimmer" ref={play.scope} aria-hidden="true">
-        {play.swimming && (
-          <span className={`den__facing${right ? ' den__facing--right' : ''}`}>
-            {KICK.map(([src, beat]) => (
-              <span key={beat} className={`pool__swap pool__swap--${beat}`}>
-                <img className="den__swim-img" src={src} alt="" draggable={false} />
-              </span>
-            ))}
-            {play.toss?.phase === 'back' && <Shell form="scallop" tone="var(--chart-2)" className="den__carried" />}
+        <span className="den__swimmer" ref={play.scope} aria-hidden="true">
+          {play.swimming && (
+            <span className={`den__facing${right ? ' den__facing--right' : ''}`}>
+              {KICK.map(([src, beat]) => (
+                <span key={beat} className={`pool__swap pool__swap--${beat}`}>
+                  <InWater water={water} maskSrc={src} frames={<img className="cove-otty__img" src={src} alt="" draggable={false} />} />
+                </span>
+              ))}
+              {play.toss?.phase === 'back' && <Shell form="scallop" tone="var(--chart-2)" className="den__carried" />}
+            </span>
+          )}
+        </span>
+        {play.toss && play.toss.phase !== 'back' && (
+          <span key={play.toss.n} className="den__tossed" style={{ translate: `${play.toss.x}px ${play.toss.y}px` }} aria-hidden="true">
+            <m.span
+              className="den__arc"
+              initial={{ x: -play.toss.x, y: -play.toss.y - 40, rotate: -200 }}
+              animate={{ x: 0, y: [-play.toss.y - 40, -play.toss.y - 130, 0], rotate: 0 }}
+              transition={{ duration: T.drift, ease: glide }}
+              onAnimationComplete={play.landed}
+            >
+              <Shell form="scallop" tone="var(--chart-2)" />
+            </m.span>
+            {play.toss.phase === 'out' && <Ripple trigger={play.toss.n} className="den__splash" />}
           </span>
         )}
-      </span>
-      {play.toss && play.toss.phase !== 'back' && (
-        <span key={play.toss.n} className="den__tossed" style={{ translate: `${play.toss.x}px ${play.toss.y}px` }} aria-hidden="true">
-          <m.span
-            className="den__arc"
-            initial={{ x: -play.toss.x, y: -play.toss.y - 40, rotate: -200 }}
-            animate={{ x: 0, y: [-play.toss.y - 40, -play.toss.y - 130, 0], rotate: 0 }}
-            transition={{ duration: T.drift, ease: glide }}
-            onAnimationComplete={play.landed}
-          >
-            <Shell form="scallop" tone="var(--chart-2)" />
-          </m.span>
-          {play.toss.phase === 'out' && <Ripple trigger={play.toss.n} className="den__splash" />}
-        </span>
-      )}
+      </div>
       <div className="den__dock">
         {page.snacks > 0 && (
           <ul className="den__basket" aria-label={t('Snack basket')}>

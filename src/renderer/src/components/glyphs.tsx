@@ -19,8 +19,8 @@ export const GLYPHS: Record<string, React.ReactNode> = {
   ),
   snack: (
     <>
-      <path d="M12 5c5 0 9 4.500 9 9 0 1.700-1.300 2.500-3 2.500l-3 .500c-.800 2.300-5.200 2.300-6 0l-3-.500c-1.700 0-3-.800-3-2.500 0-4.500 4-9 9-9Z" />
-      <path d="M6.500 13.500C8 10.500 10 9 12 9s4 1.500 5.500 4.500" />
+      <path d="M3 13h18c0 4.500-4 7-9 7s-9-2.500-9-7Z" />
+      <path d="M6 13c0-3 1.700-5 4-5s4 2 4 5M13 9.500c.600-.900 1.500-1.500 2.500-1.500 1.900 0 3 2.200 3 5" />
     </>
   ),
   // Show me (D-94): an otter's paw print, a pad and four toes. The pointing paw itself is painted art (owed).

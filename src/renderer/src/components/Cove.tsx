@@ -56,6 +56,9 @@ function useCoveTime(): { time: CoveTime; before: CoveTime | null; settle: () =>
   return { ...scene, settle: () => setScene((s) => ({ ...s, before: null })) }
 }
 
+/** The water painted now, for another Otty swimming on it (the den). */
+export const useCoveWater = (): string => PAINTINGS[useCoveTime().time][1]
+
 /** The Mac's appearance, as it changes. */
 function useDark(): boolean {
   const [dark, setDark] = useState(isDark)

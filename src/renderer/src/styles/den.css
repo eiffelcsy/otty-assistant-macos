@@ -1,6 +1,6 @@
 /* Otty's den (D-124): the cove close to the water, so the horizon sits high and the water is most of the screen. */
 .frame__main--cove:has(.den) > .cove {
-  --horizon: 152px;
+  --horizon: 168px;
 }
 .den {
   container: den / inline-size;
@@ -19,8 +19,9 @@
   padding: var(--s-2) var(--s-page) var(--s-4);
   box-sizing: border-box;
 }
+/* The cards sit low, on deeper water than the cove's glass is measured on, so theirs is thicker. */
 .frame__main--full .den__glass {
-  background: var(--cove-glass);
+  background: color-mix(in srgb, var(--cove-solid) 74%, transparent);
   backdrop-filter: var(--cove-frost);
   box-shadow: var(--cove-lift);
   color: var(--text);
@@ -51,6 +52,7 @@
   justify-content: flex-end;
   gap: var(--s-4);
   min-height: 300px;
+  z-index: 1;
   touch-action: pan-y;
 }
 .den__otty {
@@ -75,38 +77,29 @@
 }
 .den__swimmer {
   position: absolute;
-  left: calc(50% - 90px);
-  bottom: 76px;
-  width: 180px;
+  inset: 0 0 auto;
   pointer-events: none;
 }
 .den__facing {
   display: block;
   position: relative;
-  aspect-ratio: 1.3;
 }
 .den__facing--right {
   transform: scaleX(-1);
 }
 .den__facing .pool__swap {
   display: block;
-  position: absolute;
-  inset: 0;
-}
-.den__swim-img {
-  width: 100%;
-  -webkit-mask-image: linear-gradient(black 70%, transparent 78%);
 }
 .den__carried {
   position: absolute;
   left: 12%;
-  top: 42%;
+  top: 34%;
   width: 36px;
 }
 .den__tossed {
   position: absolute;
   left: calc(50% - 20px);
-  bottom: 116px;
+  top: calc(60% - 20px);
   width: 40px;
   height: 40px;
   pointer-events: none;
@@ -380,7 +373,7 @@
 }
 .den__story time {
   flex: none;
-  width: 92px;
+  width: 108px;
   font-size: var(--fs-small);
   color: var(--text-2);
 }
@@ -413,7 +406,7 @@
   padding: 0 var(--s-3);
   border: none;
   border-radius: var(--r-lg);
-  background: var(--cove-glass, var(--surface));
+  background: color-mix(in srgb, var(--cove-solid, var(--surface)) 74%, transparent);
   backdrop-filter: var(--cove-frost, none);
   color: var(--text);
   font: inherit;
@@ -423,32 +416,32 @@
 }
 
 @container den (min-width: 700px) {
+
   .den__layout {
     grid-template-columns: minmax(196px, 248px) minmax(0, 1fr) minmax(196px, 248px);
     grid-template-areas: 'story story story' 'keepsakes stage promises';
     align-items: end;
-    min-height: 100%;
+    min-height: calc(100% - var(--header-h));
+    box-sizing: border-box;
     grid-template-rows: auto 1fr;
   }
-  .den__otty,
-  .den__swimmer {
+  .den__otty {
     width: 240px;
-  }
-  .den__swimmer {
-    left: calc(50% - 120px);
   }
   .den__stage {
     align-self: stretch;
   }
 }
 @container den (min-width: 700px) and (max-width: 759px) {
-  .den__otty,
-  .den__swimmer {
+  .den__otty {
     width: 200px;
   }
-  .den__swimmer {
-    left: calc(50% - 100px);
-  }
+}
+/* A wide column draws the painting taller, so the far shore can sit lower. */
+.frame--medium .frame__main--cove:has(.den) > .cove,
+.frame--wide .frame__main--cove:has(.den) > .cove,
+.frame--rail .frame__main--cove:has(.den) > .cove {
+  --horizon: 224px;
 }
 @media (prefers-reduced-motion: reduce) {
   .den .cove-otty__body,
