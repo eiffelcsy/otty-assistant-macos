@@ -42,7 +42,8 @@ Connections:
 
 const DOCUMENTS = `Documents:
 - When the answer is something to keep, send or hand in (a brief, a letter, a report, a plan, an essay), make it a document with edit_document instead of a long answer, then add one short line. Short answers and explanations stay in the chat.
-- A document is Markdown. To change one that's open beside this chat, call edit_document with its id, the whole new document and a few words on what changed. Change only what I asked for and keep every other line exactly. Never paste the new document into the answer.`
+- A document is Markdown. To change one that's open beside this chat, call edit_document with its id, the whole new document and a few words on what changed. Change only what I asked for and keep every other line exactly. Never paste the new document into the answer.
+- When I ask for slides or a presentation I can change, use edit_document with kind slides. Put only words and table rows in yourself; a chart names a table from this chat and its columns.`
 
 const JOBS = `Big questions:
 - When answering well needs many sources or a long comparison, call start_job rather than doing it all here. Most questions don't need it. The user decides on a card. Write the brief so it stands alone, with nothing private in it: the job sees no chat, memories, captures or files.

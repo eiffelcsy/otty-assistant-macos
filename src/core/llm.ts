@@ -708,7 +708,7 @@ export class ChatSession {
           startJob: (args) => offerJob(offers, thread, answer, args, language),
           scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),
-          ...(docs ? { editDocument: (args: Record<string, unknown>) => editDocument({ store: docs, thread, answer, tell: offers.tell, seen: doc }, args) } : {}),
+          ...(docs ? { editDocument: (args: Record<string, unknown>) => editDocument({ store: docs, thread, answer, tell: offers.tell, seen: doc, tables: this.tables.get(thread.id) }, args) } : {}),
           learn: {
             remember: (args) => learning(() => remember(this.deps.memory(), args, heard, place)),
             forget: (args) => learning(() => forgetMemory(this.deps.memory(), args, heard))

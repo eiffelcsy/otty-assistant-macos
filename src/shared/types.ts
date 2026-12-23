@@ -1421,6 +1421,8 @@ export interface DocVersion extends DocVersionInfo {
 }
 
 export interface DocSummary extends OttyDoc {
+  /** A deck's first slide, for its stone. */
+  face?: string
   /** Its first words, without Markdown marks. */
   preview: string
   /** How many of Otty's changes wait to be looked at. */
@@ -1451,7 +1453,7 @@ export interface DocRef {
   proposal?: number
 }
 
-export type DocExportKind = 'docx' | 'pdf' | 'md' | 'copy'
+export type DocExportKind = 'docx' | 'pdf' | 'md' | 'copy' | 'pptx'
 
 /** What only the window can make: the page as HTML for the PDF, and drawn blocks as pictures for Word. */
 export interface DocExtras {

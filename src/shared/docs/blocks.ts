@@ -14,7 +14,7 @@ export interface Block {
 
 export interface Change {
   id: string
-  kind: 'add' | 'remove' | 'edit'
+  kind: 'add' | 'remove' | 'edit' | 'move'
   /** The block of `a` it replaces or removes; for an addition, the block it goes before. */
   at: number
   before?: string
@@ -57,7 +57,7 @@ export function toBlocks(md: string): Block[] {
 }
 
 /** Which blocks of `a` and `b` are the same, as index pairs in order (longest common subsequence). */
-function matches(a: string[], b: string[]): [number, number][] {
+export function matches(a: string[], b: string[]): [number, number][] {
   const width = b.length + 1
   const common = new Uint32Array((a.length + 1) * width)
   for (let i = a.length - 1; i >= 0; i--)

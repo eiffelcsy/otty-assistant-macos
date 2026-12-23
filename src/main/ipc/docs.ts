@@ -1,6 +1,7 @@
 import { BrowserWindow, shell } from 'electron'
 import type { DocExportKind, DocExtras, DocKind } from '../../shared/types'
 import { docFacts } from '../../shared/doc'
+import { deckFromSlides, emptyDeck, serializeDeck } from '../../shared/docs/deck'
 import { docStore } from '../../core/docs/hub'
 import { chat } from '../core'
 import { exportDoc } from '../docExport'
@@ -20,10 +21,15 @@ export function registerDocs(): void {
   handle('docs:restore', (_e, id: string, n: number) => docStore().restore(id, n))
   handle('docs:rename', (_e, id: string, title: string) => docStore().rename(id, title))
   handle('docs:create', (_e, kind: DocKind, answerId?: string | null, index?: number | null) => {
-    if (!answerId) return docStore().create({ kind, title: '', content: '', madeBy: 'user' })?.id ?? null
+    if (!answerId) return docStore().create({ kind, title: '', content: kind === 'slides' ? emptyDeck() : '', madeBy: 'user' })?.id ?? null
     // A look-up's report, made into a document: the words come from the chat, never from the window.
     const found = chat.pebbleAt(answerId, index ?? 0)
-    if (found?.pebble.drawing !== 'doc') return null
+    // A deck in an answer (```slides), opened to be edited.
+    if (kind === 'slides' && found?.pebble.drawing === 'slides') {
+      const deck = deckFromSlides(found.pebble.code)
+      return docStore().create({ kind, title: deck.slides[0]?.title ?? '', content: serializeDeck(deck), madeBy: 'otty', chatId: found.chatId })?.id ?? null
+    }
+    if (kind !== 'doc' || found?.pebble.drawing !== 'doc') return null
     return docStore().create({ kind, title: docFacts(found.pebble.code).title, content: found.pebble.code, madeBy: 'otty', chatId: found.chatId })?.id ?? null
   })
   handle('docs:remove', (_e, id: string) => docStore().remove(id))
