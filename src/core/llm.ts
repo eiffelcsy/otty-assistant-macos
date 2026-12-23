@@ -92,6 +92,8 @@ export interface JobRequest {
   repeat?: Repeat
   /** The question's event in the log (D-100). */
   cause?: number
+  /** A deep look (ROADMAP 4.6). */
+  deep?: boolean
 }
 
 export interface SessionHooks {
@@ -100,7 +102,7 @@ export interface SessionHooks {
   /** Starts a job. The user has already agreed. Resolves to words for the model, if it couldn't start. */
   startJob?(job: JobRequest): Promise<string | null>
   /** One line for the job card about what a look like this costs and where it stops. */
-  jobCost?(): Promise<string>
+  jobCost?(deep?: boolean): Promise<string>
   /** True once this month's limit is reached (D-33): then nothing is fetched ahead in the background. */
   overCap?(): boolean
   /** Whether a look this chat started is still to do or under way, so Try again can offer to stop it (D-36). */

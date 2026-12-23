@@ -47,6 +47,8 @@ export interface LoopOptions {
   onEvent(e: LoopEvent): void
   /** Each message as it's added to `history`. */
   onMessage?(m: Message): void
+  /** Called before each request, to shorten what's sent (a job's old pages, ROADMAP 1.7). Edits `history` in place. */
+  prepare?(history: Message[]): void
   /** Told when a request was too long and the history was shortened to fit (D-78), with how many messages changed. */
   onRoom?(setAside: number): void
 }
@@ -108,7 +110,8 @@ export async function runLoop(o: LoopOptions): Promise<void> {
         if (safety?.outside) o.context.taint.outside = true
         if (safety?.reads === 'private') o.context.taint.private = true
       }
-      o.onEvent({ type: 'tool-result', name: call.function.name, outcome: out })
+      // Something it already had isn't a new look-up.
+      if (!out.repeat) o.onEvent({ type: 'tool-result', name: call.function.name, outcome: out })
       add({ role: 'tool', tool_call_id: call.id, content: out.result })
     }
   }
@@ -131,6 +134,7 @@ export async function runLoop(o: LoopOptions): Promise<void> {
     }
     const note = o.steer?.()
     if (note) add({ role: 'user', content: note })
+    o.prepare?.(o.history)
     const quiet = new AbortController()
     let stalled = false
     let watchdog: ReturnType<typeof setTimeout> | undefined

@@ -199,7 +199,8 @@ export const startJobTool: Tool = {
               type: 'object',
               properties: {
                 title: { type: 'string', description: 'A few words naming what’s being looked into' },
-                brief: { type: 'string', description: 'What to find out, in full, standing on its own' }
+                brief: { type: 'string', description: 'What to find out, in full, standing on its own' },
+                depth: { type: 'string', enum: ['quick', 'deep'], description: 'Leave out for quick. deep only when the user asks for thorough or deep research: about 40 pages, up to half an hour.' }
               },
               required: ['title', 'brief']
             }

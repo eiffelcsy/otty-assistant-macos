@@ -637,7 +637,7 @@ describe('work in its chat (D-87)', () => {
     expect(await settled(r)).toMatchObject({ status: 'done', resultThread: 'chat-1' })
     expect(delivered).toEqual([['chat-1', 'Two lines.\n\n```doc\n# Flights\nDetail\n```']])
     expect(r.saved).toEqual([])
-    expect((await r.runner.list())[0].work?.ended).toEqual({ tone: 'done', line: 'Looked into it · 0 pages · the report is below', reportHere: true })
+    expect((await r.runner.list())[0].work?.ended).toEqual({ tone: 'done', line: 'Looked into it · 0 pages · the report is below', reportHere: true, checked: 'Checked' })
   })
 
   it('makes a report chat as before when the chat is gone, or the delivery fails', async () => {

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { randomUUID } from 'crypto'
 import type { AnswerLanguage, ChatEvent, ConfirmCard } from '../../shared/types'
 import { describeWhen, parseDue } from '../../shared/when'
@@ -70,8 +71,9 @@ export async function offerJob(
   const repeat = asked && args.repeat !== undefined && args.repeat !== 'once' ? parseRepeat(args.repeat, asked) : null
   if (asked && args.repeat !== undefined && args.repeat !== 'once' && !repeat) return { result: 'Repeats can be daily, weekdays or weekly. Ask the user which they mean.', status: 'error' }
   const dueAt = asked && repeat ? firstRun(repeat, asked) : asked
-  const cost = (await hooks.jobCost?.().catch(() => '')) ?? ''
-  const costLine = cost ? `\n\n${cost}` : ''
+  const deep = !later && args.depth === 'deep'
+  const cost = (await hooks.jobCost?.(deep).catch(() => '')) ?? ''
+  const costLine = `${deep ? `\n\n${t('A deep look: about 40 pages, up to half an hour.')}` : ''}${cost ? `\n\n${cost}` : ''}`
   const when = repeat && dueAt ? `${capitalised(repeatWords(repeat, dueAt))}, starting ${describeWhen(dueAt)}` : dueAt ? capitalised(describeWhen(dueAt)) : ''
   const often = repeat ? ` That’s about ${runsPerMonth(repeat)} looks a month, each with its own note, until you cancel it in the Logbook.` : ''
   const detail = dueAt
@@ -81,7 +83,7 @@ export async function offerJob(
   if (!(await confirm(jobCard(heading, title, detail, Boolean(dueAt), Boolean(hooks.overCap?.()))))) return { result: 'The user declined.', status: 'denied' }
   const seedUrls = urlsIn(brief).filter((url) => isKnownUrl(url, thread.history))
   const jobId = randomUUID()
-  const problem = await hooks.startJob({ id: jobId, title, brief, sourceThread: thread.id, seedUrls, language, ...(dueAt ? { dueAt } : {}), ...(repeat ? { repeat } : {}), ...(cause !== undefined ? { cause } : {}) })
+  const problem = await hooks.startJob({ id: jobId, title, brief, sourceThread: thread.id, seedUrls, language, ...(deep ? { deep } : {}), ...(dueAt ? { dueAt } : {}), ...(repeat ? { repeat } : {}), ...(cause !== undefined ? { cause } : {}) })
   if (problem) return { result: problem, status: 'error' }
   answer.jobs = [...(answer.jobs ?? []), { id: jobId, title }]
   tell({ type: 'job', id: answer.id, job: { id: jobId, title } })

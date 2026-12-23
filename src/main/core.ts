@@ -312,7 +312,7 @@ export function setGrant(tool: Grant['tool'], host: string, on: boolean): void {
 export const chat = new ChatSession(forward, {
   onTurn: (unseen) => void activityChanged(unseen),
   startJob: (job) => (job.dueAt ? jobs.schedule({ ...job, dueAt: job.dueAt }) : jobs.start(job)),
-  jobCost: () => jobCost(jobs, () => meter?.summary() ?? null),
+  jobCost: (deep) => jobCost(jobs, () => meter?.summary() ?? null, deep),
   overCap: () => overCap() !== null,
   jobLive: (id) => jobs.isLive(id),
   withdrawJob: (id) => jobs.withdraw(id),

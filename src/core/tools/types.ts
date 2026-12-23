@@ -47,6 +47,8 @@ export interface ToolContext extends PolicyRun {
   cause?: { chatId?: string; answerId?: string; jobId?: string }
   /** Splits a job's work into parts and waits for them (D-100). Only a top-level job can. */
   delegate?(args: Args, callId: string): Promise<ToolOutcome>
+  /** Words to give back instead of looking again, for something this work already has (ROADMAP 1.7). */
+  again?(name: string, args: Args): string | null
   /** The only hosts this run may read. Null or left out: any public one. */
   sites?: string[] | null
   /** The only connections this run may read. Left out: any that's on. */
@@ -95,6 +97,8 @@ export interface ToolOutcome {
   status: 'done' | 'denied' | 'error'
   /** Replaces the chip's words once the result is known. `copy` is what tapping the chip copies. */
   chip?: { label: string; copy?: string }
+  /** Answered from what was already read, so it doesn't count as a look-up. */
+  repeat?: true
   /** How the change can be taken back: the memory or job it made, and what Undo would say (D-46). */
   undo?: { ref: string; label: string }
 }

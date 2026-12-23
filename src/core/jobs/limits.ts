@@ -33,6 +33,9 @@ export const LIMITS: Limits = {
   series: 3
 }
 
+/** A deep look (ROADMAP 4.6): about 40 pages, up to half an hour. */
+export const DEEP = { rounds: 40, lookups: 60, workMs: 30 * 60_000 }
+
 export type LimitReached = 'rounds' | 'lookups' | 'time' | 'repeat'
 
 export class Supervisor {

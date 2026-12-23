@@ -75,6 +75,8 @@ export async function runTool(name: string, args: Args, ctx: ToolContext, callId
   if (!ctx.allowed.has(name)) return { result: `The tool ${name} isn't available here.`, status: 'error' }
   const tool = toolNamed(name)
   if (!tool) return { result: `Unknown tool ${name}`, status: 'error' }
+  const had = ctx.again?.(name, args)
+  if (had) return { result: had, status: 'error', repeat: true }
   // A resumed job reruns its unanswered call, which may already have run before a restart.
   if (ctx.runId && needsOnce(name) && !(await ctx.claims?.claim(ctx.runId, callId))) return { result: 'This was already done once, so it wasn’t done again.', status: 'denied' }
   // D-46: a change is written down before it runs, and marked once it's done.

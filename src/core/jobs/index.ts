@@ -4,7 +4,7 @@ import { chatStore, database } from '../store'
 import { currentSetup, toolDefs } from '../tools'
 import type { Scheduler } from '../runs/scheduler'
 import { JobRunner } from './runner'
-import { LIMITS } from './limits'
+import { DEEP, LIMITS } from './limits'
 import { compareWithQuestions, type UsageSummary } from '../usage'
 import { MemoryJobStore, SqliteJobStore } from './stores'
 import type { RunnerDeps } from './runner'
@@ -29,6 +29,7 @@ export function createRunner(onChange: (news: boolean) => void, overCap: () => M
     // A look-up goes to the Best model when there is one (D-25).
     model: () => getStored().bestModel?.model ?? getStored().model,
     scheduler,
+    window: () => activeProfile().contextTokens,
     webOff: () => activeProfile().web === 'off',
     home: () => getStored().homeLanguage,
     held: () => getStored().workPaused,
@@ -43,8 +44,9 @@ export function createRunner(onChange: (news: boolean) => void, overCap: () => M
 }
 
 /** The job card's cost line: where a job stops, and what one has usually cost compared with a question. */
-export async function jobCost(runner: JobRunner, summary: () => UsageSummary | null): Promise<string> {
-  const limits = `It stops after ${LIMITS.lookups} searches or pages, or ${Math.round(LIMITS.workMs / 60_000)} minutes, whichever comes first.`
+export async function jobCost(runner: JobRunner, summary: () => UsageSummary | null, deep = false): Promise<string> {
+  const stop = deep ? DEEP : LIMITS
+  const limits = `It stops after ${stop.lookups} searches or pages, or ${Math.round(stop.workMs / 60_000)} minutes, whichever comes first.`
   const usage = summary()
   const ratio = usage ? compareWithQuestions(await runner.recentTokens(), usage) : null
   return ratio ? `${limits} Looks like this have used about as much as ${ratio} of your questions.` : limits

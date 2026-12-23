@@ -35,6 +35,7 @@ interface Row {
   parent_id: string | null
   cause: number | null
   scope: string | null
+  checked: string | null
   created_at: number
   updated_at: number
   seen_at: number | null
@@ -76,6 +77,7 @@ const toJob = (r: Row): Job => {
     ...(r.parent_id ? { parentId: r.parent_id } : {}),
     ...(r.cause !== null ? { cause: r.cause } : {}),
     ...(r.scope !== null ? { scope: readScope(r.scope) } : {}),
+    ...(r.checked ? { checked: JSON.parse(r.checked) } : {}),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     ...(r.seen_at ? { seenAt: r.seen_at } : {})
@@ -145,8 +147,8 @@ export class SqliteJobStore implements JobStore {
     const args: (string | number | null)[] = []
     for (const [key, value] of Object.entries(change)) {
       if (value === undefined) continue
-      if (key === 'seedUrls' || key === 'denied' || key === 'decisions') {
-        sets.push(key === 'seedUrls' ? 'seed_urls = ?' : key === 'denied' ? 'denied_urls = ?' : 'decisions = ?')
+      if (key === 'seedUrls' || key === 'denied' || key === 'decisions' || key === 'checked') {
+        sets.push(key === 'seedUrls' ? 'seed_urls = ?' : key === 'denied' ? 'denied_urls = ?' : `${key} = ?`)
         args.push(JSON.stringify(value))
       } else if (key === 'partial' || key === 'ranLate') {
         sets.push(key === 'partial' ? 'partial = ?' : 'ran_late = ?')
