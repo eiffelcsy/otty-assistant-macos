@@ -22,7 +22,7 @@ function sources(rows: ActionRow[], memories: MemoryRecord[] = [], extra: Partia
     ...extra
   }
 }
-const keys = (list: { key: string }[]) => list.map((i) => i.key)
+const keys = (list: { id: string }[]) => list.map((i) => i.id)
 
 // A page planted a memory; a reminder and a second memory were built on it.
 const poisoned = () => {

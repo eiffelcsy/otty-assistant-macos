@@ -1040,19 +1040,19 @@ const api: OttyApi = {
   planUndo: async (_kind, _id, keep) => ({
     title: 'Rewind today',
     cannot: [
-      { key: 'act:2', label: 'Step: Click Table › Freeze Header Rows', at: ago(55) },
-      { key: 'act:6', label: 'Copied text', at: ago(60) }
+      { id: 'act:2', label: 'Step: Click Table › Freeze Header Rows', at: ago(55) },
+      { id: 'act:6', label: 'Copied text', at: ago(60) }
     ],
     undo: [
-      { key: 'act:4', label: 'Reminder added: Call mum — 17 Nov 2026, 5:00 PM', at: ago(3) },
-      { key: 'act:7', label: 'Added “Ferry to Naoshima” to the calendar: Saturday 21 November, 9:15 to 10:00', at: ago(30) }
+      { id: 'act:4', label: 'Reminder added: Call mum — 17 Nov 2026, 5:00 PM', at: ago(3) },
+      { id: 'act:7', label: 'Added “Ferry to Naoshima” to the calendar: Saturday 21 November, 9:15 to 10:00', at: ago(30) }
     ],
-    built: keep.includes('mem:6') ? [] : [{ key: 'act:8', label: 'Added “Book a rail pass” to the calendar', at: ago(20) }],
+    built: keep.includes('mem:6') ? [] : [{ id: 'act:8', label: 'Added “Book a rail pass” to the calendar', at: ago(20) }],
     learned: [
-      { key: 'mem:6', label: '“Prefers trains to planes”', at: ago(25), memoryId: 6 },
-      { key: 'mem:1', label: '“Is learning Spanish”', at: ago(40), memoryId: 1 }
+      { id: 'mem:6', label: '“Prefers trains to planes”', at: ago(25), memoryId: 6 },
+      { id: 'mem:1', label: '“Is learning Spanish”', at: ago(40), memoryId: 1 }
     ],
-    changed: [{ key: 'act:9', label: 'Added “Dinner with Mei” to the calendar', at: ago(80) }]
+    changed: [{ id: 'act:9', label: 'Added “Dinner with Mei” to the calendar', at: ago(80) }]
   }),
   runUndo: async () => ({ line: 'Undid 5 things.', failed: 'Couldn’t undo: Reminder added: Call mum' }),
   // D-73: the Calendar, in memory. `calendar-empty` has nothing in the week; `calendar-note` has a connection that couldn't be read;

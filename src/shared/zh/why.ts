@@ -4,6 +4,8 @@ export const why: Record<string, string> = {
   'Why?': '為甚麼？',
   'Why Otty knows this': 'Otty 為何知道這件事',
   'Otty can’t tell why any more.': 'Otty 已經無法得知原因。',
+  'Press it for me': '幫我按',
+  'Start it': '開始',
   'You asked for it': '你要求的',
   'You pressed {button}': '你按了{button}',
   'You said always for {site}': '你已允許一律使用 {site}',

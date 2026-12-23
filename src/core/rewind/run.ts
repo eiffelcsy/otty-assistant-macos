@@ -12,7 +12,7 @@ export interface Undoers {
 
 /** Newest first, one at a time, through the same Undo as single buttons. A failure never stops the rest. */
 export async function runRewind(u: Undoers, target: RewindTarget, plan: Omit<RewindSheetPlan, 'title'>, keep: ReadonlySet<string>): Promise<RewindDone> {
-  const all: RewindItem[] = [...plan.undo, ...plan.built, ...plan.learned.filter((i) => !keep.has(i.key))]
+  const all: RewindItem[] = [...plan.undo, ...plan.built, ...plan.learned.filter((i) => !keep.has(i.id))]
   all.sort((a, b) => b.at - a.at || (b.rowId ?? 0) - (a.rowId ?? 0))
   let undone = 0
   const failed: string[] = []

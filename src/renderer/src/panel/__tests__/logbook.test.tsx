@@ -56,6 +56,7 @@ const otty = {
   logbookEntry: vi.fn(async () => details),
   undoChange: vi.fn(async () => true),
   noteJob: vi.fn(async () => true),
+  why: vi.fn(async () => []),
   answerActivity: vi.fn(async () => {}),
   stopActivity: vi.fn(async () => {}),
   seenActivity: vi.fn(async () => {}),

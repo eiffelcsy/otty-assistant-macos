@@ -79,7 +79,7 @@ export function planRewind(s: PlanSources, target: RewindTarget, keep: ReadonlyS
   }
 
   const plan: Omit<RewindSheetPlan, 'title'> = { undo: [], cannot: [], learned: [], built: [], changed: [] }
-  const item = (r: ActionRow): RewindItem => ({ key: `act:${r.id}`, label: actionLabel(r, s), at: r.at, rowId: r.id })
+  const item = (r: ActionRow): RewindItem => ({ id: `act:${r.id}`, label: actionLabel(r, s), at: r.at, rowId: r.id })
   for (const r of chosen.values()) {
     if (learnt(r) !== null) continue
     if (!canUndo(r) || (r.undo === 'job' && !s.live(r.ref!))) plan.cannot.push(item(r))
@@ -94,11 +94,11 @@ export function planRewind(s: PlanSources, target: RewindTarget, keep: ReadonlyS
     // The first change to it among those being undone, so undoing it puts back what was there before.
     const written = [...chosen.values()].filter((r) => learnt(r) === id).sort((a, b) => a.at - b.at || a.id - b.id)
     const row = written[0]
-    const it: RewindItem = { key: `mem:${id}`, label: t('“{text}”', { text: memory.text }), at: row?.at ?? memory.createdAt, memoryId: id, ...(row ? { rowId: row.id } : {}) }
+    const it: RewindItem = { id: `mem:${id}`, label: t('“{text}”', { text: memory.text }), at: row?.at ?? memory.createdAt, memoryId: id, ...(row ? { rowId: row.id } : {}) }
     // Edited by the user since Otty wrote it: left, unless the memory itself is what they asked to remove.
     if (row && !(target.kind === 'memory' && target.id === id) && memory.updatedAt > written[written.length - 1].at + 1_000) plan.changed.push(it)
     else plan.learned.push(it)
   }
-  for (const list of Object.values(plan) as RewindItem[][]) list.sort((a, b) => b.at - a.at || (b.rowId ?? 0) - (a.rowId ?? 0))
+  for (const list of [plan.undo, plan.cannot, plan.learned, plan.built, plan.changed]) list.sort((a, b) => b.at - a.at || (b.rowId ?? 0) - (a.rowId ?? 0))
   return plan
 }

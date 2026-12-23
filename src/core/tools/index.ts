@@ -104,7 +104,7 @@ export async function runTool(name: string, args: Args, ctx: ToolContext, callId
 /** D-116: what a later change in this turn rests on. */
 function noteRead(because: Because, name: string, args: Args, reads: string): void {
   if (name === 'read_page') {
-    const host = hostOf(String(args.url ?? ''))
+    const host = typeof args.url === 'string' ? hostOf(args.url) : ''
     if (host) because.pages = [...new Set([...(because.pages ?? []), host])].slice(-5)
   } else if (reads === 'private' || name === 'search_web') because.looked = [...new Set([...(because.looked ?? []), name])]
 }

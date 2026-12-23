@@ -800,7 +800,7 @@ export interface WhyStep {
 export type RewindKind = 'action' | 'run' | 'day' | 'from' | 'memory'
 
 export interface RewindItem {
-  key: string
+  id: string
   label: string
   at: number
   rowId?: number

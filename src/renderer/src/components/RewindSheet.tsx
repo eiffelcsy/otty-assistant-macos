@@ -15,7 +15,7 @@ function List({ heading, items, danger = false }: { heading: string; items: Rewi
       <h4 className="rewind-sheet__heading">{heading}</h4>
       <ul className="rewind-sheet__list">
         {items.map((i) => (
-          <li key={i.key}>
+          <li key={i.id}>
             {danger && <Icon name="triangle-warning" />}
             <span>{i.label}</span>
           </li>
@@ -46,7 +46,7 @@ export function RewindSheet({ kind, id, onClose }: { kind: RewindKind; id: strin
   useEffect(() => card.current?.focus(), [])
 
   const will = plan ? [...plan.undo, ...plan.built].sort((a, b) => b.at - a.at) : []
-  const count = will.length + (plan?.learned.filter((l) => !keep.includes(l.key)).length ?? 0)
+  const count = will.length + (plan?.learned.filter((l) => !keep.includes(l.id)).length ?? 0)
   const run = async () => {
     setRunning(true)
     const result = await window.otty.runUndo(kind, id, keep).catch(() => null)
@@ -87,9 +87,9 @@ export function RewindSheet({ kind, id, onClose }: { kind: RewindKind; id: strin
                   <h4 className="rewind-sheet__heading">{t('What Otty learned from it ({n})', { n: plan.learned.length })}</h4>
                   <ul className="rewind-sheet__list">
                     {plan.learned.map((l) => (
-                      <li key={l.key}>
+                      <li key={l.id}>
                         <label className="rewind-sheet__tick">
-                          <input type="checkbox" className="check" checked={!keep.includes(l.key)} onChange={(e) => setKeep(e.target.checked ? keep.filter((k) => k !== l.key) : [...keep, l.key])} />
+                          <input type="checkbox" className="check" checked={!keep.includes(l.id)} onChange={(e) => setKeep(e.target.checked ? keep.filter((k) => k !== l.id) : [...keep, l.id])} />
                           <span>{l.label}</span>
                         </label>
                       </li>

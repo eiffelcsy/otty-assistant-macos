@@ -46,13 +46,14 @@ export function WhySteps({ steps, onOpenChat, onEntry, here }: { steps: WhyStep[
 
 /** Asks main when it's first shown. Nothing to show says so rather than leaving a gap. */
 export function Why({ kind, id, otherwise, ...places }: { kind: WhyKind; id: string; otherwise?: string } & Places) {
-  const [steps, setSteps] = useState<WhyStep[] | null>(null)
+  const [got, setGot] = useState<{ key: string; steps: WhyStep[] } | null>(null)
+  const key = `${kind}:${id}`
+  const steps = got?.key === key ? got.steps : null
   useEffect(() => {
     let on = true
-    setSteps(null)
     void window.otty.why(kind, id).then(
-      (s) => on && setSteps(s),
-      () => on && setSteps([])
+      (s) => on && setGot({ key: `${kind}:${id}`, steps: s }),
+      () => on && setGot({ key: `${kind}:${id}`, steps: [] })
     )
     return () => {
       on = false
