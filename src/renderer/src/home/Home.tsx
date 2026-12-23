@@ -333,13 +333,15 @@ export interface HomeProps {
   onOpenCalendar: () => void
   onMakeTile: () => void
   onPractise: () => void
+  /** Otty’s den (D-124), while it’s on. */
+  onOpenDen?: () => void
 }
 
 /** The last page shown, so Home opens on it instead of an empty frame while the next one loads (Spec 09). */
 let lastPage: HomePage | null = null
 let lastDay: DayPage | null = null
 
-export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onMakeTile, onPractise }: HomeProps) {
+export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onMakeTile, onPractise, onOpenDen }: HomeProps) {
   const on = (w: HomeWidget) => widgets.includes(w)
   const [page, setPage] = useState<HomePage | null>(lastPage)
   // Spec 09: taking over from the empty chat, what mounts with Home skips its arrival; anything that appears later arrives.
@@ -391,7 +393,22 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
             </p>
           </m.div>
         </div>
-        <CoveOtty />
+        {/* A press stays a pat; a right-click, or the small link under him, is the way into the den. */}
+        <div
+          className="home-otty"
+          onContextMenu={(e) => {
+            if (!onOpenDen) return
+            e.preventDefault()
+            onOpenDen()
+          }}
+        >
+          <CoveOtty />
+        </div>
+        {onOpenDen && (
+          <button className="home-den" onClick={onOpenDen}>
+            {t('Visit the den')}
+          </button>
+        )}
       </div>
       <div className="home__column">
         {page.now.length > 0 && (

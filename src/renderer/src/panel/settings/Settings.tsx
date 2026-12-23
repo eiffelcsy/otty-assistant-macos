@@ -58,6 +58,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'textSize', section: 'you', title: 'Text size', words: 'bigger larger zoom font small read' },
   { id: 'petMode', section: 'you', title: 'Desktop pet', words: 'roam swim pool screen perch' },
   { id: 'petCaretPeek', section: 'you', title: 'Peek while I type', words: 'cursor caret typing peek' },
+  { id: 'den', section: 'you', title: 'Otty’s den', words: 'keepsakes snacks shells story promises' },
   { id: 'morningNote', section: 'you', title: 'Morning note', words: 'morning brief day ahead calendar summary' },
   { id: 'deadlineNudge', section: 'you', title: 'Deadline nudge', words: 'canvas due homework assignment reminder' },
   { id: 'speaks', section: 'you', title: 'Let Otty say short things', words: 'speech bubble talk copied' },
@@ -299,6 +300,14 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               on={Boolean(shown.petCaretPeek)}
               onChange={(v) => void save('petCaretPeek', v)}
             />
+            <SwitchRow
+              {...row('den')}
+              title={t('Otty’s den')}
+              description={t('A quiet place to play, with keepsakes and little promises. Kept on this Mac.')}
+              on={shown.den}
+              onChange={(v) => void save('den', v)}
+            />
+            {shown.den && <HoldRow title={t('Start the den again')} description={t('Clears keepsakes, snacks and promises.')} onDone={() => void window.otty.resetDen()} />}
             <SwitchRow
               {...row('speaks')}
               title="Let Otty say short things"

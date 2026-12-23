@@ -3,6 +3,7 @@ import { registerBackup } from './backup'
 import { registerChat } from './chat'
 import { registerCalendar } from './calendar'
 import { registerPouch } from './pouch'
+import { registerDen } from './den'
 import { registerDocs } from './docs'
 import { registerConnections } from './connections'
 import { registerFolders } from './folders'
@@ -22,5 +23,6 @@ export function registerIpc(): void {
   registerWriting()
   registerDocs()
   registerBackup()
+  registerDen()
   registerWindows()
 }

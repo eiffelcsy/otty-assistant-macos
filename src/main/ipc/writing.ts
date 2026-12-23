@@ -1,5 +1,6 @@
 import type { AnswerLanguage, PracticeAnswer } from '../../shared/types'
 import { explained } from '../../core/chat/background'
+import { denDid } from '../../core/den'
 import { definedIn, exampleFrom, firstSentence, phraseStore } from '../../core/phrases'
 import { slipStore } from '../../core/slips'
 import * as settings from '../../core/settings'
@@ -28,6 +29,7 @@ export function registerWriting(): void {
     if (found?.meaning) {
       const first = !phraseStore().all().length
       phraseStore().save({ term, lang, ...found, source: chat.shown.app })
+      denDid('phrase')
       const widgets = settings.getStored().homeWidgets
       if (first && !widgets.includes('phrases')) setHomeWidgets([...widgets, 'phrases'])
     }

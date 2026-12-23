@@ -34,6 +34,7 @@ import type { Pebble } from '../shared/pebbles'
 import { PEBBLE_REF } from '../shared/page'
 import { pictureShelf } from './pictures'
 import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from '../core/pebbles'
+import { createDen, MemoryDen, setDen, SqliteDen } from '../core/den'
 import { eventStore } from '../core/calendar/hub'
 import { docStore, setDocsListener } from '../core/docs/hub'
 import { calendarRange } from '../core/calendar/range'
@@ -149,6 +150,22 @@ export function pebbles() {
     return unsavedPebbles
   }
 }
+
+/** Otty's den (D-124): in `otty.db`, or in memory if it won't open. */
+let savedDen: SqliteDen | null = null
+const unsavedDen = new MemoryDen()
+export const den = createDen(
+  () => {
+    try {
+      return (savedDen ??= new SqliteDen(database()))
+    } catch (err) {
+      console.error('Could not open the den', err)
+      return unsavedDen
+    }
+  },
+  () => settings.getStored().den
+)
+setDen(den)
 
 /** Keep or put back a Pebble from an answer in the chat on show. Main looks it up, so a window keeps only what's there. */
 export function keepPebble(answerId: string, index: number, keep: boolean): boolean {

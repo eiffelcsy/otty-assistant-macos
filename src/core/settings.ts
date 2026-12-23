@@ -110,6 +110,7 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   showBubble: true,
   petMode: 'roam',
   petCaretPeek: false,
+  den: true,
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
