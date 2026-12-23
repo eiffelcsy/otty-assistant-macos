@@ -1,5 +1,6 @@
 node_modules/
 out/
+out-node/
 dist/
 *.log
 .DS_Store

@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import { contentSecurityPolicy } from './csp.config'
 
 /** D-90: the brain runs without a Mac, so `electron` (or the shell) inside `src/core` fails the build. */
-const headlessCore = {
+export const headlessCore = {
   name: 'otty-headless-core',
   enforce: 'pre' as const,
   resolveId(source: string, importer?: string) {

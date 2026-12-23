@@ -70,6 +70,16 @@ Releases are signed with Otty's own self-signed certificate (not yet notarized),
 
 The `dmg` workflow on GitHub Actions builds and signs the same thing on every `v*` tag, with the update feed installed copies read.
 
+## Without a Mac
+
+`npm run build:node` builds Otty’s brain for plain Node, with no windows and nothing that needs a Mac. Set `OTTY_DB_KEY` (64 hex characters that lock the database, so keep them), `OTTY_KEY` (your model key) and, for another service, `OTTY_BASE_URL` and `OTTY_MODEL`.
+
+```bash
+node out-node/otty.js ask "What’s 12% of 80?" --folder ~/otty-node
+```
+
+`job "<brief>"` runs a look-up, and `restore <file>` (with `OTTY_PASSPHRASE`) brings back a backup.
+
 ## Check it
 
 ```bash
