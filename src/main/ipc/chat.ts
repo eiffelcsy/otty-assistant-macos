@@ -4,6 +4,7 @@ import { discardFile, pickFiles, readFile, registerFiles } from '../files'
 import { explainTerm } from '../../core/chat/background'
 import { hiddenLines } from '../../core/hiddenLines'
 import { memoryStore } from '../../core/memory'
+import { forgetReplaced } from '../../core/store'
 import { isSecret } from '../../core/memory/guard'
 import { chat, deleteChat, forgetAllChats, keepPebble, pebbles, resetChat, stuckOnStep } from '../core'
 import { chatReady } from '../controls'
@@ -65,7 +66,11 @@ export function registerChat(): void {
     memoryStore().remove(id)
     return memoryStore().list()
   })
-  handle('memory:clear', () => memoryStore().clear())
+  handle('memory:clear', () => {
+    memoryStore().clear()
+    // A database a restore kept aside holds the old notes too.
+    forgetReplaced()
+  })
   handle('memory:undo', (_e, answerId: string, memoryId: number) => chat.undoMemory(answerId, memoryId))
   handle('memory:open', () => {
     getQuick()?.hide()
