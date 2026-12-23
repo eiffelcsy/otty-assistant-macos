@@ -62,7 +62,7 @@ function rig(turn: (req: ChatRequest, n: number) => ProviderEvent[], extra: Part
     tools: (allowed, delegate) => toolDefs(allowed, { ...currentSetup(), delegate }),
     webOff: () => false,
     home: () => null,
-    saveThread: async (t) => void saved.push(t as never),
+    saveThread: async (t) => void saved.push(t),
     onChange: () => {},
     ...extra
   })

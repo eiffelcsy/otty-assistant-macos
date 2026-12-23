@@ -76,18 +76,18 @@ export function claims(markdown: string): Claim[] {
     const held = line.replace(LINK, (_, text: string | undefined, a?: string, b?: string, c?: string) => {
       const url = (a ?? b ?? c)!
       links.push(url)
-      return `\u0001${links.length - 1}:${text ?? ''}\u0002`
+      return `⁅${links.length - 1}:${text ?? ''}⁆`
     })
-    for (const part of table ? [held] : held.split(/(?<=[.!?](?:\u0002|\)|\*)*)\s+|(?<=[。！？])/)) {
-      const urls = [...part.matchAll(/\u0001(\d+):/g)].map((m) => links[Number(m[1])])
+    for (const part of table ? [held] : held.split(/(?<=[.!?](?:⁆|\)|\*)*)\s+|(?<=[。！？])/)) {
+      const urls = [...part.matchAll(/⁅(\d+):/g)].map((m) => links[Number(m[1])])
       const sentence = part
-        .replace(/\s*[（(]\s*(?:\u0001\d+:[^\u0002]*\u0002[\s,;，、]*)+[）)]/g, '')
-        .replace(/\u0001\d+:([^\u0002]*)\u0002/g, '$1')
+        .replace(/\s*[（(]\s*(?:⁅\d+:[^⁆]*⁆[\s,;，、]*)+[）)]/g, '')
+        .replace(/⁅\d+:([^⁆]*)⁆/g, '$1')
         .replace(/^\s*(?:[-*>]|\d+\.)\s+/, '')
         .replace(/\*\*|__/g, '')
         .trim()
       // A link with nothing said about it (a list of places) claims nothing.
-      const only = part.replace(/\u0001\d+:[^\u0002]*\u0002/g, '')
+      const only = part.replace(/⁅\d+:[^⁆]*⁆/g, '')
       if (sentence && (/\p{L}|\d/u.test(only) || !urls.length)) out.push({ sentence, urls, aside: aside || table })
     }
   }

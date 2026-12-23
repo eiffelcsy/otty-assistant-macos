@@ -44,6 +44,8 @@ export type UiMessage =
       docs?: DocRef[]
       /** A look-up's report (D-87). */
       report?: { jobId: string }
+      /** A sum in it that didn't add up (ROADMAP 1.8). */
+      mismatch?: string
     }
 
 export type Assistant = Extract<UiMessage, { role: 'assistant' }>
