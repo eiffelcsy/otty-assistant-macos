@@ -38,6 +38,8 @@ export interface SettingsBackend {
   packaged(): boolean
   /** Launch at login, which macOS owns. Null where it can't be set (development, other systems). */
   loginItem: { get(): boolean; set(on: boolean): void } | null
+  /** Secrets handed in by whoever runs Otty, never saved. Only the Node shell's; the app takes them from the Keychain. */
+  env?: { apiKey: string | null; dbKey: string }
 }
 
 let backend: SettingsBackend | null = null
@@ -228,7 +230,7 @@ function moveOldKey(s: StoredSettings): void {
 }
 
 /** For development only: the installed app takes keys from the Keychain and nowhere else (D-51). */
-const envKey = (s: StoredSettings) => (isDev() && serviceAt(s.baseUrl) === 'deepseek' && process.env.DEEPSEEK_API_KEY) || null
+const envKey = (s: StoredSettings) => (hostOf(s.baseUrl) === hostOf(load().baseUrl) && using().env?.apiKey) || (isDev() && serviceAt(s.baseUrl) === 'deepseek' && process.env.DEEPSEEK_API_KEY) || null
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : url)
 
@@ -422,6 +424,8 @@ const KEY = /^[0-9a-f]{64}$/
  * encrypts with it. A saved key that won't unlock is never replaced here: the file it locks is still there.
  */
 export function databaseKey(create = true): { key: string } | { none: 'no-keychain' } {
+  const given = using().env?.dbKey
+  if (given) return { key: given }
   const s = load()
   const k = using().keychain
   const none = { none: 'no-keychain' as const }
