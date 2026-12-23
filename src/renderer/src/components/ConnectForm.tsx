@@ -11,7 +11,7 @@ const APPLE_REFUSED = 'Otty isn’t allowed to read your calendars. Turn it on i
 
 const AUTH: { value: McpAuth; label: string }[] = [
   { value: 'none', label: 'No sign-in' },
-  { value: 'token', label: 'A key or token' },
+  { value: 'token', label: 'A key' },
   { value: 'oauth', label: 'Sign in in the browser' }
 ]
 
@@ -96,7 +96,7 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
             Token
             <input className="field" type="password" value={token} placeholder="ntn_…" onChange={(e) => setToken(e.target.value)} />
           </label>
-          <p className="hint">At notion.so/my-integrations, make an integration, copy its secret, then share pages with it.</p>
+          <p className="hint">At notion.so/my-integrations, make a connection, copy its secret, then share pages with it.</p>
         </>
       )}
 
@@ -125,7 +125,7 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
           </label>
           {needsToken && (
             <label className="label">
-              Key or token
+              Key
               <input className="field" type="password" value={token} onChange={(e) => setToken(e.target.value)} />
             </label>
           )}

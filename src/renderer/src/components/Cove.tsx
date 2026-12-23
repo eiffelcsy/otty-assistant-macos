@@ -392,7 +392,8 @@ function usePresence(self: React.RefObject<HTMLButtonElement | null>) {
  * Otty on its back in the water, in a screen's hero over the cove: placed by its waterline, faded below it, with its
  * reflection, bobbing in steps. A button named Otty; a press squishes it (and the cove ripples from its waterline).
  */
-export function CoveOtty() {
+/** `emote`: a gesture the screen asks for, once each time it changes (onboarding's wave and cheer). */
+export function CoveOtty({ emote: asked }: { emote?: RigEmoteEvent['name'] } = {}) {
   const [squish, setSquish] = useState(0)
   const [arriving] = useState(() => !arrived)
   const { time } = useCoveTime()
@@ -406,7 +407,9 @@ export function CoveOtty() {
 
   const mood = snapshot?.mood ?? 'idle'
   const active = !(snapshot?.paused ?? false)
-  const emote = snapshot?.emote ?? localEmote
+  // The screen's own gesture plays when it changes: the rig goes by the id, so each name has one.
+  const askedEmote = useMemo(() => (asked ? { id: asked === 'heart' ? 1001 : 1002, name: asked } : null), [asked])
+  const emote = snapshot?.emote ?? localEmote ?? askedEmote
   const triggerLocal = (name: RigEmoteEvent['name']) => setLocalEmote((prev) => ({ id: (prev?.id ?? 0) + 1, name }))
 
   return (
