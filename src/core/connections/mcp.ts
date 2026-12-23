@@ -8,7 +8,7 @@ import { catchRedirect, newState, openInBrowser, pkce, type Catcher } from './oa
 
 const AUTH_RAN_OUT = 'This connection’s sign-in ran out. Sign in again in Settings › Connections.'
 const NOT_A_CONNECTION = 'That address didn’t answer like a connection Otty can use.'
-const SIGN_IN_FAILED = 'Signing in to this connection didn’t work. Try again, or choose “A key or token”.'
+const SIGN_IN_FAILED = 'Signing in to this connection didn’t work. Try again, or choose “A key”.'
 const PROTOCOL = '2025-06-18'
 const FORM = { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }
 

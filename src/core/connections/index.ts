@@ -166,7 +166,7 @@ async function connectNow(req: ConnectRequest): Promise<ConnectResult> {
       try {
         if (req.auth === 'token') {
           const token = req.token?.trim()
-          if (!token) throw new ConnectionError('Paste the key or token first.', 'bad')
+          if (!token) throw new ConnectionError('Paste the key first.', 'bad')
           putConnection({ ...base, secret: lockSecret({ token }) })
         } else if (req.auth === 'oauth') {
           putConnection(base)

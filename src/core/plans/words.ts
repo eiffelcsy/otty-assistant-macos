@@ -38,8 +38,8 @@ export const cantWords = (): string => t('It can’t send, change or open anythi
 
 export function costWords(tr: Trigger): string {
   if (tr.kind === 'page') return t('Looks once a day. Costs about nothing unless the page changes.')
-  if (tr.kind === 'before-event') return t('Uses your AI service once before each meeting.')
-  return t('About {n} runs a month on your AI service.', { n: runsPerMonth(tr.repeat) })
+  if (tr.kind === 'before-event') return t('Uses your service once before each meeting.')
+  return t('About {n} runs a month on your service.', { n: runsPerMonth(tr.repeat) })
 }
 
 export function cardLines(trigger: Trigger, steps: Step[], place: Place, brief?: string): RecipeCardLines {

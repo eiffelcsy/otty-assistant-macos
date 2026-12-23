@@ -166,7 +166,7 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
         <div className="empty">
           <Otter state="idle" size={72} />
           <h2>No chats yet</h2>
-          <p>Your conversations with Otty will show up here, so you can pick them up again later.</p>
+          <p>Your chats with Otty will show up here, so you can pick them up again later.</p>
         </div>
       </div>
     )

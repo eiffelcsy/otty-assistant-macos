@@ -117,7 +117,7 @@ describe('each kind of row saves through main as it changes', () => {
   it('a shortcut, recorded as a whole chord; Esc and a lone modifier change nothing', async () => {
     open('keys')
     fireEvent.click(screen.getByRole('button', { name: /^Ask Otty: Alt\+Space/ }))
-    const field = screen.getByRole('button', { name: /recording/ })
+    const field = screen.getByRole('button', { name: /listening/ })
     fireEvent.keyDown(field, { key: 'Shift', code: 'ShiftLeft', shiftKey: true })
     expect(otty.setSetting).not.toHaveBeenCalled()
     fireEvent.keyDown(field, { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
@@ -125,7 +125,7 @@ describe('each kind of row saves through main as it changes', () => {
     await screen.findByText('Saved')
     fireEvent.click(screen.getByRole('button', { name: 'More shortcuts' }))
     fireEvent.click(screen.getByRole('button', { name: /^Snip part of the screen/ }))
-    fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'Escape', code: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('button', { name: /listening/ }), { key: 'Escape', code: 'Escape' })
     expect(otty.setSetting).toHaveBeenCalledTimes(1)
   })
 
@@ -204,7 +204,7 @@ it('puts the old shortcut back when another app owns the new one', async () => {
   otty.setSetting.mockImplementation(async (key: string, value: unknown) => ({ ...base, [key]: value, takenHotkeys: value === 'Alt+Command+K' ? ['Alt+Command+K'] : [] }))
   open('keys')
   fireEvent.click(screen.getByRole('button', { name: /^Ask Otty/ }))
-  fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
+  fireEvent.keyDown(screen.getByRole('button', { name: /listening/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
   expect(await screen.findByText('Another app uses this. Pick a different one.')).toBeTruthy()
   expect(otty.setSetting.mock.calls).toEqual([
     ['askHotkey', 'Alt+Command+K'],
@@ -285,7 +285,7 @@ describe('a taken shortcut with a free one (D-80)', () => {
     try {
       open('keys')
       fireEvent.click(screen.getByRole('button', { name: /^Ask Otty/ }))
-      fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
+      fireEvent.keyDown(screen.getByRole('button', { name: /listening/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
       expect(await screen.findByText('Another app uses this. ⌥⇧A is free.')).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Use it' }))
       await waitFor(() => expect(otty.setSetting.mock.calls).toContainEqual(['askHotkey', 'Alt+Shift+A']))
@@ -316,7 +316,7 @@ describe('the Best model (D-25)', () => {
     open('conn')
     fireEvent.click(screen.getByRole('button', { name: /Best model/ }))
     fireEvent.click(screen.getByRole('radio', { name: /^Claude/ }))
-    fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'sk-ant-1' } })
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'sk-ant-1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(saveSettings).toHaveBeenCalledWith({ bestModel: { baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-5-5', apiFormat: 'auto' }, bestApiKey: 'sk-ant-1' })

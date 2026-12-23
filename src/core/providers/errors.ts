@@ -1,4 +1,5 @@
 import type { ErrorKind } from '../../shared/types'
+import { t } from '../../shared/i18n'
 import type { Profile } from './profiles'
 
 /** A failure with words fit to show the user. `kind` picks the one button its card offers (D-62). */
@@ -35,28 +36,27 @@ const TOO_LONG = /maximum context length|context_length_exceeded|prompt is too l
 
 /** A failed request in plain words, the same whichever API format it used. */
 export function friendlyStatus(status: number, body: string, profile: Profile): FriendlyError {
-  if (status === 401) return new FriendlyError('Otty’s key doesn’t look right. Please check it in Settings.', 'key')
+  if (status === 401) return new FriendlyError(t('Otty’s key doesn’t look right. Check it in Settings.'), 'key')
   if (status === 402 || /credit balance/i.test(body)) {
-    const name = profile.topUp ? `Your ${profile.label}` : 'Your'
-    return new BillingError(`${name} balance is empty.${profile.topUp ? ` Top up at ${profile.topUp}, then try again.` : ''}`)
+    return new BillingError(profile.topUp ? t('Your {name} balance is empty. Top up at {url}, then try again.', { name: profile.label, url: profile.topUp }) : t('Your balance is empty.'))
   }
   if (status === 404 && profile.id === 'local') {
     return new NoModelError('Otty can’t find that model. Check its name in Settings, and that it’s downloaded in Ollama or LM Studio.')
   }
   if (status === 404) return new NoModelError('Otty can’t find that model. Check its name in Settings.')
   if (status === 429) return new FriendlyError('Otty is getting lots of questions right now. Give it a few seconds and try again.')
-  if (status >= 500) return new FriendlyError('The AI service is having a moment. Please try again shortly.')
-  if ((status === 400 || status === 413) && TOO_LONG.test(body)) return new FriendlyError('This chat has grown too long. Please start a new one.', 'too-long')
-  if (status === 413) return new FriendlyError('This chat has grown too long. Please start a new one.', 'too-long')
+  if (status >= 500) return new FriendlyError('The service is having a moment. Try again shortly.')
+  if ((status === 400 || status === 413) && TOO_LONG.test(body)) return new FriendlyError('This chat has grown too long. Start a new one.', 'too-long')
+  if (status === 413) return new FriendlyError('This chat has grown too long. Start a new one.', 'too-long')
   if (status === 400 && /image|vision|multimodal/i.test(body)) {
     return new NoVisionError('This model can’t look at pictures. Try a vision-capable model in Settings.')
   }
   // The body can quote the question, so only its size is logged (D-50).
   console.error('LLM error', status, `${body.length} chars`)
-  return new FriendlyError(`Something went wrong (error ${status}). Please try again.`)
+  return new FriendlyError(`Something went wrong (error ${status}). Try again.`)
 }
 
 export function friendlyConnection(profile: Profile): FriendlyError {
   if (profile.id === 'local') return new ConnectionError('Otty can’t reach your local model. Check that Ollama or LM Studio is running.')
-  return new ConnectionError('Otty can’t reach the internet. Check your connection and try again.')
+  return new ConnectionError(t('Otty can’t reach the internet. Check your connection and try again.'))
 }

@@ -18,8 +18,8 @@ const offerWords = (): Record<ConnectionOffer['kind'], { title: string; descript
   applemail: { title: 'Apple Mail', description: t('The inboxes in Mail on this Mac. Otty writes drafts and never sends.') },
   microsoft: { title: 'Microsoft 365', description: t('Sign in with Microsoft for your Outlook calendar and mail.') },
   slack: { title: 'Slack', description: t('Sign in with Slack. Otty reads and searches your messages.') },
-  canvas: { title: 'Canvas', description: 'Paste a token from your Canvas profile. Otty can read what’s due and announcements.' },
-  notion: { title: 'Notion', description: 'Paste a token from an integration you made. Otty sees only pages you share with it.' }
+  canvas: { title: 'Canvas', description: 'Paste a key from your Canvas profile. Otty can read what’s due and announcements.' },
+  notion: { title: 'Notion', description: 'Paste the secret of a connection you made in Notion. Otty sees only pages you share with it.' }
 })
 
 /** The "Let Otty add things" switch (D-107), in each connection's own words. */
@@ -27,7 +27,7 @@ const writesWords = (kind: ConnectionKind): { title: string; description: string
   if (kind === 'google') return { title: t('Let Otty add and change events'), description: t('Google asks you to sign in again. You see each change first.') }
   if (kind === 'apple') return { title: t('Let Otty add things'), description: t('Events and reminders. You see each change first.') }
   if (kind === 'microsoft') return { title: t('Let Otty add events and drafts'), description: t('Microsoft asks you to sign in again. You see each change first.') }
-  return { title: t('Let Otty add to pages'), description: t('Your integration needs “Insert content”. You see each change first.') }
+  return { title: t('Let Otty add to pages'), description: t('Your Notion connection needs “Insert content”. You see each change first.') }
 }
 const OWN = 'Your own connection'
 const OWN_DESCRIPTION = 'Any app with a connection address (MCP). Its help pages give you the address.'

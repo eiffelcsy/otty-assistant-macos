@@ -322,7 +322,7 @@ describe('talking to the model', () => {
 
   it('says why the connection failed', async () => {
     respond(401)
-    expect(await testConnection()).toEqual({ ok: false, message: 'Otty’s key doesn’t look right. Please check it in Settings.' })
+    expect(await testConnection()).toEqual({ ok: false, message: 'Otty’s key doesn’t look right. Check it in Settings.' })
   })
 })
 

@@ -19,7 +19,7 @@ test('Claude, set up from Settings: the test names the model, tools work, and th
   const panel = await otty.openPanel()
   await changeService(otty, panel)
   await panel.getByRole('radio', { name: /^Claude/ }).check()
-  await panel.getByLabel('API key').fill('sk-ant-smoke-0000')
+  await panel.getByLabel('Key').fill('sk-ant-smoke-0000')
   await panel.getByRole('button', { name: 'Check and save' }).click()
   await expect(panel.getByText('Connected to claude-sonnet-5-5! Otty is ready to help.')).toBeVisible()
   expect(world.requests.filter((r) => r.url.startsWith('https://api.anthropic.com/')).map((r) => r.authorization)).toContain('Bearer sk-ant-smoke-0000')

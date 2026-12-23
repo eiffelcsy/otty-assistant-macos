@@ -239,7 +239,7 @@ export function showDrawing(raw: unknown, load: (win: BrowserWindow) => void, we
     ...(present
       ? { x: display.bounds.x, y: display.bounds.y, width: display.bounds.width, height: display.bounds.height, simpleFullscreen: true }
       : { width: Math.round(wa.width * 0.8), height: Math.round(wa.height * 0.8), center: true }),
-    title: v.kind === 'slides' ? 'Otty slides' : v.kind === 'doc' ? v.title : v.screenshot ? 'Otty screenshot' : v.made ? 'Otty picture' : 'Otty drawing',
+    title: v.kind === 'slides' ? 'Otty slides' : v.kind === 'doc' ? v.title : v.screenshot ? 'Otty snip' : v.made ? 'Otty picture' : 'Otty drawing',
     backgroundColor: '#1f1c1d',
     show: false,
     webPreferences

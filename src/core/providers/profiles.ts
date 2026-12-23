@@ -83,7 +83,7 @@ const LOCAL: Profile = {
 const CUSTOM: Profile = {
   id: 'custom',
   format: 'openai',
-  label: 'your AI service',
+  label: 'your service',
   keyLabel: 'a key',
   needsKey: false,
   contextTokens: 32_000,

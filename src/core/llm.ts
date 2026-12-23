@@ -1042,7 +1042,7 @@ export class ChatSession {
         if (live.stopped) answer.stopped = true
         this.tell(thread, { type: 'done', id, ...(live.stopped ? { stopped: true as const } : {}) })
       } else {
-        const message = err instanceof FriendlyError ? err.message : 'Oops — something unexpected happened. Please try again.'
+        const message = err instanceof FriendlyError ? err.message : 'Something unexpected happened. Try again.'
         const kind = err instanceof FriendlyError ? err.kind : 'other'
         if (!(err instanceof FriendlyError)) console.error(err)
         answer.error = message

@@ -4220,13 +4220,6 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   line-height: var(--lh-ui);
   color: var(--heading);
 }
-.onboarding__field {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  text-align: left;
-}
 .settings {
   flex: 1;
   overflow-y: auto;
@@ -4679,35 +4672,6 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .steps__dot--on {
   width: 18px;
   background: var(--brand);
-}
-.perm-row {
-  width: 100%;
-  display: flex;
-  gap: var(--s-3);
-  align-items: center;
-  text-align: left;
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-lg);
-  background: var(--mist-card);
-  box-shadow: var(--glass-lift);
-}
-.perm-row__status {
-  font-size: var(--i-xl);
-  color: var(--hairline-strong);
-}
-.perm-row__status--ok {
-  color: var(--brand);
-}
-.perm-row__text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  gap: var(--s-0);
-}
-.perm-row__text span {
-  color: var(--text-2);
 }
 
 /* ---------- Quick view (hotkey popover at the cursor) ---------- */

@@ -49,13 +49,15 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=den|den-compact|den-roomy|den-night|den-story|den-new|den-promises|joined|card-window|steps-replanned|chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|settings-care|home-ready|home-ready-changed|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refresh|plans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals (D-110)logbook-why|memory-why|rewind-day|rewind-done|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrow|sheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask|feature-card|feature|feature-compact|feature-broken|features-settings|home-feature (D-123: teach-card|teach-review|routine; say&scene=teach-watching; bubble&scene=pool-watching) (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why|say-care)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=den|den-compact|den-roomy|den-night|den-story|den-new|den-promises|joined|card-window|steps-replanned|onboarding-hello|onboarding-words|onboarding-key|onboarding-key-found|onboarding-key-error|onboarding-permission|onboarding-practice|onboarding-done (each also -wide)|chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|settings-care|home-ready|home-ready-changed|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refresh|plans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals (D-110)logbook-why|memory-why|rewind-day|rewind-done|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrow|sheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask|feature-card|feature|feature-compact|feature-broken|features-settings|home-feature (D-123: teach-card|teach-review|routine; say&scene=teach-watching; bubble&scene=pool-watching) (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why|say-care)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
 const q = new URLSearchParams(location.search)
 const scene = q.get('scene') ?? 'chat'
 const view = q.get('view') ?? 'panel'
+// D-127: the first run keeps its step in the window, so a scene starts it there (`onboarding-done` is practice, answered).
+if (scene.startsWith('onboarding')) localStorage.setItem('otty.firstRun', scene.split('-')[1] === 'done' ? 'practice' : (scene.split('-')[1] ?? 'hello'))
 /** Clicks the first element matching `sel` once it has rendered (the Calendar draws after its first read). */
 const clickWhenThere = (sel: string, tries = 40): void => {
   const el = document.querySelector<HTMLElement>(sel)
@@ -210,7 +212,7 @@ setUiLanguage(uiShown)
 const settings: PublicSettings = {
   hasApiKey: scene !== 'settings-broken',
   needsKey: true,
-  savedKeys: ['deepseek'],
+  savedKeys: scene.startsWith('onboarding') ? [] : ['deepseek'],
   keychain: true,
   readsPages: scene !== 'settings-best-local',
   apiFormat: 'auto',
@@ -239,7 +241,7 @@ const settings: PublicSettings = {
   databaseFailed: false,
   dataLocked: true,
   takenHotkeys: q.get('taken') || scene === 'settings-keys' ? ['Command+Alt+Shift+Space'] : [],
-  onboarded: scene !== 'onboarding',
+  onboarded: !scene.startsWith('onboarding'),
   shareAppContext: true,
   pointPicture: false,
   rememberChats: true,
@@ -1159,6 +1161,8 @@ function featureTree(id: string): FeaturePageView {
   }
 }
 
+const practised = new Set<() => void>()
+
 const api: OttyApi = {
   features: async () => (scene.includes('feature') ? featureList : []),
   featureView: async (id) => featureTree(id),
@@ -1200,8 +1204,12 @@ const api: OttyApi = {
   exportData: async () => ({ id: 'saved', folder: 'Documents' }),
   revealData: async () => {},
   settingsCounts: async () => ({ chats: 142, olderThan: { '30d': 23, '1y': 4, forever: 0 }, notes: 18, pebbles: scene === 'pouch-empty' ? 0 : POUCH_SAMPLE.length }),
-  testConnection: async () => ({ ok: true, message: 'Connected to deepseek-flash! Otty is ready to help.' }),
-  getPermissions: async () => ({ platform: 'darwin', accessibility: true, screen: scene === 'near' || scene === 'cap' }),
+  testConnection: async () =>
+    scene.startsWith('onboarding-key-error')
+      ? { ok: false, message: 'Otty’s key doesn’t look right. Check that you copied all of it.' }
+      : { ok: true, message: 'Connected to deepseek-flash! Otty is ready to help.' },
+  copiedKey: async () => (/^onboarding-key-(found|error)/.test(scene) ? 'sk-0123456789abcdef0123456789abcdef' : null),
+  getPermissions: async () => ({ platform: 'darwin', accessibility: !scene.startsWith('onboarding-permission'), screen: scene === 'near' || scene === 'cap' }),
   openPermissionSettings: noop,
   relaunch: noop,
   // D-79: the feedback text as it would be copied; the log's lines come after the diagnostics, only when ticked.
@@ -1692,8 +1700,8 @@ const api: OttyApi = {
       }, 50)
     const ended: Record<string, Partial<Extract<ChatMessage, { role: 'assistant' }>>> = {
       stopped: { text: 'The last Hayabusa on a Saturday leaves Tokyo at 21:44 and', stopped: true },
-      'failed-key': { text: '', error: 'Otty’s key doesn’t look right. Please check it in Settings.', errorKind: 'key' },
-      'failed-long': { text: '', error: 'This chat has grown too long. Please start a new one.', errorKind: 'too-long' }
+      'failed-key': { text: '', error: 'Otty’s key doesn’t look right. Check it in Settings.', errorKind: 'key' },
+      'failed-long': { text: '', error: 'This chat has grown too long. Start a new one.', errorKind: 'too-long' }
     }
     if (ended[scene]) setTimeout(() => cb({ type: 'load', messages: [...askingSample, { id: 'a1', role: 'assistant', language: 'en', tools: [], text: '', ...ended[scene] }] }), 50)
     // The rewind card opens from Try again on the last answer.
@@ -1888,7 +1896,10 @@ const api: OttyApi = {
   sayHeight: () => {},
   setPracticing: async () => {},
   practiceAsk: async () => {},
-  onPracticeKey: () => () => {},
+  onPracticeKey: (cb) => {
+    practised.add(cb)
+    return () => practised.delete(cb)
+  },
   onBubbleState: (cb: (state: BubbleState) => void) => {
     if (scene !== 'pool-happy') return () => {}
     const t = setInterval(() => (cb('happy'), setTimeout(() => cb('idle'), 2500)), 4000)
@@ -1969,3 +1980,12 @@ const api: OttyApi = {
 
 // Load the real renderer only once the mock is in place.
 void import('../../src/renderer/src/main.tsx')
+
+// D-127: the two onboarding scenes that need a press: the key that fails, and the practice as a person does it.
+if (scene.startsWith('onboarding-key-error')) setTimeout(() => clickWhenThere('.onboarding__page .btn--soft'), 400)
+if (scene.startsWith('onboarding-done'))
+  setTimeout(() => {
+    getSelection()?.selectAllChildren(document.querySelector('.practice')!)
+    for (const cb of practised) cb()
+    for (const cb of chatCbs) cb({ type: 'done', id: 'p1' })
+  }, 600)

@@ -22,6 +22,9 @@ interface NavItem {
   keys: string
 }
 
+/** “1 needs you”, “4 need you”. */
+export const needYou = (n: number): string => `${n} ${n === 1 ? 'needs' : 'need'} you`
+
 /** The screens, in the order of their shortcuts. Narrow, the chat list is a page of its own, so it's on the menu too. */
 export const NAV: NavItem[] = [
   { place: 'home', label: 'Home', icon: 'home', keys: '⌘1' },
@@ -418,7 +421,7 @@ function ScreenMenu(p: FrameProps) {
         className="screen-menu__btn"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`${p.title}, switch screen${p.needsYou ? `, ${p.needsYou} needs you` : ''}`}
+        aria-label={`${p.title}, switch screen${p.needsYou ? `, ${needYou(p.needsYou)}` : ''}`}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon
@@ -584,7 +587,7 @@ function NavButton({
       className={`nav-btn${wide ? ' nav-btn--row' : ''}`}
       aria-current={selected || undefined}
       title={wide ? undefined : item.label}
-      aria-label={count ? `${item.label}, ${count} needs you` : item.label}
+      aria-label={count ? `${item.label}, ${needYou(count)}` : item.label}
       onClick={() => onGo(item.place)}
     >
       {/* W5: one highlight that glides to the item chosen, across the rail or sidebar and its foot. */}

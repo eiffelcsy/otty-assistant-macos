@@ -72,7 +72,7 @@ describe('Copy diagnostics (D-50)', () => {
       arch: 'arm64',
       installed: true,
       inApplications: false,
-      service: 'your AI service',
+      service: 'your service',
       model: 'llama',
       web: 'lookup',
       accessibility: true,
@@ -89,7 +89,7 @@ describe('Copy diagnostics (D-50)', () => {
   })
 
   it('never names a custom service’s host, wherever the log mentions it', () => {
-    const facts = { version: '0.6.0', macOS: '26.1', arch: 'arm64', installed: true, inApplications: true, service: 'your AI service', model: 'llama', web: 'lookup', accessibility: true, screen: true, paused: false }
+    const facts = { version: '0.6.0', macOS: '26.1', arch: 'arm64', installed: true, inApplications: true, service: 'your service', model: 'llama', web: 'lookup', accessibility: true, screen: true, paused: false }
     const report = diagnosticsReport({ ...facts, log: ['x error getaddrinfo ENOTFOUND gpu.home.lan'], hide: ['gpu.home.lan'] })
     expect(report).not.toContain('gpu.home.lan')
     expect(report).toContain('ENOTFOUND your service')

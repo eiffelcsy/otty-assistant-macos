@@ -103,7 +103,7 @@ export async function slackSearch(auth: Auth, query: string, days?: number): Pro
 
 export async function slackThread(auth: Auth, thread: string): Promise<SlackMessage[]> {
   const [channel, ts] = thread.split(':')
-  if (!/^[A-Z0-9]+$/.test(channel) || !/^\d+\.\d+$/.test(ts ?? '')) throw new ConnectionError('That isn’t a Slack thread Otty can open.', 'bad')
+  if (!/^[A-Z0-9]+$/.test(channel) || !/^\d+\.\d+$/.test(ts ?? '')) throw new ConnectionError('That isn’t a Slack message Otty can open.', 'bad')
   const data = await api(auth, 'conversations.replies', { channel, ts, limit: String(LIMITS.slackReplies) })
   const name = names(auth)
   const out: SlackMessage[] = []

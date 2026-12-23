@@ -203,7 +203,7 @@ export function KeysRow({
         <Failed failed={row.failed} />
       </span>
       {recording ? (
-        <button ref={field} className="recorder" aria-label={`${row.title}: recording. Press the new shortcut, or Escape to cancel.`} onKeyDown={onKey} onBlur={() => setRecording(false)}>
+        <button ref={field} className="recorder" aria-label={`${row.title}: listening. Press the new shortcut, or Escape to cancel.`} onKeyDown={onKey} onBlur={() => setRecording(false)}>
           {held ? <Keycaps accelerator={held} /> : 'Press the new shortcut'}
         </button>
       ) : (

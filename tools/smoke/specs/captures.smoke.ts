@@ -263,7 +263,7 @@ test('Settings shows the whole-screen shortcut and warns when it can’t be used
   await expect(keys).toBeVisible()
   // Stands in for another app's shortcut: Otty's own ask shortcut is already taken when this one registers.
   await keys.click()
-  await panel.getByRole('button', { name: /recording/ }).press('Alt+Space')
+  await panel.getByRole('button', { name: /listening/ }).press('Alt+Space')
   // On this row: re-registering can flag the ask row for a moment too, which made a page-wide match flaky.
   await expect(panel.locator('.set-row').filter({ has: keys }).getByText(/^Another app uses this\. .+ is free\./)).toBeVisible()
   // The old shortcut stays, and still works.

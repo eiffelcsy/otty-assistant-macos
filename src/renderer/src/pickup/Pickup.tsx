@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { OcrLine, PickupPicture } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
 import { rowsOf, rowsText } from '../../../shared/readingOrder'
 import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
@@ -84,12 +85,12 @@ export function Pickup() {
 
   const hint =
     lines === undefined
-      ? 'Reading the words…'
+      ? t('Reading the words…')
       : lines === null
-        ? 'Otty couldn’t read this picture.'
+        ? t('Otty couldn’t read this picture.')
         : lines.length === 0
-          ? 'Otty couldn’t find any words in this picture.'
-          : 'Drag across the words, then press ⌘C.'
+          ? t('Otty couldn’t find any words in this picture.')
+          : t('Drag across the words, then press ⌘C.')
 
   return (
     <div className="pickup">
@@ -124,10 +125,10 @@ export function Pickup() {
         {!!lines?.length && (
           <button className="pickup__copy" onClick={copyAll}>
             <Icon name={copied ? 'check' : 'copy-alt'} />
-            {copied ? 'Copied' : 'Copy all'}
+            {copied ? t('Copied') : t('Copy all')}
           </button>
         )}
-        <button className="pickup__close" title="Close (Esc)" aria-label="Close" onClick={() => void window.otty.closePickup()}>
+        <button className="pickup__close" title={t('Close (Esc)')} aria-label={t('Close')} onClick={() => void window.otty.closePickup()}>
           <Icon name="cross-small" />
         </button>
       </div>
