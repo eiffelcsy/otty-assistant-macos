@@ -1,13 +1,19 @@
 import { execFile } from 'child_process'
 import { readFile } from 'fs/promises'
-import { extname } from 'path'
+import { basename, extname } from 'path'
 import { promisify } from 'util'
+import type { PDFPageProxy } from 'pdfjs-dist'
 import type { FileKind } from '../../shared/types'
 import { FileError } from './errors'
 import { codeLanguage } from './languages'
 import { readNotebook, type NotebookCell } from './notebook'
 import { maskSecrets } from '../../shared/secrets'
-import { unzippedSize } from './zip'
+import { unzip, unzippedSize, type ZipEntry } from './zip'
+import { deckParts, workbookParts, type Parts } from './office'
+import { isOle, olderFormat } from './ooxml'
+import { encodePng, type Raster } from './png'
+import { t } from '../../shared/i18n'
+import type { Table } from '../../shared/table'
 
 export { FileError }
 
@@ -19,11 +25,30 @@ export { FileError }
 /** `hiddenLines` are their lines, with each value cut to a hint (D-40): main keeps them in memory, never sends them. */
 type Hidden = { hidden?: number; hiddenLines?: string[] }
 export type Extracted =
-  | { kind: 'pdf'; pages: string[] }
-  | { kind: 'docx' | 'doc'; text: string }
+  | ({ kind: 'pdf'; pages: string[]; ocr?: Scan[]; scansLeft?: number; onlyFirst?: boolean } & Hidden)
+  | ({ kind: 'pptx' } & Parts)
+  | ({ kind: 'xlsx'; sheets: number; tables: Table[]; leftOut?: { sheets: number; cells: number } } & Parts)
+  | ({ kind: 'docx' | 'doc'; text: string } & Hidden)
   | ({ kind: 'text'; text: string } & Hidden)
   | ({ kind: 'code'; lang: string; text: string } & Hidden)
   | ({ kind: 'notebook'; lang: string; cells: NotebookCell[] } & Hidden)
+
+/** A scanned page's picture, for main to read on the Mac (`scan.ts`). `page` counts from 0. */
+export interface Scan {
+  page: number
+  image: Uint8Array
+}
+
+/** Apple's own formats: the app that made them, and what to export instead. */
+const IWORK = {
+  pages: { app: 'Pages', other: 'Word' },
+  numbers: { app: 'Numbers', other: 'Excel' },
+  keynote: { app: 'Keynote', other: 'PowerPoint' }
+} as const
+
+export const isIwork = (kind: FileKind): kind is keyof typeof IWORK => Object.hasOwn(IWORK, kind)
+
+export const exportLine = (kind: keyof typeof IWORK): string => t('Export it from {app} as a PDF or {other} file, then try again.', IWORK[kind])
 
 /** Plain text: no line numbers. Code is matched by `codeLanguage` first. */
 const TEXT_EXT = new Set('txt text md markdown csv tsv log srt vtt'.split(' '))
@@ -36,6 +61,11 @@ export function kindOf(name: string): FileKind | null {
   const ext = extname(name).slice(1).toLowerCase()
   if (ext === 'pdf') return 'pdf'
   if (ext === 'docx') return 'docx'
+  // The old `.xls` and `.ppt` are taken so the reader can say what to save them as.
+  if (ext === 'xlsx' || ext === 'xls') return 'xlsx'
+  if (ext === 'pptx' || ext === 'ppt') return 'pptx'
+  if (ext === 'pages' || ext === 'numbers') return ext
+  if (ext === 'key') return 'keynote'
   if (ext === 'ipynb') return 'notebook'
   if (DOC_EXT.has(ext)) return 'doc'
   if (IMAGE_EXT.has(ext)) return 'image'
@@ -46,30 +76,64 @@ export function kindOf(name: string): FileKind | null {
 
 /** A .docx is a zip; refuse one that would unpack to something enormous. */
 const MAX_UNZIPPED = 200 * 1024 * 1024
-/** Below this many characters per page on average, a PDF is treated as a scan. */
-const SCAN_CHARS_PER_PAGE = 20
+/** A page with fewer characters than this and a picture on it is a scan. */
+const SCAN_CHARS = 20
+const MAX_SCANS = 60
+const MAX_PIXELS = 20_000_000
+
+/** Masks a document's parts and adds up what was hidden. */
+function masked(parts: string[]): { parts: string[] } & Hidden {
+  let hidden = 0
+  const hiddenLines: string[] = []
+  const out = parts.map((p) => {
+    const m = maskSecrets(p, { lines: true })
+    hidden += m.hidden
+    hiddenLines.push(...(m.lines ?? []))
+    return m.text
+  })
+  return { parts: out, ...(hidden ? { hidden, hiddenLines } : {}) }
+}
 
 export async function extract(path: string, kind: Exclude<FileKind, 'image'>, name = path): Promise<Extracted> {
-  if (kind === 'doc') return { kind, text: await textutil(path) }
+  if (kind === 'doc') return wordText(kind, await textutil(path))
   const buf = await readFile(path)
-  if (kind === 'pdf') return { kind, pages: await pdfPages(buf) }
-  if (kind === 'docx') return { kind, text: await docxText(buf) }
+  if (kind === 'pdf') return pdfDoc(buf)
+  if (kind === 'docx') return wordText(kind, await docxText(buf))
+  if (kind === 'xlsx' || kind === 'pptx') {
+    const ext = extname(name).toLowerCase()
+    if ((ext === '.xls' || ext === '.ppt') && isOle(buf)) throw olderFormat(`${ext}x`)
+    return kind === 'xlsx' ? { kind, ...workbookParts(buf, basename(name)) } : { kind, ...deckParts(buf) }
+  }
+  if (isIwork(kind)) return iwork(buf, kind)
   if (kind === 'notebook') {
     const nb = readNotebook(decodeText(buf))
-    let hidden = 0
-    const hiddenLines: string[] = []
-    const cells = nb.cells.map((c) => {
-      const m = maskSecrets(c.text, { lines: true })
-      hidden += m.hidden
-      hiddenLines.push(...(m.lines ?? []))
-      return { ...c, text: m.text }
-    })
-    return { kind, lang: nb.lang, cells, ...(hidden ? { hidden, hiddenLines } : {}) }
+    const { parts, ...found } = masked(nb.cells.map((c) => c.text))
+    return { kind, lang: nb.lang, cells: nb.cells.map((c, i) => ({ ...c, text: parts[i] })), ...found }
   }
-  const { text, hidden, lines } = maskSecrets(decodeText(buf), { lines: true })
-  const extra = hidden ? { hidden, hiddenLines: lines } : {}
-  if (kind === 'code') return { kind, lang: codeLanguage(name) ?? 'Code', text, ...extra }
-  return { kind: 'text', text, ...extra }
+  const { parts, ...found } = masked([decodeText(buf)])
+  if (kind === 'code') return { kind, lang: codeLanguage(name) ?? 'Code', text: parts[0], ...found }
+  return { kind: 'text', text: parts[0], ...found }
+}
+
+function wordText(kind: 'doc' | 'docx', text: string): Extracted {
+  const { parts, ...found } = masked([text])
+  return { kind, text: parts[0], ...found }
+}
+
+/** Pages, Numbers and Keynote files carry a preview: a PDF of everything, or else a picture of the first page. */
+async function iwork(buf: Buffer, kind: keyof typeof IWORK): Promise<Extracted> {
+  let files: Map<string, ZipEntry>
+  try {
+    files = unzip(buf)
+  } catch {
+    // A `.key` that isn't a zip is some other kind of key file.
+    throw new FileError(kind === 'keynote' ? t('Otty can’t read this kind of file.') : exportLine(kind))
+  }
+  const pdf = files.get('QuickLook/Preview.pdf')
+  if (pdf) return pdfDoc(pdf.read())
+  const picture = files.get('preview.jpg') ?? files.get('QuickLook/Preview.jpg')
+  if (picture) return { kind: 'pdf', pages: [''], ocr: [{ page: 0, image: picture.read() }], onlyFirst: true }
+  throw new FileError(exportLine(kind))
 }
 
 const run = promisify(execFile)
@@ -88,12 +152,33 @@ async function textutil(path: string): Promise<string> {
   return text
 }
 
-async function pdfPages(buf: Buffer): Promise<string[]> {
+/** The biggest picture on a page as a PNG: a scan is usually one picture per page. */
+async function pagePicture(page: PDFPageProxy, OPS: typeof import('pdfjs-dist').OPS): Promise<Buffer | null> {
+  const ops = await page.getOperatorList()
+  let best: Raster | null = null
+  for (let i = 0; i < ops.fnArray.length; i++) {
+    const fn = ops.fnArray[i]
+    let image: unknown
+    if (fn === OPS.paintInlineImageXObject) image = ops.argsArray[i][0]
+    else if (fn === OPS.paintImageXObject) {
+      const id = ops.argsArray[i][0] as string
+      const store = id.startsWith('g_') ? page.commonObjs : page.objs
+      image = await new Promise((done) => store.get(id, done))
+    } else continue
+    // shortcut: stencil masks (some black-and-white scans) and page rotation are ignored; handle them if scans come up empty.
+    const r = image as Raster | null
+    if (r?.data && (!best || r.width * r.height > best.width * best.height)) best = r
+  }
+  return best && encodePng(best)
+}
+
+async function pdfDoc(buf: Buffer): Promise<Extracted> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   // A utility process doesn't look like plain Node to pdfjs, so it would try a Web Worker.
   // Loading the worker module here makes it parse on this thread instead.
   ;(globalThis as { pdfjsWorker?: unknown }).pdfjsWorker ??= await import('pdfjs-dist/legacy/build/pdf.worker.mjs')
-  const task = pdfjs.getDocument({ data: new Uint8Array(buf), verbosity: 0 })
+  // No canvas in Node, so pictures come back as plain pixels.
+  const task = pdfjs.getDocument({ data: new Uint8Array(buf), verbosity: 0, maxImageSize: MAX_PIXELS, isOffscreenCanvasSupported: false, isImageDecoderSupported: false })
   let doc
   try {
     doc = await task.promise
@@ -103,6 +188,8 @@ async function pdfPages(buf: Buffer): Promise<string[]> {
   }
   try {
     const pages: string[] = []
+    const ocr: Scan[] = []
+    let scansLeft = 0
     for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i)
       const content = await page.getTextContent()
@@ -111,20 +198,25 @@ async function pdfPages(buf: Buffer): Promise<string[]> {
         if (!('str' in item)) continue
         text += item.str + (item.hasEOL ? '\n' : '')
       }
-      pages.push(text.replace(/[ \t]+\n/g, '\n').trim())
+      text = text.replace(/[ \t]+\n/g, '\n').trim()
+      pages.push(text)
+      if (text.length < SCAN_CHARS) {
+        const image = await pagePicture(page, pdfjs.OPS)
+        if (image && ocr.length < MAX_SCANS) ocr.push({ page: i - 1, image })
+        else if (image) scansLeft++
+      }
       page.cleanup()
     }
-    const chars = pages.reduce((n, p) => n + p.length, 0)
-    if (chars < SCAN_CHARS_PER_PAGE * pages.length) {
-      throw new FileError('This PDF looks like a scan (pictures of pages), and Otty can’t read scanned pages yet.')
-    }
-    return pages
+    if (!ocr.length && !pages.some(Boolean)) throw new FileError(t('Otty couldn’t find words in these pages.'))
+    const { parts, ...found } = masked(pages)
+    return { kind: 'pdf', pages: parts, ...found, ...(ocr.length ? { ocr } : {}), ...(scansLeft ? { scansLeft } : {}) }
   } finally {
     await task.destroy()
   }
 }
 
 async function docxText(buf: Buffer): Promise<string> {
+  if (isOle(buf)) throw new FileError(t('This Word document has a password, so Otty can’t open it.'))
   let size: number
   try {
     size = unzippedSize(buf)

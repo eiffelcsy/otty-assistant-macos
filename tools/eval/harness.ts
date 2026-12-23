@@ -43,7 +43,7 @@ export async function runCase(c: Case, provider: Provider, opts: { timeoutMs?: n
       system: c.job ? jobPrompt(null) : systemPrompt(null, true, true),
       history,
       // As currentSetup() in the app, except the connections are the case's own (D-54), so no real settings are read.
-      tools: () => toolDefs(allowed, { web: webSetup(), learn: Boolean(getStored().learn), connections: new Set(c.connections ?? []) }),
+      tools: () => toolDefs(allowed, { web: webSetup(), learn: Boolean(getStored().learn), connections: new Set(c.connections ?? []), files: false }),
       context: {
         allowed,
         // As in the app (llm.ts): a capture or a known fact puts the user's own data in the run.

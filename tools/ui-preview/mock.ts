@@ -906,6 +906,7 @@ const api: OttyApi = {
   dropFiles: async () => [],
   readFile: (id) => new Promise((r) => setTimeout(() => r(mockFiles[id]), id === 'f1' ? 1200 : 400)),
   discardFile: noop,
+  onFileProgress: () => () => {},
   captureSelection: async () => ({ context: highlighted, app }),
   captureScreenshot: async () => ({ context: snip, app: terminal }),
   closePanel: noop,

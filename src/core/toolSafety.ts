@@ -50,7 +50,9 @@ export const SAFETY = {
   notion_search: row('private', true, true, 'nothing', 'mixed'),
   notion_page: row('private', true, true, 'nothing', 'mixed'),
   // D-73: adds an event to Otty's own calendar, behind a card. Nothing leaves; Undo removes it.
-  plan_event: row('none', false, false, 'undoable', 'always')
+  plan_event: row('none', false, false, 'undoable', 'always'),
+  // D-117: a long file kept in this chat. The user's own data and someone else's words at once; nothing leaves.
+  read_file: row('private', true, false, 'nothing')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

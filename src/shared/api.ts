@@ -282,7 +282,8 @@ export const EVENTS = {
   'window:state': { method: 'onWindowState' },
   'window:glide': { method: 'onWindowGlide' },
   'frame:command': { method: 'onFrameCommand' },
-  'practice:key': { method: 'onPracticeKey' }
+  'practice:key': { method: 'onPracticeKey' },
+  'files:progress': { method: 'onFileProgress' }
 } as const satisfies Record<string, { method: keyof OttyApi; held?: true }>
 
 export type Event = keyof typeof EVENTS

@@ -39,10 +39,10 @@ describe('code files', () => {
     expect(numberLines(Array(12).fill('x').join('\n'))[0]).toBe(' 1│ x')
   })
 
-  it('cuts big code at a whole line and says which lines were read', () => {
+  it('sends the start of big code, cut at a whole line, and keeps all of it', () => {
     const text = Array.from({ length: 2000 }, (_, i) => `value_${i} = compute(${i})`).join('\n')
     const { block, note } = fitDocument(1, 'big.py', { kind: 'code', lang: 'Python', text }, 500)
-    expect(note).toMatch(/^Otty read lines 1–\d+ of 2,000\.$/)
+    expect(note).toBe('This file is long. Otty read the start and can look up the rest.')
     const lines = block.split('\n').filter((l) => /│/.test(l))
     expect(lines.at(-1)).toMatch(/^\s*\d+│ value_\d+ = compute\(\d+\)$/)
   })

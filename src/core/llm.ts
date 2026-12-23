@@ -17,11 +17,12 @@ import type { Repeat } from '../shared/repeat'
 import type { ChatStore, Thread, WriteFrom } from './store'
 import { fileBudget, fitFiles, sampleText } from './files/budget'
 import { takeFiles } from './files/registry'
+import { dropChat, dropMessage, hasFiles, keep, readKept } from './files/library'
 import type { StoredSettings } from './settings'
 import { resolveLanguage, turnNote, withNote } from './language'
 import { actionPrompt, systemPrompt, titlePrompt } from './prompts'
 import { termsToWarm } from './explainCache'
-import { toolDefs, type MacHands, type ToolOutcome } from './tools'
+import { currentSetup, text as textArg, toolDefs, type MacHands, type ToolOutcome } from './tools'
 import { CHAT_TOOLS, isLasting, isOutside, type RunTaint } from './toolSafety'
 import { ownToolNames } from './connections/tools'
 import { runLoop } from './loop'
@@ -234,6 +235,7 @@ export class ChatSession {
     if (this.guiding) this.stopShowing()
     const { thread, user, userAt, historyAt, asked, answers } = turn
     await undoChosen({ deps: this.deps, hooks: this.hooks }, thread.id, answers, new Set(undoIds))
+    if (mode === 'edit') dropMessage(thread.id, user.id)
     if (mode === 'edit' && user.text.trim()) this.drafts.set(thread.id, user.text)
     const retry = mode === 'retry'
     thread.messages.length = userAt + (retry ? 1 : 0)
@@ -332,6 +334,7 @@ export class ChatSession {
   forget(id: string): void {
     this.forgotten.add(id)
     this.tables.delete(id)
+    dropChat(id)
     this.drafts.delete(id)
     this.dropped.delete(id)
     this.stopChat(id)
@@ -456,11 +459,15 @@ export class ChatSession {
     thread.updatedAt = Date.now()
     this.tell(thread, { type: 'user', ...userMsg })
 
+    fitted.forEach((f, i) => f.long && keep(thread.id, { name: files[i].name, messageId: userMsg.id, pages: f.long }))
     // Let a stopped turn finish cleaning up its own history before this one adds to it.
-    const found = tablesIn([
-      ...prepared.flatMap((p) => (p.doc?.kind === 'text' ? [{ text: p.doc.text, source: p.meta.name }] : [])),
-      ...captures.flatMap((c) => (c.context.kind === 'text' ? [{ text: c.context.text, source: 'the highlighted table' }] : []))
-    ])
+    const found = [
+      ...prepared.flatMap((p) => (p.doc?.kind === 'xlsx' ? p.doc.tables : [])),
+      ...tablesIn([
+        ...prepared.flatMap((p) => (p.doc?.kind === 'text' ? [{ text: p.doc.text, source: p.meta.name }] : [])),
+        ...captures.flatMap((c) => (c.context.kind === 'text' ? [{ text: c.context.text, source: 'the highlighted table' }] : []))
+      ])
+    ]
     if (found.length) this.tables.set(thread.id, [...found, ...(this.tables.get(thread.id) ?? [])].slice(0, 5))
     const sent = questionWhat({
       files: files.map((f) => f.name),
@@ -571,7 +578,9 @@ export class ChatSession {
       const stepNotes = this.stepNotes.get(thread.id) ?? []
       this.stepNotes.delete(thread.id)
       const hints = turn.action ? [] : turnHints({ typed: turn.typed, picture: captures.some((c) => c.context.kind === 'image'), app: where, version: from?.version, web: this.deps.profile().web !== 'off', learn: this.learns(thread), table: this.tables.has(thread.id) })
-      const note = [turnNote(language, home), memory.note, hiddenNote(turn.hidden), ...hints, ...stepNotes].filter(Boolean).join('\n')
+      // D-117: pages the answer can point to.
+      const cite = files.some((f) => f.pages) ? '[When you use something from an attached file, cite its page like (p. 12).]' : ''
+      const note = [turnNote(language, home), cite, memory.note, hiddenNote(turn.hidden), ...hints, ...stepNotes].filter(Boolean).join('\n')
       history.push({ role: 'user', content: withNote(userContent(text, captures, app, files), note) })
     }
     const system = systemPrompt(home, this.deps.profile().web !== 'off', Boolean(this.deps.settings().learn))
@@ -614,7 +623,7 @@ export class ChatSession {
         provider: () => this.deps.provider(sent),
         system,
         history,
-        tools: () => toolDefs(allowed),
+        tools: () => toolDefs(allowed, currentSetup(hasFiles(thread.id))),
         context: {
           allowed,
           taint,
@@ -626,6 +635,10 @@ export class ChatSession {
           mac: this.deps.mac,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app),
           makeChart: (args) => this.makeChart(thread, answer, args),
+          readFile: (args) => {
+            const read = readKept(thread.id, textArg(args, 'file'), textArg(args, 'pages'), textArg(args, 'find'))
+            return { result: read.text, status: read.found ? 'done' : 'error' }
+          },
           startJob: (args) => offerJob(offers, thread, answer, args, language),
           scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),
