@@ -8,6 +8,10 @@ import { captureWholeScreen, withWindowsHidden } from './capture'
 import { chatStore, database, forgetReplaced, pruneOldChats, setDataFolder } from '../core/store'
 import { ChatSession } from '../core/llm'
 import { liveDeps } from './sessionDeps'
+import { fileChanges } from './fileChanges'
+import { disk, recoverFiles } from '../core/chat/folders'
+import { prune as pruneFiles } from '../core/folders/changes'
+import { plugFolderShell } from './folders'
 import { loadMath } from '../core/math'
 import { memoryStore } from '../core/memory'
 import { createRunner, jobCost } from '../core/jobs'
@@ -271,6 +275,7 @@ export async function logbookSources(): Promise<LogSources> {
     overCap: overCap() !== null,
     sent: sentLog().list(),
     changes: ledger().list(),
+    tooOld: (batch) => !fileChanges().list(batch).length,
     chats,
     cards: chat.asking()
   }
@@ -450,6 +455,9 @@ export async function forgetAllChats(): Promise<void> {
   unsavedSent.clear()
   ledger().clear()
   unsavedLedger.clear()
+  // D-109: with the ledger gone there's no Undo, so the kept copies go too.
+  fileChanges().clear()
+  await pruneFiles(disk(fileChanges()), Date.now() + 3_600_001).catch((err) => console.error('Could not clear kept copies', err))
   for (const r of [runs(), unsavedRuns]) {
     r.log.clear()
     r.costs.clear()
@@ -493,6 +501,7 @@ setOpener((url) => shell.openExternal(url))
 // D-112: meaning is the Mac's here. Without it, recall searches words only.
 if (process.platform === 'darwin') setMeaning(macMeaning(() => activeProfile().web !== 'off'))
 plugSandbox()
+plugFolderShell()
 
 /** Chats past the "Keep chats" setting, and the finished jobs from the same time. */
 export async function tidyOldChats(): Promise<void> {
@@ -524,6 +533,9 @@ export function startServices(): void {
   void jobs.launch().catch((err) => console.error('Could not resume background work', err))
   // D-54: connections of the user's own are checked again at launch.
   void refreshAll().catch((err) => console.error('Could not check connections', err))
+  // D-109: a batch Otty quit in the middle of gets its Undo, and old copies go.
+  recoverFiles(ledger(), fileChanges())
+  void pruneFiles(disk(fileChanges())).catch((err) => console.error('Could not tidy kept copies', err))
   morning.check()
   nudge.check()
   startIndexing(

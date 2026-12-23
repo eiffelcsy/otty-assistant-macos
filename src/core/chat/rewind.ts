@@ -3,6 +3,7 @@ import type { Ledger } from '../ledger'
 import type { SessionDeps, SessionHooks } from '../llm'
 import { undo } from '../memory'
 import { undoDocument } from './docs'
+import { disk, undoFiles } from './folders'
 import { turnNote, withNote } from '../language'
 import type { Message } from '../providers'
 import { questionWhat } from '../sent'
@@ -22,9 +23,10 @@ export async function planOf(chatId: string, answers: Answer[], ledger: Ledger |
     const jobs = []
     for (const r of rows) if (r.undo === 'job' && r.ref && (await live(r.ref))) jobs.push({ id: `job:${r.ref}`, label: r.undoLabel ?? r.summary })
     const docs = rows.filter((r) => r.undo === 'doc' && r.ref).map((r) => ({ id: `doc:${r.ref}`, label: r.undoLabel ?? r.summary }))
+    const files = rows.filter((r) => r.undo === 'files' && r.ref).map((r) => ({ id: `files:${r.ref}`, label: r.undoLabel ?? r.summary }))
     const steps = rows.some((r) => r.tool.startsWith('step:')) ? ['Steps you ran from the card stay done.'] : []
     const lasting = rows.filter((r) => r.undo === 'none' && !r.tool.startsWith('step:')).map((r) => r.summary)
-    return { undo: [...memories, ...reminders, ...jobs, ...docs], lasting: [...lasting, ...steps] }
+    return { undo: [...memories, ...reminders, ...jobs, ...docs, ...files], lasting: [...lasting, ...steps] }
   }
   const undo: RewindPlan['undo'] = []
   const lasting: string[] = []
@@ -56,6 +58,11 @@ export async function undoChosen({ deps, hooks }: { deps: SessionDeps; hooks: Se
     if (!store || r.undo !== 'doc' || !r.ref || r.undoneAt || !wanted.has(`doc:${r.ref}`)) continue
     undoDocument(store, r.ref)
     deps.ledger()?.markUndone(chatId, 'doc', r.ref)
+  }
+  // Newest batch first, so each file is put back the way it was changed.
+  for (const r of (deps.ledger()?.forAnswers(chatId, answers.map((a) => a.id)) ?? []).reverse()) {
+    if (!deps.fileChanges || r.undo !== 'files' || !r.ref || r.undoneAt || !wanted.has(`files:${r.ref}`)) continue
+    if ((await undoFiles(disk(deps.fileChanges(), deps.mac), r.ref)).ok) deps.ledger()?.markUndone(chatId, 'files', r.ref)
   }
   const reminders = (deps.ledger()?.forAnswers(chatId, answers.map((a) => a.id)) ?? []).filter((r) => r.undo === 'reminder' && r.ref && !r.undoneAt)
   for (const ref of reminders.flatMap((r) => (wanted.has(`reminder:${r.ref}`) ? [r.ref!] : []))) {

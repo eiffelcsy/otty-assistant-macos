@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { LogDay, LogDetails, LogEntry, LogNow, LogPage, LogView, SentItem } from '../../shared/types'
 import { findRanges, parseQuery } from '../../shared/match'
 import { describeWhen } from '../../shared/when'
@@ -21,6 +22,8 @@ export interface LogSources {
   overCap: boolean
   sent: SentItem[]
   changes: ActionRow[]
+  /** D-109: a batch of file changes whose kept copies are gone. */
+  tooOld?: (batch: string) => boolean
   /** Chat titles by id, for "part of". */
   chats: ReadonlyMap<string, string>
   /** Confirm cards waiting in chats right now. */
@@ -60,9 +63,12 @@ function sentEntry(item: SentItem, s: LogSources): LogEntry {
   return { id: `sent:${item.id}`, at: item.at, time, glyph: item.local ? 'laptop' : w.SENT_GLYPHS[item.kind], first, ...(strong ? { strong } : {}), second, label: `${time}, ${first}, ${second}` }
 }
 
+const expired = (r: ActionRow, s: LogSources) => r.undo === 'files' && !r.undoneAt && Boolean(r.ref) && Boolean(s.tooOld?.(r.ref!))
+const changeState = (r: ActionRow, s: LogSources) => (expired(r, s) ? t('Too old to undo') : w.changeState(r))
+
 function changeEntry(r: ActionRow, s: LogSources): LogEntry {
   const chat = r.chatId ? s.chats.get(r.chatId) : undefined
-  const second = [w.changeState(r), chat].filter(Boolean).join(' · ') || 'Done'
+  const second = [changeState(r, s), chat].filter(Boolean).join(' · ') || 'Done'
   const time = w.shortClock(r.at)
   return {
     id: `act:${r.id}`,
@@ -72,7 +78,7 @@ function changeEntry(r: ActionRow, s: LogSources): LogEntry {
     ...(r.status === 'failed' ? { tone: 'fail' as const } : {}),
     first: r.summary,
     second: w.capital(second),
-    ...(canUndo(r) ? { action: w.UNDO } : {}),
+    ...(canUndo(r) && !expired(r, s) ? { action: w.UNDO } : {}),
     ...(r.undoneAt ? { undone: true } : {}),
     label: `${time}, ${r.summary}, ${second}`
   }
@@ -241,7 +247,7 @@ export function entryDetails(s: LogSources, id: string): LogDetails | null {
       time: w.capital(describeWhen(r.at, s.now)),
       why: w.changeWhy(r, chat),
       sent: [],
-      changes: [{ line: r.summary, note: w.capital(w.changeState(r) || (r.undoLabel ?? 'Done')), ...(canUndo(r) ? { action: w.UNDO } : {}) }],
+      changes: [{ line: r.summary, note: w.capital(changeState(r, s) || (r.undoLabel ?? 'Done')), ...(canUndo(r) && !expired(r, s) ? { action: w.UNDO } : {}) }],
       ...(r.chatId && chat ? { partOf: { label: chat, chatId: r.chatId } } : {}),
       controls: []
     }

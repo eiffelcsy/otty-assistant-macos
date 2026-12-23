@@ -51,6 +51,8 @@ import { FriendlyError, type Message, type Profile, type Provider, type SentTag 
 import { cleanTitle, explainTerm } from './chat/background'
 import { hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
 import { offerJob, planEvent } from './chat/offers'
+import { askFolder, changeFiles, disk, undoFiles } from './chat/folders'
+import type { FileChanges } from './folders/changes'
 import { docTurn, editDocument, undoDocument, type DocAsk } from './chat/docs'
 import type { DocStore } from './docs/store'
 import { againTurn, askedAgain, keptCaptures, planOf, undoChosen } from './chat/rewind'
@@ -74,7 +76,7 @@ interface LiveTurn {
   /** The confirm card on show, so coming back to the chat shows it again. */
   asking?: { confirmId: string; card: ConfirmCard }
   /** The receipt of a card just allowed, which gets its Undo once the tool says how (D-60). */
-  undoable?: { at: number; kind: 'reminder' | 'job' | 'event' }
+  undoable?: { at: number; kind: 'reminder' | 'job' | 'event' | 'files' }
   /** The user pressed Stop, as opposed to the turn giving way to a new question. */
   stopped?: boolean
 }
@@ -142,6 +144,8 @@ export interface SessionDeps {
   keepHidden(id: string, lines: string[]): void
   /** How this chat's tools reach the Mac: open a page, copy, add a reminder. */
   mac: MacHands
+  /** D-109: what was changed in the user's folders. Left out, files can't be changed. */
+  fileChanges?: () => FileChanges
   /** D-73: Otty's own calendar. Always the database's, whatever "Remember my chats" says. */
   eventStore(): EventStore
   /** D-118: Otty docs. Left out, a chat has no documents. */
@@ -741,6 +745,13 @@ export class ChatSession {
             : {}),
           startJob: (args) => offerJob(offers, thread, answer, args, language),
           scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
+          askFolder: (name) => askFolder((card) => this.askConfirm(live, card), name),
+          ...(this.deps.fileChanges
+            ? {
+                changeFiles: (args: Record<string, unknown>) =>
+                  changeFiles({ confirm: (card) => this.askConfirm(live, card), disk: disk(this.deps.fileChanges!(), this.deps.mac), docs, chatId: thread.id, answerId: id }, args)
+              }
+            : {}),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),
           ...(docs ? { editDocument: (args: Record<string, unknown>) => editDocument({ store: docs, thread, answer, tell: offers.tell, seen: doc }, args) } : {}),
           learn: {
@@ -859,7 +870,7 @@ export class ChatSession {
         if (site && allowed && !this.sites.has(site)) this.sites.set(site, 'yes')
         const receipt = receiptFor(card, allowed, keep ? 'always from now on' : why)
         const at = (turn.answer.receipts = [...(turn.answer.receipts ?? []), receipt]).length - 1
-        turn.undoable = allowed && (card.kind === 'reminder' || card.kind === 'job' || card.kind === 'event') ? { at, kind: card.kind } : undefined
+        turn.undoable = allowed && (card.kind === 'reminder' || card.kind === 'job' || card.kind === 'event' || card.kind === 'files') ? { at, kind: card.kind } : undefined
         this.tell(turn.thread, { type: 'receipt', id: turn.answerId, at, receipt })
         resolve(allowed)
       })
@@ -878,8 +889,14 @@ export class ChatSession {
     this.tell(turn.thread, { type: 'receipt', id: turn.answerId, at, receipt })
   }
 
-  /** Takes back a reminder, look-up, event or document Otty made. False when it couldn't. */
-  private async takeBack(kind: 'reminder' | 'job' | 'event' | 'doc', ref: string): Promise<boolean> {
+  /** Takes back a reminder, look-up, event, document or file changes Otty made. False when it couldn't. */
+  private async takeBack(kind: 'reminder' | 'job' | 'event' | 'doc' | 'files', ref: string, say: (line: string) => void = () => {}): Promise<boolean> {
+    if (kind === 'files') {
+      if (!this.deps.fileChanges) return false
+      const { ok, said } = await undoFiles(disk(this.deps.fileChanges(), this.deps.mac), ref)
+      if (said) say(said)
+      return ok
+    }
     if (kind === 'doc') {
       const docs = this.deps.docs?.()
       return docs ? undoDocument(docs, ref) : false
@@ -903,9 +920,15 @@ export class ChatSession {
     const receipt = answer?.role === 'assistant' ? answer.receipts?.[at] : undefined
     if (!receipt?.undo || receipt.undone) return false
     const { kind, ref } = receipt.undo
-    if (!(await this.takeBack(kind, ref))) return false
-    this.deps.ledger()?.markUndone(thread.id, kind, ref)
-    receipt.undone = true
+    let said = ''
+    const ok = await this.takeBack(kind, ref, (line) => (said = line))
+    if (!ok && !said) return false
+    if (ok) {
+      this.deps.ledger()?.markUndone(thread.id, kind, ref)
+      receipt.undone = true
+    }
+    // D-109: what couldn't be put back is said on the line itself.
+    if (said) receipt.why = said
     this.persist(thread, { messages: index, history: thread.history.length })
     this.emit({ type: 'receipt', id: answerId, at, receipt })
     return true
@@ -934,12 +957,17 @@ export class ChatSession {
       this.tell(thread, { type: 'memory', id: answer.id, note: undone })
       return true
     }
-    if (row.undo === 'none' || !(await this.takeBack(row.undo, ref))) return false
+    if (row.undo === 'none') return false
+    let said = ''
+    const ok = await this.takeBack(row.undo, ref, (line) => (said = line))
+    // D-109: what couldn't be put back is added to the row's own words.
+    if (said && !row.summary.includes(said)) ledger!.finish(row.id, { status: 'done', summary: `${said} · ${row.summary}` })
+    if (!ok) return false
     ledger!.markUndone(chatId, row.undo, ref)
     this.hooks.onUndone?.(`${row.undo}:${ref}`)
     const at = answer?.role === 'assistant' ? (answer.receipts?.findIndex((r) => r.undo?.ref === ref && !r.undone) ?? -1) : -1
     if (thread && answer?.role === 'assistant' && at >= 0) {
-      const receipt = { ...answer.receipts![at], undone: true }
+      const receipt = { ...answer.receipts![at], undone: true, ...(said ? { why: said } : {}) }
       answer.receipts![at] = receipt
       this.persist(thread, { messages: index, history: thread.history.length })
       this.tell(thread, { type: 'receipt', id: answer.id, at, receipt })

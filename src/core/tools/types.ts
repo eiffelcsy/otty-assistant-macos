@@ -50,6 +50,10 @@ export interface ToolContext extends PolicyRun {
   editDocument?(args: Args): ToolOutcome
   /** Asks to run a read-only job later. Only a chat turn can, and always with a card. */
   scheduleJob?(args: Args): Promise<ToolOutcome>
+  /** D-109: a card asking the user to pick a folder. Only a chat turn can. */
+  askFolder?(name: string): Promise<boolean>
+  /** D-109: changes files in a picked folder, after a card. Only a chat turn can. */
+  changeFiles?(args: Args): Promise<ToolOutcome>
   /** What a change is written down against in the ledger (D-46). Left out, nothing is written. */
   cause?: { chatId?: string; answerId?: string; jobId?: string }
   /** Splits a job's work into parts and waits for them (D-100). Only a top-level job can. */
@@ -70,6 +74,8 @@ export interface MacHands {
   copy(text: string): Promise<boolean>
   /** Adds a reminder to Apple Reminders, and returns its id, for Undo ('' when Reminders gave none). */
   remind(title: string, due: Date | null): Promise<string>
+  /** D-109: to the Mac's Trash. Absent off the Mac, where only Otty's kept copy remains. */
+  trash?(path: string): Promise<void>
   /** Removes a reminder Otty added. */
   unremind(id: string): Promise<void>
   /** Runs a step card's button in another app (`act/`). Absent off the Mac, where a step says it needs the Mac. */
@@ -138,6 +144,8 @@ export interface Setup {
   delegate?: boolean
   /** "Remember my chats" is on, so there are earlier chats to look through. */
   recall?: boolean
+  /** D-109: there is a folder, or a way to pick one. */
+  folders?: boolean
 }
 
 export interface Tool {

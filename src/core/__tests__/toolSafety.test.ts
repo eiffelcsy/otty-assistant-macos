@@ -10,6 +10,8 @@ const { CHAT_TOOLS, claimOnce, JOB_TOOLS, needsOnce, OUTSIDE_TOOLS, ruleOfTwo, S
 const CONNECTION_TOOLS = ['reminders_due', 'canvas_due', 'canvas_announcements', 'notion_search', 'notion_page']
 // Offered only in a chat with a long file kept (D-117), or with "Remember my chats" on (D-112): both read private data.
 const KEPT_TOOLS = ['read_file', 'recall_chats']
+// D-109: offered only with a folder picked, or a Mac to pick one on. The first three read private data.
+const FOLDER_TOOLS = ['find_files', 'list_folder', 'read_folder_file', 'change_files']
 
 /** Every tool the model can be offered, whichever service is in use. */
 function offered(): Set<string> {
@@ -25,11 +27,11 @@ function offered(): Set<string> {
 describe('tool safety labels', () => {
   it('labels every tool the model can be offered, and nothing else', () => {
     // Connection tools are offered only with a connection saved (D-54), and none is in these tests.
-    expect([...offered()].sort()).toEqual(Object.keys(SAFETY).filter((n) => !CONNECTION_TOOLS.includes(n) && !KEPT_TOOLS.includes(n) && n !== 'delegate').sort())
+    expect([...offered()].sort()).toEqual(Object.keys(SAFETY).filter((n) => !CONNECTION_TOOLS.includes(n) && !KEPT_TOOLS.includes(n) && !FOLDER_TOOLS.includes(n) && n !== 'delegate').sort())
   })
 
   it('works out the lists from the table, and they match what Otty has always done', () => {
-    expect([...OUTSIDE_TOOLS].sort()).toEqual(['calendar_events', 'calendar_free', 'canvas_announcements', 'canvas_due', 'notion_page', 'notion_search', 'read_file', 'read_page', 'recall_chats', 'reminders_due', 'search_web'])
+    expect([...OUTSIDE_TOOLS].sort()).toEqual(['calendar_events', 'calendar_free', 'canvas_announcements', 'canvas_due', 'find_files', 'list_folder', 'notion_page', 'notion_search', 'read_file', 'read_folder_file', 'read_page', 'recall_chats', 'reminders_due', 'search_web'])
     expect([...JOB_TOOLS].sort()).toEqual(['read_page', 'search_web'])
   })
 
@@ -46,7 +48,7 @@ describe('the Rule of Two', () => {
 
   it('allows a chat turn’s whole set, which the user watches, only without private reading', () => {
     // D-73: Otty’s own calendar tools are offered to every chat, so they’re left out of this check; a chat turn is watched.
-    const connections = new Set([...CONNECTION_TOOLS, ...KEPT_TOOLS, 'calendar_events', 'calendar_free'])
+    const connections = new Set([...CONNECTION_TOOLS, ...KEPT_TOOLS, ...FOLDER_TOOLS, 'calendar_events', 'calendar_free'])
     expect(() => ruleOfTwo(Object.keys(SAFETY).filter((n) => !connections.has(n)))).not.toThrow()
   })
 
@@ -78,5 +80,15 @@ describe('once only', () => {
     expect(needsOnce('create_reminder')).toBe(true)
     expect(needsOnce('search_web')).toBe(false)
     expect(needsOnce('unlabelled')).toBe(true)
+  })
+})
+
+describe('the folder tools', () => {
+  it('are offered only once there is a folder or a way to pick one', async () => {
+    const { plugFolders } = await import('../folders')
+    expect(offered().has('find_files')).toBe(false)
+    plugFolders({ pick: async () => null, read: async () => ({ kind: 'text', text: '' }) })
+    expect(FOLDER_TOOLS.every((n) => offered().has(n))).toBe(true)
+    for (const name of FOLDER_TOOLS) expect(JOB_TOOLS.has(name)).toBe(false)
   })
 })

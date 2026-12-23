@@ -154,6 +154,7 @@ export function changeGlyph(r: ActionRow): string {
   if (isNote(r)) return 'notebook'
   if (r.tool === 'create_reminder') return 'alarm-clock'
   if (r.tool === 'start_job' || r.tool === 'schedule_job') return 'lookup'
+  if (r.tool === 'change_files') return 'folder'
   if (r.tool === 'copy_to_clipboard') return 'copy-alt'
   if (r.tool === 'open_url') return 'globe'
   return r.tool.startsWith('step:') ? 'list-check' : 'check-circle'

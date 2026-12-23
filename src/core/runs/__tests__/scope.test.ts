@@ -55,7 +55,7 @@ describe('what a scope may hold', () => {
   it('passes the public and private ones', () => {
     expect(() => checkScope(PUBLIC_SCOPE)).not.toThrow()
     expect(() => checkScope(privateScope())).not.toThrow()
-    expect([...PRIVATE_TOOLS].sort()).toEqual(['calculate', 'calendar_events', 'calendar_free', 'canvas_announcements', 'canvas_due', 'reminders_due'])
+    expect([...PRIVATE_TOOLS].sort()).toEqual(['calculate', 'calendar_events', 'calendar_free', 'canvas_announcements', 'canvas_due', 'find_files', 'list_folder', 'read_folder_file', 'reminders_due'])
     expect(privateScope(['calendar_free', 'search_web', 'notion_page'])).toMatchObject({ tools: ['calendar_free'], sites: [], sources: ['apple', 'google'] })
   })
 

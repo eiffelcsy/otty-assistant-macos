@@ -63,7 +63,13 @@ export const SAFETY = {
   // D-112: earlier chats. The user's own words, and whatever outside words were quoted in them; nothing leaves.
   recall_chats: row('private', true, false, 'nothing'),
   // D-120: the description goes to whoever makes pictures, and a picture comes back.
-  make_picture: row('none', false, true, 'nothing', 'mixed')
+  make_picture: row('none', false, true, 'nothing', 'mixed'),
+  // D-109: folders the user picked. Their files are the user's own data and whoever wrote them; nothing leaves.
+  find_files: row('private', true, false, 'nothing'),
+  list_folder: row('private', true, false, 'nothing'),
+  read_folder_file: row('private', true, false, 'nothing'),
+  // One card for the whole batch, and Undo puts it back. Never deletes: the Trash, with a copy kept.
+  change_files: row('none', false, false, 'undoable', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

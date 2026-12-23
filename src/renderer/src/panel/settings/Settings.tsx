@@ -13,6 +13,7 @@ import { Icon } from '../../components/Icon'
 import { prettyKey } from '../../lib/keys'
 import { howTo } from './help'
 import { Connections } from './Connections'
+import { Folders } from './Folders'
 import { MyTiles } from './Tiles'
 import { YourData } from './YourData'
 import { ChoiceRow, CustomRow, Group, HoldButton, HoldRow, KeysRow, LinkRow, SwitchRow, ValueRow } from './rows'
@@ -91,6 +92,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'bestModel', section: 'conn', title: 'Best model', words: 'harder work reports smarter' },
   { id: 'pictures', section: 'conn', title: 'Pictures', words: 'images painting who makes openai gemini draw' },
   { id: 'thinking', section: 'conn', title: 'Always think deeper', words: 'reasoning' },
+  { id: 'folders', section: 'links', title: 'Folders', words: 'files downloads documents tidy trash' },
   { id: 'connections', section: 'links', title: 'Connections', words: 'calendar canvas notion google mcp connector app' },
   { id: 'addOwn', section: 'links', title: 'Add your own connection', words: 'mcp server custom connector address' },
   { id: 'apple', section: 'links', title: 'Apple Calendar and Reminders', words: 'eventkit' },
@@ -438,6 +440,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
         </Group>
       )}
       {section === 'privacy' && <Privacy shown={shown} settings={settings} row={row} save={save} onOpenLogbook={onOpenLogbook} onOpenNotebook={onOpenNotebook} />}
+      {section === 'links' && <Folders />}
       {section === 'links' && links && <Connections state={links} onChange={setLinks} />}
       {section === 'usage' && <Usage usage={usage} cap={shown.monthlyCap} row={row} save={save} />}
       {section === 'conn' && <Conn settings={settings} shown={shown} row={row} save={save} onSaved={onSaved} />}

@@ -5,6 +5,7 @@ import { registerCalendar } from './calendar'
 import { registerPouch } from './pouch'
 import { registerDocs } from './docs'
 import { registerConnections } from './connections'
+import { registerFolders } from './folders'
 import { registerSettings } from './settings'
 import { registerWindows } from './windows'
 import { registerWriting } from './writing'
@@ -15,6 +16,7 @@ export function registerIpc(): void {
   registerChat()
   registerActivity()
   registerConnections()
+  registerFolders()
   registerCalendar()
   registerPouch()
   registerWriting()

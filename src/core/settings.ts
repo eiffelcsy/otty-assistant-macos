@@ -61,6 +61,14 @@ interface SavedKey {
   plain?: boolean
 }
 
+export interface PickedFolder {
+  id: string
+  path: string
+  /** How the model names it. */
+  name: string
+  change: boolean
+}
+
 export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown' | 'picturesReady'> {
   /** One per service, so a key only ever goes to the service it belongs to. */
   apiKeys?: Partial<Record<ServiceId, SavedKey>>
@@ -76,6 +84,8 @@ export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'need
   moveDeclined?: boolean
   /** D-54: connections, each with its secret locked by the Keychain. Main's alone: never public, never settable. */
   connections?: SavedConnection[]
+  /** D-109: the folders the user picked for Otty. Main's alone: never public, never settable, never restored. */
+  folders?: PickedFolder[]
   /** D-93: the day the morning note was last made, and its chat. Main's alone. */
   morningMade?: { day: string; chatId: string | null }
   /** Home's Due widget was added once to the lists nobody had changed (D-105). */
@@ -228,7 +238,7 @@ export function getStored(): StoredSettings {
 
 export function getPublic(): PublicSettings {
   const s = load()
-  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, dbKey: _d, oldDbKeys: _o, dueWidgetAdded: _dw, pictureKeys: _pk, ...rest } = s
+  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, dbKey: _d, oldDbKeys: _o, dueWidgetAdded: _dw, pictureKeys: _pk, folders: _f, ...rest } = s
   return {
     ...rest,
     hasApiKey: Boolean(apiKeys?.[serviceAt(s.baseUrl)]) || Boolean(envKey(s)),
@@ -350,6 +360,11 @@ export function saveBubblePosition(pos: { x: number; y: number }): void {
   persist()
 }
 
+export function saveFolders(folders: PickedFolder[]): void {
+  load().folders = folders
+  persist()
+}
+
 export function saveMorningMade(day: string, chatId: string | null): void {
   load().morningMade = { day, chatId }
   persist()
@@ -452,7 +467,7 @@ export function restoreKey(): { key: string | null; commit: () => void } {
 
 /** The settings as a backup carries them: no key, no connection, nothing about where windows are. */
 export function backupSettings(): Partial<StoredSettings> {
-  const { apiKeys: _a, apiKeyEnc: _e, apiKeyPlain: _p, connections: _c, pictureKeys: _pk, dbKey: _d, oldDbKeys: _o, windowBounds: _w, bubblePosition: _b, ...rest } = load()
+  const { apiKeys: _a, apiKeyEnc: _e, apiKeyPlain: _p, connections: _c, pictureKeys: _pk, dbKey: _d, oldDbKeys: _o, windowBounds: _w, bubblePosition: _b, folders: _f, ...rest } = load()
   // A custom address can carry a password of its own.
   if (URL.canParse(rest.baseUrl)) {
     const url = new URL(rest.baseUrl)
