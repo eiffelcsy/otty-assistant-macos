@@ -29,7 +29,8 @@ describe('Pebbles in an answer (step 1)', () => {
       ['chart', 'Sales by month'],
       ['diagram', 'Here is how it flows'],
       ['chart', 'And your spending by kind'],
-      ['deck', 'Slides']
+      ['deck', 'Slides'],
+      ['note', expect.any(String)]
     ])
   })
 

@@ -158,11 +158,21 @@ async function pdf(d: Exclude<DrawingExport, { kind: 'image' }>): Promise<Buffer
   return render(d.html, SLIDE_W, SLIDE_H, (win) => win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } }))
 }
 
+/** A drawing as a file's bytes, for dragging a kept thing out (D-121). Null for what has none. */
+export async function drawingBytes(raw: unknown, as: 'png' | 'pdf'): Promise<Buffer | null> {
+  const d = validExport(raw)
+  if (!d) return null
+  if (as === 'pdf') return d.kind === 'image' ? null : pdf(d)
+  if (d.kind === 'picture') return png(d)
+  if (d.kind === 'page') return (await pagePng(d)).bytes
+  return d.kind === 'image' ? stamped(d) : null
+}
+
 /** Copy as picture, or Save as PNG or PDF through the Mac's own save dialog (the user's click is the confirm). */
 export async function exportDrawing(raw: unknown, how: 'copy' | 'png' | 'pdf', parent: BrowserWindow | null, saved?: (path: string) => void): Promise<DrawingResult> {
   const d = validExport(raw)
   if (!d) return 'failed'
-  const picture = async (): Promise<Buffer> => (d.kind === 'picture' ? png(d) : d.kind === 'page' ? (await pagePng(d)).bytes : stamped(d as Extract<DrawingExport, { kind: 'image' }>))
+  const picture = async () => (await drawingBytes(d, 'png'))!
   const hasPicture = d.kind === 'picture' || d.kind === 'page' || d.kind === 'image'
   try {
     if (how === 'copy') {

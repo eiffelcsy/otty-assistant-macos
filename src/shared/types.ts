@@ -1,3 +1,4 @@
+import type { PebbleKind, PebbleSource } from './pebbles'
 import type { PageSize } from './page'
 import type { MadePicture, PictureData, PictureService } from './pictures'
 import type { UiLanguage, UiLanguageSetting } from './i18n'
@@ -568,6 +569,8 @@ export type ChatMessage =
       report?: { jobId: string }
       /** What it did that can't be taken back, in words: a reminder added, a link opened (D-36). */
       lasting?: string[]
+      /** D-121: what it looked up: only the web, or something of the user's too. */
+      looked?: 'web' | 'private'
       /** What each confirm card was answered with, in order, so the decision stays in the chat (D-60). */
       receipts?: Receipt[]
     }
@@ -1129,10 +1132,10 @@ export interface PouchItem {
   state?: boolean[]
   answerId: string
   index: number
-  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'checklist' | 'page'
+  kind: PebbleKind
   title: string
   /** The fence language and source, drawn by Otty's own renderer. */
-  drawing: 'mermaid' | 'svg' | 'slides' | 'doc' | 'checklist' | 'page' | 'image'
+  drawing: PebbleSource
   code: string
   /** Absent when no shelf. */
   shelf?: string
@@ -1142,6 +1145,16 @@ export interface PouchItem {
   /** When the chat was last updated, as the keep saw it. Epoch ms. */
   chatAt: number
   kept: number
+  /** D-121: present when its question was a look-up, so it can be asked again. */
+  refresh?: { checking?: true; fresh?: { code: string; at: number } }
+}
+
+/** A kept thing's place: its answer and number, or a document's id with -1. */
+export interface PouchExtras {
+  /** What only the window can draw, for the file a stone becomes. */
+  drawing?: DrawingExport
+  /** The stone's picture on the page, for the drag's ghost. */
+  rect?: { x: number; y: number; width: number; height: number }
 }
 
 export interface OttyApi {
@@ -1216,6 +1229,18 @@ export interface OttyApi {
   putBack(answerId: string, index: number): Promise<boolean>
   undoPutBack(answerId: string, index: number): Promise<boolean>
   forgetPouch(): Promise<void>
+  /** D-121: the kept things and documents whose words match, as `answerId:index` and `doc:id`. */
+  searchPouch(query: string): Promise<string[]>
+  /** Makes the file a stone would be dragged out as. False when there's none for this kind. */
+  prepareKept(id: string, index: number, extras: PouchExtras): Promise<boolean>
+  dragKept(id: string, index: number): void
+  saveKept(id: string, index: number, extras: PouchExtras): Promise<DrawingResult>
+  /** Starts a new chat and hands back the kept thing as a file for its box. */
+  askKept(answerId: string, index: number): Promise<PendingFile | null>
+  /** Looks its question up again. Resolves to the Pouch and, if it couldn't start, a line saying why. */
+  refreshKept(answerId: string, index: number): Promise<{ items: PouchItem[]; problem?: string }>
+  /** Takes the new version, or keeps the old one. */
+  takeFresh(answerId: string, index: number, use: boolean): Promise<PouchItem[]>
 
   sendMessage(text: string, captures: Capture[], opts?: SendOptions): Promise<void>
   stop(): Promise<void>

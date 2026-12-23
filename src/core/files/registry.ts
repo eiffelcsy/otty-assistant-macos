@@ -15,6 +15,8 @@ interface Entry {
   meta?: FileAttachment
   doc?: Extracted
   image?: { dataUrl: string; width: number; height: number }
+  /** D-121: something kept in the Pouch, which may hold the web's words. */
+  kept?: true
 }
 
 export const entries = new Map<string, Entry>()
@@ -23,8 +25,16 @@ export interface Prepared {
   meta: FileAttachment
   doc?: Extracted
   image?: { dataUrl: string; width: number; height: number }
+  kept?: true
 }
 
+
+/** A kept thing as a file for the message box (D-121): already read, so there's no path. */
+export function offerKept(meta: Omit<FileAttachment, 'id'>, content: Pick<Entry, 'doc' | 'image'>): PendingFile {
+  const id = randomUUID()
+  entries.set(id, { path: '', name: meta.name, meta: { id, ...meta }, ...content, kept: true })
+  return { id, name: meta.name }
+}
 
 export function remember(path: string): PendingFile {
   const id = randomUUID()
@@ -59,7 +69,7 @@ export function takeFiles(ids: unknown): Prepared[] {
   for (const id of ids.slice(0, 5)) {
     const e = typeof id === 'string' ? entries.get(id) : undefined
     if (!e?.meta) continue
-    out.push({ meta: e.meta, doc: e.doc, image: e.image })
+    out.push({ meta: e.meta, doc: e.doc, image: e.image, ...(e.kept ? { kept: e.kept } : {}) })
     entries.delete(id)
   }
   return out

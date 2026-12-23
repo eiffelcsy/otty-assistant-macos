@@ -1,0 +1,76 @@
+/* D-121: the Pouch holds everything. */
+
+/* Off screen, a stone isn't laid out or painted, so hundreds scroll smoothly. */
+.stone {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+.stone__news {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.stone__table {
+  width: 100%;
+  align-self: flex-start;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  text-align: left;
+}
+
+.stone__table th,
+.stone__table td {
+  max-width: 0;
+  padding: var(--s-1) var(--s-2);
+  border-bottom: 1px solid var(--hairline);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pouch-card__pic--table {
+  display: block;
+  overflow: auto;
+}
+
+.pouch-card__versions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+}
+
+.pouch-card__version {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.pouch-kind {
+  flex: none;
+}
+
+.pouch-kind .menu__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+/* The tables of an answer keep from their top corner. */
+.md-table {
+  position: relative;
+}
+
+.md-table .keep-list {
+  float: right;
+}
+
+.pouch-kind .menu {
+  top: 100%;
+  bottom: auto;
+  right: 0;
+  left: auto;
+  z-index: 10;
+}

@@ -36,7 +36,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refresh|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -96,6 +96,9 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   'pouch-empty': [900, 720],
   'pouch-card': [900, 720],
   'pouch-search': [900, 720],
+  'pouch-kinds': [900, 720],
+  'pouch-filter': [900, 720],
+  'pouch-refresh': [900, 720],
   'phrasebook-compact': [360, 600]
 }
 const size: [number, number] | undefined = FRAME_SIZES[scene]
@@ -463,6 +466,15 @@ const POUCH_SAMPLE: PouchItem[] = [
   { answerId: 'p5', index: 0, kind: 'picture', title: 'A little house', drawing: 'svg', code: POUCH_SVG, chatAt: Date.now() - 20 * 86_400_000, kept: Date.now() - 4 * 86_400_000 }
 ]
 let pouchStore: PouchItem[] = structuredClone(POUCH_SAMPLE)
+
+// D-121: the kinds kept from answers, and a chart with a new version waiting.
+if (scene === 'pouch-kinds' || scene === 'pouch-filter')
+  pouchStore.unshift(
+    { answerId: 't1', index: 0, kind: 'table', title: 'What the three phones cost', drawing: 'table', code: 'Phone,Price,Battery\nPixel 10,"$6,299",30 h\niPhone 17,"$6,899",27 h\nGalaxy S26,"$6,498",31 h', chatId: 'c1', chatTitle: 'New phone', chatAt: Date.now() - 86_400_000, kept: Date.now() },
+    { answerId: 't2', index: 0, kind: 'note', title: 'How to descale a kettle', drawing: 'note', code: '## How to descale a kettle\n\nFill it halfway with equal parts water and white vinegar, boil it, and leave it for an hour before rinsing twice.', chatId: 'c2', chatTitle: 'Kitchen', chatAt: Date.now() - 86_400_000, kept: Date.now() },
+    { answerId: 't3', index: 0, kind: 'checklist', title: 'Pack for the trip', drawing: 'checklist', code: JSON.stringify({ title: 'Pack for the trip', steps: [{ text: 'Passport' }, { text: 'Charger' }, { text: 'Rain jacket' }] }), chatAt: Date.now() - 86_400_000, kept: Date.now() }
+  )
+if (scene === 'pouch-refresh') pouchStore[0] = { ...pouchStore[0], refresh: { fresh: { code: 'pie title Rainfall\n  "Jan" : 20\n  "Feb" : 30\n  "Mar" : 50', at: Date.now() } } }
 let lastDropped: PouchItem | null = null
 const pouchView = (): PouchItem[] => structuredClone(pouchStore)
 
@@ -1038,6 +1050,16 @@ const api: OttyApi = {
     return pouchView()
   },
   doKept: async () => ({ chatId: 'c1', answerId: 'a1' }),
+  searchPouch: async (query) => pouchStore.filter((i) => i.code.toLowerCase().includes(query.trim().toLowerCase())).map((i) => `${i.answerId}:${i.index}`),
+  prepareKept: async () => true,
+  dragKept: () => {},
+  saveKept: async () => 'saved',
+  askKept: async () => ({ id: 'kept', name: 'Rainfall by month' }),
+  refreshKept: async () => ({ items: pouchView() }),
+  takeFresh: async (answerId, index, use) => {
+    pouchStore = pouchStore.map((i) => (i.answerId === answerId && i.index === index && i.refresh?.fresh ? { ...i, code: use ? i.refresh.fresh.code : i.code, refresh: {} } : i))
+    return pouchView()
+  },
   forgetPouch: async () => {
     pouchStore = []
   },
@@ -1221,6 +1243,8 @@ const api: OttyApi = {
       if (scene === 'doc-versions') setTimeout(() => clickWhenThere('button[aria-label="Versions"][aria-expanded="false"]', 0), 900)
     }
     if (scene === 'pouch-card') setTimeout(() => clickWhenThere('.stone'), 400)
+    if (scene === 'pouch-refresh') setTimeout(() => clickWhenThere('.stone[title="Rainfall by month"]'), 400)
+    if (scene === 'pouch-filter') setTimeout(() => clickWhenThere('.pouch-kind button[aria-expanded="false"]', 0), 900)
     if (scene === 'steps-kept') setTimeout(() => clickWhenThere('.stone[title="Export the budget as a PDF"]'), 400)
     if (scene === 'pouch-search') {
       setTimeout(() => {

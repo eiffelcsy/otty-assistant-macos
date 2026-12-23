@@ -29,6 +29,7 @@ beforeEach(() => {
   undoPutBack.mockClear()
   window.otty = {
     pouch: pouchList,
+    searchPouch: async () => [],
     putBack,
     undoPutBack,
     setShelf: vi.fn(async () => structuredClone(items)),

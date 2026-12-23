@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DocSummary, PouchItem } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
-import { KIND_LABELS, type PebbleKind } from '../../../shared/pebbles'
+import { kindLabel, type PebbleKind } from '../../../shared/pebbles'
+import { tableRows } from '../../../shared/pouchText'
+import { useDragOut } from './useDragOut'
 import { parseChecklist } from '../../../shared/checklist'
 import { Icon } from '../components/Icon'
 import type { Drawn } from '../draw/render'
@@ -10,13 +12,13 @@ import { SlideView } from '../draw/SlideView'
 // One kept Pebble on the wall (D-77, Spec 12 Part 3). It's drawn when it scrolls into view, and one drawing runs at a
 // time, so a long Pouch never draws everything at once.
 
-export const GLYPH: Record<PebbleKind, string> = { chart: 'chart-histogram', diagram: 'diagram-project', deck: 'presentation', picture: 'picture', doc: 'doc', checklist: 'list-check', page: 'document' }
+export const GLYPH: Record<PebbleKind, string> = { chart: 'chart-histogram', diagram: 'diagram-project', deck: 'presentation', picture: 'picture', doc: 'doc', checklist: 'list-check', page: 'document', table: 'table', note: 'comment-alt' }
 
 /** Every drawing waits its turn: one at a time, like Mermaid itself (draw/render.ts). */
 let queue: Promise<unknown> = Promise.resolve()
 export function drawOne(drawing: PouchItem['drawing'], code: string): Promise<Drawn> {
   // A doc is words, not a drawing (D-87): its stone shows its first lines instead.
-  if (drawing === 'doc' || drawing === 'checklist') return Promise.resolve({ kind: 'error', error: drawing })
+  if (drawing === 'doc' || drawing === 'checklist' || drawing === 'table' || drawing === 'note') return Promise.resolve({ kind: 'error', error: drawing })
   const next = queue.then(() => import('../draw/render').then((r) => r.draw(drawing, code)))
   queue = next.catch(() => undefined)
   return next
@@ -42,6 +44,31 @@ export const listLines = (code: string): string =>
 export const fromWords = (item: PouchItem): string => (item.chatId ? `From “${item.chatTitle}”` : 'From a deleted chat')
 const DATE = (ms: number): string => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 export const fromLine = (item: PouchItem): string => `${fromWords(item)} · ${DATE(item.chatAt)}`
+
+/** A kept table's first rows. */
+export function MiniTable({ code, rows = 5, columns = 3 }: { code: string; rows?: number; columns?: number }) {
+  return (
+    <table className="stone__table">
+      <tbody>
+        {tableRows(code)
+          .slice(0, rows)
+          .map((r, i) => (
+            <tr key={i}>{r.slice(0, columns).map((c, n) => (i ? <td key={n}>{c}</td> : <th key={n}>{c}</th>))}</tr>
+          ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** What a kept thing looks like, drawn or written. */
+export function Face({ drawing, code, kind, drawn }: { drawing: PouchItem['drawing']; code: string; kind: PebbleKind; drawn: Drawn | null }) {
+  if (drawing === 'doc' || drawing === 'note') return <span className="stone__doc">{docLines(code)}</span>
+  if (drawing === 'checklist') return <span className="stone__doc stone__list">{listLines(code)}</span>
+  if (drawing === 'table') return <MiniTable code={code} />
+  if (drawn?.kind === 'picture') return <img src={drawn.dataUrl} alt="" draggable={false} />
+  if (drawn?.kind === 'slides') return <SlideView page={drawn.pages[0]} className="stone__slide" />
+  return drawn ? <Icon name={GLYPH[kind]} className="stone__glyph" /> : null
+}
 
 export function Stone({ item, onOpen }: { item: PouchItem; onOpen: () => void }) {
   const ref = useRef<HTMLButtonElement>(null)
@@ -77,26 +104,19 @@ export function Stone({ item, onOpen }: { item: PouchItem; onOpen: () => void })
     }
   }, [item.drawing, item.code])
 
-  const kind = KIND_LABELS[item.kind]
+  const kind = kindLabel(item.kind)
   const from = item.chatId ? `from ${item.chatTitle}` : 'from a deleted chat'
+  const drag = useDragOut(item.answerId, item.index, item.title, item.code, drawn)
+  const news = item.refresh?.fresh ? t('New version') : item.refresh?.checking ? t('Looking it up again…') : ''
   return (
-    <button ref={ref} className="stone" aria-label={`${item.title}, ${kind}, ${from}`} title={item.title} onClick={onOpen}>
-      <span className="stone__pic">
-        {item.drawing === 'doc' ? (
-          <span className="stone__doc">{docLines(item.code)}</span>
-        ) : item.drawing === 'checklist' ? (
-          <span className="stone__doc stone__list">{listLines(item.code)}</span>
-        ) : drawn?.kind === 'picture' ? (
-          <img src={drawn.dataUrl} alt="" draggable={false} />
-        ) : drawn?.kind === 'slides' ? (
-          <SlideView page={drawn.pages[0]} className="stone__slide" />
-        ) : drawn?.kind === 'error' ? (
-          <Icon name={GLYPH[item.kind]} className="stone__glyph" />
-        ) : null}
+    <button ref={ref} className="stone" aria-label={`${item.title}, ${kind}, ${from}`} title={item.title} onClick={onOpen} {...drag}>
+      <span className="stone__pic" data-ghost>
+        <Face drawing={item.drawing} code={item.code} kind={item.kind} drawn={drawn} />
       </span>
       <span className="stone__kind">
         <Icon name={GLYPH[item.kind]} />
         {kind}
+        {news && <span className="stone__news">· {news}</span>}
       </span>
       <span className="stone__title">{item.title}</span>
       <span className="stone__from">{fromLine(item)}</span>
@@ -109,9 +129,10 @@ export function DocStone({ doc, onOpen }: { doc: DocSummary; onOpen: () => void 
   const kind = doc.kind === 'slides' ? t('Slides') : doc.kind === 'sheet' ? t('Sheet') : t('Doc')
   const glyph = doc.kind === 'slides' ? 'presentation' : doc.kind === 'sheet' ? 'table' : 'document'
   const title = doc.title || t('Untitled')
+  const drag = useDragOut(doc.id, -1, title, String(doc.updatedAt), null)
   return (
-    <button className="stone" aria-label={`${title}, ${kind}`} title={title} onClick={onOpen}>
-      <span className="stone__pic">
+    <button className="stone" aria-label={`${title}, ${kind}`} title={title} onClick={onOpen} {...(doc.kind === 'doc' ? drag : {})}>
+      <span className="stone__pic" data-ghost>
         <span className="stone__doc">{doc.preview}</span>
       </span>
       <span className="stone__kind">

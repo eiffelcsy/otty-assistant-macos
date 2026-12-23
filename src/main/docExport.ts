@@ -17,7 +17,7 @@ async function pictures(raw: DocExtras['pictures']): Promise<(Picture | null)[]>
   return out
 }
 
-async function save(parent: BrowserWindow | null, name: string, ext: string, kind: string, bytes: () => Promise<Uint8Array | string>, saved: (path: string) => void): Promise<DrawingResult> {
+export async function save(parent: BrowserWindow | null, name: string, ext: string, kind: string, bytes: () => Promise<Uint8Array | string>, saved: (path: string) => void): Promise<DrawingResult> {
   const options: Electron.SaveDialogOptions = { defaultPath: join(app.getPath('downloads'), `${name}.${ext}`), filters: [{ name: kind, extensions: [ext] }] }
   const { canceled, filePath } = parent ? await dialog.showSaveDialog(parent, options) : await dialog.showSaveDialog(options)
   if (canceled || !filePath) return 'cancelled'

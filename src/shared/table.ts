@@ -55,6 +55,8 @@ function records(text: string): string[] {
   return out.filter((l) => l.trim())
 }
 
+export const csvRows = (text: string): string[][] => records(text).map((l) => splitCsv(l, ','))
+
 const pipeRow = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
 
 /**

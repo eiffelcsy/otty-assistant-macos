@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { retryPrompt, type DrawingKind } from '../../../shared/drawing'
-import type { DrawingExport, DrawingResult } from '../../../shared/types'
+import type { DrawingResult } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
 import type { Drawn } from './render'
+import { exportOf } from './exportOf'
 import { SlideView } from './SlideView'
 
 /** What a card needs from the answer around it: whether it has finished, and a way to ask a follow-up. */
@@ -98,14 +99,8 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
     setBusy(true)
     try {
       const name = chart ? 'Otty chart' : NAMES[kind]
-      const d: DrawingExport =
-        drawn.kind === 'slides'
-          ? { kind: 'slides', html: drawn.html, name }
-          : drawn.page
-            ? { kind: 'page', ...drawn.page, name }
-            : drawn.by !== undefined
-              ? { kind: 'image', src: drawn.dataUrl, by: drawn.by, name }
-              : { kind: 'picture', svg: drawn.dataUrl, width: drawn.width, height: drawn.height, background: (await renderer()).theme().bg, name }
+      const d = await exportOf(drawn, name)
+      if (!d) return
       flash(SAID[await window.otty.exportDrawing(d, how)])
     } finally {
       setBusy(false)
