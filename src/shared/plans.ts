@@ -11,6 +11,8 @@ export type Trigger =
   | { kind: 'time'; repeat: Repeat; time: string }
   | { kind: 'page'; url: string; repeat: Repeat; time: string }
   | { kind: 'before-event'; minutes: number }
+  /** D-105b: draft replies to mail that asks something. Code picks the mail; the model only writes words. */
+  | { kind: 'replies'; repeat: Repeat; time: string }
 
 export type Place = { kind: 'chat' } | { kind: 'home' } | { kind: 'document'; id: string }
 
@@ -39,6 +41,7 @@ export type NewRecipe =
   | { kind: 'watch'; url: string; about: string; time: string }
   | { kind: 'week'; time: string; web: string }
   | { kind: 'meetings'; minutes: number }
+  | { kind: 'replies'; time: string }
 
 export interface GoalStepView {
   id: string

@@ -51,6 +51,7 @@ const base: PublicSettings = {
   speaks: true,
   morningNote: null,
   deadlineNudge: null,
+  lookAfterMe: null,
   quieted: {},
   keepAwake: false,
   languageSwitch: null,
@@ -188,9 +189,9 @@ describe('forgetting needs the hold, with the real count', () => {
 })
 
 describe('the list and Find a setting', () => {
-  it('shows nine sections with their summaries, and finds rows by other words', async () => {
+  it('shows ten sections with their summaries, and finds rows by other words', async () => {
     open(null)
-    expect(screen.getAllByRole('button').filter((b) => b.classList.contains('set-row--section'))).toHaveLength(9)
+    expect(screen.getAllByRole('button').filter((b) => b.classList.contains('set-row--section'))).toHaveLength(10)
     expect(screen.getByText('⌥ Space to ask about highlighted text')).toBeTruthy()
     expect(await screen.findByText('None yet')).toBeTruthy()
     fireEvent.change(screen.getByRole('textbox', { name: 'Find a setting' }), { target: { value: 'memory' } })

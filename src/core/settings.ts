@@ -11,6 +11,7 @@ import { cleanPauseEnd } from '../shared/pauseUntil'
 import { HOME_WIDGETS } from '../shared/homeWidgets'
 import type { SavedConnection } from './connections/types'
 import type { NudgeState } from './nudge'
+import type { CareState } from './care'
 import { setUiLanguage, uiLanguage, uiLanguageFor } from '../shared/i18n'
 
 // The settings and the keys, over a small backend (D-45 step 3). The Mac's, in `settingsOnMac.ts`, is plugged in by
@@ -92,6 +93,8 @@ export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'need
   dueWidgetAdded?: boolean
   /** D-97: what the deadline nudge brought up, and the attention budget. Main's alone. */
   nudge?: NudgeState
+  /** D-105b: what Look after me and the prepared card keep. Main's alone. */
+  care?: CareState
   /** D-101: `otty.db`'s key, locked by the Keychain. Main's alone: never public, never settable, never backed up. */
   dbKey?: string
   /** Keys a restore replaced, kept so a database they locked isn't lost for good. */
@@ -135,6 +138,7 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   speaks: true,
   morningNote: null,
   deadlineNudge: null,
+  lookAfterMe: null,
   quieted: {},
   keepAwake: false,
   languageSwitch: null,
@@ -241,7 +245,7 @@ export function getStored(): StoredSettings {
 
 export function getPublic(): PublicSettings {
   const s = load()
-  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, dbKey: _d, oldDbKeys: _o, dueWidgetAdded: _dw, pictureKeys: _pk, folders: _f, ...rest } = s
+  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, care: _cs, dbKey: _d, oldDbKeys: _o, dueWidgetAdded: _dw, pictureKeys: _pk, folders: _f, ...rest } = s
   return {
     ...rest,
     hasApiKey: Boolean(apiKeys?.[serviceAt(s.baseUrl)]) || Boolean(envKey(s)),
@@ -370,6 +374,11 @@ export function saveFolders(folders: PickedFolder[]): void {
 
 export function saveMorningMade(day: string, chatId: string | null): void {
   load().morningMade = { day, chatId }
+  persist()
+}
+
+export function saveCare(state: CareState): void {
+  load().care = state
   persist()
 }
 

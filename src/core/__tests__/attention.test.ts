@@ -80,6 +80,14 @@ describe.each([
     expect(shown).toEqual([])
   })
 
+  it('says a word about bed at night, and nothing else', async () => {
+    const { offer, shown } = door(make())
+    vi.setSystemTime(new Date(new Date().setHours(23, 0, 0, 0)))
+    await offer('a', { letGoMs: 60_000 })
+    await offer('bed', { late: true })
+    expect(shown).toEqual(['bed'])
+  })
+
   it('wakes by itself when typing stops', async () => {
     const { signals, offer, shown } = door(make())
     signals.msSinceTyping = 5_000

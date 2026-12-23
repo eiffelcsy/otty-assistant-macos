@@ -24,6 +24,8 @@ export interface Offering {
   /** Up to three short reasons, built in code from facts, never by the model. */
   because: string[]
   letGoMs?: number
+  /** May be said at night too: a word about bed is no use in the morning. */
+  late?: boolean
   /**
    * Shows it, or returns false when it's no longer wanted. `react` records what the user did; `ref` names what taking
    * it made (`event:<id>`). It returns how many times "Less of this" has now been said for this kind.
@@ -96,7 +98,7 @@ export function createDoor(deps: DoorDeps) {
       const o = w.offer
       if (o && heldBack(o, deps.offers().ofKind(o.kind), deps.quieted()[o.kind] ?? 0, deps.attention(), now())) {
         waiting.delete(key)
-      } else if (!moment.ok) {
+      } else if (!moment.ok && !(o?.late && moment.why === 'night')) {
         next = Math.min(next, changesIn(signals, moment.why, now()) ?? next)
       } else if (o && deps.busy()) {
         next = Math.min(next, BUSY_MS)

@@ -10,6 +10,7 @@ import { googleAdd, googleEvent, googleMove, googleRemove } from './google'
 import { microsoftAdd, microsoftEvent, microsoftMove, microsoftRemove, microsoftRemoveDraft } from './microsoft'
 import { notionAdd, notionArchive, notionTitle } from './notion'
 import { attempt, authFor, fmtDay, fmtTime, fn, note, online, tokenOf, usable } from './tools'
+import { eventStore } from '../calendar/hub'
 import { savedConnection } from './store'
 import { ConnectionError, KIND_LABEL, type NewEvent, type OneEvent } from './types'
 
@@ -112,10 +113,10 @@ const calendarAdd: Tool = {
   }
 }
 
-const eventOf = (c: CalendarId, id: string): Promise<OneEvent> => (c === 'apple' ? appleEvent(id) : c === 'google' ? googleEvent(authFor('google'), id) : microsoftEvent(authFor('microsoft'), id))
+export const eventOf = (c: CalendarId, id: string): Promise<OneEvent> => (c === 'apple' ? appleEvent(id) : c === 'google' ? googleEvent(authFor('google'), id) : microsoftEvent(authFor('microsoft'), id))
 
 /** Moves it only while it's as it was (`etag`). Null when it has changed. */
-async function moveEvent(c: CalendarId, id: string, etag: string, start: number, end: number, allDay: boolean): Promise<{ id: string; etag: string } | null> {
+export async function moveEvent(c: CalendarId, id: string, etag: string, start: number, end: number, allDay: boolean): Promise<{ id: string; etag: string } | null> {
   if (c === 'apple') return appleMove(id, etag, start, end)
   const next = c === 'google' ? await googleMove(authFor('google'), id, etag, start, end, allDay) : await microsoftMove(authFor('microsoft'), id, etag, start, end, allDay)
   return next === null ? null : { id, etag: next }
@@ -265,6 +266,7 @@ export const WRITE_TOOLS = { calendar_add: calendarAdd, calendar_move: calendarM
 export type Link =
   | { k: 'event'; c: CalendarId; id: string; etag: string }
   | { k: 'move'; c: CalendarId; id: string; etag: string; start: number; end: number; allDay: boolean }
+  | { k: 'own'; id: string; updated: number; start: number; end: number }
   | { k: 'reminder' | 'tick'; id: string }
   | { k: 'notion'; pages: string[]; blocks: string[] }
   | { k: 'gmail'; id: string; message: string }
@@ -289,6 +291,13 @@ export async function undoLink(ref: string): Promise<true | string> {
     case 'move':
       needs(to.c)
       return (await moveEvent(to.c, to.id, to.etag, to.start, to.end, to.allDay)) ? true : kept
+    case 'own': {
+      // Otty's own event, moved from Home: back to its old time unless it has been changed or removed since.
+      const e = eventStore().get(to.id)
+      if (!e || e.updated !== to.updated) return kept
+      eventStore().save({ ...e, start: to.start, end: to.end, updated: Date.now() })
+      return true
+    }
     case 'reminder':
       await appleUnremind(to.id)
       return true

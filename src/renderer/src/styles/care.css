@@ -1,0 +1,68 @@
+/* D-105b: Look after me in Settings, and what's prepared on Home. */
+
+.care-lately + .care-lately {
+  border-top: 1px solid var(--hairline);
+}
+.care-lately__why {
+  margin: 0;
+  padding: 0 var(--s-4) var(--s-3) var(--s-6);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+
+.ready {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ready li + li {
+  border-top: 1px solid var(--hairline);
+}
+.ready__head {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.ready__title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 600;
+}
+.ready__skip {
+  opacity: 0;
+}
+.ready li:hover .ready__skip,
+.ready__skip:focus-visible {
+  opacity: 1;
+}
+.ready__detail {
+  padding-bottom: var(--s-2);
+}
+.ready__line {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ready__said {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.ready__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}

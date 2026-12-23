@@ -2,6 +2,7 @@
 // read and drafted. There is no tool that sends, and no code here that could.
 import { t } from '../../shared/i18n'
 import { connectionCard, writeCard } from '../cards'
+import { record } from '../sent'
 import { permit } from '../policy'
 import { declined, text, type Args, type Setup, type Tool, type ToolContext, type ToolOutcome } from '../tools'
 import { appleMailDraft, appleMailRead, appleMailSearch } from './appleMail'
@@ -118,6 +119,50 @@ const mailDraft: Tool = {
   run: draft
 }
 
+/** The card a draft is shown on, whoever wrote it: every address, the subject and the whole body. */
+function draftCard(source: Source, d: Draft, strange: boolean) {
+  return writeCard({
+    icon: 'envelope-plus',
+    title: t('Save this draft in {mail}?', { mail: SOURCES[source].name }),
+    yes: t('Save the draft'),
+    no: t('Not now'),
+    verb: t('It’s in your Drafts'),
+    item: d.subject || t('(No subject)'),
+    rows: [
+      { label: t('To'), value: d.to.join(', ') },
+      { label: t('Subject'), value: d.subject }
+    ],
+    body: d.body,
+    mail: source === 'apple' ? 'applemail' : source,
+    ...(strange ? { unusual: 'from-mail' as const } : {})
+  })
+}
+
+/** Saves it, and returns what takes it back (Apple Mail gives nothing to take). */
+async function writeDraft(source: Source, d: Draft, replyTo?: string) {
+  if (source === 'apple') return (await appleMailDraft(d), null)
+  if (source === 'gmail') return { k: 'gmail', ...(await gmailDraft(authFor('gmail'), d, replyTo)) }
+  return { k: 'outlook', ...(await microsoftDraft(authFor('microsoft'), d, replyTo)) }
+}
+
+/** D-105b: a reply Otty prepared, to whoever wrote the mail. Null when that mail's drafts can't be saved. */
+export function preparedDraft(mailId: string, d: Draft) {
+  const at = parse(mailId)
+  if (!at) return null
+  const s = SOURCES[at.source]
+  if (!usable(s.conn) || (at.source !== 'apple' && !online()) || (at.source === 'outlook' && !savedConnection('microsoft')?.writes)) return null
+  return {
+    card: draftCard(at.source, d, false),
+    name: s.name,
+    async save() {
+      const made = await attempt(s.conn, s.name, () => writeDraft(at.source, d, at.id))
+      if ('words' in made) return made
+      record({ kind: 'connection', service: s.name, host: s.host, local: at.source === 'apple', what: 'Saved a draft' })
+      return { value: made.value ? JSON.stringify(made.value) : null }
+    }
+  }
+}
+
 async function draft(args: Args, ctx: ToolContext): Promise<ToolOutcome> {
   const on = draftSources(ctx)
   const reply = text(args, 'replyTo') ? parse(text(args, 'replyTo')) : null
@@ -138,28 +183,9 @@ async function draft(args: Args, ctx: ToolContext): Promise<ToolOutcome> {
   if (!d.body.trim()) return { result: 'The draft is empty.', status: 'error' }
   // An address the user didn't type and isn't the person being answered came from somewhere Otty read.
   const strange = d.to.some((a) => a !== sender && !ctx.ownWords?.(a))
-  const card = () =>
-    writeCard({
-      icon: 'envelope-plus',
-      title: t('Save this draft in {mail}?', { mail: s.name }),
-      yes: t('Save the draft'),
-      no: t('Not now'),
-      verb: t('It’s in your Drafts'),
-      item: d.subject || t('(No subject)'),
-      rows: [
-        { label: t('To'), value: d.to.join(', ') },
-        { label: t('Subject'), value: d.subject }
-      ],
-      body: d.body,
-      mail: source === 'apple' ? 'applemail' : source,
-      ...(strange ? { unusual: 'from-mail' as const } : {})
-    })
+  const card = () => draftCard(source, d, strange)
   if (!(await permit('mail_draft', ctx, card))) return declined
-  const made = await attempt(s.conn, s.name, async () => {
-    if (source === 'apple') return (await appleMailDraft(d), null)
-    if (source === 'gmail') return { k: 'gmail', ...(await gmailDraft(authFor('gmail'), d, reply?.id)) }
-    return { k: 'outlook', ...(await microsoftDraft(authFor('microsoft'), d, reply?.id)) }
-  })
+  const made = await attempt(s.conn, s.name, () => writeDraft(source, d, reply?.id))
   if ('words' in made) return { result: made.words, status: 'error' }
   note(ctx, s.name, s.host, source === 'apple', 'Saved a draft')
   return {

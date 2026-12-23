@@ -20,6 +20,11 @@ const SCRIPT = `function run(argv) {
     try { draft.save() } catch (e) {}
     return '{}'
   }
+  if (command === 'sent') {
+    var sent = mail.sentMailbox.messages, to = [], until = Date.now() + a.budgetMs
+    for (var j = 0; j < Math.min(sent.length, a.max * 2) && Date.now() < until; j++) to = to.concat(sent[j].toRecipients.address())
+    return JSON.stringify({ to: to })
+  }
   var box = mail.inbox.messages, out = [], stop = Date.now() + a.budgetMs
   var since = a.days ? Date.now() - a.days * 86400000 : 0
   var words = (a.query || '').toLowerCase().split(/\\s+/).filter(String)
@@ -87,6 +92,12 @@ export const appleMailOpen = async (): Promise<void> => {
 export async function appleMailSearch(q: MailQuery, open: boolean): Promise<Mail[]> {
   const data = await run('search', { ...limits, ...q }, open)
   return (Array.isArray(data?.messages) ? data.messages : []).map((m: any) => mailOf(m, ''))
+}
+
+/** D-105b: the addresses the user has written to lately. Never opens Mail. */
+export async function appleMailSentTo(): Promise<string[]> {
+  const data = await run('sent', limits, false)
+  return Array.isArray(data?.to) ? data.to.map(String) : []
 }
 
 export async function appleMailRead(id: string, open: boolean): Promise<Mail> {

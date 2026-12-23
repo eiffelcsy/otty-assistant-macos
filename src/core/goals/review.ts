@@ -40,6 +40,9 @@ export interface GoalDeps {
   deliver(chatId: string | undefined, title: string, text: string): Promise<string | undefined>
   /** The cheer, and a keepsake's hook (the den, later). */
   onGoalDone(goal: Goal): void
+  /** D-105b: a step was put off, and whether Look after me speaks for it instead of the slipping question. */
+  moved?(stepId: string): void
+  spokenFor?(stepId: string): boolean
   onChange(): void
   now?: () => number
   scheduler?: Scheduler
@@ -90,7 +93,11 @@ export function createGoals(deps: GoalDeps) {
   }
 
   const tickStep = (stepId: string, on: boolean) => edit(stepId, (s) => ({ ...s, doneAt: on ? now() : undefined }))
-  const dateStep = (stepId: string, at: number | null) => edit(stepId, (s) => ({ ...s, dueAt: at ?? undefined }))
+  const dateStep = (stepId: string, at: number | null) =>
+    edit(stepId, (s) => {
+      if (at !== null && s.dueAt !== undefined && at > s.dueAt) deps.moved?.(stepId)
+      return { ...s, dueAt: at ?? undefined }
+    })
   const removeStep = (stepId: string) => edit(stepId, () => null)
 
   async function startStep(stepId: string): Promise<void> {
@@ -161,7 +168,7 @@ export function createGoals(deps: GoalDeps) {
       save({ ...g, reviewAt: at + untilNextMorning(time, at) }, false)
       const how = health(g, at)
       const step = g.steps.find((s) => overdue(s, at)) ?? nextStep(g)
-      if (how !== 'fine' && step) bringUp(g, step, how)
+      if (how !== 'fine' && step && !deps.spokenFor?.(step.id)) bringUp(g, step, how)
     }
     await arm()
   }

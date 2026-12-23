@@ -120,6 +120,12 @@ export async function microsoftSearch(auth: Auth, q: MailQuery): Promise<Mail[]>
     .map((m: any) => mailOf(m, clean(m.bodyPreview, 300)))
 }
 
+/** D-105b: the addresses the user has written to lately, from Sent. A fixed request. */
+export async function microsoftSentTo(auth: Auth): Promise<string[]> {
+  const data = await json('Microsoft', `${API}/mailFolders/sentitems/messages?${new URLSearchParams({ $top: '50', $select: 'toRecipients', $orderby: 'sentDateTime desc' })}`, { auth })
+  return (Array.isArray(data?.value) ? data.value : []).flatMap((m: any) => (m.toRecipients ?? []).map(person))
+}
+
 export async function microsoftRead(auth: Auth, id: string): Promise<Mail> {
   const m = await json('Microsoft', `${API}/messages/${encodeURIComponent(id)}?$select=${FIELDS},body`, { auth, headers: { Prefer: 'outlook.body-content-type="text"' } })
   return mailOf(m, body(String(m.body?.content ?? '')))

@@ -1,7 +1,7 @@
 import type { AnswerLanguage, Capture, FileProgress, PanelOpenPayload, SendOptions, Twist } from '../../shared/types'
 import { chatStore, forgetReplaced } from '../../core/store'
 import { recallIndex } from '../../core/recall'
-import { getStored } from '../../core/settings'
+import { getStored, saveCare } from '../../core/settings'
 import { discardFile, pickFiles, readFile, registerFiles } from '../files'
 import { explainTerm } from '../../core/chat/background'
 import { hiddenLines } from '../../core/hiddenLines'
@@ -82,6 +82,8 @@ export function registerChat(): void {
     // D-113: know-how is something Otty knows too.
     knowhowStore().clear()
     offers().clear()
+    // D-105b: breaks, when days end and what was put off.
+    saveCare({ firstSeen: Date.now() })
     // A database a restore kept aside holds the old notes too.
     forgetReplaced()
   })

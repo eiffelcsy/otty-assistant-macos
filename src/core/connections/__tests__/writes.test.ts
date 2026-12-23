@@ -22,6 +22,7 @@ vi.mock('../../settings', () => ({
 const { runTool, toolDefs } = await import('../../tools')
 const { CHAT_TOOLS } = await import('../../toolSafety')
 const { undoLink } = await import('../writes')
+const { eventStore } = await import('../../calendar/hub')
 
 const conn = (id: string, writes = false) => ({ id, kind: id, label: id, auth: 'oauth', added: 1, writes, secret: JSON.stringify({ token: 't', expiresAt: Date.now() + 3_600_000 }) })
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -43,6 +44,18 @@ beforeEach(() => {
   state.list = []
   cards.length = 0
   net.send.mockReset()
+})
+
+describe('Otty’s own event, moved from Home', () => {
+  it('goes back to its time, unless it changed since', async () => {
+    const e = { id: 'own1', title: 'Gym', start: 200, end: 300, allDay: false, madeBy: 'you' as const, created: 1, updated: 5 }
+    const ref = JSON.stringify({ k: 'own', id: 'own1', updated: 5, start: 100, end: 200 })
+    eventStore().save(e)
+    expect(await undoLink(ref)).toBe(true)
+    expect(eventStore().get('own1')).toMatchObject({ start: 100, end: 200 })
+    expect(await undoLink(ref)).toContain('changed since')
+    eventStore().remove('own1')
+  })
 })
 
 describe('writes are off until switched on', () => {

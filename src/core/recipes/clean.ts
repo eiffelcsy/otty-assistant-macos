@@ -36,7 +36,7 @@ export function cleanTrigger(x: unknown): Trigger | null {
   }
   const repeat = readRepeat(JSON.stringify(tr?.repeat ?? null))
   if (!tr || !repeat || !validTime(tr.time)) return null
-  if (tr.kind === 'time') return { kind: 'time', repeat, time: tr.time }
+  if (tr.kind === 'time' || tr.kind === 'replies') return { kind: tr.kind, repeat, time: tr.time }
   const url = tr.kind === 'page' ? httpsUrl(tr.url) : null
   return url ? { kind: 'page', url, repeat, time: tr.time } : null
 }

@@ -21,6 +21,7 @@ let page: HomePage = quiet
 const otty = {
   home: vi.fn(async () => page),
   homeDay: vi.fn(async (_fresh: boolean): Promise<DayPage> => ({ due: [], more: 0, failed: [] })),
+  readyList: vi.fn(async () => []),
   onLogbook: vi.fn(() => () => {}),
   answerActivity: vi.fn(async () => {}),
   calendarRange: vi.fn(async (): Promise<CalendarRange> => ({ items: [] }))

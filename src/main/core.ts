@@ -45,13 +45,15 @@ import { createDen, MemoryDen, setDen, SqliteDen } from '../core/den'
 import { eventStore } from '../core/calendar/hub'
 import { docStore, setDocsListener } from '../core/docs/hub'
 import { calendarRange } from '../core/calendar/range'
-import { canvasDeadlines, connected, setOttyCalendar } from '../core/connections/tools'
+import { canvasDeadlines, connected, readCalendars, setOttyCalendar } from '../core/connections/tools'
 import { capStatus } from '../shared/cap'
 import { retentionCutoff } from '../core/store/retention'
 import { signalOtty } from './mood'
 import { createGoals } from '../core/goals/review'
 import { SqliteGoals, MemoryGoals } from '../core/goals/store'
-import { createRecipes } from '../core/recipes/run'
+import { createRecipes, type BriefLine } from '../core/recipes/run'
+import { nameOf } from '../core/care/replies'
+import { clock } from '../core/logbook/words'
 import { MemoryRecipes, SqliteRecipes, type RecipeStore } from '../core/recipes/store'
 import { askKey, countAsk, suggestion } from '../core/recipes/suggest'
 import { plansPage } from '../core/plans/page'
@@ -71,6 +73,16 @@ import { macSignals } from './moment'
 import { updateAwake } from './awake'
 import { createMorning } from '../core/morning'
 import { createNudge } from '../core/nudge'
+import { createCare } from '../core/care'
+import { createPrepared } from '../core/care/prepared'
+import { draftReplies } from '../core/care/replies'
+import { mailDigest, mailFrom, writtenTo } from '../core/connections/digests'
+import { preparedDraft } from '../core/connections/mailTools'
+import { eventOf, moveEvent } from '../core/connections/writes'
+import { savedConnection } from '../core/connections/store'
+import { begin } from '../core/ledger'
+import type { CalendarEvent } from '../core/connections/types'
+import { careOn, type Lately } from '../shared/care'
 import { needsYouEntries } from '../core/logbook'
 import { localDay } from '../shared/morning'
 import type { LogSources } from '../core/logbook'
@@ -296,7 +308,6 @@ export async function homeSources(): Promise<HomeSources> {
     ...base,
     events: await todaysEvents(base.now),
     goals: goals.list(),
-    briefs: recipes.briefs().map((b) => ({ id: b.id, heading: b.heading, lines: b.lines, ...(b.chatId ? { chatId: b.chatId } : {}) })),
     remembered: s.rememberChats,
     webOff: activeProfile().web === 'off',
     service: serviceById(serviceAt(s.baseUrl)).label,
@@ -507,8 +518,30 @@ export const recipes = createRecipes({
   told: (chatId, title) => {
     if (chatId) speakWhenGood(chatId, reportLine(title))
   },
+  briefFacts: meetingFacts,
+  replies: (already) =>
+    draftReplies(already, {
+      unread: () => mailDigest(2),
+      writtenTo,
+      ask: async (prompt) => (await activeProvider({ kind: 'job', what: t('Draft replies for me') }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens: 700 })).text
+    }),
   onChange: plansChanged
 })
+
+/** D-105b: what code knows about a meeting: when and where, what's due that day, and the last mail that names it. */
+async function meetingFacts(event: { title: string; start: number }): Promise<BriefLine[]> {
+  const day0 = new Date(event.start).setHours(0, 0, 0, 0)
+  const lines: BriefLine[] = []
+  const found = (await readEvents(day0, day0 + 86_400_000, 'a meeting brief')).events.find((e) => e.title === event.title && e.start === event.start)
+  if (found)
+    lines.push({ source: 'calendar', text: [clock(found.start), found.location, found.others ? t('{n} other people', { n: found.others }) : ''].filter(Boolean).join(' · ') })
+  const due = (await day.facts()).due.find((d) => d.source === 'reminders')
+  if (due) lines.push({ source: 'reminders', text: t('Due: “{title}”', { title: due.title }) })
+  const words = event.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3)
+  const mail = (await mailDigest(14)).find((m) => words.some((w) => `${m.subject} ${m.from}`.toLowerCase().includes(w)))
+  if (mail) lines.push({ source: 'mail', text: t('Unread from {name}: “{subject}”', { name: nameOf(mail.from), subject: mail.subject }) })
+  return lines
+}
 
 export const goals = createGoals({
   store: () => planStores().goals,
@@ -522,6 +555,8 @@ export const goals = createGoals({
   open: (id) => openPanel({ context: null, notice: `open-plans:${id}` }, 'bubble'),
   deliver: deliverTo,
   onGoalDone: (goal) => sayLineNow(t('“{title}” is done. Nice one!', { title: goal.title })),
+  moved: (stepId) => care.moved(stepId),
+  spokenFor: (stepId) => care.speaksFor(stepId),
   onChange: plansChanged
 })
 
@@ -660,7 +695,8 @@ export const morning = createMorning({
 /** D-97: one thing due on Canvas, brought up once from the pool, with free time to put aside for it. */
 export const nudge = createNudge({
   scheduler,
-  days: () => settings.getStored().deadlineNudge,
+  // Looking out for the day covers deadlines too, with two days' notice unless more was chosen: one voice.
+  days: () => settings.getStored().deadlineNudge ?? (settings.getStored().lookAfterMe?.day ? 2 : null),
   silent: () => settings.getStored().workPaused || settings.getStored().petMode === 'quiet',
   busy: busyAsking,
   state: () => settings.getStored().nudge ?? { told: [] },
@@ -707,6 +743,115 @@ export async function featureWidgets(): Promise<FeatureWidget[]> {
     .filter((f) => f.state === 'on' && on.includes(`feature:${f.id}`))
   const drawn = await Promise.all(rows.map(async (f) => ({ id: f.id, name: f.name, icon: f.icon, tree: await features.home(f.id) })))
   return drawn.flatMap((w) => (w.tree ? [{ ...w, tree: w.tree }] : []))
+}
+
+/** D-105b: Look after me. Silent until chosen. */
+export const care = createCare({
+  scheduler,
+  setting: () => settings.getStored().lookAfterMe,
+  turnOn: (lookAfterMe) => {
+    settings.update({ lookAfterMe })
+    tellSettings(settings.getPublic())
+    care.check()
+    nudge.check()
+  },
+  state: () => settings.getStored().care ?? {},
+  save: settings.saveCare,
+  onboarded: () => settings.getStored().onboarded,
+  silent: () => settings.getStored().workPaused || settings.getStored().petMode === 'quiet',
+  offers,
+  attention: () => settings.getStored().nudge?.attention,
+  offer: (offering) => door.offer(offering),
+  ask: (question, answer, offered) => askFromPool(question, `${question.title}: ${question.detail}`, answer, offered),
+  events: async (from, to) => (await readEvents(from, to, 'looking out for you')).events,
+  idleMs: () => powerMonitor.getSystemIdleTime() * 1000,
+  word: () =>
+    overCap() !== null
+      ? null
+      : async (prompt) => (await activeProvider({ kind: 'job', what: t('Look after me') }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens: 200, reasoning: 'least' })).text,
+  goals: () => goals.list(),
+  dropGoal: (id) => goals.setState(id, 'dropped'),
+  open: (where, goalId) => openPanel({ context: null, notice: where === 'goal' ? `open-plans:${goalId}` : 'open-calendar' }, 'bubble')
+})
+
+/** An event Otty may move: its own, or a connected one that may be changed and has nobody else in it. */
+const movable = (e: CalendarEvent): boolean =>
+  e.source === 'Otty' ? true : Boolean(e.ref && !e.others && savedConnection(e.ref.split(':')[0])?.writes)
+
+async function moveForUser(e: CalendarEvent, start: number, end: number): Promise<string | null> {
+  const done = begin({ tool: 'calendar_move', chatId: 'home', summary: t('Moved “{title}”', { title: e.title }), undo: 'link' })
+  try {
+    const link = await moveLinked(e, start, end)
+    if (typeof link === 'string') {
+      done({ status: 'failed' })
+      return link
+    }
+    done({ status: 'done', ...(link ? { ref: JSON.stringify(link), undoLabel: t('Move “{title}” back', { title: e.title }) } : {}) })
+    return null
+  } catch (err) {
+    console.error('Could not move an event', err)
+    done({ status: 'failed' })
+    return t('Otty couldn’t move it just now.')
+  }
+}
+
+async function moveLinked(e: CalendarEvent, start: number, end: number) {
+  if (e.source === 'Otty') {
+    const own = eventStore().range(e.start, e.end).find((x) => x.title === e.title && x.start === e.start)
+    if (!own) return t('It has been changed since, so Otty left it.')
+    const updated = Date.now()
+    eventStore().save({ ...own, start, end, updated })
+    return { k: 'own' as const, id: own.id, updated, start: e.start, end: e.end }
+  }
+  const [c, ...rest] = e.ref!.split(':')
+  const id = c as 'google' | 'apple' | 'microsoft'
+  const now = await eventOf(id, rest.join(':'))
+  if (now.guests) return t('Other people are in that event, so Otty won’t move it.')
+  const moved = await moveEvent(id, rest.join(':'), now.etag, start, end, now.allDay)
+  if (!moved) return t('It has been changed since, so Otty left it.')
+  record({ kind: 'connection', service: e.source, host: id === 'apple' ? 'this Mac' : e.source, local: id === 'apple', what: 'Moved an event' })
+  return { k: 'move' as const, c: id, ...moved, start: e.start, end: e.end, allDay: e.allDay }
+}
+
+export const prepared = createPrepared({
+  briefs: () => recipes.briefs(),
+  refreshBrief: (id) => recipes.runNow(id),
+  dropBrief: (id) => recipes.dropBrief(id),
+  replies: () => recipes.replies(),
+  dropReply: (id) => recipes.dropReply(id),
+  events: async (from, to) => (await readEvents(from, to, 'what’s prepared')).events,
+  mailFrom,
+  draft: preparedDraft,
+  movable,
+  move: moveForUser,
+  noteDraft: (subject, ref) =>
+    begin({ tool: 'mail_draft', chatId: 'home', summary: t('Saved a draft “{title}”', { title: subject }), undo: 'link' })({ status: 'done', ref, undoLabel: t('Delete the draft “{title}”', { title: subject }) }),
+  done: () => settings.getStored().care?.done ?? [],
+  markDone: (key) => settings.saveCare({ ...settings.getStored().care, done: [...(settings.getStored().care?.done ?? []), key].slice(-50) })
+})
+
+/** The connected calendars and Otty's own, noted in what left the Mac. */
+function readEvents(from: number, to: number, purpose: string) {
+  return readCalendars(from, to, (service, host, local, what) => record({ kind: 'connection', service, host, local, what: `${what} for ${purpose}` }))
+}
+
+/** "Lately" in Settings: the last five things brought up, and what became of each. */
+export function careLately(): Lately[] {
+  const words = () => ({ shown: t('No answer'), taken: t('You said yes'), later: t('Not now'), less: t('Less of this'), undone: t('You undid it') })
+  return offers()
+    .latest(5)
+    .map((o) => ({ id: o.id, title: o.title, answer: words()[o.outcome], because: o.because }))
+}
+
+export function careLess(id: number): Lately[] {
+  const offer = offers().latest(50).find((o) => o.id === id)
+  if (offer && offer.outcome !== 'less') {
+    offers().settle(id, 'less', Date.now())
+    const quieted = settings.getStored().quieted
+    settings.update({ quieted: { ...quieted, [offer.kind]: (quieted[offer.kind] ?? 0) + 1 } })
+    tellSettings(settings.getPublic())
+  }
+  return careLately()
 }
 
 // The pool's speech box steps aside for the chat on show, whose card asks the same question (D-87).
@@ -814,6 +959,7 @@ export function startServices(): void {
   void pruneFiles(disk(fileChanges())).catch((err) => console.error('Could not tidy kept copies', err))
   morning.check()
   nudge.check()
+  if (careOn(settings.getStored().lookAfterMe) || settings.getStored().lookAfterMe === null) care.check()
   recipes.check()
   goals.check()
   void features.start()
