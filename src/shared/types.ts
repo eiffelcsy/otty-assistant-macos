@@ -110,7 +110,7 @@ export interface FoundTarget {
   width: number
   height: number
   /** How it was found: the app's Accessibility tree, its menu bar, or its words read off its window. */
-  how: 'ax' | 'menu' | 'words'
+  how: 'ax' | 'menu' | 'words' | 'picture'
   /** What the control calls itself, which may be more than the label asked for ("Delete all photos"). */
   name?: string
   /** The app it's in and its kind, so Press it for me presses this very control or nothing. */
@@ -128,7 +128,19 @@ export interface FoundTarget {
 export type PressOffer = 'press' | 'ask' | null
 
 /** What the pointing window shows (D-94): where, in the window's own points, and what Otty says beside it. */
+/** A small numbered mark on a control of a later step (D-113). */
+export interface PointMark {
+  n: number
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 export interface PointPage {
+  marks?: PointMark[]
+  /** Only a line at the bottom of the screen, no paw: what the box being drawn does (D-114). */
+  hint?: string
   x: number
   y: number
   width: number
@@ -156,12 +168,16 @@ export interface Step {
 }
 
 /** The app a step card acts in. */
-export type StepApp = Pick<AppInfo, 'name' | 'bundleId' | 'pid'>
+export type StepApp = Pick<AppInfo, 'name' | 'bundleId' | 'pid' | 'version'>
+
+/** Where a card's steps came from, when it isn't just what the model knows (D-113). */
+export type StepSource = { kind: 'knowhow'; app: string; version: string; now?: string } | { kind: 'page'; url: string }
 
 export interface StepCard {
   title: string
   steps: Step[]
   app?: StepApp
+  from?: StepSource
   /**
    * Tiny first step (D-92): the card helps the user get started, and its first step takes `minutes`. Start the first
    * one puts it on Otty's calendar from now; `eventId` and `until` say it's there.
@@ -995,6 +1011,8 @@ export interface CalendarRange {
 
 /** D-77: one kept Pebble in the Pouch. Keyed by its answer and its place in that answer's Pebbles. */
 export interface PouchItem {
+  /** A checklist's ticks, by step. */
+  state?: boolean[]
   answerId: string
   index: number
   kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc'

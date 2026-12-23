@@ -14,7 +14,7 @@ export function setHandsHelper(path: () => string): void {
 }
 
 /** The app's front window, handed back when nothing in it goes by the label, so its words can be read instead. */
-export type HandsWindow = Pick<FoundTarget, 'x' | 'y' | 'width' | 'height' | 'pid'> & { id: number }
+export type HandsWindow = Pick<FoundTarget, 'x' | 'y' | 'width' | 'height' | 'pid'> & { id: number; secure?: boolean }
 
 export type LocateResult = { found: FoundTarget } | { found: null; why: 'no-access' | 'no-app' | 'not-found' | 'twice' | 'timeout' | 'failed'; window?: HandsWindow }
 
@@ -53,7 +53,7 @@ export function readFound(stdout: string): LocateResult {
   return {
     found: null,
     why: WHY.has(data.why as string) ? (data.why as 'not-found') : 'failed',
-    ...(isBox(w) && Number.isInteger(w.id) ? { window: { id: w.id as number, x: w.x, y: w.y, width: w.width, height: w.height, ...(Number.isInteger(w.pid) ? { pid: w.pid as number } : {}) } } : {})
+    ...(isBox(w) && Number.isInteger(w.id) ? { window: { id: w.id as number, x: w.x, y: w.y, width: w.width, height: w.height, ...(Number.isInteger(w.pid) ? { pid: w.pid as number } : {}), ...(w.secure === true ? { secure: true } : {}) } } : {})
   }
 }
 
@@ -99,11 +99,42 @@ export function locate(target: StepTarget, app: StepApp | null, skipPid: number,
   return ask('locate', request, wait !== undefined ? 17_000 : 6_000).then(readFound)
 }
 
+/** The boxes `locate-many` printed, by place in the request. A line that isn't a box is skipped. */
+export function readMany(stdout: string, count: number): (FoundTarget | null)[] {
+  const out: (FoundTarget | null)[] = Array.from({ length: count }, () => null)
+  for (const line of stdout.split('\n')) {
+    let data: { i?: unknown }
+    try {
+      data = JSON.parse(line) as { i?: unknown }
+    } catch {
+      continue
+    }
+    if (Number.isInteger(data.i) && (data.i as number) >= 0 && (data.i as number) < count) out[data.i as number] = readFound(line).found
+  }
+  return out
+}
+
+/** Several controls already on screen, for Guide me's numbers. A miss is just no number. */
+export function locateMany(targets: StepTarget[], app: StepApp | null, skipPid: number): Promise<(FoundTarget | null)[]> {
+  const none = targets.map(() => null)
+  if (process.platform !== 'darwin' || !helper() || !targets.length) return Promise.resolve(none)
+  const named = targets[0].app
+  const request = {
+    // A menu item isn't on screen until its menu is open.
+    targets: targets.map((t) => (t.menu?.length ? { label: '' } : { label: t.label, ...(t.role ? { role: t.role } : {}), ...(t.near ? { near: t.near } : {}) })),
+    ...(named ? { app: named } : {}),
+    ...(app?.pid ? { pid: app.pid } : {}),
+    skipPid
+  }
+  // The helper stops itself at 300 ms; this is for one that hangs, and what it had printed still counts.
+  return ask('locate-many', request, 1_500).then((out) => readMany(out, targets.length))
+}
+
 /** What the helper prints, or nothing when it failed or was called off. */
-function ask(command: 'locate' | 'press' | 'watch', request: object, timeout: number, signal?: AbortSignal): Promise<string> {
+function ask(command: 'locate' | 'locate-many' | 'press' | 'watch', request: object, timeout: number, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve) => {
     // Callback style rather than `promisify`, so the smoke harness's fake `execFile` works the same.
-    execFile(helper(), [command, JSON.stringify(request)], { timeout, maxBuffer: 100_000, signal }, (err, out) => resolve(err ? '' : String(out)))
+    execFile(helper(), [command, JSON.stringify(request)], { timeout, maxBuffer: 100_000, signal }, (err, out) => resolve(err && command !== 'locate-many' ? '' : String(out ?? '')))
   })
 }
 

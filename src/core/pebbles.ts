@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { KeptPebble, PebbleKind, PebbleSource } from '../shared/pebbles'
 import type { PouchItem } from '../shared/types'
+import { parseChecklist } from '../shared/checklist'
 
 // Kept Pebbles, the Pouch (D-77). Kept means kept: a Pebble outlives its chat (`chatGone`), and only "Forget my
 // Pouch" empties it. `MemoryPebbles` is the fallback when the database fails.
@@ -15,6 +16,7 @@ export interface PebbleStore {
   all(): KeptPebble[]
   /** null takes it off its shelf. */
   setShelf(answerId: string, index: number, shelf: string | null): void
+  setState(answerId: string, index: number, state: boolean[] | null): void
   /** The chat was deleted: its Pebbles stay, named after it. */
   chatGone(chatId: string): void
   clear(): void
@@ -34,6 +36,7 @@ interface Row {
   chat_at: number | null
   shelf: string | null
   chat_gone: number
+  state: string | null
 }
 
 const fromRow = (r: Row): KeptPebble => ({
@@ -48,8 +51,18 @@ const fromRow = (r: Row): KeptPebble => ({
   chatTitle: r.chat_title ?? undefined,
   chatAt: r.chat_at ?? undefined,
   shelf: r.shelf ?? undefined,
-  chatGone: r.chat_gone === 1
+  chatGone: r.chat_gone === 1,
+  ...(r.state ? { state: ticks(r.state) } : {})
 })
+
+function ticks(json: string): boolean[] {
+  try {
+    const list: unknown = JSON.parse(json)
+    return Array.isArray(list) ? list.map((v) => v === true) : []
+  } catch {
+    return []
+  }
+}
 
 export class SqlitePebbles implements PebbleStore {
   constructor(private db: DatabaseSync) {}
@@ -58,10 +71,10 @@ export class SqlitePebbles implements PebbleStore {
     // A re-keep updates the Pebble but keeps its shelf, so only a fresh keep (or an undo) sets one.
     this.db
       .prepare(
-        `insert into pebbles(chat_id, answer_id, idx, kind, title, drawing, code, kept, chat_title, chat_at, shelf, chat_gone) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `insert into pebbles(chat_id, answer_id, idx, kind, title, drawing, code, kept, chat_title, chat_at, shelf, chat_gone, state) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict(answer_id, idx) do update set kind = excluded.kind, title = excluded.title, drawing = excluded.drawing, code = excluded.code, kept = excluded.kept`
       )
-      .run(p.chatId, p.answerId, p.index, p.kind, p.title, p.drawing, p.code, p.kept, p.chatTitle ?? null, p.chatAt ?? null, p.shelf ?? null, p.chatGone ? 1 : 0)
+      .run(p.chatId, p.answerId, p.index, p.kind, p.title, p.drawing, p.code, p.kept, p.chatTitle ?? null, p.chatAt ?? null, p.shelf ?? null, p.chatGone ? 1 : 0, p.state ? JSON.stringify(p.state) : null)
   }
 
   drop(answerId: string, index: number): void {
@@ -85,6 +98,10 @@ export class SqlitePebbles implements PebbleStore {
     this.db.prepare('update pebbles set shelf = ? where answer_id = ? and idx = ?').run(shelf, answerId, index)
   }
 
+  setState(answerId: string, index: number, state: boolean[] | null): void {
+    this.db.prepare('update pebbles set state = ? where answer_id = ? and idx = ?').run(state ? JSON.stringify(state) : null, answerId, index)
+  }
+
   chatGone(chatId: string): void {
     this.db.prepare('update pebbles set chat_gone = 1 where chat_id = ?').run(chatId)
   }
@@ -103,9 +120,9 @@ export class MemoryPebbles implements PebbleStore {
   private rows: KeptPebble[] = []
 
   keep(p: KeptPebble): void {
-    const shelf = this.get(p.answerId, p.index)?.shelf ?? p.shelf
+    const old = this.get(p.answerId, p.index)
     this.drop(p.answerId, p.index)
-    this.rows.push({ ...p, shelf })
+    this.rows.push({ ...p, shelf: old?.shelf ?? p.shelf, state: old ? old.state : p.state })
   }
 
   drop(answerId: string, index: number): void {
@@ -127,6 +144,11 @@ export class MemoryPebbles implements PebbleStore {
   setShelf(answerId: string, index: number, shelf: string | null): void {
     const row = this.get(answerId, index)
     if (row) row.shelf = shelf ?? undefined
+  }
+
+  setState(answerId: string, index: number, state: boolean[] | null): void {
+    const row = this.get(answerId, index)
+    if (row) row.state = state ?? undefined
   }
 
   chatGone(chatId: string): void {
@@ -153,6 +175,7 @@ export function pouchItems(store: PebbleStore): PouchItem[] {
     code: p.code,
     ...(p.shelf !== undefined ? { shelf: p.shelf } : {}),
     ...(p.chatGone ? {} : { chatId: p.chatId }),
+    ...(p.state ? { state: p.state } : {}),
     chatTitle: p.chatTitle || 'A chat',
     chatAt: p.chatAt ?? p.kept,
     kept: p.kept
@@ -184,4 +207,13 @@ export function undoPutBack(store: PebbleStore, answerId: string, index: number)
   dropped.delete(key)
   store.keep(found.row)
   return true
+}
+
+/** Ticks one step of a kept checklist, or with step -1 clears them all. Only a checklist, and only a step it has. */
+export function checkStep(store: PebbleStore, answerId: string, index: number, step: number, on: boolean): void {
+  const row = store.get(answerId, index)
+  const list = row?.kind === 'checklist' ? parseChecklist(row.code) : null
+  if (!row || !list || step >= list.steps.length) return
+  if (step < 0) return store.setState(answerId, index, null)
+  store.setState(answerId, index, list.steps.map((_, i) => (i === step ? on : row.state?.[i] === true)))
 }

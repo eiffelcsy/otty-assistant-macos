@@ -8,6 +8,9 @@
 //   otty-hands locate '<json>'
 //   otty-hands press '<json>'     the same request, with pid, and was: { name, role }
 //   otty-hands watch '<json>'     the same request as press, with its box as was: { x, y, width, height } too
+//   otty-hands locate-many '<json>'   targets: [{ label, role?, near? }], with app, pid?, skipPid; one JSON line for each
+//                                  one found, { i, found }, within 300 ms in all. It never brings an app forward.
+//   A `window` also says `secure: true` when it holds a password field, or when it couldn't all be looked through.
 //   json: { label, role?, menu?, near?, app?, pid?, skipPid?, wait?, timeoutMs? }
 //   answer: { found: { x, y, width, height, how, name?, role?, pid?, press?, shortcut?, level? } } or { found: null, why, window? }, where
 //   `press` says it can be pressed; or, for press, { pressed: true } or { pressed: false, why }; or, for watch,
@@ -27,18 +30,19 @@ func emit(_ object: [String: Any]) -> Never {
 
 let args = CommandLine.arguments
 let pressing = args.count > 1 && args[1] == "press"
+let many = args.count > 1 && args[1] == "locate-many"
 let watching = args.count > 1 && args[1] == "watch"
 
 func fail(_ why: String) -> Never { emit(watching ? ["state": why] : pressing ? ["pressed": false, "why": why] : ["found": NSNull(), "why": why]) }
 
-guard args.count > 2, pressing || watching || args[1] == "locate", let input = args[2].data(using: .utf8),
+guard args.count > 2, pressing || watching || many || args[1] == "locate", let input = args[2].data(using: .utf8),
   let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any]
 else { fail("failed") }
 
-let label = (request["label"] as? String) ?? ""
-let role = request["role"] as? String
+var label = (request["label"] as? String) ?? ""
+var role = request["role"] as? String
 let menuPath = (request["menu"] as? [String]) ?? []
-let near = request["near"] as? String
+var near = request["near"] as? String
 let appName = request["app"] as? String
 let wantedPid = (request["pid"] as? NSNumber)?.int32Value
 let skipPid = (request["skipPid"] as? NSNumber)?.int32Value
@@ -73,7 +77,7 @@ func pickApp() -> NSRunningApplication? {
 
 guard let app = pickApp() else { fail("no-app") }
 let appPid = app.processIdentifier
-if !app.isActive && !watching {
+if !app.isActive && !watching && !many {
   app.activate(options: [.activateIgnoringOtherApps])
   // The menu bar and the focused window switch over a moment after activation.
   Thread.sleep(forTimeInterval: 0.25)
@@ -146,8 +150,8 @@ func normal(_ s: String) -> String {
     .joined(separator: " ")
 }
 
-let wanted = normal(label)
-let wantedWords = Set(wanted.split(separator: " "))
+var wanted = normal(label)
+var wantedWords = Set(wanted.split(separator: " "))
 
 /// 3 the same words, 2 starts with them or holds them, 1 every word somewhere, 0 no match.
 func match(_ s: String) -> Int {
@@ -269,8 +273,10 @@ struct Candidate {
 
 /// A page's own tree was there to search, so there's nothing left to wait for.
 var sawPage = false
+/// A password field was seen, or the search ran out of time before it could rule one out.
+var sawSecure = false
 
-func search() -> Candidate? {
+func search(until: Date? = nil) -> Candidate? {
   var windows: [AXUIElement] = []
   if let w = attr(root, kAXFocusedWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID() { windows.append(w as! AXUIElement) }
   windows += ((attr(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []).prefix(3)
@@ -278,12 +284,13 @@ func search() -> Candidate? {
   var seen = 0
   var top: Candidate? = nil
   // Web pages nest deeply and can be huge, so time is the limit rather than size.
-  let deadline = Date().addingTimeInterval(2)
+  let deadline = until ?? Date().addingTimeInterval(2)
   while seen < queue.count && Date() < deadline {
     let (el, depth) = queue[seen]
     seen += 1
     let axRole = (attr(el, kAXRoleAttribute) as? String) ?? ""
     if axRole == "AXWebArea" && !children(el).isEmpty { sawPage = true }
+    if (attr(el, kAXSubroleAttribute) as? String) == "AXSecureTextField" { sawSecure = true }
     if let n = name(el, axRole) {
       var score = match(n) * 4
       if score > 0 {
@@ -302,6 +309,7 @@ func search() -> Candidate? {
     }
     if depth < 80 { queue += children(el).map { ($0, depth + 1) } }
   }
+  if seen < queue.count { sawSecure = true }
   // Only a match on the words counts; role and place just break ties.
   return top.flatMap { $0.score >= 4 ? $0 : nil }
 }
@@ -418,6 +426,26 @@ if watching {
 
 func done(_ el: AXUIElement) -> Never { pressing ? press(el) : answer(el, how: "ax") }
 
+// Several at once, for the numbers on Guide me's controls: what's on screen now, or nothing.
+if many {
+  let until = Date().addingTimeInterval(0.3)
+  for (i, target) in ((request["targets"] as? [[String: Any]]) ?? []).prefix(3).enumerated() {
+    if Date() >= until { break }
+    label = (target["label"] as? String) ?? ""
+    role = target["role"] as? String
+    near = target["near"] as? String
+    wanted = normal(label)
+    wantedWords = Set(wanted.split(separator: " "))
+    guard let el = search(until: until)?.el, let r = frame(el) else { continue }
+    let line: [String: Any] = ["i": i, "found": ["x": r.minX, "y": r.minY, "width": r.width, "height": r.height, "how": "ax"]]
+    if let data = try? JSONSerialization.data(withJSONObject: line) {
+      FileHandle.standardOutput.write(data)
+      FileHandle.standardOutput.write(Data("\n".utf8))
+    }
+  }
+  exit(0)
+}
+
 if let found = search() { done(found.el) }
 if browser || electron {
   // Main gives the helper six seconds in all.
@@ -433,6 +461,6 @@ let onNow = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopEle
 if let w = onNow.first(where: { ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowOwnerPID as String] as? Int32) == app.processIdentifier }),
   let id = w[kCGWindowNumber as String] as? Int, let bounds = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: bounds)
 {
-  missing["window"] = ["id": id, "pid": Int(app.processIdentifier), "x": r.minX, "y": r.minY, "width": r.width, "height": r.height]
+  missing["window"] = ["id": id, "pid": Int(app.processIdentifier), "x": r.minX, "y": r.minY, "width": r.width, "height": r.height, "secure": sawSecure]
 }
 emit(missing)
