@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Capture, ChatEvent } from '../../shared/types'
-import type { ActResult } from '../act'
-import { openDatabase } from '../store/db'
-import { MemoryStore } from '../memory/store'
+import type { ActResult } from '../../core/act/types'
+import { openDatabase } from '../../core/store/db'
+import { MemoryStore } from '../../core/memory/store'
 
 let learn = true
 let thinking = false
@@ -16,19 +16,19 @@ vi.mock('electron', () => ({
   ClipboardItem: class {},
   app: { isPackaged: true, getPath: () => '' }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking, homeLanguage: null, rememberChats: false, learn }),
   getApiKey: () => 'key'
 }))
-vi.mock('../store', () => ({ chatStore: () => ({ write: async () => {} }), pruneOldChats: async () => {}, database: () => db }))
+vi.mock('../../core/store', () => ({ chatStore: () => ({ write: async () => {} }), pruneOldChats: async () => {}, database: () => db }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
-vi.mock('../files/budget', () => ({ fileBudget: () => 0, fitFiles: () => [], sampleText: () => '' }))
-vi.mock('../memory', async (original) => ({ ...(await original<typeof import('../memory')>()), memoryStore: () => store }))
+vi.mock('../../core/files/budget', () => ({ fileBudget: () => 0, fitFiles: () => [], sampleText: () => '' }))
+vi.mock('../../core/memory', async (original) => ({ ...(await original<typeof import('../../core/memory')>()), memoryStore: () => store }))
 
-const { ChatSession } = await import('../llm')
+const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../sessionDeps')
-const { loadMath } = await import('../math')
-const { MemoryLedger } = await import('../ledger')
+const { loadMath } = await import('../../core/math')
+const { MemoryLedger } = await import('../../core/ledger')
 await loadMath()
 
 interface Sent {

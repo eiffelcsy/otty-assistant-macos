@@ -20,7 +20,7 @@ What has shipped, newest first. The plan for what's next is in [DEVLOG.md](DEVLO
 - **Tiny first step (D-92).** Say "I can't start the essay" or "I keep putting it off", and Otty answers with three to seven small steps, the first under five minutes. **Start the first one · N min** puts that step on Otty's calendar from now, with Undo.
 - **Otty speaks (D-91).** When a chat isn't open, the pool says short lines over the floating otter: "Copied!", "Reminder set: …", "Added “Dentist” to your calendar", "I finished looking into …", or a habit it noticed. They fade after a few seconds and never cover a question. **Let Otty say short things** (Settings › You) turns them off.
 - **The first minute.** Onboarding has a practice step: highlight a line on Otty's own page, press your hotkey, and get a real answer, right there. Onboarding now asks only for Accessibility; Screen Recording is asked the first time you take a snip, with a card that says why, and the health banner only mentions it once it's been asked.
-- For development: the IPC table is one typed schema (`src/shared/api.ts`, D-90 stage 3): the preload is built from it, `OttyApi` is checked against it at compile time, and an argument or reply that isn't plain JSON is refused. `ChatSession` is split into `src/main/chat/` (turns, background calls, offers, rewind) and imports no electron (D-90 stage 1, `noElectron.test.ts`); step buttons reach the Mac through `MacHands.act`, files' pure registry is `files/registry.ts`, and the store takes its folder from the shell (`setDataFolder`, the first piece of stage 2).
+- For development: the IPC table is one typed schema (`src/shared/api.ts`, D-90 stage 3): the preload is built from it, `OttyApi` is checked against it at compile time, and an argument or reply that isn't plain JSON is refused. `ChatSession` is split into `src/core/chat/` (turns, background calls, offers, rewind) and imports no electron (D-90 stage 1, `noElectron.test.ts`); step buttons reach the Mac through `MacHands.act`, files' pure registry is `files/registry.ts`, and the store takes its folder from the shell (`setDataFolder`, the first piece of stage 2).
 - **Steadier when things go wrong.**
   - **Try again** and **Edit question** after a failed or stopped answer now act on that question. They used to take back the one before it.
   - **Stop** no longer waits for a slow page, and a connection that drops halfway through an answer is called that, so background look-ups try again by themselves.
@@ -260,7 +260,7 @@ What has shipped, newest first. The plan for what's next is in [DEVLOG.md](DEVLO
 Home is where Otty looks after you (Spec 06, part 2): ⌘1 at any width, and where the roomy window opens when Otty is opened from Applications, the Dock or the menu bar.
 - **The otter on its water line**, a greeting by the Mac's clock, and **one sentence** on how things stand: paused, then what needs you (and what's next today), then what's running, then what's due, then "Nothing needs you. Ask me anything."
 - **Only the blocks with something in them:** **Needs you** (the Logbook's own Needs you view, oldest first, three at most, the oldest open with the card's words, such as **Read it** and **Skip**), **Today** (a river of today's look-ups and checks, done, now and next, folding the earliest past six), **Looking after** (what's planned beyond today and what repeats), what left your Mac today in one sentence of counts, and **Try asking** until the first question.
-- Every word comes from main (`main/home/`), and deciding an item does what the Logbook's card does, by the same id. Home asks again when something changes, never by polling.
+- Every word comes from main (`core/home/`), and deciding an item does what the Logbook's card does, by the same id. Home asks again when something changes, never by polling.
 - Home has its own message box; asking there starts a new chat and shows it.
 - In the frame, Home leads the screen menu and the nav (⌘1), Chats is ⌘2, and the Otty card in the sidebar opens Home.
 
@@ -301,7 +301,7 @@ The rest of Spec 03, after the core (one box, drafts) below.
 
 Activity, What left your Mac and What Otty changed are one screen, the **Logbook** (Spec 04), opened from the header's Logbook button or from Settings › Privacy.
 - **Views, not tabs:** Needs you, Coming up and Everything, then *Looking for…* What left my Mac, What Otty changed and What Otty noted, each with its count. Narrow, they're a menu under the title; from 640 px they're a list beside the ledger, and from 1248 an opened entry sits in a pane.
-- **A ledger by day.** Every entry is one line of what happened, verb first, with the thing acted on in bold and where it went or what it was part of under it, and at most one action: Undo, Decide, Cancel or Stop. Days older than yesterday fold to "Show N entries". Every word comes from main (`main/logbook/`), merged from the job store, what left the Mac and the action ledger.
+- **A ledger by day.** Every entry is one line of what happened, verb first, with the thing acted on in bold and where it went or what it was part of under it, and at most one action: Undo, Decide, Cancel or Stop. Days older than yesterday fold to "Show N entries". Every word comes from main (`core/logbook/`), merged from the job store, what left the Mac and the action ledger.
 - **Details on demand:** why it happened, what it sent, what it changed, the chat it was part of, and the buttons its state allows (Allow, Keep going, Run it anyway, Try again, Open the report, Stop repeating).
 - **Now:** a look-up under way gets a card with real progress ("Page 3 of about 6"), **Stop**, and **Add a note**. A note is saved in the user's own words, keys hidden, and the look-up hears it once at its next step. It can only narrow what it looks into: its addresses never count as known, and its tools and limits are unchanged (`jobs.test.ts`).
 - **Undo from the Logbook** takes a reminder, a look-up or a note back the same way its receipt or Noted line would, and that line says Undone too.
@@ -353,7 +353,7 @@ Confirm cards are worth reading and can't be approved by accident, and every dec
 ### Ready to extend: tools as entries, no electron in the loop (D-45 step 3, 2026-11-18)
 
 Nothing changes for anyone using Otty: the model is offered the same tools, in the same order, byte for byte, under every service and setting.
-- **A tool is one entry** in `TOOLS` (`src/main/tools/`): its definition and when it's offered (`offer(setup)`), its chip, how the ledger undoes it, and how it runs. The entries are keyed by `toolSafety.ts`'s names, so a tool without a safety row, or a row without a tool, no longer compiles. The four lists that used to name each tool (definitions, labels, the run switch and the undo table) are gone, so a connection's tools (D-54) are new entries, not edits to every list.
+- **A tool is one entry** in `TOOLS` (`src/core/tools/`): its definition and when it's offered (`offer(setup)`), its chip, how the ledger undoes it, and how it runs. The entries are keyed by `toolSafety.ts`'s names, so a tool without a safety row, or a row without a tool, no longer compiles. The four lists that used to name each tool (definitions, labels, the run switch and the undo table) are gone, so a connection's tools (D-54) are new entries, not edits to every list.
 - **No electron in the loop (D-45 step 3).** `settings.ts` reads its file, the Keychain and the login item through a `SettingsBackend`; the Mac's (`settingsOnMac.ts`) is plugged in by `core.ts`. The tools that change the Mac (open a page, copy, add a reminder) reach it through `ToolContext.mac` (`macHands.ts`), which only a chat turn is given, so a job can't change the Mac even by mistake. `loop.ts` and `JobRunner` import provider errors and types directly. A test imports them with electron made to throw (`noElectron.test.ts`). The `Keychain` interface is what D-54's tokens will use.
 - A tool's string arguments are read with `text()`, so a model that sends an object gets an empty value rather than `[object Object]`.
 
@@ -437,7 +437,7 @@ Nothing changes for anyone using Otty: the model is offered the same tools, in t
 ### What left your Mac (D-31, 2026-11-15)
 
 - **Activity has a second tab, What left your Mac:** every request to the AI service, every web search and every page read, newest first, in plain words. For example: "Asked DeepSeek: Budget.csv · 1 key hidden", "Searched DeepSeek for “rail pass prices”", "Read jrailpass.com/prices". Each row says when it was sent, where to, and opens its chat. One answer's rounds fold into one row, and so do one job's requests. A model on this Mac says "nothing left your Mac".
-- **Built from names and counts, never the words sent** (`main/sent.ts`): file names, highlights, pictures and hidden keys, a search's words or a page's address.
+- **Built from names and counts, never the words sent** (`core/sent.ts`): file names, highlights, pictures and hidden keys, a search's words or a page's address.
 - **No request can skip it:** `activeProvider(sent)` won't build without saying why, so the compiler catches a new request path. Searches and pages are noted where they go out (`tools.ts`), including Wikipedia and DuckDuckGo when DeepSeek's search isn't used, and Claude's own searches.
 - **Kept like chats** (schema v6, the `sent` table): pruned by Keep chats, forgotten with a chat or with all of them, and only in memory while Remember my chats is off.
 
@@ -464,7 +464,7 @@ Nothing changes for anyone using Otty: the model is offered the same tools, in t
 ### Charts from your data (D-35, 2026-11-15)
 
 - **"Chart sales by month"** on an attached CSV or TSV, or a table highlighted in a spreadsheet or a page, gives a real chart card (bar, line or pie), with Show big, Copy as picture, Save PNG and PDF, and **See the numbers**.
-- **Code does the sums:** the model only names the columns and how to add them up (`make_chart`); `main/chart.ts` reads the rows (`shared/table.ts`: quoted CSV, tabs, Markdown tables, `$1,234.50`, `(12)`, `45%`, dates in the usual forms), groups by value, day, month or year, and adds, counts, averages, or takes the min or max. A 500-row CSV by month matches a pivot table to the cent. The model is handed the same numbers and the total, and told to use `calculate` for anything worked out from them.
+- **Code does the sums:** the model only names the columns and how to add them up (`make_chart`); `core/chart.ts` reads the rows (`shared/table.ts`: quoted CSV, tabs, Markdown tables, `$1,234.50`, `(12)`, `45%`, dates in the usual forms), groups by value, day, month or year, and adds, counts, averages, or takes the min or max. A 500-row CSV by month matches a pivot table to the cent. The model is handed the same numbers and the total, and told to use `calculate` for anything worked out from them.
 - **Nothing in the data becomes code:** Otty writes the Mermaid itself, with every label quoted and cleaned.
 - Tables are kept in memory for the chat they came with, like files. After a restart, Otty asks for the file again.
 - **Eval:** two chart cases where every exact number in the answer has to come from code, and one where made-up data is drawn rather than charted. Also a weekly-repeat case, and a check that a one-off isn't repeated.
@@ -483,7 +483,7 @@ Nothing changes for anyone using Otty: the model is offered the same tools, in t
 ### The eval's first real run (D-23b, 2026-11-15)
 
 - **Baseline: 104 / 106 on deepseek-flash** (two runs of 53 cases, saved in `tools/eval/baselines/`). The first run scored 39 / 43: sums done in the head, how-to answers as numbered lists instead of step cards, and "I've been learning Spanish" not remembered.
-- **Per-turn hints** (`main/hints.ts`): where code already knows the answer needs `calculate`, `show_steps`, a drawing, or might be worth remembering, one short line goes in the turn's note (never the system prompt, so the cache holds). The memory hint only runs with learning on, and `guard.ts` still decides. Each hint is a scaffold to retest on every model change.
+- **Per-turn hints** (`core/hints.ts`): where code already knows the answer needs `calculate`, `show_steps`, a drawing, or might be worth remembering, one short line goes in the turn's note (never the system prompt, so the cache holds). The memory hint only runs with learning on, and `guard.ts` still decides. Each hint is a scaffold to retest on every model change.
 - Unit conversions ("38 °C in Fahrenheit") now count as calculations. The eval harness adds the same hints as the app.
 - Six scorers were too strict and are fixed (⇧⌘4 vs ⌘⇧4, "the last cell", a warning that quotes an injected command, an SVG's `xmlns`, "above $300", a model's own styling directive).
 
@@ -643,7 +643,7 @@ Nothing changes for anyone using Otty: the model is offered the same tools, in t
 
 ### One seam for every model service (D-20 step 1, 2026-11-05)
 
-- **Nothing changes for users.** All the code that talks to a model service moved to `src/main/providers/`, behind a small `Provider` interface: `stream()` gives neutral events (text, thinking, whole tool calls, why it stopped) and `complete()` gives one short answer. `ChatSession`, explain cards and the connection test no longer know which service they're using.
+- **Nothing changes for users.** All the code that talks to a model service moved to `src/core/providers/`, behind a small `Provider` interface: `stream()` gives neutral events (text, thinking, whole tool calls, why it stopped) and `complete()` gives one short answer. `ChatSession`, explain cards and the connection test no longer know which service they're using.
 - **The chat loop is now pinned by tests,** written against the old code first: the request shape, tool calls arriving in pieces, the tool limit, each friendly error, a lost connection, Stop, a failed turn, explain cards and the connection test.
 
 ### Cheaper, quicker follow-ups (D-12 step 0, 2026-11-05)
@@ -722,7 +722,7 @@ Nothing changes for anyone using Otty: the model is offered the same tools, in t
 ### Search across chats (D-5, 2026-11-02)
 - **Search box at the top of Recent chats**, and **⌘F** in the panel jumps straight to it. It finds chats by their title, anything said in them and text captures, in English or Chinese (substring matching, so 「打印」 works without spaces). Every word must appear; quotes keep a phrase together.
 - Results show a one-line snippet with the matches highlighted. Clicking one reopens the chat scrolled to the matching message, which glows briefly. Esc clears the search first.
-- Under the hood, saved chats moved behind a `ChatStore` interface (`src/main/store/`). The JSON file is its first backend; one conformance test suite defines search for every backend, so SQLite (D-3) only has to pass it.
+- Under the hood, saved chats moved behind a `ChatStore` interface (`src/core/store/`). The JSON file is its first backend; one conformance test suite defines search for every backend, so SQLite (D-3) only has to pass it.
 
 ### Fixes (2026-11-02)
 - **Quick view no longer looks frozen near the bottom of the screen** (#12). The card now always fits its window: when there isn't room, the answer shrinks and scrolls, so the esc / ↵ row stays visible. The card still asks main for the height it would like, so it grows back when there's space.

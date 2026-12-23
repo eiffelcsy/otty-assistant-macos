@@ -11,14 +11,14 @@ vi.mock('electron', () => ({
   nativeImage: { createFromBitmap: () => ({ toPNG: () => Buffer.from('png') }) },
   app: { isPackaged: true, getPath: () => '' }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking: false, homeLanguage: null, rememberChats: false, learn: false }),
   getApiKey: () => 'key'
 }))
-vi.mock('../store', () => ({ chatStore: () => ({ write: async () => {}, delete: async () => {}, get: async () => undefined }), pruneOldChats: async () => {} }))
+vi.mock('../../core/store', () => ({ chatStore: () => ({ write: async () => {}, delete: async () => {}, get: async () => undefined }), pruneOldChats: async () => {} }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
-const { ChatSession } = await import('../llm')
+const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../sessionDeps')
 
 let requests: { messages: { role: string; content: unknown }[] }[] = []

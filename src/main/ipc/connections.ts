@@ -1,5 +1,5 @@
 import type { ConnectRequest } from '../../shared/types'
-import * as links from '../connections'
+import * as links from '../../core/connections'
 import { handle } from './check'
 
 // D-54: Settings › Connections and the chat's connection card. The work is in `connections/`; this only routes.

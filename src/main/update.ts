@@ -1,5 +1,5 @@
 import { app, autoUpdater, dialog, Notification } from 'electron'
-import { refused } from './net'
+import { refused } from '../core/net'
 
 // D-87: updates come from the newest published GitHub release, through Squirrel.Mac (Electron's autoUpdater). It
 // downloads by itself and installs when Otty next quits, or now from "Restart to update Otty". Squirrel installs only a

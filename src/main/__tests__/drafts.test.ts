@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatEvent } from '../../shared/types'
-import type { Thread } from '../store'
+import type { Thread } from '../../core/store'
 
 // D-62: the message box's words kept per chat in main, stopped answers, and failures by kind.
 
 vi.mock('electron', () => ({ clipboard: {}, ClipboardItem: class {}, shell: {}, nativeImage: {}, app: { isPackaged: true, getPath: () => '' } }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking: false, homeLanguage: null, rememberChats: true, learn: false }),
   getApiKey: () => 'key'
 }))
-vi.mock('../store', () => ({ chatStore: () => ({}), pruneOldChats: async () => 0 }))
+vi.mock('../../core/store', () => ({ chatStore: () => ({}), pruneOldChats: async () => 0 }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
-const { ChatSession } = await import('../llm')
+const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../sessionDeps')
 
 let reply: (signal?: AbortSignal | null) => Promise<Response>

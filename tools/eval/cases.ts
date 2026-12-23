@@ -1,7 +1,7 @@
-import { fitFiles } from '../../src/main/files/budget'
+import { fitFiles } from '../../src/core/files/budget'
 import { maskSecrets } from '../../src/shared/secrets'
-import { readNotebook } from '../../src/main/files/notebook'
-import { actionPrompt } from '../../src/main/prompts'
+import { readNotebook } from '../../src/core/files/notebook'
+import { actionPrompt } from '../../src/core/prompts'
 import { parseSlides } from '../../src/shared/slides'
 import type { Call, Case, Trace } from './types'
 

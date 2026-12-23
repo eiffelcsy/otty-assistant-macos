@@ -1,5 +1,5 @@
 import { app, dialog } from 'electron'
-import { getStored, saveMoveDeclined } from './settings'
+import { getStored, saveMoveDeclined } from '../core/settings'
 
 // D-53: macOS ties Otty's permissions and updates to where the app lives, so one run from the DMG or Downloads
 // offers, once, to move it into Applications. A no is kept; a move relaunches from there.

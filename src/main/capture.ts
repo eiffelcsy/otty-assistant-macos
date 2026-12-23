@@ -5,8 +5,8 @@ import { existsSync, readFileSync, rmSync, unlinkSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type { AppInfo, PanelOpenPayload } from '../shared/types'
-import { getStored } from './settings'
-import { cleanUrl } from './web'
+import { getStored } from '../core/settings'
+import { cleanUrl } from '../core/web'
 
 const run = promisify(execFile)
 const isMac = process.platform === 'darwin'

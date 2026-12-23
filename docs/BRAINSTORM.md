@@ -567,7 +567,7 @@ Longer sketches for big ideas, so the thinking isn't lost. Not plans: a sketch m
 
 ### Connections: APIs and MCP behind one door
 
-**Built as D-54** (`src/main/connections/`, Spec 10): Apple Calendar and Reminders, Google Calendar, Canvas, Notion, and any app with an MCP address, all behind one `Connection` shape. How it's kept safe is in CLAUDE.md.
+**Built as D-54** (`src/core/connections/`, Spec 10): Apple Calendar and Reminders, Google Calendar, Canvas, Notion, and any app with an MCP address, all behind one `Connection` shape. How it's kept safe is in CLAUDE.md.
 
 **Rules for the next one:**
 - **Taint both ways.** Its result marks the run as private *and* outside at once, so a search afterwards shows its words on a card.

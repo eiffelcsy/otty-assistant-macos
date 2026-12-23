@@ -32,15 +32,15 @@ export default {
   // Coverage floors (tools/verify/coverage.mjs), lines and branches, that only go up. Groups are folder prefixes; files
   // are the safety modules, held on their own so a drop there can't hide in a folder's average.
   coverage: {
-    groups: ['src/main/', 'src/shared/', 'src/renderer/'],
+    groups: ['src/core/', 'src/main/', 'src/shared/', 'src/renderer/'],
     files: [
-      'src/main/toolSafety.ts',
-      'src/main/knownUrls.ts',
-      'src/main/web.ts',
-      'src/main/pageReader.ts',
-      'src/main/memory/guard.ts',
-      'src/main/act/risk.ts',
-      'src/main/act/open.ts',
+      'src/core/toolSafety.ts',
+      'src/core/knownUrls.ts',
+      'src/core/web.ts',
+      'src/core/pageReader.ts',
+      'src/core/memory/guard.ts',
+      'src/core/act/risk.ts',
+      'src/core/act/open.ts',
       'src/shared/secrets.ts',
       'src/shared/cap.ts',
       'src/shared/repeat.ts',
@@ -52,18 +52,19 @@ export default {
   // auto-merges.
   risk: {
     guarded: [
-      'src/main/toolSafety.ts',
+      'src/core/toolSafety.ts',
       'src/main/act/**',
-      'src/main/web.ts',
-      'src/main/pageReader.ts',
-      'src/main/knownUrls.ts',
+      'src/core/act/**',
+      'src/core/web.ts',
+      'src/core/pageReader.ts',
+      'src/core/knownUrls.ts',
       'src/shared/secrets.ts',
-      'src/main/memory/guard.ts',
-      'src/main/store/db.ts',
+      'src/core/memory/guard.ts',
+      'src/core/store/db.ts',
       'src/preload/**',
       'csp.config.ts',
-      'src/main/prompts.ts',
-      'src/main/hints.ts',
+      'src/core/prompts.ts',
+      'src/core/hints.ts',
       'tools/verify/**',
       'tools/smoke/app/**',
       'verify.config.mjs',
@@ -76,7 +77,7 @@ export default {
   // What else a change needs, by the files it touches. `unlessChanged` drops a note when its proof is in the change too.
   routes: [
     {
-      when: ['src/main/prompts.ts', 'src/main/hints.ts', 'src/main/tools.ts', 'src/main/loop.ts', 'src/main/language.ts', 'src/main/providers/**', 'src/shared/slides.ts'],
+      when: ['src/core/prompts.ts', 'src/core/hints.ts', 'src/core/tools/**', 'src/core/loop.ts', 'src/core/language.ts', 'src/core/providers/**', 'src/shared/slides.ts'],
       say: 'A prompt, hint, tool or provider changed: run `npm run eval` (needs OTTY_EVAL_KEY) and compare with `npm run eval:compare` against tools/eval/baselines/.'
     },
     {
@@ -93,7 +94,7 @@ export default {
       say: 'Something that runs while idle may have changed: re-measure NFR-3 with OTTY_METRICS=1 (at most 25% of one core with Otty on show, under 0.5% when hidden).'
     },
     {
-      when: ['src/main/store/db.ts'],
+      when: ['src/core/store/db.ts'],
       say: 'The schema file changed: a released migration must never be edited, only a new one added.'
     },
     {

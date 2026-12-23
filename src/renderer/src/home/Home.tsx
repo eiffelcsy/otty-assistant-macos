@@ -11,7 +11,7 @@ import { CoveOtty } from '../components/Cove'
 import { StillMove } from '../frame/Frame'
 
 // Home (D-66, Spec 06): the otter, how things stand in one sentence, then only the blocks with something in them.
-// Every word comes from main (`main/home/`); deciding an item sends its Logbook id through the same channels as the
+// Every word comes from main (`core/home/`); deciding an item sends its Logbook id through the same channels as the
 // Logbook and the chat's cards. Laid out by its own width (container queries), never the window's.
 
 const jobId = (id: string) => id.slice(id.indexOf(':') + 1)

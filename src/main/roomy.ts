@@ -1,6 +1,6 @@
 import { app, BrowserWindow, Menu, screen, systemPreferences, type Rectangle } from 'electron'
 import type { WindowGlide, WindowState } from '../shared/types'
-import { getStored, saveWindowBounds } from './settings'
+import { getStored, saveWindowBounds } from '../core/settings'
 
 /** Where the roomy window's traffic lights sit (D-65). The page's sidebar button is placed by them (Spec 09). */
 export const LIGHTS = { x: 16, y: 20 }

@@ -23,6 +23,9 @@ export function sourceFiles(dir: string, ext = /\.(ts|tsx)$/): string[] {
   return out.sort()
 }
 
+/** Everything that runs outside a window: the brain (`src/core`) and the Mac's shell round it (`src/main`). */
+export const mainFiles = (): string[] => [...sourceFiles('src/core'), ...sourceFiles('src/main')]
+
 /** Blanks out comments (keeping line numbers), so a rule isn't tripped by prose that explains it. */
 export function withoutComments(src: string): string {
   let out = ''

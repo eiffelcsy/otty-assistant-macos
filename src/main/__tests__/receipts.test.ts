@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatEvent, ConfirmCard, Receipt } from '../../shared/types'
-import type { Thread } from '../store'
+import type { Thread } from '../../core/store'
 
 // Confirm cards and receipts (D-60), through a real ChatSession and the real tools, with the network and the Mac faked.
 
@@ -11,18 +11,18 @@ vi.mock('electron', () => ({
   nativeImage: {},
   app: { isPackaged: true, getPath: () => '' }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking: false, homeLanguage: null, rememberChats: true, learn: false }),
   getApiKey: () => 'key'
 }))
-vi.mock('../store', () => ({ chatStore: () => ({}), pruneOldChats: async () => 0 }))
+vi.mock('../../core/store', () => ({ chatStore: () => ({}), pruneOldChats: async () => 0 }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
-const { ChatSession } = await import('../llm')
+const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../sessionDeps')
-const { MemoryLedger, setLedger } = await import('../ledger')
-const { pageCard } = await import('../cards')
-const { TOOLS } = await import('../tools')
+const { MemoryLedger, setLedger } = await import('../../core/ledger')
+const { pageCard } = await import('../../core/cards')
+const { TOOLS } = await import('../../core/tools')
 
 let replies: object[][] = []
 const call = (id: string, name: string, args: object) => [{ choices: [{ delta: { tool_calls: [{ index: 0, id, function: { name, arguments: JSON.stringify(args) } }] } }] }]
@@ -152,7 +152,7 @@ describe('the card shows the host the tool reaches (D-60)', () => {
 
 describe('use cards (D-54)', () => {
   it('leaves “Used” with the service and the tool, and “Skipped” when refused', async () => {
-    const { connectionCard, receiptFor } = await import('../cards')
+    const { connectionCard, receiptFor } = await import('../../core/cards')
     const card = connectionCard('Notion', 'Open a page', 'abc', true)
     expect(card).toMatchObject({ kind: 'use', title: 'Send this to Notion?', yes: 'Send' })
     expect(receiptFor(card, true)).toEqual({ allowed: true, verb: 'Used', what: 'Notion: Open a page' })

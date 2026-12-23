@@ -2,7 +2,7 @@
 // src/main/ipc/check.ts, and the preload uses only channels its table lists.
 import fc from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
-import { findIn, read, sourceFiles } from './source'
+import { findIn, mainFiles, read } from './source'
 
 const registered = new Map<string, (e: unknown, ...args: unknown[]) => unknown>()
 vi.mock('electron', () => ({
@@ -20,14 +20,14 @@ const channels = Object.keys(CHANNELS) as Channel[]
 
 describe('IPC goes through one checked table', () => {
   it('registers no handler outside ipc/check.ts', () => {
-    const found = sourceFiles('src/main')
+    const found = mainFiles()
       .filter((f) => f !== 'src/main/ipc/check.ts')
       .flatMap((f) => findIn(f, /ipcMain\.(handle|on|handleOnce|once)\(/g))
     expect(found, 'register through handle() or on() from ipc/check.ts').toEqual([])
   })
 
   it('sends main’s events only on channels the table lists', () => {
-    const sent = sourceFiles('src/main').flatMap((f) => [...read(f).matchAll(/\.send\('([a-z-]+:[a-z-]+)'/g)].map((m) => m[1]))
+    const sent = mainFiles().flatMap((f) => [...read(f).matchAll(/\.send\('([a-z-]+:[a-z-]+)'/g)].map((m) => m[1]))
     expect([...new Set(sent)].filter((c) => !Object.hasOwn(EVENTS, c))).toEqual([])
   })
 })

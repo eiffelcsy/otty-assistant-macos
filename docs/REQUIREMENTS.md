@@ -22,7 +22,7 @@ Otty is a cute otter assistant for macOS. It lives in a small pool on your scree
 | Build | **electron-vite** + Vite | One config for main, preload and renderer, with hot reload |
 | UI | **React + TypeScript**, plain CSS with design tokens | Simple, no CSS framework to learn |
 | Markdown | `react-markdown` + `remark-gfm` | Rich answers with clickable "explain" terms |
-| LLM | The user's choice: DeepSeek by default, Claude, OpenAI, a local model, or any OpenAI-style or Anthropic-style address | One adapter per API format (`src/main/providers/`), so a new service needs no new code |
+| LLM | The user's choice: DeepSeek by default, Claude, OpenAI, a local model, or any OpenAI-style or Anthropic-style address | One adapter per API format (`src/core/providers/`), so a new service needs no new code |
 | Screen capture | macOS built-in `screencapture -i` | The native crosshair box-drawing UX Mac users already know |
 | Selected text | Copy-and-restore clipboard trick (simulated ⌘C via `osascript`) | Works in nearly every app; needs Accessibility permission |
 | Secrets | Electron `safeStorage` (backed by the macOS Keychain) | The API key never touches the renderer or plain disk |

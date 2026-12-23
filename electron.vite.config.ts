@@ -3,13 +3,24 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import { contentSecurityPolicy } from './csp.config'
 
+/** D-90: the brain runs without a Mac, so `electron` (or the shell) inside `src/core` fails the build. */
+const headlessCore = {
+  name: 'otty-headless-core',
+  enforce: 'pre' as const,
+  resolveId(source: string, importer?: string) {
+    if (importer?.includes('/src/core/') && (source === 'electron' || /(^|\/)\.\.\/main\//.test(source))) throw new Error(`${importer} imports ${source}. The brain (src/core) can't.`)
+    return null
+  }
+}
+
 export default defineConfig({
   main: {
+    plugins: [headlessCore],
     build: {
       outDir: 'out/main',
       // The file reader runs in its own utility process (src/main/files/index.ts forks fileWorker.js).
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/main/index.ts'), fileWorker: resolve(__dirname, 'src/main/files/worker.ts') }
+        input: { index: resolve(__dirname, 'src/main/index.ts'), fileWorker: resolve(__dirname, 'src/core/files/worker.ts') }
       }
     }
   },

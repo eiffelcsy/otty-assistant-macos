@@ -2,7 +2,7 @@ import type { PolicyRun } from '../policy'
 import type { UndoKind } from '../ledger'
 import type { ConfirmCard, ConnectionKind, FoundTarget, StepAction, StepApp, StepTarget } from '../../shared/types'
 import type { LocateResult, WatchState } from '../hands'
-import type { ActResult } from '../act'
+import type { ActResult } from '../act/types'
 
 // What every tool is made of. A tool is one entry in `TOOLS` (`index.ts`), next to its row in `toolSafety.ts`: the
 // definition the model sees and when it's offered, its chip, how the ledger can undo it, and how it runs.

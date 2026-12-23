@@ -14,7 +14,7 @@ const model = env.OTTY_EVAL_MODEL ?? 'deepseek-flash'
 const key = env.OTTY_EVAL_KEY
 
 vi.mock('electron', () => ({ clipboard: {}, shell: {}, ClipboardItem: class {}, safeStorage: {}, app: { getPath: () => '' }, nativeImage: {} }))
-vi.mock('../../src/main/settings', () => ({ isDev: () => true,
+vi.mock('../../src/core/settings', () => ({ isDev: () => true,
   getApiKey: () => process.env.OTTY_EVAL_KEY ?? null,
   getStored: () => ({
     baseUrl: process.env.OTTY_EVAL_BASE_URL ?? 'https://api.deepseek.com',
@@ -24,11 +24,11 @@ vi.mock('../../src/main/settings', () => ({ isDev: () => true,
     learn: true
   }), getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s })
 }))
-vi.mock('../../src/main/tools', async (orig) => (await import('./stubTools')).wrap(await orig<typeof import('../../src/main/tools')>()))
+vi.mock('../../src/core/tools', async (orig) => (await import('./stubTools')).wrap(await orig<typeof import('../../src/core/tools')>()))
 
 describe.skipIf(!key)('Otty eval', () => {
   it(`scores ${model}`, async () => {
-    const { activeProvider } = await import('../../src/main/providers')
+    const { activeProvider } = await import('../../src/core/providers')
     const { runCase } = await import('./harness')
     const wanted = (env.OTTY_EVAL_SETS?.split(',') ?? SETS) as EvalSet[]
     const runs = Number(env.OTTY_EVAL_RUNS ?? 1)

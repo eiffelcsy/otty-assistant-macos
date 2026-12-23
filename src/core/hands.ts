@@ -1,5 +1,5 @@
 import { execFile } from 'child_process'
-import type { ActResult } from './act'
+import type { ActResult } from './act/types'
 import type { FoundTarget, OcrLine, StepApp, StepTarget } from '../shared/types'
 
 // Show me (D-94): finding a control on screen through `tools/otty-hands`, the Swift helper that reads the app's

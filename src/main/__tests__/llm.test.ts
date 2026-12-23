@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Capture, ChatEvent, HomeLanguage } from '../../shared/types'
-import type { Message } from '../providers'
+import type { Message } from '../../core/providers'
 
 let home: HomeLanguage | null = 'zh-HK'
 let key = 'key'
@@ -16,11 +16,11 @@ vi.mock('electron', () => ({
   nativeImage: { createFromBitmap: () => ({ toPNG: () => Buffer.from('png') }) },
   app: { isPackaged: true, getPath: () => '' }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl, apiFormat, model: 'm', thinking, homeLanguage: home, rememberChats: remember }),
   getApiKey: () => key
 }))
-vi.mock('../store', () => ({
+vi.mock('../../core/store', () => ({
   chatStore: () => ({
     write: async (t: { title: string }) => {
       saved.push({ title: t.title })
@@ -29,17 +29,17 @@ vi.mock('../store', () => ({
   pruneOldChats: async () => {}
 }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
-vi.mock('../files/budget', () => ({ fileBudget: () => 0, fitFiles: () => [], sampleText: () => '' }))
-vi.mock('../tools', () => ({webOff: () => false, 
+vi.mock('../../core/files/budget', () => ({ fileBudget: () => 0, fitFiles: () => [], sampleText: () => '' }))
+vi.mock('../../core/tools', () => ({webOff: () => false, 
   toolDefs: () => [{ type: 'function', function: { name: 'search_web' } }],
   toolLabel: () => ({ label: 'Looking up', icon: 'search' }),
   runTool: async () => ({ result: bigResult ?? 'A result.', status: 'done' })
 }))
-const { ChatSession } = await import('../llm')
-const { cleanTitle, explainTerm, testConnection } = await import('../chat/background')
+const { ChatSession } = await import('../../core/llm')
+const { cleanTitle, explainTerm, testConnection } = await import('../../core/chat/background')
 const { liveDeps } = await import('../sessionDeps')
-const { isKnownUrl } = await import('../knownUrls')
-const { MemorySentLog, setSentLog } = await import('../sent')
+const { isKnownUrl } = await import('../../core/knownUrls')
+const { MemorySentLog, setSentLog } = await import('../../core/sent')
 
 interface Sent {
   role: string

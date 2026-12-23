@@ -10,7 +10,7 @@ import { read, ROOT } from './source'
 const NOT_FILES = new Set([
   'otty.db', // made at runtime, in userData
   'userData/otty.db',
-  'fileWorker.js', // the build's name for src/main/files/worker.ts
+  'fileWorker.js', // the build's name for src/core/files/worker.ts
   '*.smoke.ts', // a pattern
   'clipboard.read/readText/write/writeText', // Electron's API
   'update-<arch>.json', // a release asset, made by tools/release/feed.mjs

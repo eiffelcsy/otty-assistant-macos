@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import type { ToolContext, ToolOutcome } from '../../src/main/tools'
-import { permit } from '../../src/main/policy'
-import { connectionCard, searchCard } from '../../src/main/cards'
+import type { ToolContext, ToolOutcome } from '../../src/core/tools'
+import { permit } from '../../src/core/policy'
+import { connectionCard, searchCard } from '../../src/core/cards'
 
 // Tools that reach the network or change the Mac are replaced, so the eval can run anywhere and records what was
 // asked instead. Everything else (calculate) is the real thing.

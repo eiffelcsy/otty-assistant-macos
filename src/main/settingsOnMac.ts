@@ -1,7 +1,7 @@
 import { app, safeStorage } from 'electron'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import type { Keychain, SettingsBackend } from './settings'
+import type { Keychain, SettingsBackend } from '../core/settings'
 
 // The Mac's side of settings (D-45 step 3): the file in the app's folder, the Keychain and the login item.
 

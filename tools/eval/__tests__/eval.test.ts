@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Provider, ProviderEvent, ChatRequest } from '../../../src/main/providers'
+import type { Provider, ProviderEvent, ChatRequest } from '../../../src/core/providers'
 import type { Trace } from '../types'
 
 vi.mock('electron', () => ({ clipboard: {}, shell: {}, ClipboardItem: class {} }))
-vi.mock('../../../src/main/settings', () => ({ isDev: () => true, getApiKey: () => 'key', getStored: () => ({ baseUrl: 'https://api.deepseek.com', model: 'm', learn: true }) , getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }) }))
-vi.mock('../../../src/main/tools', async (orig) => (await import('../stubTools')).wrap(await orig<typeof import('../../../src/main/tools')>()))
+vi.mock('../../../src/core/settings', () => ({ isDev: () => true, getApiKey: () => 'key', getStored: () => ({ baseUrl: 'https://api.deepseek.com', model: 'm', learn: true }) , getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }) }))
+vi.mock('../../../src/core/tools', async (orig) => (await import('../stubTools')).wrap(await orig<typeof import('../../../src/core/tools')>()))
 
 const { runCase } = await import('../harness')
 const { score, summarize } = await import('../score')

@@ -12,7 +12,7 @@ const ESCAPES: Record<string, string> = { n: '\n', t: '\t', r: '\r' }
 
 /** The MIGRATIONS array from db.ts: its template literals as the program sees them (escapes applied). */
 function migrations(): string[] {
-  const src = read('src/main/store/db.ts')
+  const src = read('src/core/store/db.ts')
   const start = src.indexOf('const MIGRATIONS: string[] = [')
   expect(start, 'store/db.ts no longer declares `const MIGRATIONS: string[] = [`').toBeGreaterThan(-1)
   const open = src.indexOf('[', src.indexOf('=', start))
@@ -44,7 +44,7 @@ describe('CLAUDE.md: a released migration is never edited', () => {
   for (const [version, hash] of Object.entries(hashes)) {
     it(`leaves ${version} exactly as released`, () => {
       const index = Number(version.slice(1)) - 1
-      expect(sha(now[index] ?? ''), `${version} in src/main/store/db.ts changed. Undo the edit and add a new migration instead.`).toBe(hash)
+      expect(sha(now[index] ?? ''), `${version} in src/core/store/db.ts changed. Undo the edit and add a new migration instead.`).toBe(hash)
     })
   }
 })

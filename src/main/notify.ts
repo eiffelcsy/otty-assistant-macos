@@ -1,9 +1,9 @@
 import { BrowserWindow, Notification } from 'electron'
 import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings, SayPage } from '../shared/types'
 import { onOttyMoodChange, signalOtty } from './mood'
-import { getStored } from './settings'
+import { getStored } from '../core/settings'
 import { getBubble, getPanel, getQuick, openPanel, sayAsk, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
-import { sayKey, sayQueue } from './say'
+import { sayKey, sayQueue } from '../core/say'
 
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
 // macOS notifications.

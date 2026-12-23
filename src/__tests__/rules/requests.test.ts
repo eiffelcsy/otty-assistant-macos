@@ -2,9 +2,9 @@
 // CLAUDE.md "Explain terms…": background calls (explain cards, titles) use `complete()` with `reasoning: 'least'`
 // and never touch ChatSession history.
 import { describe, expect, it } from 'vitest'
-import { lineAt, read, sourceFiles, withoutComments } from './source'
+import { lineAt, mainFiles, read, withoutComments } from './source'
 
-const MAIN = sourceFiles('src/main')
+const MAIN = mainFiles()
 
 /** Each `activeProvider(…)` call, or a chat session's `deps.provider(…)` (D-45): where, its argument, and what follows. */
 function calls() {
@@ -26,12 +26,12 @@ describe('CLAUDE.md "What left the Mac": every request says why it went', () => 
   })
 
   it('keeps the SentTag parameter required', () => {
-    expect(read('src/main/providers/index.ts')).toMatch(/export function activeProvider\(sent: SentTag\)/)
+    expect(read('src/core/providers/index.ts')).toMatch(/export function activeProvider\(sent: SentTag\)/)
   })
 
   it('records searches and pages where they go out', () => {
-    expect(withoutComments(read('src/main/tools/web.ts'))).toMatch(/\brecord\(\{/)
-    expect(withoutComments(read('src/main/loop.ts'))).toMatch(/record\(\{ kind: 'search'/)
+    expect(withoutComments(read('src/core/tools/web.ts'))).toMatch(/\brecord\(\{/)
+    expect(withoutComments(read('src/core/loop.ts'))).toMatch(/record\(\{ kind: 'search'/)
   })
 })
 

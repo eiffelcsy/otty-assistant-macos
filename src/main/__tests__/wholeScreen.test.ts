@@ -9,7 +9,7 @@ vi.mock('electron', () => ({
   desktopCapturer: { getSources },
   systemPreferences: { getMediaAccessStatus: () => status.value }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), getStored: () => ({}) }))
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), getStored: () => ({}) }))
 // capture.ts asks which system it's on as it loads, and CI's unit tests run on Linux.
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
 Object.defineProperty(process, 'platform', { value: 'darwin' })

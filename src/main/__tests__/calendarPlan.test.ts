@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatEvent, ConfirmCard, Receipt } from '../../shared/types'
-import type { Thread } from '../store'
+import type { Thread } from '../../core/store'
 
 // D-73: plan_event through a real ChatSession: a card, then the event saved or not, its ledger row and its Undo.
 
@@ -11,18 +11,18 @@ vi.mock('electron', () => ({
   nativeImage: {},
   app: { isPackaged: true, getPath: () => '' }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking: false, homeLanguage: null, rememberChats: true, learn: false }),
   getApiKey: () => 'key'
 }))
-vi.mock('../store', () => ({ chatStore: () => ({}), pruneOldChats: async () => 0 }))
+vi.mock('../../core/store', () => ({ chatStore: () => ({}), pruneOldChats: async () => 0 }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
-const { ChatSession } = await import('../llm')
+const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../sessionDeps')
-const { MemoryLedger, setLedger } = await import('../ledger')
-const { MemoryEventStore } = await import('../calendar/store')
-const { MemorySentLog, setSentLog } = await import('../sent')
+const { MemoryLedger, setLedger } = await import('../../core/ledger')
+const { MemoryEventStore } = await import('../../core/calendar/store')
+const { MemorySentLog, setSentLog } = await import('../../core/sent')
 
 let replies: object[][] = []
 const call = (id: string, name: string, args: object) => [{ choices: [{ delta: { tool_calls: [{ index: 0, id, function: { name, arguments: JSON.stringify(args) } }] } }] }]

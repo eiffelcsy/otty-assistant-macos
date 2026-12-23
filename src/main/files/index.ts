@@ -7,12 +7,12 @@ import { join } from 'path'
 import { promisify } from 'util'
 import type { AttachResult, FileAttachment, PendingFile } from '../../shared/types'
 import { encodeImage } from '../capture'
-import { kindOf, type Extracted } from './extract'
-import { keepHidden } from '../hiddenLines'
-import type { ReadReply, ReadRequest } from './worker'
-import { entries, remember } from './registry'
+import { kindOf, type Extracted } from '../../core/files/extract'
+import { keepHidden } from '../../core/hiddenLines'
+import type { ReadReply, ReadRequest } from '../../core/files/worker'
+import { entries, remember } from '../../core/files/registry'
 
-export { discardFile, pendingFiles, registerFiles } from './registry'
+export { discardFile, pendingFiles, registerFiles } from '../../core/files/registry'
 
 // Files the user attached: picked, dropped or pasted. Main keeps the path and what's inside;
 // the renderer only gets an id, the name and (for pictures) a thumbnail. Originals are never copied.

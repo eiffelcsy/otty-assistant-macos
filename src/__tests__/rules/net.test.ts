@@ -1,9 +1,9 @@
 // CLAUDE.md "Model services live behind…" (D-52): every request leaves through `send` in `net.ts`, the one door out,
 // so `web: 'off'` holds whatever a new call site forgets.
 import { describe, expect, it } from 'vitest'
-import { findIn, read, sourceFiles, withoutComments } from './source'
+import { findIn, mainFiles, read, withoutComments } from './source'
 
-const MAIN = sourceFiles('src/main').filter((f) => f !== 'src/main/net.ts')
+const MAIN = mainFiles().filter((f) => f !== 'src/core/net.ts')
 
 describe('CLAUDE.md "Model services live behind…": one door out', () => {
   it('calls fetch nowhere in main but net.ts', () => {
@@ -11,7 +11,7 @@ describe('CLAUDE.md "Model services live behind…": one door out', () => {
   })
 
   // D-54: the sign-in catcher listens on 127.0.0.1 for the browser's redirect. It accepts a connection, never makes one.
-  const CATCHER = 'src/main/connections/oauth.ts'
+  const CATCHER = 'src/core/connections/oauth.ts'
 
   it('opens no sockets of its own: no http, https or undici in main', () => {
     expect(MAIN.filter((f) => f !== CATCHER).flatMap((f) => findIn(f, /from '(node:)?(https?|undici)'/g))).toEqual([])
@@ -29,7 +29,7 @@ describe('CLAUDE.md "Model services live behind…": one door out', () => {
   })
 
   it('gives every Anthropic client the door', () => {
-    const code = withoutComments(read('src/main/providers/anthropic.ts'))
+    const code = withoutComments(read('src/core/providers/anthropic.ts'))
     const clients = [...code.matchAll(/new Anthropic\(\{[^}]*\}\)/g)].map((m) => m[0])
     expect(clients.length).toBeGreaterThan(0)
     expect(clients.filter((c) => !c.includes('fetch: send'))).toEqual([])

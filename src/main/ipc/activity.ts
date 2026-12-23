@@ -1,8 +1,8 @@
-import { getStored } from '../settings'
+import { getStored } from '../../core/settings'
 import type { LogView } from '../../shared/types'
 import { activity, chat, homeSources, jobs, logbookSources } from '../core'
-import { home } from '../home'
-import { entryDetails, logbook } from '../logbook'
+import { home } from '../../core/home'
+import { entryDetails, logbook } from '../../core/logbook'
 import { handle } from './check'
 
 /** The Logbook sends ids only; main looks up what each one is, so a window can't say what kind of thing it is (D-44). */

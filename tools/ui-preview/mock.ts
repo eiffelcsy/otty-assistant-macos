@@ -21,15 +21,15 @@ import type {
   PublicSettings,
   SentItem
 } from '../../src/shared/types'
-import { searchThreads } from '../../src/main/store/search'
+import { searchThreads } from '../../src/core/store/search'
 import { draw } from '../../src/renderer/src/draw/render'
 import type { BubbleMood, BubbleState, DrawingView } from '../../src/shared/types'
 import { DEFAULT_PET_STATE } from '../../src/shared/ottyPet'
-import type { Thread } from '../../src/main/store/types'
-import { entryDetails, logbook, type LogSources } from '../../src/main/logbook'
-import { home } from '../../src/main/home'
-import type { Job } from '../../src/main/jobs/types'
-import type { ActionRow } from '../../src/main/ledger'
+import type { Thread } from '../../src/core/store/types'
+import { entryDetails, logbook, type LogSources } from '../../src/core/logbook'
+import { home } from '../../src/core/home'
+import type { Job } from '../../src/core/jobs/types'
+import type { ActionRow } from '../../src/core/ledger'
 
 // ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);

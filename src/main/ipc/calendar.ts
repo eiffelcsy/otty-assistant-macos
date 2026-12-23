@@ -1,8 +1,8 @@
 import { randomUUID } from 'crypto'
 import type { EventFields } from '../../shared/types'
-import { calendarRange } from '../calendar/range'
-import { cleanFields, toItem } from '../calendar/fields'
-import type { StoredEvent } from '../calendar/store'
+import { calendarRange } from '../../core/calendar/range'
+import { cleanFields, toItem } from '../../core/calendar/fields'
+import type { StoredEvent } from '../../core/calendar/store'
 import { eventStore } from '../core'
 import { handle } from './check'
 

@@ -1,10 +1,11 @@
 import { clipboard, shell } from 'electron'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
+import type { ActResult } from '../../core/act/types'
 import type { StepAction, StepApp } from '../../shared/types'
 import { snapshotClipboard, restoreClipboard } from '../capture'
-import { parseCombo } from './keys'
-import { openTarget } from './open'
+import { parseCombo } from '../../core/act/keys'
+import { openTarget } from '../../core/act/open'
 
 // The hands of a step card. Everything here runs because the user pressed a button, and only in the app they asked from.
 // Anything from the model goes through argv, never into the text of a script.
@@ -14,14 +15,6 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** How long the target app gets to read the clipboard before it's put back. */
 const PASTE_MS = 350
-
-export interface ActResult {
-  ok: boolean
-  /** Shown on the step. */
-  message?: string
-  /** The button can't work here, so this becomes a step to do by hand. */
-  manual?: boolean
-}
 
 const script = (lines: string[], args: string[]) => run('osascript', [...lines.flatMap((l) => ['-e', l]), '--', ...args], { timeout: 5000 })
 

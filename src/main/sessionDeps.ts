@@ -1,12 +1,12 @@
-import { actions } from './ledger'
-import { keepHidden } from './hiddenLines'
+import { actions } from '../core/ledger'
+import { keepHidden } from '../core/hiddenLines'
 import { macHands } from './macHands'
-import { activeProfile, activeProvider } from './providers'
-import { memoryStore } from './memory'
-import { getStored } from './settings'
-import { chatStore, pruneOldChats } from './store'
-import { eventStore } from './calendar/hub'
-import type { SessionDeps } from './llm'
+import { activeProfile, activeProvider } from '../core/providers'
+import { memoryStore } from '../core/memory'
+import { getStored } from '../core/settings'
+import { chatStore, pruneOldChats } from '../core/store'
+import { eventStore } from '../core/calendar/hub'
+import type { SessionDeps } from '../core/llm'
 
 // D-45: what a chat session reaches outside itself, wired to the app's real settings, stores and model service.
 // `ChatSession` only ever goes through these, so a test or another kind of run can hand it its own.

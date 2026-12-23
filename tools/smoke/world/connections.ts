@@ -1,7 +1,7 @@
 /**
  * The fake services behind Settings › Connections (D-54, docs/design/specs/10-connections.md): Canvas, Notion, Google
  * and two MCP servers (one takes a key, one signs in in the browser). Each answers the requests the real service
- * would, in the shape `src/main/connections/` reads, and nothing else. Specs change `world.connections` to set a token,
+ * would, in the shape `src/core/connections/` reads, and nothing else. Specs change `world.connections` to set a token,
  * change a tool, or read what was revoked or called.
  */
 

@@ -6,17 +6,17 @@ import { expect, it, vi } from 'vitest'
 import type { ChatEvent } from '../../shared/types'
 
 vi.mock('electron', () => ({ clipboard: {}, ClipboardItem: class {}, shell: {}, nativeImage: {}, app: { isPackaged: true, getPath: () => '' } }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking: false, homeLanguage: null, rememberChats: true, learn: false }),
   getApiKey: () => 'key'
 }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
-const { ChatSession } = await import('../llm')
+const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../sessionDeps')
-const { hiddenLines } = await import('../hiddenLines')
-const { openDatabase } = await import('../store/db')
-const { SqliteChatStore } = await import('../store/sqliteStore')
+const { hiddenLines } = await import('../../core/hiddenLines')
+const { openDatabase } = await import('../../core/store/db')
+const { SqliteChatStore } = await import('../../core/store/sqliteStore')
 
 it('shows which line held a key, and keeps it out of otty.db and the request', async () => {
   const sent: string[] = []
