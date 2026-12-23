@@ -42,7 +42,9 @@ export const partsGoing = (jobs: Job[], id: string): number => jobs.filter((j) =
 
 const isRunning = (j: Job) => j.status === 'working'
 /** Waiting for an answer, or failed and not yet seen (or within the last day, so opening the Logbook doesn't hide it). */
-const needsYou = (j: Job, s: LogSources) => j.status === 'waiting' || (j.status === 'paused' && !s.held) || (j.status === 'failed' && (!j.seenAt || s.now - j.updatedAt < 86_400_000))
+// A stopped recipe says it in one line, so its failed runs don't say it again.
+const needsYou = (j: Job, s: LogSources) =>
+  !s.stopped?.some((r) => r.id === j.seriesId) && (j.status === 'waiting' || (j.status === 'paused' && !s.held) || (j.status === 'failed' && (!j.seenAt || s.now - j.updatedAt < 86_400_000)))
 
 function jobEntry(j: Job, s: LogSources, soon = false): LogEntry {
   const { first, strong, tone } = w.jobFirst(j, s.held)

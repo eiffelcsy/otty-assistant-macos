@@ -55,6 +55,7 @@ export const AREAS = [
   [['src/core/home/**', 'src/renderer/src/home/**', 'src/shared/homeWidgets.ts'], ['home', 'flow', 'quiet']],
   [['src/core/jobs/**', 'src/core/runs/**', 'src/core/tools/delegate.ts', 'src/shared/repeat.ts', 'src/shared/cap.ts'], ['engine', 'jobs', 'schedule', 'logbook', 'activity', 'long', 'home', 'work']],
   [['src/core/attention/**', 'src/core/day.ts', 'src/core/nudge.ts', 'src/core/ownWords.ts', 'src/shared/moment.ts', 'src/shared/awake.ts', 'src/main/awake.ts', 'src/main/moment.ts'], ['day', 'nudge', 'home', 'ruleOfTwo']],
+  [['src/core/recipes/**', 'src/core/goals/**', 'src/core/plans/**', 'src/core/chat/plans.ts', 'src/core/tools/plans.ts', 'src/renderer/src/plans/**', 'src/renderer/src/components/PlanCards.tsx', 'src/main/ipc/plans.ts'], ['plans', 'home', 'logbook']],
   [['src/core/connections/**', 'src/main/ipc/connections.ts', 'src/renderer/src/components/ConnectForm.tsx', 'src/shared/connectionDraft.ts'], ['connections', 'calendar']],
   [['src/main/files/**', 'src/core/files/**', 'src/main/ocr.ts', 'src/renderer/src/components/FileChips.tsx', 'src/renderer/src/lib/useAttachments.ts'], ['files', 'office', 'keys']],
   [['src/core/memory/**'], ['memory', 'rewind']],

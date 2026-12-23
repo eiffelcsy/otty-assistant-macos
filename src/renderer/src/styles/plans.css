@@ -392,3 +392,11 @@ button.plan-recipe__main {
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
+
+/* The menu is made to open upward from the message box; this one sits at the top. */
+.plans-new .menu-btn__menu {
+  top: 32px;
+  right: 0;
+  bottom: auto;
+  left: auto;
+}

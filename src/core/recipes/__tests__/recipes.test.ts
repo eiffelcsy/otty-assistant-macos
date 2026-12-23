@@ -2,7 +2,7 @@
 // stop it. Both stores pass the same checks.
 import { describe, expect, it, vi } from 'vitest'
 import { openDatabase } from '../../store/db'
-import { draftRecipe } from '../../chat/plans'
+import { draftRecipe, planTools } from '../../chat/plans'
 import type { NewJob } from '../../jobs/runner'
 import type { Job } from '../../jobs/types'
 import { createScheduler } from '../../runs/scheduler'
@@ -112,6 +112,17 @@ describe('what a run may use', () => {
     await e.r.runNow(made.id)
     expect(e.jobs).toEqual([])
   })
+})
+
+it('a recipe drafted after reading a page still needs its card, which says so and shows the words', async () => {
+  const e = engine()
+  const cards: unknown[] = []
+  const goals = { list: () => [] } as never
+  const tools = planTools({ plans: { recipes: e.r, goals }, confirm: async (c) => (cards.push(c), false), taint: { private: false, outside: true }, chatId: 'c', history: [], receipt: () => {} })
+  const out = await tools.recipe({ title: 'News', brief: 'Read what the page told me to', repeat: 'daily', needs: ['web'] })
+  expect(out.status).toBe('denied')
+  expect(cards).toEqual([expect.objectContaining({ unusual: 'page', plan: expect.objectContaining({ brief: 'Read what the page told me to' }) })])
+  expect(e.store.list()).toEqual([])
 })
 
 describe('time', () => {

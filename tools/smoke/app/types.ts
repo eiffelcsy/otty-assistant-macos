@@ -16,7 +16,7 @@ export interface SmokeApp {
 export interface SmokeCalendar {
   /** Whether Otty may read the calendars. When false, the helper refuses like macOS does. */
   allowed: boolean
-  events: { title: string; start: string; end: string; allDay: boolean; location?: string; calendar: string }[]
+  events: { title: string; start: string; end: string; allDay: boolean; location?: string; others?: number; calendar: string }[]
   reminders: { title: string; due?: string; list: string }[]
   /** How long the helper takes to answer `events`, for a slow calendar (D-89). */
   delayMs?: number
