@@ -24,6 +24,7 @@ import type {
   SentItem
 } from '../../src/shared/types'
 import { setUiLanguage } from '../../src/shared/i18n'
+import { PAGE_SIZES, pageDocument } from '../../src/shared/page'
 import { searchThreads } from '../../src/core/store/search'
 import { draw } from '../../src/renderer/src/draw/render'
 import type { BubbleMood, BubbleState, DrawingView } from '../../src/shared/types'
@@ -34,7 +35,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -135,6 +136,10 @@ const settings: PublicSettings = {
   model: scene === 'settings-best-local' ? 'qwen3' : 'deepseek-flash',
   thinking: false,
   // D-25: `settings-best` has one chosen, `settings-best-local` a model on this Mac.
+  picturesService: scene === 'settings-pictures' || scene.startsWith('picture-m') ? 'gemini' : 'off',
+  picturesModel: '',
+  picturesAddress: '',
+  picturesReady: scene === 'settings-pictures' || scene.startsWith('picture-m'),
   bestModel: scene === 'settings-best' ? { baseUrl: 'https://api.anthropic.com', apiFormat: 'auto', model: 'claude-opus-5-5' } : null,
   showBubble: true,
   petMode: 'roam',
@@ -314,6 +319,45 @@ const drawingSample: ChatMessage[] = [
   },
   { id: 'u4', role: 'user', text: 'And a timeline?', captures: [], app: null },
   { id: 'a4', role: 'assistant', tools: [], text: 'Here it is:\n\n```mermaid\nflowchart LR\n  A --> \n```' }
+]
+
+// D-120: a painted picture, one on its way, and the choice; a poster drawn as the hidden window would.
+const painted = (): string => {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 600, height: 400 })
+  const g = canvas.getContext('2d')!
+  const dot = (colour: string, x: number, y: number, rx: number, ry: number) => {
+    g.fillStyle = colour
+    g.beginPath()
+    g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+    g.fill()
+  }
+  g.fillStyle = '#bfe0de'
+  g.fillRect(0, 0, 600, 400)
+  dot('#ffd27a', 470, 90, 48, 48)
+  g.fillStyle = '#3f7f86'
+  g.fillRect(0, 270, 600, 130)
+  dot('#7a5640', 290, 265, 90, 38)
+  dot('#8d664c', 375, 240, 36, 36)
+  return canvas.toDataURL()
+}
+
+const pictureSample = (state: 'ready' | 'making' | 'setup'): ChatMessage[] => [
+  { id: 'u1', role: 'user', text: 'Paint an otter floating at sunset', captures: [], app: null },
+  {
+    id: 'a1',
+    role: 'assistant',
+    tools: [],
+    text: state === 'setup' ? 'First, choose who makes pictures.' : state === 'making' ? 'Painting it now.' : 'Here’s your otter.',
+    pictures: [{ id: 'pic1', shape: 'wide', caption: 'An otter floating on its back at sunset, soft watercolour', state, ...(state === 'ready' ? { by: 'Google Gemini · gemini-nano-banana-3' } : {}) }]
+  }
+]
+
+const poster = (size: string, palette: string) =>
+  `size=${size}\n<div class="poster ${palette} type-bold"><p class="kicker">This Friday</p><div class="stack"><h1>海邊電影之夜<br>Film night by the sea</h1><p class="lede">Bring a blanket and a friend.</p></div><p class="foot">7pm · The common room</p></div>`
+
+const posterSample = (size: string, palette: string): ChatMessage[] => [
+  { id: 'u1', role: 'user', text: 'Make a poster for film night', captures: [], app: null },
+  { id: 'a1', role: 'assistant', tools: [], text: 'Here’s a poster for Friday.\n\n```page\n' + poster(size, palette) + '\n```' }
 ]
 
 const codeSample: ChatMessage[] = [
@@ -978,6 +1022,15 @@ const api: OttyApi = {
   pickupPicture: async () => pickupSample.picture,
   pickupRead: async () => (scene === 'reading' ? new Promise(() => {}) : scene === 'nowords' ? [] : scene === 'failed' ? null : pickupSample.lines),
   closePickup: noop,
+  picture: async () => ({ src: painted(), by: 'Google Gemini · gemini-nano-banana-3', width: 1536, height: 1024 }),
+  savePictureKey: async () => settings,
+  // The real app's hidden window, imitated: the same document, shown as a picture.
+  drawPage: async (html, size) => {
+    const { w, h } = PAGE_SIZES[size]
+    const doc = new DOMParser().parseFromString(pageDocument(html, size), 'text/html')
+    const body = new XMLSerializer().serializeToString(doc.documentElement)
+    return { dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="${w}" height="${h}">${body}</foreignObject></svg>`)}`, width: w, height: h }
+  },
   exportDrawing: async (_d, how) => (how === 'copy' ? 'copied' : 'saved'),
   showDrawing: async (v) => {
     ;(window as any).__shown = v
@@ -1025,6 +1078,8 @@ const api: OttyApi = {
     if (scene === 'steps' || scene === 'steps-show' || scene === 'steps-guide') setTimeout(() => cb({ type: 'load', messages: stepsSample, ...(scene === 'steps-guide' ? { guiding: stepsSample.at(-1)!.id } : {}) }), 50)
     if (scene === 'math') setTimeout(() => cb({ type: 'load', messages: mathSample }), 50)
     if (scene === 'code') setTimeout(() => cb({ type: 'load', messages: codeSample }), 50)
+    if (scene.startsWith('picture-')) setTimeout(() => cb({ type: 'load', messages: pictureSample(scene === 'picture-made' ? 'ready' : scene === 'picture-making' ? 'making' : 'setup'), ...(scene === 'picture-making' ? { streaming: 'a1' } : {}) }), 50)
+    if (scene === 'poster' || scene === 'poster-story') setTimeout(() => cb({ type: 'load', messages: scene === 'poster' ? posterSample('square', 'pal-sea') : posterSample('story', 'pal-night') }), 50)
     if (scene === 'drawing') setTimeout(() => cb({ type: 'load', messages: drawingSample }), 50)
     if (scene === 'chart' || scene === 'cap' || scene === 'near') setTimeout(() => cb({ type: 'load', messages: chartSample }), 50)
     if (scene === 'worked') {
@@ -1093,7 +1148,7 @@ const api: OttyApi = {
     if (scene.startsWith('settings') || scene === 'provider' || scene.startsWith('connections')) setTimeout(() => cb({ context: null, notice: 'open-settings' }), 80)
     // D-61: `&section=you|keys|privacy|usage|conn|help` opens a section; the other settings scenes set one up.
     const titles: Record<string, string> = { you: 'You & Otty', tiles: 'My tiles', keys: 'Shortcuts', privacy: 'Privacy', usage: 'Usage & limit', links: 'Connections', conn: 'Connection', help: 'Help' }
-    const setUp: Record<string, string> = { 'settings-feedback': 'help', 'settings-retention': 'privacy', 'settings-recording': 'keys', 'settings-broken': 'conn', 'settings-best': 'conn', 'settings-best-local': 'conn', provider: 'conn', connections: 'links', 'connections-add': 'links', 'connections-mcp': 'links', 'connections-off': 'links' }
+    const setUp: Record<string, string> = { 'settings-feedback': 'help', 'settings-retention': 'privacy', 'settings-recording': 'keys', 'settings-broken': 'conn', 'settings-pictures': 'conn', 'settings-best': 'conn', 'settings-best-local': 'conn', provider: 'conn', connections: 'links', 'connections-add': 'links', 'connections-mcp': 'links', 'connections-off': 'links' }
     const section = setUp[scene] ?? (titles[scene.replace('settings-', '')] ? scene.replace('settings-', '') : null)
     // React runs this twice in development, so each press happens once.
     // `exact` matches a section by its whole title: "Connection" is also the start of "Connections" (D-54).
@@ -1109,6 +1164,7 @@ const api: OttyApi = {
       el.click()
     }
     if (section) setTimeout(() => press('.set-row--section', titles[section], 80, true), 160)
+    if (scene === 'settings-pictures') setTimeout(() => document.querySelector('.set-conn')?.scrollIntoView({ block: 'end' }), 600)
     if (scene === 'provider') setTimeout(() => press('.set-row', 'Change service or key'), 240)
     if (scene === 'settings-recording') setTimeout(() => press('.keys-btn'), 240)
     // D-54: the own connection's form with "A key or token" chosen, or Linear's detail open.
