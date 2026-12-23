@@ -1,5 +1,6 @@
-import type { CalendarItem, HomeAfter, HomeBrief, HomeGoal, HomeNeed, HomePage, HomeTick, LogControl, Words } from '../../shared/types'
+import type { CalendarItem, HomeAfter, HomeGoal, HomeNeed, HomePage, HomeTick, LogControl, Words } from '../../shared/types'
 import { repeatWords } from '../../shared/repeat'
+import { t } from '../../shared/i18n'
 import type { Job } from '../jobs/types'
 import type { Goal } from '../goals/store'
 import { goalView } from '../plans/page'
@@ -21,14 +22,14 @@ export interface HomeSources extends LogSources {
   asked: boolean
   /** D-73: today's events from every calendar, Otty's and the connected ones. */
   events: CalendarItem[]
-  /** D-110: goals, and the briefs recipes left for Home. */
+  /** D-110: goals. */
   goals?: Goal[]
-  briefs?: HomeBrief[]
   /** D-93: today's morning note, if one was written and its chat is kept. */
   morning?: { chatId: string; title: string }
 }
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
+const numberWords = () => ['', '', t('Two'), t('Three'), t('Four'), t('Five'), t('Six'), t('Seven'), t('Eight'), t('Nine')]
 const counted = (n: number, one: string, many: string) => `${n < 10 ? NUMBERS[n] : n} ${n === 1 ? one : many}`
 
 export function greeting(now: number): string {
@@ -56,6 +57,9 @@ export function statusLine(s: HomeSources, needs: number): string {
   const running = s.jobs.filter((j) => j.status === 'working')
   if (running.length) return running.length === 1 ? `Looking into ${running[0].title} now.` : `Looking into ${counted(running.length, 'thing', 'things').toLowerCase()} now.`
   if (next) return nextWords
+  const ahead = s.events.filter((e) => !e.allDay && e.start > s.now && today(e.start, s.now)).sort((a, b) => a.start - b.start)
+  if (ahead.length === 1) return t('One thing today: {title} at {time}.', { title: ahead[0].title, time: clock(ahead[0].start) })
+  if (ahead.length) return t('{n} things today. {title} is first.', { n: ahead.length < 10 ? numberWords()[ahead.length] : ahead.length, title: ahead[0].title })
   return 'Nothing needs you. Ask me anything.'
 }
 
@@ -198,7 +202,6 @@ export function home(s: HomeSources): HomePage {
     left: leftWords(s),
     firstRun: !s.asked,
     ...(s.goals?.some((g) => g.state === 'active') ? { goals: homeGoals(s) } : {}),
-    ...(s.briefs?.length ? { briefs: s.briefs } : {}),
     ...(s.morning ? { morning: s.morning } : {})
   }
 }

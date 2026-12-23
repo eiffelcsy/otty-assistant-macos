@@ -112,10 +112,10 @@ const calendarAdd: Tool = {
   }
 }
 
-const eventOf = (c: CalendarId, id: string): Promise<OneEvent> => (c === 'apple' ? appleEvent(id) : c === 'google' ? googleEvent(authFor('google'), id) : microsoftEvent(authFor('microsoft'), id))
+export const eventOf = (c: CalendarId, id: string): Promise<OneEvent> => (c === 'apple' ? appleEvent(id) : c === 'google' ? googleEvent(authFor('google'), id) : microsoftEvent(authFor('microsoft'), id))
 
 /** Moves it only while it's as it was (`etag`). Null when it has changed. */
-async function moveEvent(c: CalendarId, id: string, etag: string, start: number, end: number, allDay: boolean): Promise<{ id: string; etag: string } | null> {
+export async function moveEvent(c: CalendarId, id: string, etag: string, start: number, end: number, allDay: boolean): Promise<{ id: string; etag: string } | null> {
   if (c === 'apple') return appleMove(id, etag, start, end)
   const next = c === 'google' ? await googleMove(authFor('google'), id, etag, start, end, allDay) : await microsoftMove(authFor('microsoft'), id, etag, start, end, allDay)
   return next === null ? null : { id, etag: next }

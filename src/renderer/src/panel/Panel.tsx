@@ -431,6 +431,7 @@ export function Panel() {
         }
         if (p.notice?.startsWith('open-work:')) return void window.otty.openWork(p.notice.slice('open-work:'.length)).then(() => navRef.current.go('chat'))
         if (p.notice === 'open-memory') return navRef.current.go('notebook')
+        if (p.notice === 'open-calendar') return navRef.current.go('calendar')
         // The words go in the chat's box.
         if (p.notice === 'talking') navRef.current.go('chat')
         if (p.files?.length) return navRef.current.feed(p.files)

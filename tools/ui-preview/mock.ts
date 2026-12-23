@@ -45,7 +45,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|settings-care|home-ready|home-ready-changed|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals (D-110)|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why|say-care)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -220,6 +220,7 @@ const settings: PublicSettings = {
   speaks: true,
   morningNote: null,
   deadlineNudge: scene === 'settings-you' ? 3 : null,
+  lookAfterMe: scene === 'settings-care' ? { wellbeing: true, day: true, pushback: false, often: 'day' } : null,
   quieted: scene === 'settings-you' ? { deadline: 1 } : {},
   keepAwake: false,
   languageSwitch: null,
@@ -1243,6 +1244,26 @@ const api: OttyApi = {
     pouchStore = []
   },
   // D-105: the next thing and what's due; `home-due-failed` has a source that couldn't be read.
+  careLately: async () => [
+    { id: 2, title: '“Dentist” and “Team lunch” are both at 1:00 PM tomorrow.', answer: 'You said yes', because: ['Two things on your calendar overlap tomorrow'] },
+    { id: 1, title: 'A stretch? You’ve been at it since 2:00 PM.', answer: 'Not now', because: ['Three hours at your Mac without a ten minute break'] }
+  ],
+  careLess: async () => [],
+  readyList: async () =>
+    scene.startsWith('home-ready')
+      ? [
+          { id: 'brief:r3', kind: 'brief' as const, line: 'Brief for 10:30, Acme kick-off', action: 'Open' },
+          { id: 'reply:m1', kind: 'reply' as const, line: 'Reply to Mei Chan, drafted', action: 'See it' },
+          { id: 'clash:c1', kind: 'clash' as const, line: 'Two things at 15:00 on Thu', action: 'Sort it out' }
+        ]
+      : [],
+  readyOpen: async (id: string) =>
+    scene === 'home-ready-changed'
+      ? { id, kind: 'brief' as const, changed: 'The meeting moved to 11:30 since. Update the brief?', refresh: 'Update the brief' }
+      : id.startsWith('brief')
+        ? { id, kind: 'brief' as const, chatId: 'c1', lines: [{ text: '10:30 · Room 2 · 3 other people', source: 'calendar' as const }, { text: 'Due: “Send the budget”', source: 'reminders' as const }, { text: 'Unread from Mei Chan: “Acme timeline”', source: 'mail' as const }, { text: 'Bring the revised timeline, and ask who signs off.', source: 'otty' as const }] }
+        : { id, kind: 'reply' as const, card: { kind: 'write' as const, icon: 'envelope-plus', title: 'Save this draft in Gmail?', yes: 'Save the draft', no: 'Not now', verb: 'It’s in your Drafts', item: 'Re: Friday', rows: [{ label: 'To', value: 'mei@example.com' }, { label: 'Subject', value: 'Re: Friday' }], body: 'Hi Mei,\n\nFriday works for me. See you then.', mail: 'gmail' as const } },
+  readyAct: async () => null,
   homeDay: async () =>
     scene.startsWith('home-due')
       ? {
@@ -1266,7 +1287,7 @@ const api: OttyApi = {
   editCard: async () => true,
   onPlans: () => () => {},
   // D-66: main's own Home words, from the same samples as the Logbook.
-  home: async () => home({ ...logSources(), ...(scene === 'home-goals' ? { goals: plansSample().goals } : {}), ...(scene === 'home-brief' ? { briefs: [{ id: 'r3', heading: 'Before your 10:30', lines: ['Stand-up with the reading group, in Room 2.', 'You said you’d bring the chapter 3 notes.', 'Lunch is at 12:00 straight after.'], chatId: 'c1' }] } : {}), events: [], remembered: true, webOff: false, service: 'DeepSeek', asked: scene !== 'home-first', ...(scene === 'home-morning' ? { morning: { chatId: 'c1', title: 'Morning note · Thu 3 Dec' } } : {}) }),
+  home: async () => home({ ...logSources(), ...(scene === 'home-goals' ? { goals: plansSample().goals } : {}), events: [], remembered: true, webOff: false, service: 'DeepSeek', asked: scene !== 'home-first', ...(scene === 'home-morning' ? { morning: { chatId: 'c1', title: 'Morning note · Thu 3 Dec' } } : {}) }),
   undoChange: async () => true,
   noteJob: async () => true,
   hiddenLines: async () => ['OPENAI_API_KEY=sk-…3456', 'DB_PASSWORD="…"'],
@@ -1495,6 +1516,7 @@ const api: OttyApi = {
   },
   onPanelOpen: (cb) => {
     openCb = cb
+    if (scene.startsWith('home-ready')) setTimeout(() => clickWhenThere('.ready__head .btn'), 300)
     if (scene === 'page') setTimeout(() => cb({ context: null, app }), 80)
     if (/^(plans|goal|recipe)/.test(scene)) setTimeout(() => cb({ context: null, notice: `open-plans:${scene.startsWith('goal') ? 'go1' : ''}` }), 80)
     if (scene.startsWith('recipe')) setTimeout(() => clickWhenThere('.plan-recipe__main'), 200)
@@ -1507,7 +1529,7 @@ const api: OttyApi = {
     trayed.panel = true
     if (scene.startsWith('settings') || scene === 'provider' || scene.startsWith('connection')) setTimeout(() => cb({ context: null, notice: 'open-settings' }), 80)
     // D-61: `&section=you|keys|privacy|usage|conn|help` opens a section; the other settings scenes set one up.
-    const titles: Record<string, string> = { you: 'You & Otty', tiles: 'My tiles', keys: 'Shortcuts', privacy: 'Privacy', usage: 'Usage & limit', links: 'Connections', conn: 'Connection', help: 'Help' }
+    const titles: Record<string, string> = { you: 'You & Otty', care: 'Look after me', tiles: 'My tiles', keys: 'Shortcuts', privacy: 'Privacy', usage: 'Usage & limit', links: 'Connections', conn: 'Connection', help: 'Help' }
     const setUp: Record<string, string> = { 'settings-feedback': 'help', 'settings-retention': 'privacy', 'settings-backup': 'privacy', 'settings-restore': 'privacy', 'settings-recording': 'keys', 'settings-broken': 'conn', 'settings-pictures': 'conn', 'settings-best': 'conn', 'settings-best-local': 'conn', provider: 'conn', connections: 'links', 'settings-folders': 'links', 'connection-writes': 'links', 'connections-add': 'links', 'connections-mcp': 'links', 'connections-off': 'links' }
     const section = setUp[scene] ?? (titles[scene.replace('settings-', '')] ? scene.replace('settings-', '') : null)
     // React runs this twice in development, so each press happens once.
@@ -1609,6 +1631,9 @@ const api: OttyApi = {
     // D-96: how a session beside the user went.
     else if (scene === 'say-pick') setTimeout(() => cb({ items: [], ask: { title: 'How did it go?', detail: 'That’s 25 minutes of work.', answers: ['Went well', 'So-so', 'Got stuck'] }, tailX: 150, below: false }), 50)
     // D-105: something Otty brought up by itself, after “Why this?”.
+    // D-105b: Look after me offering itself.
+    else if (scene === 'say-care')
+      setTimeout(() => cb({ items: [], ask: { title: 'Look after me', detail: 'Want me to look out for you now and then? I’d only suggest things.', answers: ['Yes, a little'], offered: true }, tailX: 150, below: false }), 50)
     else if (scene === 'say-why')
       setTimeout(() => cb({ items: [], ask: { title: 'Due tomorrow at 5:00 PM', detail: '“Essay on kelp forests”, Marine Biology. You’re free today at 3:00 PM.', answers: ['Save 3:00 PM for it', 'I’m on it'], offered: true, why: ['“Essay on kelp forests” is due tomorrow at 5:00 PM', 'You have time from 3:00 PM', 'You asked for 2 days’ notice'] }, tailX: 150, below: false }), 50)
     else setTimeout(() => cb({ items, tailX: 150, below: false }), 50)

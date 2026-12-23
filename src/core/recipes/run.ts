@@ -1,4 +1,6 @@
+import type { ReadySource } from '../../shared/care'
 import type { RecipeDraft } from '../../shared/plans'
+import type { Reply } from '../care/replies'
 import type { AnswerLanguage, CalendarItem } from '../../shared/types'
 import { nextRun, type Repeat } from '../../shared/repeat'
 import { t } from '../../shared/i18n'
@@ -13,14 +15,20 @@ import { diffPage, normalise, readChange, stripLinks, watchPrompt } from './watc
 // D-110: recipes run here. One alarm for the soonest; each run is a job held to its card's list, or for a watched
 // page, code reading it. Three misses in a row pause a recipe. No electron: `core.ts` plugs in the rest.
 
-const DAY = 86_400_000
 /** How often the calendar is read again for meetings added during the day. */
 const LOOK_AGAIN = 30 * 60_000
 const SEEN_MAX = 40
 
+export interface BriefLine {
+  text: string
+  source: ReadySource
+}
+
 export interface Brief {
   heading: string
-  lines: string[]
+  lines: BriefLine[]
+  /** The meeting it was made for, read again before anything is done with it. */
+  event?: { title: string; start: number }
   chatId?: string
   until: number
 }
@@ -34,6 +42,8 @@ export interface Kept {
   /** The meeting a run is for. */
   event?: { title: string; start: number }
   brief?: Brief
+  /** D-105b: replies drafted and waiting. Nothing is in the user’s mail until they say so. */
+  replies?: Reply[]
 }
 
 export function kept(r: Pick<Recipe, 'memory'>): Kept {
@@ -55,6 +65,9 @@ export interface RecipeDeps {
   readPage(url: string): Promise<string>
   ask(prompt: string, title: string): Promise<string>
   events(from: number, to: number): Promise<CalendarItem[]>
+  /** D-105b: what code knows about a meeting, for its brief, and the replies worth drafting. */
+  briefFacts?(event: { title: string; start: number }): Promise<BriefLine[]>
+  replies?(already: Reply[]): Promise<Reply[]>
   /** Adds to the chat, or makes one. Returns its id, or undefined when it isn't kept. */
   deliver(chatId: string | undefined, title: string, text: string): Promise<string | undefined>
   /** Puts it in a document as a change to take or leave. False when the document is gone. */
@@ -135,7 +148,10 @@ export function createRecipes(deps: RecipeDeps) {
     if (!home) return { chatId }
     const lines = text.split('\n').map((l) => l.replace(/^[#>*\s-]+/, '').replace(/\*\*/g, '').trim()).filter(Boolean)
     const event = kept(r).event
-    return { brief: { heading, lines: lines.slice(0, 3), ...(chatId ? { chatId } : {}), until: event?.start ?? new Date(now()).setHours(24, 0, 0, 0) } }
+    const facts = event ? ((await deps.briefFacts?.(event)) ?? []) : []
+    // Five lines at most: what code knows first, then what the run found.
+    const all = [...facts, ...lines.slice(0, 3).map((text): BriefLine => ({ text, source: 'otty' }))].slice(0, 5)
+    return { brief: { heading, lines: all, ...(event ? { event } : {}), ...(chatId ? { chatId } : {}), until: event?.start ?? new Date(now()).setHours(24, 0, 0, 0) } }
   }
 
   async function watch(r: Recipe): Promise<void> {
@@ -200,7 +216,19 @@ export function createRecipes(deps: RecipeDeps) {
   async function run(r: Recipe): Promise<void> {
     const cause = happened({ kind: 'timer', runKind: 'recipe', runId: r.id, detail: r.title })
     if (r.trigger.kind === 'page') return watch(r)
+    if (r.trigger.kind === 'replies') return drafts(r)
     await startStep(r, 0, '', undefined, cause)
+  }
+
+  async function drafts(r: Recipe): Promise<void> {
+    if (!deps.replies || deps.overCap()) return
+    try {
+      const found = await deps.replies(kept(r).replies ?? [])
+      worked(r.id, found.length ? 'told' : 'quiet', { replies: found })
+    } catch (err) {
+      console.error('Could not draft replies', err)
+      miss(r.id)
+    }
   }
 
   /** The next meeting to brief now, and when to look again. */
@@ -314,8 +342,22 @@ export function createRecipes(deps: RecipeDeps) {
 
     /** The chats are gone, so nothing points at them. */
     forgetChats(): void {
-      for (const r of store().list()) keep(r.id, { chatId: undefined, brief: undefined })
+      for (const r of store().list()) keep(r.id, { chatId: undefined, brief: undefined, replies: undefined })
     },
+
+    dropBrief(id: string): void {
+      keep(id, { brief: undefined })
+    },
+
+    /** A drafted reply was saved or put aside. */
+    dropReply(replyId: string): void {
+      for (const r of store().list()) {
+        const replies = kept(r).replies
+        if (replies?.some((x) => x.id === replyId)) keep(r.id, { replies: replies.filter((x) => x.id !== replyId) })
+      }
+    },
+
+    replies: (): Reply[] => store().list().flatMap((r) => kept(r).replies ?? []),
 
     /** Today's cards for Home. */
     briefs(): (Brief & { id: string })[] {
@@ -324,7 +366,7 @@ export function createRecipes(deps: RecipeDeps) {
         .list()
         .flatMap((r) => {
           const b = kept(r).brief
-          return b && b.until + DAY / 96 > at ? [{ ...b, id: r.id }] : []
+          return b && b.until > at ? [{ ...b, id: r.id }] : []
         })
     }
   }

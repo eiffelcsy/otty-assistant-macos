@@ -26,6 +26,15 @@ export function ready(x: unknown): RecipeDraft | null {
       place: { kind: 'chat' }
     })
   }
+  if (n?.kind === 'replies')
+    return cleanDraft({
+      title: t('Draft replies for me'),
+      brief: 'Draft replies to unread mail that asks something, from people the user has written to before.',
+      trigger: { kind: 'replies', repeat: { every: 'day' }, time: n.time },
+      needs: ['mail'],
+      sites: null,
+      place: { kind: 'home' }
+    })
   if (n?.kind === 'meetings')
     return cleanDraft({
       title: t('Meeting brief'),

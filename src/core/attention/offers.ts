@@ -25,6 +25,8 @@ export interface OfferStore {
   /** Offers with this kind, newest first. */
   ofKind(kind: string): Offer[]
   byRef(ref: string): Offer | undefined
+  /** Everything offered, newest first. */
+  latest(limit: number): Offer[]
   /** "Forget everything Otty knows". */
   clear(): void
 }
@@ -79,6 +81,10 @@ export class SqliteOffers implements OfferStore {
     return (this.db.prepare(`select ${COLUMNS} from offers where kind = ? order by id desc`).all(kind) as unknown as Row[]).map(fromRow)
   }
 
+  latest(limit: number): Offer[] {
+    return (this.db.prepare(`select ${COLUMNS} from offers order by id desc limit ?`).all(limit) as unknown as Row[]).map(fromRow)
+  }
+
   byRef(ref: string): Offer | undefined {
     const row = this.db.prepare(`select ${COLUMNS} from offers where json_extract(because, '$.ref') = ? order by id desc`).get(ref) as Row | undefined
     return row && fromRow(row)
@@ -105,6 +111,10 @@ export class MemoryOffers implements OfferStore {
 
   ofKind(kind: string): Offer[] {
     return this.rows.filter((r) => r.kind === kind).reverse()
+  }
+
+  latest(limit: number): Offer[] {
+    return [...this.rows].reverse().slice(0, limit)
   }
 
   byRef(ref: string): Offer | undefined {

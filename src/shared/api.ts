@@ -1,6 +1,7 @@
 import type { OttyApi, SettableKey, SettingsUpdate } from './types'
 import { MAX_PAGE_HTML, PAGE_SIZES } from './page'
 import { PICTURE_SERVICES } from './pictures'
+import { validLookAfterMe } from './care'
 import { validTiles } from './tiles'
 import { validWidgets } from './homeWidgets'
 import { cleanShelf } from './pebbles'
@@ -66,6 +67,7 @@ export const SETTABLE = {
   speaks: bool,
   morningNote: (x) => x === null || isMorningTime(x),
   deadlineNudge: oneOf(null, 1, 2, 3),
+  lookAfterMe: validLookAfterMe,
   // A window can only reset it: main does the counting.
   quieted: (x) => typeof x === 'object' && x !== null && !Array.isArray(x) && Object.keys(x).length === 0,
   keepAwake: bool,
@@ -277,6 +279,12 @@ export const CHANNELS = {
   'phrases:remove': { method: 'removePhrase', views: CHAT, args: [id] },
   'phrases:answer': { method: 'answerPhrase', views: PANEL, args: [id, oneOf('again', 'good', 'easy')] },
   'home:day': { method: 'homeDay', views: PANEL, args: [bool] },
+  // D-105b: Look after me, and what's prepared. Windows send ids only.
+  'care:lately': { method: 'careLately', views: PANEL, args: [] },
+  'care:less': { method: 'careLess', views: PANEL, args: [int(0, Number.MAX_SAFE_INTEGER)] },
+  'ready:list': { method: 'readyList', views: PANEL, args: [] },
+  'ready:open': { method: 'readyOpen', views: PANEL, args: [id] },
+  'ready:act': { method: 'readyAct', views: PANEL, args: [id, text(40)] },
   'memory:list': { method: 'listMemories', views: PANEL, args: [] },
   'memory:add': { method: 'addMemory', views: PANEL, args: [text(2_000)] },
   'memory:update': { method: 'updateMemory', views: PANEL, args: [int(0, Number.MAX_SAFE_INTEGER), record] },

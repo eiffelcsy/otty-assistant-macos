@@ -9,13 +9,14 @@ import { HoldButton } from '../panel/settings/rows'
 // Plans (D-110, ROADMAP 2.8 and 2.11): goals, and what Otty does for you. Every word about them comes from main;
 // a press sends an id back.
 
-export type NewKind = 'goal' | 'watch' | 'week' | 'meetings'
+export type NewKind = 'goal' | 'watch' | 'week' | 'meetings' | 'replies'
 
 const newItems = (): [NewKind, string, string][] => [
   ['goal', 'bullseye', t('A goal')],
   ['watch', 'eye', t('Watch a page')],
   ['week', 'arrows-repeat', t('Prepare for my week')],
-  ['meetings', 'users-alt', t('Brief me before meetings')]
+  ['meetings', 'users-alt', t('Brief me before meetings')],
+  ['replies', 'envelope', t('Draft replies for me')]
 ]
 
 function NewMenu({ onPick, big = false }: { onPick: (k: NewKind) => void; big?: boolean }) {
@@ -46,7 +47,7 @@ function Form({ kind, onClose, onGoal, onMade }: { kind: NewKind; onClose: () =>
       if (!id) return setFailed(true)
       return onGoal(id)
     }
-    const form: NewRecipe = kind === 'watch' ? { kind, url: a, about: b, time } : kind === 'week' ? { kind, time, web: a } : { kind, minutes }
+    const form: NewRecipe = kind === 'watch' ? { kind, url: a, about: b, time } : kind === 'week' ? { kind, time, web: a } : kind === 'replies' ? { kind, time } : { kind, minutes }
     if (!(await window.otty.newRecipe(form))) return setFailed(true)
     onMade()
   }
@@ -78,6 +79,12 @@ function Form({ kind, onClose, onGoal, onMade }: { kind: NewKind; onClose: () =>
           {field(t('Every Monday at'), time, setTime, { type: 'time', required: true, autoFocus: true })}
           {field(t('A website to check too (if you like)'), a, setA, { placeholder: 'nus.edu.sg' })}
           <p className="plans-form__note">{t('Reads your calendar, reminders and coursework. It can’t send, change or open anything.')}</p>
+        </>
+      )}
+      {kind === 'replies' && (
+        <>
+          {field(t('Every day at'), time, setTime, { type: 'time', required: true, autoFocus: true })}
+          <p className="plans-form__note">{t('Drafts wait on Home. Nothing goes in your mail until you say so.')}</p>
         </>
       )}
       {kind === 'meetings' && (

@@ -44,6 +44,17 @@ export async function gmailSearch(auth: Auth, q: MailQuery): Promise<Mail[]> {
   return out
 }
 
+/** D-105b: the addresses the user has written to lately, from Sent. A fixed request. */
+export async function gmailSentTo(auth: Auth): Promise<string[]> {
+  const list = await json('Gmail', `${API}/messages?${new URLSearchParams({ q: 'in:sent newer_than:180d', maxResults: String(LIMITS.mailHits) })}`, { auth })
+  const out: string[] = []
+  for (const { id } of Array.isArray(list?.messages) ? list.messages.slice(0, LIMITS.mailHits) : []) {
+    const m = await json('Gmail', `${API}/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=To`, { auth })
+    out.push(...header(m, 'to').split(','))
+  }
+  return out
+}
+
 export async function gmailRead(auth: Auth, id: string): Promise<Mail> {
   const m = await json('Gmail', `${API}/messages/${encodeURIComponent(id)}?format=full`, { auth })
   const found: { plain?: string; html?: string; files: string[] } = { files: [] }

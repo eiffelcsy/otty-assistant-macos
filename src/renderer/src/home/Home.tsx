@@ -7,6 +7,7 @@ import { addDays, clock, dayStart, shortDay } from '../calendar/time'
 import { AnimatePresence, m } from 'motion/react'
 import { Icon } from '../components/Icon'
 import { T, surface } from '../lib/motion'
+import { Ready } from './Ready'
 import { CoveOtty } from '../components/Cove'
 import { StillMove } from '../frame/Frame'
 import { t } from '../../../shared/i18n'
@@ -53,7 +54,7 @@ const arrive = (order: number, calm: boolean) =>
  * A block surfaces when it has something in it and ebbs away when it's empty; the blocks around it glide to their new
  * place (`layout="position"`, so glass and text are moved, never stretched).
  */
-function Block({ label, glyph, value, wait, order, shared, action, children }: { label: string; glyph: string; value?: string; wait?: boolean; order: number; shared?: string; action?: React.ReactNode; children: React.ReactNode }) {
+export function Block({ label, glyph, value, wait, order, shared, action, children }: { label: string; glyph: string; value?: string; wait?: boolean; order: number; shared?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <m.section layout="position" {...arrive(order, false)} data-shared={shared} className={`home-block${wait ? ' home-block--wait' : ''}`} aria-label={label}>
       <h2 className="home-block__head">
@@ -274,7 +275,7 @@ function CalendarWidget({ onOpen }: { onOpen: () => void }) {
   )
 }
 
-/** D-110: up to three goals under way, and the briefs recipes left for today. */
+/** D-110: up to three goals under way. */
 function GoalsWidget({ goals, onOpen }: { goals: NonNullable<HomePage['goals']>; onOpen: (id?: string) => void }) {
   return (
     <Block label={t('Goals')} glyph="bullseye" order={3}>
@@ -291,23 +292,6 @@ function GoalsWidget({ goals, onOpen }: { goals: NonNullable<HomePage['goals']>;
           </li>
         ))}
       </ul>
-    </Block>
-  )
-}
-
-function Brief({ brief, onOpenChat }: { brief: NonNullable<HomePage['briefs']>[number]; onOpenChat: (id: string) => void }) {
-  return (
-    <Block label={brief.heading} glyph="users-alt" order={1}>
-      {brief.lines.map((l, i) => (
-        <p key={i} className="home-brief__line">
-          {l}
-        </p>
-      ))}
-      {brief.chatId && (
-        <button className="home-more" onClick={() => onOpenChat(brief.chatId!)}>
-          {t('Open')}
-        </button>
-      )}
     </Block>
   )
 }
@@ -457,9 +441,7 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
               <span className="home-morning__open">Open</span>
             </m.button>
           )}
-          {page.briefs?.map((b) => (
-            <Brief key={b.id} brief={b} onOpenChat={onOpenChat} />
-          ))}
+          <Ready onOpenChat={onOpenChat} onOpenCalendar={onOpenCalendar} />
           <AnimatePresence initial={!calm}>
             {page.needs.total > 0 && <Needs key="needs" page={page} fresh={fresh} onOpenChat={onOpenChat} onOpenEntry={onOpenEntry} onOpenLogbook={() => onOpenLogbook('wait')} />}
           </AnimatePresence>

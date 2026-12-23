@@ -160,7 +160,7 @@ describe('time', () => {
     expect(e.jobs).toHaveLength(1)
     expect(e.jobs[0].brief).toContain('Supervisor')
     await e.r.finished(job(e.jobs[0]), 'One\nTwo\nThree\nFour')
-    expect(e.r.briefs()).toMatchObject([{ id: made.id, lines: ['One', 'Two', 'Three'] }])
+    expect(e.r.briefs()).toMatchObject([{ id: made.id, lines: ['One', 'Two', 'Three'].map((text) => ({ text, source: 'otty' })) }])
   })
 })
 

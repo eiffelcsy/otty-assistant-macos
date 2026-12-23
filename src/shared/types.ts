@@ -1,3 +1,4 @@
+import type { Lately, LookAfterMe, ReadyDetail, ReadyItem } from './care'
 import type { PebbleKind, PebbleSource } from './pebbles'
 import type { GoalDraft, NewRecipe, PlansPage, RecipeCardLines } from './plans'
 import type { PageSize } from './page'
@@ -366,6 +367,8 @@ export interface PublicSettings {
   morningNote: string | null
   /** D-97: a nudge this many days before something's due on Canvas, or null for none. Off until chosen. */
   deadlineNudge: number | null
+  /** D-105b: Look after me, or null until it was chosen. */
+  lookAfterMe: LookAfterMe | null
   /** D-105: how often "Less of this" was said, by kind. A window can only reset it. */
   quieted: Record<string, number>
   /** D-126: keep the Mac awake while a look-up runs, on power only. */
@@ -459,6 +462,7 @@ export type SettableKey =
   | 'speaks'
   | 'morningNote'
   | 'deadlineNudge'
+  | 'lookAfterMe'
   | 'quieted'
   | 'keepAwake'
   | 'notifyDone'
@@ -883,7 +887,7 @@ export interface HomeAfter {
 }
 
 /** Everything Home shows (D-66, Spec 06), worded by main. A block with nothing in it is left out. */
-/** D-110: a goal's card on Home, and a brief a recipe left there. */
+/** D-110: a goal's card on Home. */
 export interface HomeGoal {
   id: string
   title: string
@@ -892,16 +896,8 @@ export interface HomeGoal {
   total: number
   behind: boolean
 }
-export interface HomeBrief {
-  id: string
-  heading: string
-  lines: string[]
-  chatId?: string
-}
-
 export interface HomePage {
   goals?: HomeGoal[]
-  briefs?: HomeBrief[]
   /** The date over the greeting on the cove, "Tuesday 18 November" (Spec 07). */
   date: string
   greeting: string
@@ -1227,6 +1223,13 @@ export interface PouchExtras {
 }
 
 export interface OttyApi {
+  /** D-105b: what Otty brought up lately, newest first, and fewer like one of them. */
+  careLately(): Promise<Lately[]>
+  careLess(offerId: number): Promise<Lately[]>
+  /** D-105b: what's prepared and waiting. Opening reads its facts again; `what` is `yes`, `no`, `refresh` or a choice. */
+  readyList(): Promise<ReadyItem[]>
+  readyOpen(id: string): Promise<ReadyDetail | null>
+  readyAct(id: string, what: string): Promise<ReadyDetail | null>
   /** D-118: documents. Windows send ids; main looks each one up. */
   listDocs(): Promise<DocSummary[]>
   getDoc(id: string): Promise<DocView | null>

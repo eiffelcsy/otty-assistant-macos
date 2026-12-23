@@ -12,6 +12,8 @@ import { connectionReady, ConnectionFields } from '../../components/ConnectionFi
 import { Icon } from '../../components/Icon'
 import { prettyKey } from '../../lib/keys'
 import { howTo } from './help'
+import { careOn } from '../../../../shared/care'
+import { Care } from './Care'
 import { Connections } from './Connections'
 import { Folders } from './Folders'
 import { MyTiles } from './Tiles'
@@ -38,10 +40,11 @@ const MORNING_OPTIONS = [
 // no draft: each control saves itself through `setSetting`, and what main sends back is what's shown. Forgetting is
 // always behind a hold, with the real count from main.
 
-export type SectionId = 'you' | 'tiles' | 'keys' | 'privacy' | 'links' | 'usage' | 'conn' | 'help'
+export type SectionId = 'you' | 'care' | 'tiles' | 'keys' | 'privacy' | 'links' | 'usage' | 'conn' | 'help'
 
 const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
   { id: 'you', title: 'You & Otty', icon: 'paw' },
+  { id: 'care', title: 'Look after me', icon: 'hand-holding-heart' },
   { id: 'tiles', title: 'My tiles', icon: 'apps' },
   { id: 'keys', title: 'Shortcuts', icon: 'keyboard' },
   { id: 'privacy', title: 'Privacy', icon: 'shield-check' },
@@ -66,6 +69,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'keepAwake', section: 'you', title: 'Keep my Mac awake while Otty works', words: 'sleep plugged power awake' },
   { id: 'homeLanguage', section: 'you', title: 'Help in my own language', words: 'chinese 中文 language' },
   { id: 'languageSwitch', section: 'you', title: 'Show the language switch', words: 'chinese 中文 language toggle button en' },
+  { id: 'lookAfterMe', section: 'care', title: 'Look after me', words: 'wellbeing break water bed clash deadline nudge 照顧 提醒' },
   { id: 'tiles', section: 'tiles', title: 'Add a tile', words: 'button action prompt my own' },
   { id: 'askHotkey', section: 'keys', title: 'Ask Otty', words: 'hotkey shortcut key highlighted text' },
   { id: 'snapHotkey', section: 'keys', title: 'Snip part of the screen', words: 'hotkey shortcut screenshot' },
@@ -139,6 +143,8 @@ function summary(id: SectionId, s: PublicSettings, usage: UsageReport | null, li
   switch (id) {
     case 'you':
       return { text: [`Otter ${s.showBubble ? 'on' : 'off'}`, `notifications ${s.notifyDone ? 'on' : 'off'}`, ...(s.openAtLogin ? ['opens at login'] : [])].join(' · ') }
+    case 'care':
+      return { text: careOn(s.lookAfterMe) ? t('On') : t('Off') }
     case 'tiles':
       return { text: s.myTiles.length ? s.myTiles.map((t) => t.name).join(' · ') : 'Your own one-tap questions' }
     case 'keys': {
@@ -243,7 +249,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
                 <button key={h.id} className="set-row set-row--tap" onClick={() => open(h.section, h.id)}>
                   <span className="set-row__text">
                     <Marked text={t(h.title)} terms={terms} />
-                    <span className="set-row__desc">{SECTIONS.find((s) => s.id === h.section)!.title}</span>
+                    <span className="set-row__desc">{t(SECTIONS.find((s) => s.id === h.section)!.title)}</span>
                   </span>
                 </button>
               ))
@@ -253,7 +259,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
                   <button key={s.id} className="set-row set-row--tap set-row--section" onClick={() => open(s.id)}>
                     <Icon name={s.icon} className="set-row__glyph" />
                     <span className="set-row__text">
-                      <span className="set-row__title">{s.title}</span>
+                      <span className="set-row__title">{t(s.title)}</span>
                       <span className={`set-row__sum${sum.warn ? ' set-row__sum--warn' : ''}`}>{sum.text}</span>
                     </span>
                     <Icon name="angle-small-right" className="set-row__chevron" />
@@ -269,7 +275,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
   const row = (id: string) => ({ found: found === id, failed: failed === id })
   // A shortcut that needs a change, or one that was searched for, is never folded away.
   const moreKeys = allKeys || (['snapHotkey', 'screenHotkey'] as const).some((k) => found === k || clash === k || settings.takenHotkeys.includes(settings[k]))
-  const title = SECTIONS.find((s) => s.id === section)!.title
+  const title = t(SECTIONS.find((s) => s.id === section)!.title)
   return (
     <div className="settings">
       <div className="set-bar">
@@ -279,6 +285,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
         <h2 className="set-bar__title">{title}</h2>
         <Saved key={saved} on={saved > 0} />
       </div>
+      {section === 'care' && <Care shown={shown} save={save} />}
       {section === 'you' && (
         <>
           <Group label="Otty on your screen">
