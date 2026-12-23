@@ -55,7 +55,7 @@ export async function planEvent(confirm: Confirm, events: EventStore, thread: Th
 
 /** The model only asks. The card is what starts a job, so a hostile page can't. */
 export async function offerJob(
-  { confirm, hooks, tell }: { confirm: Confirm; hooks: SessionHooks; tell: (e: ChatEvent) => void },
+  { confirm, hooks, tell, cause }: { confirm: Confirm; hooks: SessionHooks; tell: (e: ChatEvent) => void; cause?: number },
   thread: Thread,
   answer: Answer,
   args: Record<string, unknown>,
@@ -81,7 +81,7 @@ export async function offerJob(
   if (!(await confirm(jobCard(heading, title, detail, Boolean(dueAt), Boolean(hooks.overCap?.()))))) return { result: 'The user declined.', status: 'denied' }
   const seedUrls = urlsIn(brief).filter((url) => isKnownUrl(url, thread.history))
   const jobId = randomUUID()
-  const problem = await hooks.startJob({ id: jobId, title, brief, sourceThread: thread.id, seedUrls, language, ...(dueAt ? { dueAt } : {}), ...(repeat ? { repeat } : {}) })
+  const problem = await hooks.startJob({ id: jobId, title, brief, sourceThread: thread.id, seedUrls, language, ...(dueAt ? { dueAt } : {}), ...(repeat ? { repeat } : {}), ...(cause !== undefined ? { cause } : {}) })
   if (problem) return { result: problem, status: 'error' }
   answer.jobs = [...(answer.jobs ?? []), { id: jobId, title }]
   tell({ type: 'job', id: answer.id, job: { id: jobId, title } })

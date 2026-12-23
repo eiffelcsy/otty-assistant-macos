@@ -3,6 +3,7 @@ import { repeatWords } from '../../shared/repeat'
 import { describeWhen } from '../../shared/when'
 import type { Job } from '../jobs/types'
 import type { ActionRow } from '../ledger'
+import { t } from '../../shared/i18n'
 
 // Every word the Logbook shows (D-63, Spec 04), in one place in main: one verb first, past tense for what happened
 // and present for what's waiting, and times only from `describeWhen` and one locale (UX_REVIEW #12).
@@ -13,6 +14,17 @@ const daysFrom = (at: number, now: number) => Math.round((midnight(at) - midnigh
 
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
+
+/** A job split into parts (D-100). */
+export const readingLine = (n: number): string => (n === 1 ? t('Reading 1 thing at once') : t('Reading {n} things at once', { n }))
+
+export function partState(job: Job): string {
+  if (job.status === 'done') return t('Done')
+  if (job.status === 'failed') return t('Couldn’t finish')
+  if (job.status === 'waiting') return t('Needs your OK')
+  if (job.status === 'paused') return t('Paused')
+  return job.status === 'queued' ? t('Waiting its turn') : t('Reading…')
+}
 
 export const clock = (at: number): string => new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 

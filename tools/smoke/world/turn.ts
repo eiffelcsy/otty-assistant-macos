@@ -17,6 +17,8 @@ export interface Turn {
   stop?: 'length' | 'refusal'
   /** Answer with this HTTP status instead. */
   status?: number
+  /** Think this long before answering, so a test can see work under way. */
+  delayMs?: number
   error?: string
 }
 

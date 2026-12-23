@@ -55,7 +55,9 @@ export const SAFETY = {
   read_file: row('private', true, false, 'nothing'),
   // D-119: runs the model's code, sealed off, over tables already in this chat, like make_chart. The sandbox has no way
   // out, so nothing is read or sent beyond what the turn holds.
-  run_data: row('none', false, false, 'nothing')
+  run_data: row('none', false, false, 'nothing'),
+  // D-100: a background job splits its work into parts. The briefs go to the model, as the job's own words.
+  delegate: row('none', false, true, 'nothing')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY
@@ -81,8 +83,8 @@ export const isOutside = (name: string): boolean => Boolean(safetyOf(name)?.outs
 export const isLasting = (name: string): boolean => safetyOf(name)?.changes === 'lasting'
 const pick = (test: (s: Safety) => boolean): ReadonlySet<string> => new Set(names.filter((n) => test(SAFETY[n])))
 
-/** Every tool: a chat turn, which the user is watching, may offer any of them. */
-export const CHAT_TOOLS = pick(() => true)
+/** Every tool a chat turn may offer, which the user is watching. `delegate` is a job's alone. */
+export const CHAT_TOOLS: ReadonlySet<string> = new Set(names.filter((n) => n !== 'delegate'))
 
 /** Tools whose results are someone else's words. */
 export const OUTSIDE_TOOLS = pick((s) => s.outside)

@@ -218,6 +218,14 @@ describe('complete', () => {
   })
 })
 
+describe('what a request used', () => {
+  it('adds what was read from and written to the cache back into the input', async () => {
+    const used = { input_tokens: 1, output_tokens: 2, cache_read_input_tokens: 5, cache_creation_input_tokens: 3 }
+    answerWith(() => Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'm', content: [], stop_reason: 'end_turn', usage: used }))
+    expect((await provider.complete({ messages: [] })).usage).toEqual({ input: 9, output: 2, cached: 5, written: 3 })
+  })
+})
+
 describe('when things go wrong', () => {
   it.each([
     [401, 'bad key', 'authentication_error', 'key doesn’t look right'],

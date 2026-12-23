@@ -12,6 +12,8 @@ import * as w from './words'
 export interface LogSources {
   now: number
   jobs: Job[]
+  /** The parts of split jobs (D-100), which have no rows of their own. */
+  parts?: Job[]
   /** Everything is paused (D-39), and until when. */
   held: boolean
   pausedUntil: number | null
@@ -32,6 +34,9 @@ export function typicalPages(jobs: Job[]): number {
   return Math.max(2, Math.round(done.reduce((n, j) => n + j.lookups, 0) / done.length))
 }
 
+/** How many of a job's parts are being read, or about to be. */
+export const partsGoing = (jobs: Job[], id: string): number => jobs.filter((j) => j.parentId === id && (j.status === 'working' || j.status === 'queued')).length
+
 const isRunning = (j: Job) => j.status === 'working'
 /** Waiting for an answer, or failed and not yet seen (or within the last day, so opening the Logbook doesn't hide it). */
 const needsYou = (j: Job, s: LogSources) => j.status === 'waiting' || (j.status === 'paused' && !s.held) || (j.status === 'failed' && (!j.seenAt || s.now - j.updatedAt < 86_400_000))
@@ -47,7 +52,8 @@ function jobEntry(j: Job, s: LogSources, soon = false): LogEntry {
 
 function sentEntry(item: SentItem, s: LogSources): LogEntry {
   const { first, strong } = w.sentLine(item)
-  const job = item.group ? s.jobs.find((j) => j.id === item.group) : undefined
+  const part = item.group ? s.parts?.find((j) => j.id === item.group) : undefined
+  const job = item.group ? s.jobs.find((j) => j.id === (part?.parentId ?? item.group)) : undefined
   const partOf = job?.title ?? (item.chatId ? s.chats.get(item.chatId) : undefined)
   const second = w.sentWhere(item, partOf)
   const time = w.shortClock(item.at)
@@ -150,11 +156,12 @@ function now(s: LogSources): LogNow[] {
   const expected = typicalPages(s.jobs)
   return s.jobs.filter(isRunning).map((j) => {
     const total = Math.max(expected, j.lookups + 1)
+    const reading = partsGoing(s.parts ?? [], j.id)
     return {
       id: j.id,
       title: j.title,
       // A note from the runner ("Lost the connection. Trying again…") says more than the page count while it lasts.
-      line: s.held ? 'Paused' : (j.error ?? `Page ${Math.min(j.lookups + 1, total)} of about ${total}`),
+      line: s.held ? 'Paused' : (j.error ?? (reading ? w.readingLine(reading) : `Page ${Math.min(j.lookups + 1, total)} of about ${total}`)),
       done: j.lookups,
       expected: total,
       paused: s.held,
@@ -193,7 +200,8 @@ export function entryDetails(s: LogSources, id: string): LogDetails | null {
     const j = s.jobs.find((x) => x.id === ref)
     if (!j) return null
     const chat = j.sourceThread ? s.chats.get(j.sourceThread) : undefined
-    const sent = s.sent.filter((i) => i.group === j.id).map((i) => `${w.sentLine(i).first} · ${w.clock(i.at)}`)
+    const parts = (s.parts ?? []).filter((p) => p.parentId === j.id)
+    const sent = s.sent.filter((i) => i.group === j.id || parts.some((p) => p.id === i.group)).map((i) => `${w.sentLine(i).first} · ${w.clock(i.at)}`)
     return {
       id,
       title: w.jobFirst(j, s.held).first,
@@ -201,6 +209,7 @@ export function entryDetails(s: LogSources, id: string): LogDetails | null {
       why: w.jobWhy(j, chat, s.now),
       sent,
       changes: [],
+      ...(parts.length ? { parts: parts.map((p) => ({ title: p.title, state: w.partState(p) })) } : {}),
       ...(j.sourceThread && chat ? { partOf: { label: chat, chatId: j.sourceThread } } : {}),
       controls: w.jobControls(j, s.held, s.overCap),
       ...(j.status === 'waiting' && j.waitUrl ? { waitUrl: j.waitUrl } : {})

@@ -84,8 +84,8 @@ describe('the tool table is the only list (D-42)', () => {
     expect(SAFETY.open_url.changes).toBe('lasting')
   })
 
-  it('offers a chat every tool in the table', () => {
-    expect([...CHAT_TOOLS].sort()).toEqual(Object.keys(SAFETY).sort())
+  it('offers a chat every tool in the table but a job’s own', () => {
+    expect([...CHAT_TOOLS].sort()).toEqual(Object.keys(SAFETY).filter((n) => n !== 'delegate').sort())
   })
 })
 

@@ -78,13 +78,13 @@ export async function readCalendars(
   from: number,
   to: number,
   noteRead: (service: string, host: string, local: boolean, what: string) => void,
-  { otty = true }: { otty?: boolean } = {}
+  { otty = true, only }: { otty?: boolean; only?: ReadonlySet<string> } = {}
 ): Promise<Events> {
   const lists: CalendarEvent[][] = []
   const failures: string[] = []
   let sources = 0
   if (otty) lists.push((ottyStore()?.range(from, to) ?? []).map((e) => ({ title: e.title, start: e.start, end: e.end, allDay: e.allDay, calendar: 'Otty', source: 'Otty' })))
-  if (usable('apple')) {
+  if (usable('apple') && (only?.has('apple') ?? true)) {
     sources++
     const got = await attempt('apple', 'Apple Calendar', () => appleEvents(from, to))
     if ('words' in got) failures.push(got.words)
@@ -93,7 +93,7 @@ export async function readCalendars(
       noteRead('Apple Calendar', 'this Mac', true, `Read ${got.value.length} events`)
     }
   }
-  if (usable('google') && online()) {
+  if (usable('google') && online() && (only?.has('google') ?? true)) {
     sources++
     const got = await attempt('google', 'Google Calendar', async () => googleEvents(await googleFor(), from, to))
     if ('words' in got) failures.push(got.words)
@@ -105,7 +105,10 @@ export async function readCalendars(
   return { events: mergeEvents(lists, Infinity), failures, sources }
 }
 
-const readFor = (ctx: ToolContext, from: number, to: number) => readCalendars(from, to, (s, h, l, w) => note(ctx, s, h, l, w))
+const readFor = (ctx: ToolContext, from: number, to: number) => readCalendars(from, to, (s, h, l, w) => note(ctx, s, h, l, w), { only: ctx.sources })
+
+/** A connection this run may read (D-100), if it's working. */
+const reads = (ctx: ToolContext, id: string) => ((ctx.sources?.has(id) ?? true) ? usable(id) : undefined)
 
 /** What the model reads: at most LIMITS.events, soonest first. */
 const shown = (r: Events): CalendarEvent[] => r.events.slice(0, LIMITS.events)
@@ -184,7 +187,7 @@ const remindersDueTool: Tool = {
       : null,
   label: () => ({ icon: 'list-check', label: 'Checking your reminders' }),
   async run(_args, ctx) {
-    if (!usable('apple')) return { result: 'Apple Reminders isn’t connected.', status: 'error' }
+    if (!reads(ctx, 'apple')) return { result: 'Apple Reminders isn’t connected.', status: 'error' }
     const got = await attempt('apple', 'Apple Calendar and Reminders', appleReminders)
     if ('words' in got) return { result: got.words, status: 'error' }
     const list = got.value.slice(0, LIMITS.reminders)
@@ -228,7 +231,7 @@ const canvasDueTool: Tool = {
   async run(args, ctx) {
     const range = dayRange(text(args, 'from'), text(args, 'to'), LIMITS.canvasDays)
     if (typeof range === 'string') return { result: range, status: 'error' }
-    const c = usable('canvas')
+    const c = reads(ctx, 'canvas')
     if (!c) return { result: 'Canvas isn’t connected.', status: 'error' }
     const got = await attempt('canvas', 'Canvas', () => canvasDue(c.url!, tokenOf(c), range.from, range.to))
     if ('words' in got) return { result: got.words, status: 'error' }
@@ -246,7 +249,7 @@ const canvasAnnouncementsTool: Tool = {
   offer: ({ connections, web }) => (connections.has('canvas') && web !== 'off' ? CANVAS_ANN_DEF : null),
   label: () => ({ icon: 'brand-canvas', label: 'Reading Canvas announcements' }),
   async run(_args, ctx) {
-    const c = usable('canvas')
+    const c = reads(ctx, 'canvas')
     if (!c) return { result: 'Canvas isn’t connected.', status: 'error' }
     const got = await attempt('canvas', 'Canvas', () => canvasAnnouncements(c.url!, tokenOf(c)))
     if ('words' in got) return { result: got.words, status: 'error' }

@@ -6,7 +6,8 @@ import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
 import { nextTextSize } from '../shared/textSize'
 import * as settings from '../core/settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
-import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, nudge, tidyOldChats } from './core'
+import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, nudge, scheduler, tidyOldChats } from './core'
+import { alarm } from '../core/runs/scheduler'
 import { answerPool, askedNow, askFromPool, dropQuestion, onAsking, setQuiet, tellLogbook, tellSettings } from './notify'
 import { Beside, BESIDE_ANSWERS, BESIDE_MINUTES } from '../core/beside'
 import { signalOtty } from './mood'
@@ -19,7 +20,7 @@ import { applyTextSize, expandPanel, getBubble, getPanel, getQuick, openSettings
 
 let tray: Tray | null = null
 /** The one timer for a pause that ends by itself (D-39). A sleeping Mac stalls it, so wake checks too. */
-let pauseTimer: NodeJS.Timeout | null = null
+const pauseEnds = alarm(scheduler, 'pause', () => checkPause())
 
 let petActions: { recall: () => void; applySettings: (s: PublicSettings) => void } | null = null
 
@@ -42,23 +43,18 @@ export function pause(choice: PauseChoice): void {
   applySettings({ workPaused: true, workPausedUntil: pauseEnd(choice) })
 }
 
-/** A pause whose time has come ends the same way as Let Otty carry on. Otherwise, the timer is set for its end. */
+/** A pause whose time has come ends the same way as Let Otty carry on. Otherwise, the alarm is set for its end. */
 export function checkPause(): void {
-  if (pauseTimer) clearTimeout(pauseTimer)
-  pauseTimer = null
+  pauseEnds(null)
   const { workPaused, workPausedUntil } = settings.getStored()
   if (!workPaused || !workPausedUntil) return
-  const left = workPausedUntil - Date.now()
-  if (left <= 0) {
-    applySettings({ workPaused: false })
-    return
-  }
-  // setTimeout's limit is about 24 days; a pause is two days at most, so this is one timer, not a poll.
-  pauseTimer = setTimeout(checkPause, left)
+  if (workPausedUntil <= Date.now()) applySettings({ workPaused: false })
+  else pauseEnds(workPausedUntil)
 }
 
 /** D-96: work beside me, started from the menus. Otty keeps quiet meanwhile. */
 export const beside = new Beside({
+  scheduler,
   changed: (on) => {
     setQuiet(on)
     signalOtty({ kind: 'beside', on })

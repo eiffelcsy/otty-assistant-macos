@@ -1,7 +1,8 @@
 import { activeProfile, activeProvider } from '../providers'
 import { getStored, hasGrant } from '../settings'
 import { chatStore, database } from '../store'
-import { toolDefs } from '../tools'
+import { currentSetup, toolDefs } from '../tools'
+import type { Scheduler } from '../runs/scheduler'
 import { JobRunner } from './runner'
 import { LIMITS } from './limits'
 import { compareWithQuestions, type UsageSummary } from '../usage'
@@ -20,11 +21,14 @@ function store(): JobStore {
   return getStored().rememberChats ? (saved ??= new SqliteJobStore(database())) : inMemory
 }
 
-export function createRunner(onChange: (news: boolean) => void, overCap: () => MonthlyCap | null, deliver?: RunnerDeps['deliver']): JobRunner {
+export function createRunner(onChange: (news: boolean) => void, overCap: () => MonthlyCap | null, deliver?: RunnerDeps['deliver'], scheduler?: Scheduler): JobRunner {
   return new JobRunner({
     store,
     provider: activeProvider,
-    tools: toolDefs,
+    tools: (allowed, delegate) => toolDefs(allowed, { ...currentSetup(), delegate }),
+    // A look-up goes to the Best model when there is one (D-25).
+    model: () => getStored().bestModel?.model ?? getStored().model,
+    scheduler,
     webOff: () => activeProfile().web === 'off',
     home: () => getStored().homeLanguage,
     held: () => getStored().workPaused,

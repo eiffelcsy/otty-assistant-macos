@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto'
 import type { StoredEvent } from './calendar/store'
+import { alarm, createScheduler, type Scheduler } from './runs/scheduler'
 
 // D-96: work beside me. A quiet session by the clock: Otty keeps the user company, then asks how it went, and the
 // answer goes on Otty's own calendar, so it shows in Today. No model call, and nothing is kept unless it's answered.
@@ -16,13 +17,16 @@ interface BesideDeps {
   /** Ask how it went. `answer` hears the pick's place in `BESIDE_ANSWERS`, or null for Not now. */
   ask(minutes: number, answer: (index: number | null) => void): void
   save(event: StoredEvent): void
+  scheduler?: Scheduler
 }
 
 export class Beside {
   private session: { start: number; end: number } | null = null
-  private timer: NodeJS.Timeout | null = null
+  private set: (at: number | null) => void
 
-  constructor(private deps: BesideDeps) {}
+  constructor(private deps: BesideDeps) {
+    this.set = alarm(deps.scheduler ?? createScheduler({ now: () => Date.now() }), 'beside', () => this.check())
+  }
 
   /** When the running session ends, or null. */
   get until(): number | null {
@@ -39,24 +43,19 @@ export class Beside {
 
   /** Over, with no question and nothing kept: Stop, or Pause everything. */
   stop(): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
+    this.set(null)
     if (!this.session) return
     this.session = null
     this.deps.changed(false)
   }
 
-  /** The timer's end, and every wake, because a sleeping Mac stalls the timer. */
+  /** The session's end. */
   check(): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
+    this.set(null)
     const s = this.session
     if (!s) return
     const left = s.end - Date.now()
-    if (left > 0) {
-      this.timer = setTimeout(() => this.check(), left)
-      return
-    }
+    if (left > 0) return this.set(s.end)
     this.stop()
     if (-left > LATE_MS) return
     this.deps.ask(Math.round((s.end - s.start) / 60_000), (index) => {

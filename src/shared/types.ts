@@ -718,6 +718,8 @@ export interface LogDetails {
   why: string
   sent: string[]
   changes: { line: string; note: string; action?: LogControl }[]
+  /** A split look-up's parts (D-100): each one's title and how far it got. */
+  parts?: { title: string; state: string }[]
   partOf?: { label: string; chatId: string }
   controls: LogControl[]
   /** A look-up's waiting question: the address it wants to read. */

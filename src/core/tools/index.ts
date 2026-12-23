@@ -8,6 +8,7 @@ import { calculateTool, forgetTool, makeChartTool, rememberTool, runDataTool, sc
 import { copyTool, openUrlTool, reminderTool } from './mac'
 import { planEventTool } from './calendar'
 import { readFileTool } from './files'
+import { delegateTool } from './delegate'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -42,7 +43,9 @@ export const TOOLS = {
   // D-117: offered only in a chat with a long file, so at the very end.
   read_file: readFileTool,
   // D-119: questions over a table, at the end.
-  run_data: runDataTool
+  run_data: runDataTool,
+  // D-100: a job's alone, at the end.
+  delegate: delegateTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))
@@ -72,16 +75,16 @@ export async function runTool(name: string, args: Args, ctx: ToolContext, callId
   // A resumed job reruns its unanswered call, which may already have run before a restart.
   if (ctx.runId && needsOnce(name) && !(await ctx.claims?.claim(ctx.runId, callId))) return { result: 'This was already done once, so it wasn’t done again.', status: 'denied' }
   // D-46: a change is written down before it runs, and marked once it's done.
-  if (safetyOf(name)?.changes === 'nothing') return runOne(tool, args, ctx)
+  if (safetyOf(name)?.changes === 'nothing') return runOne(tool, args, ctx, callId)
   const done = begin({ tool: name, ...ctx.cause, summary: tool.label(args).label, undo: tool.undo ?? 'none' })
-  const out = await runOne(tool, args, ctx)
+  const out = await runOne(tool, args, ctx, callId)
   done({ status: out.status === 'error' ? 'failed' : out.status, summary: out.result, ...(out.undo ? { ref: out.undo.ref, undoLabel: out.undo.label } : {}) })
   return out
 }
 
-async function runOne(tool: Tool, args: Args, ctx: ToolContext): Promise<ToolOutcome> {
+async function runOne(tool: Tool, args: Args, ctx: ToolContext, callId: string): Promise<ToolOutcome> {
   try {
-    return await tool.run(args, ctx)
+    return await tool.run(args, ctx, callId)
   } catch (err) {
     if (err instanceof ToolPause) throw err
     return { result: `Tool failed: ${(err as Error).message}`, status: 'error' }

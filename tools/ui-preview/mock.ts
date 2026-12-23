@@ -643,6 +643,12 @@ function logSources(): LogSources {
   return {
     now: Date.now(),
     jobs: empty ? [] : live ? [...jobSample, running, { ...running, id: 'j10', title: 'Ryokan near Kyoto station', lookups: 5, note: undefined }] : jobSample,
+    // D-100: a look-up split into parts.
+    parts: [
+      job('j2a', 'Battery life in reviews', { status: 'done', parentId: 'j2' }),
+      job('j2b', 'Prices in Singapore this week', { status: 'waiting', parentId: 'j2' }),
+      job('j2c', 'Repairability', { status: 'working', parentId: 'j2' })
+    ],
     held: scene === 'logbook-paused' || scene === 'home-paused',
     pausedUntil: scene === 'logbook-paused' || scene === 'home-paused' ? Date.now() + 3 * 3.6e6 : null,
     overCap: false,

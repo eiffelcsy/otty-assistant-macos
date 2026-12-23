@@ -16,6 +16,8 @@ import { MemorySentLog, setSentLog, SqliteSentLog } from '../core/sent'
 import { setLocalOnly } from '../core/net'
 import { activeProfile, activeProvider } from '../core/providers'
 import { MemoryLedger, setLedger, SqliteLedger } from '../core/ledger'
+import { MemoryRunCosts, MemoryRunLog, setRunLog, SqliteRunCosts, SqliteRunLog } from '../core/runs/log'
+import { createScheduler } from '../core/runs/scheduler'
 import { forgetHidden } from '../core/hiddenLines'
 import { forgetFiles } from '../core/files/library'
 import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from '../core/pebbles'
@@ -98,6 +100,23 @@ export function ledger() {
   }
 }
 setLedger(ledger, () => logged())
+
+/** What happened and what each request used (D-100), kept like the ledger. */
+let savedRuns: { log: SqliteRunLog; costs: SqliteRunCosts } | null = null
+const unsavedRuns = { log: new MemoryRunLog(), costs: new MemoryRunCosts() }
+function runs() {
+  if (!settings.getStored().rememberChats) return unsavedRuns
+  try {
+    return (savedRuns ??= { log: new SqliteRunLog(database()), costs: new SqliteRunCosts(database()) })
+  } catch (err) {
+    console.error('Could not open the event log', err)
+    return unsavedRuns
+  }
+}
+setRunLog(() => runs().log, () => runs().costs)
+
+/** D-100: the one timer for everything that happens by the clock. */
+export const scheduler = createScheduler({ now: () => Date.now() })
 
 /** Kept Pebbles (D-77): always in `otty.db` once it opens, whatever "Remember my chats" says; memory only if it fails. */
 let savedPebbles: SqlitePebbles | null = null
@@ -199,9 +218,11 @@ export async function logbookSources(): Promise<LogSources> {
   const { workPaused, workPausedUntil } = settings.getStored()
   const chats = new Map((await chatStore().list({ limit: 500 }).catch(() => [])).map((c) => [c.id, c.title]))
   for (const t of chat.running()) chats.set(t.threadId, t.title)
+  const all = await jobs.all()
   return {
     now: Date.now(),
-    jobs: await jobs.all(),
+    jobs: all.filter((j) => !j.parentId),
+    parts: all.filter((j) => j.parentId),
     held: workPaused,
     pausedUntil: workPausedUntil ?? null,
     overCap: overCap() !== null,
@@ -246,10 +267,11 @@ export const jobs = createRunner((news) => void activityChanged(news), overCap, 
   const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
   if (delivered) speak(job.sourceThread!, reportLine(job.title))
   return delivered
-})
+}, scheduler)
 
 /** D-93: the morning note, made from the same sources as Home. */
 export const morning = createMorning({
+  scheduler,
   time: () => settings.getStored().morningNote,
   made: () => settings.getStored().morningMade?.day ?? null,
   markMade: (day, chatId) => settings.saveMorningMade(day, chatId),
@@ -281,6 +303,7 @@ export const morning = createMorning({
 
 /** D-97: one thing due on Canvas, brought up once from the pool, with free time to put aside for it. */
 export const nudge = createNudge({
+  scheduler,
   days: () => settings.getStored().deadlineNudge,
   silent: () => settings.getStored().workPaused || settings.getStored().petMode === 'quiet',
   busy: busyAsking,
@@ -316,6 +339,10 @@ export async function forgetAllChats(): Promise<void> {
   unsavedSent.clear()
   ledger().clear()
   unsavedLedger.clear()
+  for (const r of [runs(), unsavedRuns]) {
+    r.log.clear()
+    r.costs.clear()
+  }
   forgetHidden()
   forgetFiles()
 }
@@ -328,6 +355,7 @@ export async function deleteChat(id: string): Promise<void> {
   await chatStore().delete(id)
   sentLog().forgetChat(id)
   ledger().forgetChat(id)
+  runs().costs.forget(runs().log.forgetChat(id))
   pebbles().chatGone(id)
   if (open) forward({ type: 'reset' })
 }
@@ -358,6 +386,8 @@ export async function tidyOldChats(): Promise<void> {
     await jobs.prune(cutoff)
     sentLog().prune(cutoff)
     ledger().prune(cutoff)
+    runs().log.prune(cutoff)
+    runs().costs.prune(cutoff)
   }
 }
 

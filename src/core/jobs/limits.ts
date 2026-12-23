@@ -14,6 +14,8 @@ export interface Limits {
   staleMs: number
   /** Jobs waiting their turn. */
   queue: number
+  /** Jobs running at once. */
+  together: number
   /** Repeating looks at once (D-34). Each comes round at most once a day. */
   series: number
 }
@@ -27,6 +29,7 @@ export const LIMITS: Limits = {
   retryMs: [5_000, 20_000, 60_000],
   staleMs: 24 * 3_600_000,
   queue: 5,
+  together: 3,
   series: 3
 }
 

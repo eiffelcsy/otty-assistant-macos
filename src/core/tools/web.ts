@@ -7,6 +7,7 @@ import { send } from '../net'
 import { maskSecrets } from '../../shared/secrets'
 import { permit } from '../policy'
 import { pageCard, searchCard } from '../cards'
+import { onSites } from '../runs/scope'
 import { declined, hostOf, text, type Setup, type Tool, type ToolContext } from './types'
 import { LOOKUP_PLACES } from '../../shared/services'
 
@@ -39,6 +40,8 @@ type Noter = (service: string, host: string) => void
 function noter(ctx: ToolContext, kind: 'search' | 'page', what: string): Noter {
   return (service, host) => record({ kind, service, host, local: false, what, ...ctx.sent })
 }
+
+const OFF_LIST = 'That site isn’t on this one’s list.'
 
 const offWeb = { result: 'Web lookups are off with this model.', status: 'error' } as const
 
@@ -104,7 +107,8 @@ export const readPageTool: Tool = {
   label: (args) => ({ icon: 'book-open-reader', label: `Reading ${hostOf(text(args, 'url'))}` }),
   async run(args, ctx) {
     if (webOff()) return offWeb
-    const web = webConfig()
+    // A run held to a list reads from the Mac, where every redirect can be checked against it.
+    const web = ctx.sites ? null : webConfig()
     let url: string
     try {
       // Parsed before the check, as the reader will parse it: `https:evil.com` or a leading space is still an address.
@@ -113,11 +117,12 @@ export const readPageTool: Tool = {
       if (err instanceof WebError) return { result: err.message, status: 'error' }
       throw err
     }
+    if (!onSites(new URL(url), ctx.sites)) return { result: OFF_LIST, status: 'error' }
     if (!(await permit('read_page', ctx, () => pageCard('read', url), url))) return declined
     noter(ctx, 'page', url)(web ? DEEPSEEK : LOOKUP_PLACES.page, web ? hostOf(web.baseUrl) : hostOf(url))
     try {
       // Someone else's page can hold a key too (a leaked config, a paste site), and it shouldn't be passed on.
-      return { result: maskSecrets(await (web ? deepseekFetch(web, url) : readPageFromMac(url))).text, status: 'done' }
+      return { result: maskSecrets(await (web ? deepseekFetch(web, url) : readPageFromMac(url, undefined, undefined, (next) => onSites(next, ctx.sites)))).text, status: 'done' }
     } catch (err) {
       if (err instanceof WebError) return { result: err.message, status: 'error' }
       throw err

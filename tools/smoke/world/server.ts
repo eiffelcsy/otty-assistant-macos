@@ -307,6 +307,14 @@ export class World {
       return this.fail(res, `no reply scripted for: ${text.slice(0, 120)}`, format)
     }
     const turn = script.turns[script.used++]
+    const send = () => this.respond(res, body, format, turn)
+    if (!turn.delayMs) return send()
+    const timer = setTimeout(send, turn.delayMs)
+    res.on('close', () => clearTimeout(timer))
+  }
+
+  private respond(res: ServerResponse, body: ModelBody, format: ModelFormat, turn: Turn): void {
+    const complete = format === 'anthropic' ? anthropicComplete : openAiComplete
     if (turn.status) return (format === 'anthropic' ? anthropicError : openAiError)(res, turn.status, turn.error ?? 'scripted failure')
     if (!body.stream) return complete(res, turn, body)
     if (format === 'anthropic') anthropicStream(res, turn, body)
