@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from '../store/sqlite'
 import type { Usage } from '../providers/types'
 import { maskSecrets } from '../../shared/secrets'
 
@@ -124,7 +124,7 @@ const fromRow = (r: Row): RunEvent => ({
 })
 
 export class SqliteRunLog implements RunLog {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   add(e: Omit<RunEvent, 'id'>): number {
     const { lastInsertRowid } = this.db
@@ -215,7 +215,7 @@ export class MemoryRunLog implements RunLog {
 }
 
 export class SqliteRunCosts implements RunCosts {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   spent(runId: string, model: string, usage: Usage): void {
     const s = split(usage)

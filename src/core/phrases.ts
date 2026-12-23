@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from './store/sqlite'
 import { maskSecrets } from '../shared/secrets'
 import { schedule } from '../shared/practice'
 import type { AnswerLanguage, ChatMessage, Phrase, PracticeAnswer } from '../shared/types'
@@ -40,7 +40,7 @@ const COLUMNS = 'id, term, lang, meaning, example, source, due_at, days, ease, s
 const fromRow = ({ due_at, created_at, lang, ...r }: Row): Phrase => ({ ...r, lang: lang as AnswerLanguage, dueAt: due_at, createdAt: created_at })
 
 export class SqlitePhrases implements PhraseStore {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   save(p: NewPhrase, now = Date.now()): void {
     this.db
@@ -53,7 +53,7 @@ export class SqlitePhrases implements PhraseStore {
   }
 
   answer(id: string, answer: PracticeAnswer, now = Date.now()): void {
-    const row = this.db.prepare(`select ${COLUMNS} from phrases where id = ?`).get(id) as unknown as Row | undefined
+    const row = this.db.prepare(`select ${COLUMNS} from phrases where id = ?`).get(id) as Row | undefined
     if (!row) return
     const next = schedule(row, answer, now)
     this.db

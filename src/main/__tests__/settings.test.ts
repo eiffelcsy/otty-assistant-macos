@@ -209,6 +209,13 @@ describe('a settings file that goes wrong', () => {
     expect(JSON.parse(readFileSync(file(), 'utf8'))).toMatchObject({ thinking: true })
   })
 
+  it('keeps the key to the saved chats when the rest is damaged (D-101)', async () => {
+    writeFileSync(file(), '{"dbKey": "QUJD", "apiKeys": {"deepseek"')
+    const s = await launch()
+    s.getPublic()
+    expect(JSON.parse(readFileSync(file(), 'utf8'))).toMatchObject({ dbKey: 'QUJD' })
+  })
+
   it('is left whole when a save fails part way', async () => {
     const s = await launch({ apiKeys: { deepseek: { enc: locked('key') } } })
     mkdirSync(`${file()}.tmp`) // the new copy can't be written

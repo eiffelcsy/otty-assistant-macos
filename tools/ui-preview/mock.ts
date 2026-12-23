@@ -35,7 +35,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers) (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers) (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -156,6 +156,7 @@ const settings: PublicSettings = {
   uiShown,
   grants: scene === 'settings-privacy' ? [{ tool: 'read_page', host: 'www.nus.edu.sg', at: Date.now() }] : [],
   databaseFailed: false,
+  dataLocked: true,
   takenHotkeys: q.get('taken') || scene === 'settings-keys' ? ['Command+Alt+Shift+Space'] : [],
   onboarded: scene !== 'onboarding',
   shareAppContext: true,
@@ -827,6 +828,12 @@ const api: OttyApi = {
   },
   setDraft: () => {},
   setSetting: async (key, value) => ({ ...Object.assign(settings, { [key]: value }) }),
+  backUpData: async () => ({ id: 'saved', folder: 'Documents' }),
+  pickBackup: async () => ({ id: 'picked', name: 'Otty backup 2026-11-12.ottybackup' }),
+  lookAtBackup: async () => ({ made: new Date('2026-11-12T09:00:00+08:00').getTime(), chats: 214, notes: 36 }),
+  restoreBackup: async () => null,
+  exportData: async () => ({ id: 'saved', folder: 'Documents' }),
+  revealData: async () => {},
   settingsCounts: async () => ({ chats: 142, olderThan: { '30d': 23, '1y': 4, forever: 0 }, notes: 18, pebbles: scene === 'pouch-empty' ? 0 : POUCH_SAMPLE.length }),
   testConnection: async () => ({ ok: true, message: 'Connected to deepseek-flash! Otty is ready to help.' }),
   getPermissions: async () => ({ platform: 'darwin', accessibility: true, screen: scene === 'near' || scene === 'cap' }),
@@ -1163,7 +1170,7 @@ const api: OttyApi = {
     if (scene.startsWith('settings') || scene === 'provider' || scene.startsWith('connections')) setTimeout(() => cb({ context: null, notice: 'open-settings' }), 80)
     // D-61: `&section=you|keys|privacy|usage|conn|help` opens a section; the other settings scenes set one up.
     const titles: Record<string, string> = { you: 'You & Otty', tiles: 'My tiles', keys: 'Shortcuts', privacy: 'Privacy', usage: 'Usage & limit', links: 'Connections', conn: 'Connection', help: 'Help' }
-    const setUp: Record<string, string> = { 'settings-feedback': 'help', 'settings-retention': 'privacy', 'settings-recording': 'keys', 'settings-broken': 'conn', 'settings-best': 'conn', 'settings-best-local': 'conn', provider: 'conn', connections: 'links', 'connections-add': 'links', 'connections-mcp': 'links', 'connections-off': 'links' }
+    const setUp: Record<string, string> = { 'settings-feedback': 'help', 'settings-retention': 'privacy', 'settings-backup': 'privacy', 'settings-restore': 'privacy', 'settings-recording': 'keys', 'settings-broken': 'conn', 'settings-best': 'conn', 'settings-best-local': 'conn', provider: 'conn', connections: 'links', 'connections-add': 'links', 'connections-mcp': 'links', 'connections-off': 'links' }
     const section = setUp[scene] ?? (titles[scene.replace('settings-', '')] ? scene.replace('settings-', '') : null)
     // React runs this twice in development, so each press happens once.
     // `exact` matches a section by its whole title: "Connection" is also the start of "Connections" (D-54).
@@ -1186,6 +1193,18 @@ const api: OttyApi = {
     if (scene === 'connections-mcp') setTimeout(() => press('.set-row', 'Linear'), 240)
     // D-79: the feedback sheet open, with the log ticked, so the preview shows.
     if (scene === 'settings-feedback') setTimeout(() => (press('.set-row', 'Send feedback'), setTimeout(() => document.querySelector<HTMLInputElement>('.set-conn input[type="checkbox"]')?.click(), 240)), 240)
+    if (scene === 'settings-backup') setTimeout(() => press('.set-row .btn', 'Back up…'), 240)
+    if (scene === 'settings-restore')
+      setTimeout(() => {
+        press('.set-row .btn', 'Restore…')
+        setTimeout(() => {
+          const box = document.querySelector<HTMLInputElement>('.data-card input')
+          if (!box) return
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'correct horse')
+          box.dispatchEvent(new Event('input', { bubbles: true }))
+          setTimeout(() => press('.data-card .btn', 'Look inside'), 80)
+        }, 240)
+      }, 240)
     if (scene === 'settings-retention')
       setTimeout(() => {
         const keep = document.querySelector<HTMLSelectElement>('select[aria-label="Keep chats for"]')

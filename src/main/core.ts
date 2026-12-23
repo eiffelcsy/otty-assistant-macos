@@ -5,7 +5,7 @@ import type { ActivityItem, Capture, Grant } from '../shared/types'
 import * as settings from '../core/settings'
 import { macSettings } from './settingsOnMac'
 import { captureWholeScreen, withWindowsHidden } from './capture'
-import { chatStore, database, pruneOldChats, setDataFolder } from '../core/store'
+import { chatStore, database, forgetReplaced, pruneOldChats, setDataFolder } from '../core/store'
 import { ChatSession } from '../core/llm'
 import { liveDeps } from './sessionDeps'
 import { loadMath } from '../core/math'
@@ -364,6 +364,7 @@ export async function forgetAllChats(): Promise<void> {
   }
   forgetHidden()
   forgetFiles()
+  forgetReplaced()
 }
 
 /** One chat deleted: its jobs, its rows in what left the Mac, and the chat itself. */

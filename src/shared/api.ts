@@ -140,6 +140,13 @@ export const CHANNELS = {
   'settings:save': { method: 'saveSettings', views: CHAT, args: [savable] },
   'settings:set': { method: 'setSetting', views: PANEL, args: [oneOf(...Object.keys(SETTABLE)), (x) => x !== undefined] },
   'grants:remove': { method: 'removeGrant', views: PANEL, args: [oneOf('read_page', 'open_url'), text(260)] },
+  // D-101: your data goes with you. Main shows the Mac's panels and keeps the paths; a passphrase is never logged.
+  'data:backup': { method: 'backUpData', views: PANEL, args: [text(1000)] },
+  'data:restore-pick': { method: 'pickBackup', views: PANEL, args: [] },
+  'data:restore-look': { method: 'lookAtBackup', views: PANEL, args: [id, text(1000)] },
+  'data:restore': { method: 'restoreBackup', views: PANEL, args: [id, text(1000)] },
+  'data:export': { method: 'exportData', views: PANEL, args: [] },
+  'data:reveal': { method: 'revealData', views: PANEL, args: [id] },
   'settings:counts': { method: 'settingsCounts', views: PANEL, args: [] },
   'settings:test': { method: 'testConnection', views: PANEL, args: [] },
   'permissions:get': { method: 'getPermissions', views: PANEL, args: [] },

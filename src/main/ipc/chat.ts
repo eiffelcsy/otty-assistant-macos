@@ -1,5 +1,5 @@
 import type { AnswerLanguage, Capture, FileProgress, PanelOpenPayload, SendOptions, Twist } from '../../shared/types'
-import { chatStore } from '../../core/store'
+import { chatStore, forgetReplaced } from '../../core/store'
 import { discardFile, pickFiles, readFile, registerFiles } from '../files'
 import { explainTerm } from '../../core/chat/background'
 import { hiddenLines } from '../../core/hiddenLines'
@@ -77,6 +77,8 @@ export function registerChat(): void {
     phraseStore().clear()
     // D-113: know-how is something Otty knows too.
     knowhowStore().clear()
+    // A database a restore kept aside holds the old notes too.
+    forgetReplaced()
   })
   handle('memory:undo', (_e, answerId: string, memoryId: number) => chat.undoMemory(answerId, memoryId))
   handle('memory:open', () => {

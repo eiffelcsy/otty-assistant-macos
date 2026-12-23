@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from '../store/sqlite'
 import { applyChanges, diffBlocks, docPreview, rebase } from '../../shared/docs/blocks'
 import type { DocKind, DocProposal, DocSummary, DocVersion, DocVersionInfo, DocView, OttyDoc } from '../../shared/types'
 
@@ -314,7 +314,7 @@ const fromRow = (r: DocRow): OttyDoc => ({ id: r.id, kind: r.kind, title: r.titl
 const headFrom = (r: Omit<VersionRow, 'content'>): DocHead => ({ docId: r.doc_id, n: r.n, base: r.base, madeBy: r.made_by, status: r.status, note: r.note, at: r.at })
 
 export class SqliteDocs implements DocRows {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   all(): OttyDoc[] {
     return (this.db.prepare(`select ${DOC_COLS} from docs`).all() as unknown as DocRow[]).map(fromRow)
@@ -341,7 +341,7 @@ export class SqliteDocs implements DocRows {
   }
 
   version(id: string, n: number): DocVersion | undefined {
-    const row = this.db.prepare('select doc_id, n, base, content, made_by, status, note, at from doc_versions where doc_id = ? and n = ?').get(id, n) as unknown as VersionRow | undefined
+    const row = this.db.prepare('select doc_id, n, base, content, made_by, status, note, at from doc_versions where doc_id = ? and n = ?').get(id, n) as VersionRow | undefined
     return row && { ...headFrom(row), body: row.content }
   }
 

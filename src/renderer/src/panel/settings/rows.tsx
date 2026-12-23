@@ -6,13 +6,14 @@ import { keyWords, prettyKey } from '../../lib/keys'
 // change. Kinds: switch, choice, link, value, keys and hold.
 
 /** A labelled box of rows. `found` makes the row with that id glow once, after Find a setting. */
-export function Group({ label, children }: { label: string; children: ReactNode }) {
+export function Group({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
   const id = useId()
   return (
     <div className="set-group" role="group" aria-labelledby={id}>
       <div className="set-group__label" id={id}>
         {label}
       </div>
+      {note && <p className="set-group__note">{note}</p>}
       <div className="set-group__box">{children}</div>
     </div>
   )

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from './store/sqlite'
 import { hunks, isChange, wordDiff } from '../shared/diff'
 import { isMostlyHan } from '../shared/script'
 import { maskSecrets } from '../shared/secrets'
@@ -71,7 +71,7 @@ export interface SlipStore {
 }
 
 export class SqliteSlips implements SlipStore {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   add(lang: string, { was, now, kind }: Pair, at = Date.now()): void {
     this.db
@@ -82,8 +82,7 @@ export class SqliteSlips implements SlipStore {
   recurring(lang?: string): Slip[] {
     return this.db
       .prepare('select id, lang, was, now, kind, count from slips where count >= 2 and (? is null or lang = ?) order by count desc, last_at desc')
-      .all(lang ?? null, lang ?? null)
-      .map((r) => ({ ...r }) as unknown as Slip)
+      .all(lang ?? null, lang ?? null) as Slip[]
   }
 
   remove(id: number): void {

@@ -1,7 +1,5 @@
 // Background looks (D-22, D-47): the card, the Logbook (D-63), the otter's marks, and a job that outlives a lost connection,
 // sleep, a quit and a forgotten chat. A job's own model rounds are scripted replies matched on its brief.
-import { readdirSync, readFileSync } from 'fs'
-import { join } from 'path'
 import type { Page } from '@playwright/test'
 import { expect, ONBOARDED, test, type Otty } from '../fixtures'
 import { lookEntry, openEntry, openLogbook } from '../logbook'
@@ -288,11 +286,8 @@ test.describe('forgetting', () => {
       await expect(panel.getByText('Report: nothing of this is kept.')).toBeVisible()
 
       await otty.relaunch()
-      const files = readdirSync(otty.home).filter((f) => f.startsWith('otty.db'))
-      for (const f of files) {
-        const bytes = readFileSync(join(otty.home, f)).toString('latin1')
-        for (const words of ['Japan Rail Pass', 'Japan rail passes', 'nothing of this is kept', 'Compare the Japan']) expect(bytes, `${f} holds “${words}”`).not.toContain(words)
-      }
+      const bytes = await otty.databaseBytes()
+      for (const words of ['Japan Rail Pass', 'Japan rail passes', 'nothing of this is kept', 'Compare the Japan']) expect(bytes, `otty.db holds “${words}”`).not.toContain(words)
       const again = await otty.openPanel()
       await openLogbook(again)
       await expect(look(again)).toHaveCount(0)

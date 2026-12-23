@@ -1,10 +1,10 @@
 import { chmodSync, mkdirSync } from 'fs'
 import { dirname } from 'path'
-import { DatabaseSync } from 'node:sqlite'
+import { openFile, type Db } from './sqlite'
 
 // Otty's local database (D-3): `userData/otty.db`. Saved chats live here, and so will the things Otty learns
 // about the user (issue #17) and intent feedback (D-1). One file, so "forget everything" is one place.
-// Built-in `node:sqlite`: no native module to rebuild for Electron.
+// Encrypted with a key the Keychain holds (D-101), through libsql, which is a Node-API module: nothing to rebuild for Electron.
 
 /**
  * Schema migrations, applied in order. `PRAGMA user_version` is the number already applied.
@@ -558,9 +558,9 @@ export const SCHEMA_VERSION = MIGRATIONS.length
 export const CHAT_SEARCH_DDL = "create virtual table chat_search using fts5(text, tokenize = 'trigram')"
 
 /** Opens (creating if needed) and migrates the database. `:memory:` works for tests and as a fallback. */
-export function openDatabase(file: string): DatabaseSync {
+export function openDatabase(file: string, key: string | null = null): Db {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
-  const db = new DatabaseSync(file)
+  const db = openFile(file, key)
   if (file !== ':memory:') chmodSync(file, 0o600)
   db.exec(`
     -- Only takes effect on a new, empty file: lets pruning hand pages back with a cheap incremental_vacuum.
@@ -571,6 +571,8 @@ export function openDatabase(file: string): DatabaseSync {
     pragma foreign_keys = on;
     pragma busy_timeout = 2000;
     pragma temp_store = memory;
+    -- A page read again isn't decrypted again (D-101).
+    pragma cache_size = -16000;
     -- Deleted chats are overwritten with zeros, not just unlinked.
     pragma secure_delete = on;
   `)
@@ -579,20 +581,21 @@ export function openDatabase(file: string): DatabaseSync {
 }
 
 /** After deleting: return free pages to the OS and fold the WAL back in, so nothing deleted lingers in either. */
-export function compact(db: DatabaseSync): void {
+export function compact(db: Db): void {
   db.exec('pragma incremental_vacuum; pragma wal_checkpoint(truncate);')
 }
 
 /** On quit: let SQLite refresh its query planner statistics (cheap, and only where they're stale). */
-export function closeDatabase(db: DatabaseSync): void {
+export function closeDatabase(db: Db): void {
   try {
-    db.exec('pragma optimize')
+    // Folded in now: libsql's close leaves the write-ahead log behind.
+    db.exec('pragma optimize; pragma wal_checkpoint(truncate);')
   } finally {
     db.close()
   }
 }
 
-function migrate(db: DatabaseSync): void {
+function migrate(db: Db): void {
   const { user_version: from } = db.prepare('pragma user_version').get() as { user_version: number }
   if (from > MIGRATIONS.length) throw new Error(`otty.db is from a newer Otty (schema ${from})`)
   for (let v = from; v < MIGRATIONS.length; v++) {
@@ -604,7 +607,7 @@ function migrate(db: DatabaseSync): void {
 }
 
 /** Runs `fn` in a transaction, rolling back if it throws. */
-export function transaction<T>(db: DatabaseSync, fn: () => T): T {
+export function transaction<T>(db: Db, fn: () => T): T {
   db.exec('begin')
   try {
     const out = fn()

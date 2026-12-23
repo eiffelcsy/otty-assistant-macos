@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from './store/sqlite'
 import type { KeptPebble, PebbleKind, PebbleSource } from '../shared/pebbles'
 import type { PouchItem } from '../shared/types'
 import { parseChecklist } from '../shared/checklist'
@@ -65,7 +65,7 @@ function ticks(json: string): boolean[] {
 }
 
 export class SqlitePebbles implements PebbleStore {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   keep(p: KeptPebble): void {
     // A re-keep updates the Pebble but keeps its shelf, so only a fresh keep (or an undo) sets one.

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from './store/sqlite'
 import { monthStart } from '../shared/cap'
 
 // The usage meter (D-30): how much Otty has asked of the user's AI service, so spending is never a surprise. Only
@@ -43,7 +43,7 @@ const dayNumber = (d: Date) => d.getFullYear() * 10_000 + (d.getMonth() + 1) * 1
 
 /** Kept in `counters` (kind `usage`), next to habits but never forgotten with them. */
 export class UsageMeter implements UsageSink {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   add(key: UsageKey, n: number, now = new Date()): void {
     this.db

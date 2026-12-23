@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from '../store/sqlite'
 
 // D-73: Otty's own events. In `otty.db` (kept whatever "Remember my chats" says), or in memory when the database
 // can't be opened. No electron here, so it's tested on its own.
@@ -55,14 +55,14 @@ const fromRow = (r: Row): StoredEvent => ({
 })
 
 export class SqliteEventStore implements EventStore {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   range(from: number, to: number): StoredEvent[] {
     return (this.db.prepare('select * from events where start < ? and "end" > ? order by start, title').all(to, from) as unknown as Row[]).map(fromRow)
   }
 
   get(id: string): StoredEvent | undefined {
-    const row = this.db.prepare('select * from events where id = ?').get(id) as unknown as Row | undefined
+    const row = this.db.prepare('select * from events where id = ?').get(id) as Row | undefined
     return row ? fromRow(row) : undefined
   }
 

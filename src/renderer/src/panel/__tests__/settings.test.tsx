@@ -11,6 +11,7 @@ const base: PublicSettings = {
   needsKey: true,
   savedKeys: ['deepseek'],
   keychain: true,
+  dataLocked: true,
   readsPages: true,
   apiFormat: 'auto',
   baseUrl: 'https://api.deepseek.com',

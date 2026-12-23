@@ -13,6 +13,7 @@ import { prettyKey } from '../../lib/keys'
 import { howTo } from './help'
 import { Connections } from './Connections'
 import { MyTiles } from './Tiles'
+import { YourData } from './YourData'
 import { ChoiceRow, CustomRow, Group, HoldButton, HoldRow, KeysRow, LinkRow, SwitchRow, ValueRow } from './rows'
 
 /** D-93: Off, or the times main accepts, as the Mac writes them ("7:30 AM"). */
@@ -79,6 +80,9 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'forgetChats', section: 'privacy', title: 'Forget all chats', words: 'delete clear' },
   { id: 'forgetNotes', section: 'privacy', title: 'Forget everything in the Notebook', words: 'memory delete clear' },
   { id: 'forgetPouch', section: 'privacy', title: 'Forget my Pouch', words: 'pebbles kept delete clear' },
+  { id: 'backup', section: 'privacy', title: 'Back up', words: 'backup save copy passphrase 備份' },
+  { id: 'restore', section: 'privacy', title: 'Restore a backup', words: 'backup move new mac 還原' },
+  { id: 'export', section: 'privacy', title: 'Export as files', words: 'download markdown move take data 匯出' },
   { id: 'monthlyCap', section: 'usage', title: 'Set a monthly limit', words: 'cap budget cost' },
   { id: 'usage', section: 'usage', title: 'This month', words: 'questions cost usage' },
   { id: 'service', section: 'conn', title: 'Your AI service', words: 'api key model deepseek claude openai' },
@@ -211,7 +215,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
 
   if (!section) {
     const terms = parseQuery(query)
-    const hits = terms.length ? FINDABLE.filter((f) => terms.every((t) => findRanges(`${f.title} ${f.words ?? ''}`, [t]).length)) : null
+    const hits = terms.length ? FINDABLE.filter((f) => terms.every((term) => findRanges(`${f.title} ${t(f.title)} ${f.words ?? ''}`, [term]).length)) : null
     return (
       <div className="settings">
         <label className="set-find">
@@ -229,7 +233,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
             ? hits.map((h) => (
                 <button key={h.id} className="set-row set-row--tap" onClick={() => open(h.section, h.id)}>
                   <span className="set-row__text">
-                    <Marked text={h.title} terms={terms} />
+                    <Marked text={t(h.title)} terms={terms} />
                     <span className="set-row__desc">{SECTIONS.find((s) => s.id === h.section)!.title}</span>
                   </span>
                 </button>
@@ -580,6 +584,7 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
         <LinkRow {...row('sent')} title="See what left my Mac" onClick={() => onOpenLogbook('sent')} />
         <LinkRow {...row('changed')} title="See what Otty changed" onClick={() => onOpenLogbook('changed')} />
       </Group>
+      <YourData settings={settings} row={row} />
       <Group label="Can’t be undone">
           {chatsRow && (
             <HoldRow

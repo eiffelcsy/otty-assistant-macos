@@ -1,4 +1,4 @@
-import type { DatabaseSync, StatementSync } from 'node:sqlite'
+import type { Db, Stmt } from './sqlite'
 import type { ChatMessage, ChatSearchHit, ChatSummary } from '../../shared/types'
 import type { Message } from '../providers'
 import { CHAT_SEARCH_DDL, compact, transaction } from './db'
@@ -42,10 +42,10 @@ export class SqliteChatStore implements ChatStore {
     | 'list'
     | 'deleteChat'
     | 'pruneChats',
-    StatementSync
+    Stmt
   >
 
-  constructor(private db: DatabaseSync) {
+  constructor(private db: Db) {
     const p = (sql: string) => db.prepare(sql)
     this.q = {
       upsertChat: p(

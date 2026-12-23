@@ -6,7 +6,7 @@
  * The test reaches it through `globalThis.__ottySmoke`, in main only: no preload exposes it, so no page can.
  */
 import { join } from 'path'
-import { app, nativeTheme, powerMonitor } from 'electron'
+import { app, nativeTheme, powerMonitor, safeStorage } from 'electron'
 import { blocked, guardProcesses, guardRenderers, guardSockets } from './hermetic'
 import { installNet, netState } from './net'
 import { calls, clickTray, dialogs, installMac, mac, macProcess, macSpawn, notifications, press, shortcuts, trayItems } from './mac'
@@ -61,6 +61,8 @@ const control = {
   clickNotification: (index: number) => notifications.at(index)?.emit('click'),
   nextOpen: (paths: string[]) => void dialogs.open.push(paths),
   nextSave: (path: string) => void dialogs.save.push(path),
+  /** Opens what the mock keychain locked, so a spec can read the encrypted database (D-101). */
+  unlock: (locked: string) => safeStorage.decryptString(Buffer.from(locked, 'base64')),
   offline: (on: boolean) => void (netState.offline = on),
   shiftClock,
   power: (event: 'suspend' | 'resume') => powerMonitor.emit(event),

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from './store/sqlite'
 import { findRanges, fold, parseQuery } from '../shared/match'
 import { maskSecrets } from '../shared/secrets'
 import { database } from './store'
@@ -36,7 +36,7 @@ export interface KnowhowStore {
 export const taskWords = (question: string): string => maskSecrets(question.replace(/\s+/g, ' ').trim()).text.slice(0, 120)
 
 export class SqliteKnowhow implements KnowhowStore {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   worked(k: Saved): void {
     const steps = JSON.stringify(k.steps)
