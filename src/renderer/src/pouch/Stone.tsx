@@ -112,7 +112,7 @@ export function DocStone({ doc, onOpen }: { doc: DocSummary; onOpen: () => void 
   return (
     <button className="stone" aria-label={`${title}, ${kind}`} title={title} onClick={onOpen}>
       <span className="stone__pic">
-        <span className="stone__doc">{doc.preview}</span>
+        <span className={`stone__doc${doc.kind === 'sheet' ? ' stone__doc--sheet' : ''}`}>{doc.preview}</span>
       </span>
       <span className="stone__kind">
         <Icon name={glyph} />

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { DocsContext } from '../docs/context'
 import type { FileAttachment, FileKind } from '../../../shared/types'
 import type { Chip } from '../lib/useAttachments'
 import { HiddenSheet } from './HiddenSheet'
@@ -107,12 +108,37 @@ export function FileList({ files }: { files: FileAttachment[] }) {
             <span className="file-chip__name">{f.name}</span>
             <span className="file-chip__detail">{f.note ?? detail(f)}</span>
           </span>
+          {(f.kind === 'xlsx' || /\.(csv|tsv)$/i.test(f.name)) && <OpenAsSheet file={f} />}
         </div>
       ))}
       {files.map((f) => (
         <FileHidden key={f.id} file={f} />
       ))}
     </div>
+  )
+}
+
+/** An attached spreadsheet, made into a sheet of Otty's (D-118c). Not in the quick view, which has no page. */
+function OpenAsSheet({ file }: { file: FileAttachment }) {
+  const open = useContext(DocsContext)
+  const [error, setError] = useState('')
+  if (!open) return null
+  return (
+    <>
+      <button
+        className="icon-btn icon-btn--sm"
+        title={t('Open as a sheet')}
+        aria-label={t('Open as a sheet')}
+        onClick={() => void window.otty.sheetFromFile(file.id).then((r) => ('id' in r ? open(r.id) : setError(r.error)))}
+      >
+        <Icon name="table" />
+      </button>
+      {error && (
+        <span className="file-chip__error" role="status">
+          {error}
+        </span>
+      )}
+    </>
   )
 }
 

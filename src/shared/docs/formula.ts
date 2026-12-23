@@ -11,7 +11,7 @@ export class CellError {
 export type Value = number | string | boolean | CellError | null
 
 export const colName = (c: number): string => (c < 26 ? '' : String.fromCharCode(64 + Math.floor(c / 26))) + String.fromCharCode(65 + (c % 26))
-const colIndex = (name: string): number => [...name.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1
+const colIndex = (name: string): number => name.toUpperCase().split('').reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1
 export const refName = (row: number, col: number): string => colName(col) + (row + 1)
 
 export function parseRef(ref: string): { row: number; col: number } | null {

@@ -1,5 +1,5 @@
 import type { DocRef } from '../../shared/types'
-import { CellError, refName } from '../../shared/docs/formula'
+import { CellError, parseRef, refName } from '../../shared/docs/formula'
 import { calculate, display, extent, flagUnknown, parseSheet, proposedContent, writeSheet, type SheetContent } from '../../shared/docs/sheet'
 import type { Table } from '../../shared/table'
 import { MAX_ROWS } from '../../shared/table'
@@ -24,9 +24,8 @@ export function sheetNote(content: string, long: boolean): string {
         Object.entries(s.cells)
           .slice(0, long ? 200 : undefined)
           .map(([ref, { x: _x, ...cell }]) => {
-            const at = /^([A-Z]+)(\d+)$/.exec(ref)!
-            const col = [...at[1]].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1
-            return [ref, cell.f ? { ...cell, value: shown(calc.value(i, Number(at[2]) - 1, col)) } : cell]
+            const at = parseRef(ref)!
+            return [ref, cell.f ? { ...cell, value: shown(calc.value(i, at.row, at.col)) } : cell]
           })
       )
     }))
@@ -62,9 +61,8 @@ function results(next: SheetContent, before: SheetContent | null): string {
     for (const [ref, cell] of Object.entries(s.cells)) {
       const was = old?.cells[ref]
       if (!cell.f && (before === null || (was && was.v === cell.v && !was.f))) continue
-      const at = /^([A-Z]+)(\d+)$/.exec(ref)!
-      const col = [...at[1]].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1
-      lines.push(`${next.sheets.length > 1 ? `${s.name}!` : ''}${ref} = ${display(calc.value(i, Number(at[2]) - 1, col), cell.fmt)}`)
+      const at = parseRef(ref)!
+      lines.push(`${next.sheets.length > 1 ? `${s.name}!` : ''}${ref} = ${display(calc.value(i, at.row, at.col), cell.fmt)}`)
     }
   })
   return lines.length ? `\nWorked out by Otty:\n${lines.slice(0, 60).join('\n')}` : ''

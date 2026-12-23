@@ -14,6 +14,8 @@ import type { UiMessage } from '../lib/useChat'
 import { AssistantMessage, UserText } from '../panel/Messages'
 import { DocBlock, keptPebble } from './DocMarkdown'
 import { Editor } from './Editor'
+import { flaggedCells, flagLine, SheetView } from './SheetView'
+import { parseSheet, shownRows, applySheetChanges } from '../../../shared/docs/sheet'
 
 // A document's own page (D-118): the page itself, Otty's changes where they are, earlier versions, sending it out,
 // and Otty beside it.
@@ -60,6 +62,32 @@ async function extrasFor(how: DocExportKind, body: string): Promise<DocExtras> {
     html.push(renderToStaticMarkup(drawn ? <img src={drawn.dataUrl} alt="" /> : <DocBlock text={b} />))
   }
   return { html: html.join('') }
+}
+
+/** Each sheet as a plain table, on landscape pages. */
+async function sheetPages(body: string): Promise<string> {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const content = parseSheet(body)
+  return `<style>@page{size:A4 landscape}table{border-collapse:collapse;font-size:9pt;margin-bottom:12pt}td{border:1px solid rgb(187,187,187);padding:2pt 5pt}</style>${renderToStaticMarkup(
+    <>
+      {content.sheets.map((s, i) => (
+        <section key={s.name}>
+          {content.sheets.length > 1 && <h2>{s.name}</h2>}
+          <table>
+            <tbody>
+              {shownRows(content, i).map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, c) => (
+                    <td key={c}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+    </>
+  )}`
 }
 
 const when = (at: number): string => {
@@ -193,11 +221,16 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
 
   const share = async (how: DocExportKind) => {
     await flush()
-    const result = await window.otty.exportDoc(id, how, await extrasFor(how, stored.current.body))
+    const extras = view?.doc.kind !== 'sheet' ? await extrasFor(how, stored.current.body) : how === 'pdf' ? { html: await sheetPages(stored.current.body) } : { sheet: tab.current }
+    const result = await window.otty.exportDoc(id, how, extras)
     if (result === 'saved') setSaved(true)
   }
 
+  const sheet = view?.doc.kind === 'sheet'
+  const tab = useRef(0)
+  const onTab = useCallback((i: number) => (tab.current = i), [])
   const proposal = view?.proposal
+  const flagged = sheet && proposal?.changes.length ? flaggedCells(parseSheet(applySheetChanges(body, proposal.changes, new Set(proposal.changes.map((c) => c.id)))), proposal.changes) : []
   const changes = proposal?.changes ?? []
   const step = useRef(-1)
   const walk = (by: number) => {
@@ -238,7 +271,7 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
   )
 
   return (
-    <div className={`frame__screen doc-screen${beside && asking ? ' doc-screen--beside' : ''}`}>
+    <div className={`frame__screen doc-screen${beside && asking ? ' doc-screen--beside' : ''}${sheet ? ' doc-screen--sheet' : ''}`}>
       {titleSlot && createPortal(<Title key={view.doc.title} title={view.doc.title} onRename={(v) => void rename(v)} />, titleSlot)}
       {actionsSlot &&
         createPortal(
@@ -256,9 +289,9 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
               {(close) =>
                 (
                   [
-                    ['docx', t('Save as Word')],
+                    sheet ? (['xlsx', t('Save as Excel')] as const) : (['docx', t('Save as Word')] as const),
                     ['pdf', t('Save as PDF')],
-                    ['md', t('Save as Markdown')],
+                    sheet ? (['csv', t('Save as CSV')] as const) : (['md', t('Save as Markdown')] as const),
                     ['copy', t('Copy')]
                   ] as const
                 ).map(([how, label]) => (
@@ -292,6 +325,12 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
                     <span className="doc-bar__words">
                       {changes.length === 1 ? t('1 change') : t('{n} changes', { n: changes.length })}
                       {proposal.note && ` · ${proposal.note}`}
+                      {flagged.length > 0 && (
+                        <span className="doc-bar__flag" title={flagged.join(', ')}>
+                          {' · '}
+                          {flagLine(flagged.length)}
+                        </span>
+                      )}
                     </span>
                     <button className="icon-btn icon-btn--sm" title={t('Previous change')} aria-label={t('Previous change')} onClick={() => walk(-1)}>
                       <Icon name="arrow-small-up" />
@@ -328,7 +367,17 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
             </div>
           )}
           <article className="doc-page">
-            {version ? (
+            {sheet ? (
+              <SheetView
+                key={version ? `v${version.n}` : id}
+                body={version ? version.body : body}
+                onChange={type}
+                readOnly={Boolean(version)}
+                changes={version ? undefined : changes}
+                onDecide={(ids, keep) => void decide(ids, keep)}
+                onTab={onTab}
+              />
+            ) : version ? (
               <Editor key={`v${version.n}`} body={version.body} onChange={() => {}} readOnly />
             ) : (
               <Editor key={id} body={body} onChange={type} changes={changes} onDecide={(ids, keep) => void decide(ids, keep)} onFocusBlock={(text) => (focus.current = text)} />

@@ -422,17 +422,17 @@ export function fill(content: SheetContent, index: number, from: Rect, to: Rect)
     const at = (i: number) => (down ? { row: from.top + i, col: from.left + line } : { row: from.top + line, col: from.left + i })
     const ref = (i: number) => refName(at(i).row, at(i).col)
     const source = Array.from({ length }, (_, i) => sheet.cells[ref(i)])
-    const nums = source.map((c) => (c && !c.f && typeof c.v === 'number' ? c.v : null))
+    const nums = source.flatMap((c) => (c && !c.f && typeof c.v === 'number' ? [c.v] : []))
     let step: number | null = null
-    if (nums.every((n) => n !== null)) {
-      const gaps = nums.slice(1).map((n, i) => Number((n! - nums[i]!).toPrecision(12)))
+    if (nums.length === length) {
+      const gaps = nums.slice(1).map((n, i) => Number((n - nums[i]).toPrecision(12)))
       if (gaps.length && gaps.every((g) => g === gaps[0])) step = gaps[0]
-      else if (!gaps.length && source[0]!.fmt === 'date') step = 1
+      else if (!gaps.length && source[0].fmt === 'date') step = 1
     }
     for (let i = length; i < end; i++) {
       const base = source[i % length]
       const shift = i - (i % length)
-      if (step !== null) changes[ref(i)] = { ...source[length - 1]!, v: Number((nums[length - 1]! + step * (i - length + 1)).toPrecision(15)) }
+      if (step !== null) changes[ref(i)] = { ...source[length - 1], v: Number((nums[length - 1] + step * (i - length + 1)).toPrecision(15)) }
       else changes[ref(i)] = base ? moved(base, down ? shift : 0, down ? 0 : shift) : null
     }
   }
@@ -456,13 +456,14 @@ export function sortByColumn(content: SheetContent, index: number, row: number, 
   }
   if (top < bottom && words(top) && typeof calc.value(index, top + 1, col) !== 'string') top++
   const key = (r: number) => calc.value(index, r, col)
+  const said = (v: Value) => (v instanceof CellError ? v.code : String(v))
   const rank = (v: Value) => (v === null ? 3 : typeof v === 'number' ? 0 : typeof v === 'string' ? 1 : 2)
   const order = Array.from({ length: bottom - top + 1 }, (_, i) => top + i).sort((a, b) => {
     const x = key(a)
     const y = key(b)
     // Empty cells go last either way.
     if (x === null || y === null) return rank(x) - rank(y)
-    const d = rank(x) !== rank(y) ? rank(x) - rank(y) : typeof x === 'number' ? x - (y as number) : String(x).localeCompare(String(y))
+    const d = rank(x) !== rank(y) ? rank(x) - rank(y) : typeof x === 'number' ? x - (y as number) : said(x).localeCompare(said(y))
     return d * dir
   })
   const changes: Record<string, Cell | null> = {}
