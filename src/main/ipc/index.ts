@@ -1,4 +1,5 @@
 import { registerActivity } from './activity'
+import { registerBackup } from './backup'
 import { registerChat } from './chat'
 import { registerCalendar } from './calendar'
 import { registerPouch } from './pouch'
@@ -14,5 +15,6 @@ export function registerIpc(): void {
   registerConnections()
   registerCalendar()
   registerPouch()
+  registerBackup()
   registerWindows()
 }

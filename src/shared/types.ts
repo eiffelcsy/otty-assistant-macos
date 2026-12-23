@@ -257,7 +257,9 @@ export interface PublicSettings {
   /** Shortcuts another app already owns, so they do nothing. */
   takenHotkeys: string[]
   /** True when `otty.db` couldn't be opened, so nothing new is kept after a quit. */
-  databaseFailed: boolean
+  databaseFailed: boolean | 'locked'
+  /** D-101: `otty.db` is encrypted with a key in the Keychain. */
+  dataLocked: boolean
   onboarded: boolean
   /** Send the frontmost app's name, window title and page address with each question. */
   shareAppContext: boolean
@@ -352,7 +354,7 @@ export interface SentItem {
   group?: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'canOpenAtLogin' | 'keychain'>> {
+export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'canOpenAtLogin' | 'keychain'>> {
   /** Plaintext key from the settings form; main encrypts it. Empty string clears it. */
   apiKey?: string
 }
@@ -416,6 +418,10 @@ export interface ToolChipInfo {
   /** What tapping the chip copies. */
   copy?: string
 }
+
+/** D-101: how a backup or an export went. `null` is the user closing the Mac's panel. Only ids cross, never paths. */
+export type DataSaved = { id: string; folder: string } | { error: string } | null
+export type RestoreLook = { made: number; chats: number; notes: number } | { error: string }
 
 /** A finished message as the UI shows it. Saved chats store these, so reopening one needs no model call. */
 export type ChatMessage =
@@ -1017,6 +1023,13 @@ export interface OttyApi {
   saveSettings(update: SettingsUpdate): Promise<PublicSettings>
   /** Saves one setting as it changes (D-61). Null when main refused it. */
   setSetting<K extends SettableKey>(key: K, value: PublicSettings[K]): Promise<PublicSettings | null>
+  backUpData(passphrase: string): Promise<DataSaved>
+  pickBackup(): Promise<{ id: string; name: string } | null>
+  lookAtBackup(id: string, passphrase: string): Promise<RestoreLook>
+  /** Restarts Otty on success. */
+  restoreBackup(id: string, passphrase: string): Promise<{ error: string } | null>
+  exportData(): Promise<DataSaved>
+  revealData(id: string): Promise<void>
   settingsCounts(): Promise<SettingsCounts>
   testConnection(): Promise<{ ok: boolean; message: string }>
   getPermissions(): Promise<Permissions>

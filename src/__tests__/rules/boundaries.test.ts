@@ -17,6 +17,16 @@ describe('CLAUDE.md "The tool loop is src/core/loop.ts": the brain needs no elec
   })
 })
 
+describe('D-101: SQLite comes from one place, so nothing opens the database another way', () => {
+  it('only store/sqlite.ts imports libsql, and nothing imports node:sqlite', () => {
+    const found = sourceFiles('src')
+      .filter((f) => f !== 'src/core/store/sqlite.ts')
+      .flatMap((f) => findIn(f, /(from\s+|import\(\s*|require\(\s*)'(libsql|@libsql\/[^']*)'/g))
+    const builtIn = sourceFiles('src').flatMap((f) => findIn(f, /(from\s+|import\(\s*|require\(\s*)'node:sqlite'/g))
+    expect([...found, ...builtIn]).toEqual([])
+  })
+})
+
 describe('CLAUDE.md "Attachments": documents are read in the worker, and secrets never leave it', () => {
   it('loads pdfjs-dist and mammoth only with import(), and ships them as runtime dependencies', () => {
     const found = sourceFiles('src').flatMap((f) => findIn(f, /^\s*import\b[^(]*from\s+'(pdfjs-dist|mammoth)[^']*'/gm))

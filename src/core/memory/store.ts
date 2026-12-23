@@ -1,4 +1,4 @@
-import type { DatabaseSync, StatementSync } from 'node:sqlite'
+import type { Db, Stmt } from '../store/sqlite'
 import { fold } from '../../shared/match'
 import type { Memory, MemoryKind, MemoryOrigin } from '../../shared/types'
 import { compact, transaction } from '../store/db'
@@ -86,9 +86,9 @@ export function cleanMemory(text: string): string {
 }
 
 export class MemoryStore {
-  private q: Record<'list' | 'get' | 'insert' | 'remove' | 'expire' | 'used' | 'chatExists' | 'byHabit' | 'optOut' | 'optedOut' | 'count' | 'counts', StatementSync>
+  private q: Record<'list' | 'get' | 'insert' | 'remove' | 'expire' | 'used' | 'chatExists' | 'byHabit' | 'optOut' | 'optedOut' | 'count' | 'counts', Stmt>
 
-  constructor(private db: DatabaseSync) {
+  constructor(private db: Db) {
     const p = (sql: string) => db.prepare(sql)
     this.q = {
       list: p("select * from memories where status != 'pending' and (expires_at is null or expires_at > ?) order by updated_at desc, id desc"),

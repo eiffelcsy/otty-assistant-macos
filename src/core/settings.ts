@@ -1,4 +1,6 @@
+import { randomBytes } from 'crypto'
 import type { Grant, PublicSettings, SettingsUpdate, WindowState } from '../shared/types'
+import { SETTABLE } from '../shared/api'
 import { defaultHomeLanguage } from './language'
 import { profileFor } from './providers/profiles'
 import { serviceAt, type ServiceId } from '../shared/services'
@@ -57,7 +59,7 @@ interface SavedKey {
   plain?: boolean
 }
 
-export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown'> {
+export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown'> {
   /** One per service, so a key only ever goes to the service it belongs to. */
   apiKeys?: Partial<Record<ServiceId, SavedKey>>
   /** The single key from before 0.5, moved into `apiKeys` on load. */
@@ -74,6 +76,10 @@ export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'need
   morningMade?: { day: string; chatId: string | null }
   /** D-97: what the deadline nudge brought up, and the attention budget. Main's alone. */
   nudge?: NudgeState
+  /** D-101: `otty.db`'s key, locked by the Keychain. Main's alone: never public, never settable, never backed up. */
+  dbKey?: string
+  /** Keys a restore replaced, kept so a database they locked isn't lost for good. */
+  oldDbKeys?: string[]
 }
 
 const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
@@ -120,11 +126,19 @@ export function setTakenHotkeys(hotkeys: string[]): void {
   takenHotkeys = hotkeys
 }
 
-let databaseFailed = false
+let databaseFailed: PublicSettings['databaseFailed'] = false
+let dataLocked = false
 
 /** `otty.db` couldn't be opened, so nothing in it is kept after a quit and the panel says so. */
-export function setDatabaseFailed(): void {
-  databaseFailed = true
+export function setDatabaseFailed(why: PublicSettings['databaseFailed'] = true): void {
+  databaseFailed = why
+}
+
+export const isDatabaseFailed = (): boolean => Boolean(databaseFailed)
+
+/** Whether the open `otty.db` is encrypted (D-101), for Privacy to say so truthfully. */
+export function setDataLocked(on: boolean): void {
+  dataLocked = on
 }
 
 function load(): StoredSettings {
@@ -179,7 +193,7 @@ export function getStored(): StoredSettings {
 
 export function getPublic(): PublicSettings {
   const s = load()
-  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, ...rest } = s
+  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, dbKey: _d, oldDbKeys: _o, ...rest } = s
   return {
     ...rest,
     hasApiKey: Boolean(apiKeys?.[serviceAt(s.baseUrl)]) || Boolean(envKey(s)),
@@ -187,6 +201,7 @@ export function getPublic(): PublicSettings {
     readsPages: profileFor(rest.baseUrl, rest.apiFormat).web !== 'off',
     takenHotkeys,
     databaseFailed,
+    dataLocked,
     keychain: using().keychain.available(),
     ...loginItem(),
     uiShown: uiLanguage(),
@@ -281,5 +296,111 @@ export function getConnections(): SavedConnection[] {
 
 export function saveConnections(list: SavedConnection[]): void {
   load().connections = list
+  persist()
+}
+
+const KEY = /^[0-9a-f]{64}$/
+
+/**
+ * The key `otty.db` is encrypted with (D-101). A new one is saved, read back from disk and unlocked again before anyone
+ * encrypts with it. A saved key that won't unlock is never replaced here: the file it locks is still there.
+ */
+export function databaseKey(create = true): { key: string } | { none: 'no-keychain' } {
+  const s = load()
+  const k = using().keychain
+  const none = { none: 'no-keychain' as const }
+  if (!k.available()) return none
+  try {
+    if (s.dbKey) {
+      const key = k.unlock(s.dbKey)
+      return KEY.test(key) ? { key } : none
+    }
+    return create ? { key: newDatabaseKey() } : none
+  } catch (err) {
+    console.error('Could not get the key for otty.db', err)
+    return none
+  }
+}
+
+function newDatabaseKey(): string {
+  const key = randomBytes(32).toString('hex')
+  saveDatabaseKey(key)
+  return key
+}
+
+function saveDatabaseKey(key: string): void {
+  const s = load()
+  const k = using().keychain
+  const before = { dbKey: s.dbKey, oldDbKeys: s.oldDbKeys }
+  if (s.dbKey) s.oldDbKeys = [...(s.oldDbKeys ?? []), s.dbKey]
+  s.dbKey = k.lock(key)
+  try {
+    persist()
+    const saved = (JSON.parse(using().read() ?? '{}') as StoredSettings).dbKey
+    if (!saved || k.unlock(saved) !== key) throw new Error('The saved key didn’t read back')
+  } catch (err) {
+    Object.assign(s, before)
+    throw err
+  }
+}
+
+/**
+ * The key a restore encrypts with: this Mac's, or a new one when the saved one won't open, saved only by `commit` once
+ * the restore is otherwise ready. Null only on a Mac that never had a Keychain. Throws rather than write unlocked data
+ * where it was locked before.
+ */
+export function restoreKey(): { key: string | null; commit: () => void } {
+  const keep = () => {}
+  const got = databaseKey()
+  if ('key' in got) return { key: got.key, commit: keep }
+  if (using().keychain.available()) {
+    const key = randomBytes(32).toString('hex')
+    return { key, commit: () => saveDatabaseKey(key) }
+  }
+  if (load().dbKey) throw new Error('The Keychain won’t open')
+  return { key: null, commit: keep }
+}
+
+/** The settings as a backup carries them: no key, no connection, nothing about where windows are. */
+export function backupSettings(): Partial<StoredSettings> {
+  const { apiKeys: _a, apiKeyEnc: _e, apiKeyPlain: _p, connections: _c, dbKey: _d, oldDbKeys: _o, windowBounds: _w, bubblePosition: _b, ...rest } = load()
+  // A custom address can carry a password of its own.
+  if (URL.canParse(rest.baseUrl)) {
+    const url = new URL(rest.baseUrl)
+    if (url.username || url.password) {
+      url.username = url.password = ''
+      rest.baseUrl = url.href
+    }
+  }
+  return rest
+}
+
+const isText = (x: unknown) => typeof x === 'string' && x.length <= 2000
+
+/** What a restore takes from a backup, each checked. A file never brings keys, shortcuts, permissions or grants. */
+const RESTORABLE: Record<string, (x: unknown) => boolean> = {
+  ...SETTABLE,
+  apiFormat: (x) => x === 'auto' || x === 'openai' || x === 'anthropic',
+  baseUrl: isText,
+  model: isText,
+  onboarded: (x) => typeof x === 'boolean',
+  homeUsed: (x) => typeof x === 'boolean',
+  monthlyCap: () => true
+}
+const THIS_MACS = new Set(['askHotkey', 'snapHotkey', 'screenHotkey', 'talkHotkey', 'openAtLogin'])
+
+export function restoreSettings(from: unknown): void {
+  const s = load()
+  const given = from && typeof from === 'object' ? (from as Record<string, unknown>) : {}
+  const take = Object.fromEntries(Object.entries(given).filter(([k, v]) => Object.hasOwn(RESTORABLE, k) && !THIS_MACS.has(k) && RESTORABLE[k](v))) as Partial<StoredSettings>
+  if (take.monthlyCap !== undefined) take.monthlyCap = cleanCap(take.monthlyCap)
+  // This Mac's key for its own server must never go to a server a file names.
+  if (take.baseUrl && serviceAt(take.baseUrl) === 'custom' && take.baseUrl !== s.baseUrl && s.apiKeys?.custom) {
+    delete take.baseUrl
+    delete take.model
+    delete take.apiFormat
+  }
+  Object.assign(s, take)
+  setUiLanguage(uiLanguageFor(s.uiLanguage, using().systemLanguages()))
   persist()
 }

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from './store/sqlite'
 import { maskSecrets } from '../shared/secrets'
 
 // The action ledger (D-46): every change Otty makes is written down before it runs, with why and how to undo it, and
@@ -116,7 +116,7 @@ const fromRow = (r: Row): ActionRow => ({
 
 /** In `otty.db`, kept as long as chats are and cleared with them. */
 export class SqliteLedger implements Ledger {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   start(r: NewAction & { at: number }): number {
     const { lastInsertRowid } = this.db

@@ -7,7 +7,7 @@ import { nearCap } from './cap'
 
 export type HealthProblem =
   /** `otty.db` couldn't be opened: chats, notes and events made now are gone after a quit. */
-  | { kind: 'database' }
+  | { kind: 'database'; locked?: true }
   | { kind: 'accessibility' }
   | { kind: 'screen' }
   /** `free` is a shortcut that works, asked by the panel with `hotkeys:suggest` (D-80). */
@@ -31,7 +31,7 @@ export function healthProblem(
   cap: CapStatus | null = null,
   now = new Date()
 ): HealthProblem | null {
-  if (s.databaseFailed) return { kind: 'database' }
+  if (s.databaseFailed) return { kind: 'database', ...(s.databaseFailed === 'locked' ? { locked: true as const } : {}) }
   if (perms?.platform === 'darwin' && !perms.accessibility) return { kind: 'accessibility' }
   for (const key of HOTKEYS) {
     if (s.takenHotkeys.includes(s[key])) return { kind: 'hotkey', hotkey: s[key], what: WHAT[key] }

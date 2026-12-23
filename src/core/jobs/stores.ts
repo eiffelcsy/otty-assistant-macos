@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from '../store/sqlite'
 import type { Message } from '../providers'
 import { compact } from '../store/db'
 import { stripHistory } from '../store/images'
@@ -85,7 +85,7 @@ const COLUMNS: Record<string, string> = {
 }
 
 export class SqliteJobStore implements JobStore {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   async list(): Promise<Job[]> {
     return (this.db.prepare('select * from jobs order by created_at, rowid').all() as unknown as Row[]).map(toJob)

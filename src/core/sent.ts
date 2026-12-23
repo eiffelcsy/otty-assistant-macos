@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from './store/sqlite'
 import type { SentItem, SentKind } from '../shared/types'
 
 // What left the Mac (D-31): one row for every request to the model, every search and every page read, with where it
@@ -109,7 +109,7 @@ interface Row {
 
 /** In `otty.db`, kept as long as chats are and cleared with them. */
 export class SqliteSentLog implements SentLog {
-  constructor(private db: DatabaseSync) {}
+  constructor(private db: Db) {}
 
   add(r: SentRow): void {
     this.db

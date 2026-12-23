@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useEffect, useState } from 'react'
 import type { CapStatus, Permissions, PublicSettings } from '../../../shared/types'
 import { healthProblem } from '../../../shared/health'
@@ -58,7 +59,9 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
   if (dismissed === id) return null
 
   const text =
-    problem.kind === 'database'
+    problem.kind === 'database' && problem.locked
+      ? t('Your Mac’s Keychain wouldn’t open Otty’s saved chats. They’re still there. Restart Otty, or restore a backup in Settings.')
+      : problem.kind === 'database'
       ? 'Otty couldn’t open its saved chats, notes and calendar. Anything new will be lost when Otty quits.'
       : problem.kind === 'accessibility'
         ? `${prettyKey(settings.askHotkey)} can’t read highlighted text until Otty is allowed under Accessibility.`
