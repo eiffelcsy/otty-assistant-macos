@@ -1,16 +1,10 @@
 // D-54: Google sign-in, token refresh, event mapping and revoke.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { send } from '../../net'
-import { openInBrowser, catchRedirect } from '../oauth'
+import { setOpener } from '../oauth'
 import { googleEvents, googleToken, revokeGoogle, signInGoogle } from '../google'
 
 vi.mock('../../net', () => ({ send: vi.fn() }))
-vi.mock('../oauth', () => ({
-  pkce: () => ({ verifier: 'VERIFIER', challenge: 'CHALLENGE' }),
-  newState: () => 'STATE',
-  openInBrowser: vi.fn(async () => {}),
-  catchRedirect: vi.fn(async () => ({ redirectUri: 'http://127.0.0.1:5000/cb', code: Promise.resolve('abc'), close: vi.fn() }))
-}))
 const sendMock = vi.mocked(send)
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
@@ -43,15 +37,19 @@ describe('googleToken', () => {
 
 describe('signInGoogle', () => {
   it('sends the verifier and the redirect uri in the token exchange', async () => {
-    sendMock.mockResolvedValueOnce(reply({ access_token: 'at', refresh_token: 'rt', expires_in: 3599 }))
+    sendMock.mockResolvedValueOnce(reply({ access_token: 'at', refresh_token: 'rt', expires_in: 3599, scope: 'x' }))
+    let asked!: URL
+    // The browser: it comes straight back to Otty's catcher with a code.
+    setOpener(async (url) => {
+      asked = new URL(url)
+      await fetch(`${asked.searchParams.get('redirect_uri')}?code=abc&state=${asked.searchParams.get('state')}`)
+    })
     const secret = await signInGoogle(new AbortController().signal)
-    expect(secret.token).toBe('at')
-    expect(secret.refresh).toBe('rt')
-    expect(openInBrowser).toHaveBeenCalledWith(expect.stringContaining('code_challenge=CHALLENGE'))
+    expect(secret).toMatchObject({ token: 'at', refresh: 'rt', scope: 'x' })
+    expect(asked.searchParams.get('code_challenge_method')).toBe('S256')
     const body = ((sendMock.mock.calls[0][1] as RequestInit).body as URLSearchParams).toString()
-    expect(body).toContain('code_verifier=VERIFIER')
-    expect(body).toContain('redirect_uri=' + encodeURIComponent('http://127.0.0.1:5000/cb'))
-    expect(catchRedirect).toHaveBeenCalled()
+    expect(body).toContain('code_verifier=')
+    expect(body).toContain('redirect_uri=' + encodeURIComponent(asked.searchParams.get('redirect_uri')!))
   })
 })
 

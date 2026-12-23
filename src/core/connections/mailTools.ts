@@ -21,15 +21,15 @@ const SOURCES: Record<Source, { conn: string; name: string; host: string }> = {
 
 const offered = (setup: Setup) => setup.connections.has('applemail') || (setup.web !== 'off' && (setup.connections.has('gmail') || setup.connections.has('microsoft')))
 
-/** The mail this run may read: working, reachable, and on the run's list when it has one (D-100). */
+/** The mail this work may read: working and reachable. A run (it has a list, D-100) only ever reads this Mac's. */
 const sources = (ctx: ToolContext): Source[] =>
   (Object.keys(SOURCES) as Source[]).filter((s) => {
     const conn = SOURCES[s].conn
-    return Boolean(usable(conn)) && (s === 'apple' || online()) && (ctx.sources?.has(conn) ?? true)
+    return Boolean(usable(conn)) && (s === 'apple' || online()) && (!ctx.sources || (s === 'apple' && ctx.sources.has(conn)))
   })
 
-/** A run that only reads this Mac's mail sends nothing out, so it isn't stopped to ask. */
-const local = (ctx: ToolContext) => Boolean(ctx.sources) && sources(ctx).every((s) => s === 'apple')
+/** A run only reads this Mac's mail and sends nothing out, so it isn't stopped to ask. */
+const local = (ctx: ToolContext) => Boolean(ctx.sources)
 
 const search = (s: Source, q: MailQuery, ctx: ToolContext): Promise<Mail[]> =>
   s === 'gmail' ? gmailSearch(authFor('gmail'), q) : s === 'outlook' ? microsoftSearch(authFor('microsoft'), q) : appleMailSearch(q, !ctx.sources)

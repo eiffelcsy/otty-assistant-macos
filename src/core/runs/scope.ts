@@ -17,7 +17,7 @@ const jobLimits = () => ({ rounds: LIMITS.rounds, lookups: LIMITS.lookups, workM
 
 export const PUBLIC_SCOPE: Scope = { tools: [...JOB_TOOLS], sites: null, sources: [], limits: jobLimits() }
 
-/** Their rows say words may leave; from Apple Mail alone they don't, and a run only ever has Apple Mail. */
+/** Their rows say words may leave; from Apple Mail they don't, and in a run they only read Apple Mail (`mailTools.ts`). */
 const APPLE_MAIL = new Set(['mail_search', 'mail_read'])
 
 /** Tools that read the user's own things, and can't send anything out or change anything; and sums. */
@@ -82,12 +82,10 @@ export function narrow(parent: Scope, asked: Partial<Scope>): Scope {
 
 /** Throws unless a run may really hold this: read-only, the Rule of Two, and no way out beside anything private. */
 export function checkScope(s: Scope): void {
-  ruleOfTwo(s.tools.filter((t) => !APPLE_MAIL.has(t) || s.sources.some((x) => x === 'gmail' || x === 'microsoft')), false)
+  ruleOfTwo(s.tools.filter((t) => !APPLE_MAIL.has(t)), false)
   const rows = s.tools.map((t) => safetyOf(t)!)
   if (rows.some((r) => r.changes !== 'nothing')) throw new ScopeError('A run can’t change things.')
-  const onlineMail = s.sources.some((x) => x === 'gmail' || x === 'microsoft')
-  const leaves = s.tools.some((t, i) => rows[i].leaves && (onlineMail || !APPLE_MAIL.has(t)))
-  if (rows.some((r) => r.reads === 'private') && leaves) throw new ScopeError('A run that reads private things can’t send anything out.')
+  if (rows.some((r) => r.reads === 'private') && s.tools.some((t, i) => rows[i].leaves && !APPLE_MAIL.has(t))) throw new ScopeError('A run that reads private things can’t send anything out.')
 }
 
 const words = (x: unknown): x is string[] => Array.isArray(x) && x.every((v) => typeof v === 'string')

@@ -7,7 +7,7 @@ const { toolDefs } = await import('../tools')
 const { CHAT_TOOLS, claimOnce, JOB_TOOLS, needsOnce, OUTSIDE_TOOLS, ruleOfTwo, SAFETY } = await import('../toolSafety')
 
 // D-73: the calendar tools are offered to every chat now (Otty's own calendar is always read).
-const CONNECTION_TOOLS = ['reminders_due', 'canvas_due', 'canvas_announcements', 'notion_search', 'notion_page']
+const CONNECTION_TOOLS = ['reminders_due', 'canvas_due', 'canvas_announcements', 'notion_search', 'notion_page', 'calendar_add', 'calendar_move', 'reminder_add', 'reminder_done', 'notion_add', 'mail_search', 'mail_read', 'mail_draft', 'slack_search', 'slack_thread']
 // Offered only in a chat with a long file kept (D-117), or with "Remember my chats" on (D-112): both read private data.
 const KEPT_TOOLS = ['read_file', 'recall_chats']
 
@@ -29,7 +29,7 @@ describe('tool safety labels', () => {
   })
 
   it('works out the lists from the table, and they match what Otty has always done', () => {
-    expect([...OUTSIDE_TOOLS].sort()).toEqual(['calendar_events', 'calendar_free', 'canvas_announcements', 'canvas_due', 'notion_page', 'notion_search', 'read_file', 'read_page', 'recall_chats', 'reminders_due', 'search_web'])
+    expect([...OUTSIDE_TOOLS].sort()).toEqual(['calendar_events', 'calendar_free', 'calendar_move', 'canvas_announcements', 'canvas_due', 'mail_read', 'mail_search', 'notion_add', 'notion_page', 'notion_search', 'read_file', 'read_page', 'recall_chats', 'reminder_done', 'reminders_due', 'search_web', 'slack_search', 'slack_thread'])
     expect([...JOB_TOOLS].sort()).toEqual(['read_page', 'search_web'])
   })
 
