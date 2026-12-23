@@ -40,6 +40,7 @@
     "@rive-app/canvas-lite": "^2.61.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

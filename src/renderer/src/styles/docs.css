@@ -219,7 +219,7 @@
 /* The bar sits in the margin, so the words stay in line with the rest. */
 .doc-change {
   margin-left: calc(var(--s-3) * -1);
-  border-radius: 0 var(--r-xs) var(--r-xs) 0;
+  border-radius: var(--r-xs);
   padding-left: var(--s-3);
   padding-right: var(--s-12);
   box-shadow: inset 2px 0 0 var(--brand);

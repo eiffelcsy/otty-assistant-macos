@@ -11,7 +11,7 @@ function Page({ start }: { start: string }) {
   const [body, setBody] = useState(start)
   return <Editor body={body} onChange={(b) => (changed(b), setBody(b))} />
 }
-const box = (): HTMLTextAreaElement => screen.getByRole('textbox') as HTMLTextAreaElement
+const box = () => screen.getByRole<HTMLTextAreaElement>('textbox')
 const open = (words: string): void => {
   fireEvent.click(screen.getByText(words))
 }
