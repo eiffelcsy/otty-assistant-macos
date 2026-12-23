@@ -803,7 +803,7 @@ const workChat = (report: boolean): ChatMessage[] => [
   { id: 'a1', role: 'assistant', language: 'en', tools: [], text: 'I’ll look into it in the background, so we can keep talking. Its card below shows how it’s going.', jobs: [{ id: 'w1', title: 'Trains to Sendai on Saturday' }] },
   ...(report ? [{ id: 'a2', role: 'assistant' as const, language: 'en', tools: [], text: scene === 'report-checked' ? DEEP_REPORT : DOC_REPORT, report: { jobId: 'w1' } }] : []),
   // The strip scenes keep talking past the card, so it scrolls out of view.
-  ...(scene.startsWith('work-strip') ? sample.slice(0, 6) : [])
+  ...(scene.startsWith('work-strip') ? sample.slice(0, 6).map((m) => ({ ...m, id: `more-${m.id}` })) : [])
 ]
 const READ_CARD: ConfirmCard = { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'eki-net.com', rest: '/en/jreast-train-reservation/Top/Index' }
 const workItem = (): ActivityItem | null => {

@@ -4344,7 +4344,9 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .set-row + .set-row::before,
 .set-row + .meter::before,
 .meter + .set-row::before,
-.set-prompt + .set-row::before {
+.set-prompt + .set-row::before,
+/* A connection's row sits in a wrapper with what it opens. */
+.set-group__box > div + div > .set-row:first-child::before {
   content: '';
   position: absolute;
   top: 0;
@@ -4353,6 +4355,7 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   border-top: 1px solid var(--hairline);
 }
 .set-row--tap {
+  width: 100%;
   cursor: pointer;
   transition: background var(--t-tap) var(--glide);
 }
@@ -7049,6 +7052,7 @@ html[data-view='viewer'] body {
 }
 .cal-block {
   position: absolute;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -7092,10 +7096,31 @@ html[data-view='viewer'] body {
   font-size: var(--i-sm);
   color: var(--brand-text);
 }
+.cal-block__title,
 .cal-block__time {
+  flex: none;
+}
+.cal-block__time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
   color: var(--text-2);
+}
+/* Side by side there's no room for a time, and the hours beside it say it. The name takes the lines instead. */
+@container (max-width: 56px) {
+  .cal-block__title {
+    flex: initial;
+    margin: 0 calc(-1 * var(--s-1));
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cal-block__time {
+    display: none;
+  }
 }
 .cal-ghost {
   position: absolute;
@@ -7915,20 +7940,23 @@ html[data-view='say'] body {
   color: var(--text-2);
 }
 .doc-card__preview {
-  display: block;
-  width: 100%;
+  position: relative;
   max-height: calc(var(--lh-small) * 5);
   margin: var(--s-2) 0 0;
   padding: 0 var(--s-4);
   overflow: hidden;
-  border: none;
-  background: none;
-  text-align: left;
   font-size: var(--fs-small);
   line-height: var(--lh-small);
   color: var(--text-2);
-  cursor: pointer;
   mask-image: linear-gradient(180deg, black calc(100% - 24px), transparent);
+}
+/* The whole preview opens the doc. It lies over the words, because a table in them has a button of its own. */
+.doc-card__open {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
 }
 .doc-card__preview .md,
 .doc-card__preview .md * {

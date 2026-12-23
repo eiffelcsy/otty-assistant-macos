@@ -119,6 +119,7 @@
 /* Leaving it for later is its own choice, so it keeps its own line at any width. */
 .onboarding__later {
   flex-basis: 100%;
+  justify-content: center;
 }
 .onboarding__tick {
   display: flex;
