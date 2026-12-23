@@ -81,6 +81,7 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   baseUrl: 'https://api.deepseek.com',
   model: 'deepseek-flash',
   thinking: false,
+  bestModel: null,
   showBubble: true,
   petMode: 'roam',
   petCaretPeek: false,
@@ -169,6 +170,11 @@ function moveOldKey(s: StoredSettings): void {
 /** For development only: the installed app takes keys from the Keychain and nowhere else (D-51). */
 const envKey = (s: StoredSettings) => (isDev() && serviceAt(s.baseUrl) === 'deepseek' && process.env.DEEPSEEK_API_KEY) || null
 
+const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : url)
+
+/** Every address Otty doesn't know shares one key slot, so the usual one's key is never lent to a different one. */
+const otherCustom = (s: StoredSettings, url: string) => serviceAt(url) === 'custom' && serviceAt(s.baseUrl) === 'custom' && hostOf(url) !== hostOf(s.baseUrl)
+
 function persist(): void {
   using().write(JSON.stringify(cache, null, 2))
 }
@@ -194,10 +200,13 @@ export function getPublic(): PublicSettings {
   }
 }
 
-export function getApiKey(): string | null {
+/** The key saved for the service at `baseUrl` (the usual one, unless the Best model's is asked for). */
+export function getApiKey(baseUrl?: string): string | null {
   const s = load()
-  const saved = s.apiKeys?.[serviceAt(s.baseUrl)]
-  if (!saved) return envKey(s)
+  const url = baseUrl ?? s.baseUrl
+  if (otherCustom(s, url)) return null
+  const saved = s.apiKeys?.[serviceAt(url)]
+  if (!saved) return envKey({ ...s, baseUrl: url })
   try {
     return saved.plain ? Buffer.from(saved.enc, 'base64').toString('utf8') : using().keychain.unlock(saved.enc)
   } catch (err) {
@@ -215,7 +224,7 @@ function loginItem(): { openAtLogin: boolean; canOpenAtLogin: boolean } {
 export function update(u: SettingsUpdate): PublicSettings {
   const s = load()
   // `keychain` is Otty's to say, never the window's.
-  const { apiKey, openAtLogin, monthlyCap, workPausedUntil, keychain: _k, ...rest } = u as SettingsUpdate & { keychain?: unknown }
+  const { apiKey, bestApiKey, openAtLogin, monthlyCap, workPausedUntil, keychain: _k, ...rest } = u as SettingsUpdate & { keychain?: unknown }
   // From the renderer, so it's checked: a cap that isn't one is no cap, and an end that isn't one is "until I say".
   if (monthlyCap !== undefined) s.monthlyCap = cleanCap(monthlyCap)
   if (workPausedUntil !== undefined) s.workPausedUntil = cleanPauseEnd(workPausedUntil)
@@ -223,16 +232,20 @@ export function update(u: SettingsUpdate): PublicSettings {
   if (openAtLogin !== undefined) using().loginItem?.set(openAtLogin)
   Object.assign(s, rest)
   if (u.uiLanguage !== undefined) setUiLanguage(uiLanguageFor(s.uiLanguage, using().systemLanguages()))
-  if (apiKey !== undefined) {
-    const key = apiKey.trim()
-    const service = serviceAt(s.baseUrl)
-    const keys = (s.apiKeys ??= {})
-    // Without the Keychain a key isn't saved at all, never in plain text; `keychain: false` tells the window why.
-    if (!key) delete keys[service]
-    else if (using().keychain.available()) keys[service] = { enc: using().keychain.lock(key) }
-  }
+  if (apiKey !== undefined) saveKey(s, s.baseUrl, apiKey)
+  // Only ever added for the Best model: clearing its field mustn't take away a key the usual service may share.
+  if (bestApiKey?.trim() && s.bestModel && !otherCustom(s, s.bestModel.baseUrl)) saveKey(s, s.bestModel.baseUrl, bestApiKey)
   persist()
   return getPublic()
+}
+
+/** Without the Keychain a key isn't saved at all, never in plain text; `keychain: false` tells the window why. */
+function saveKey(s: StoredSettings, baseUrl: string, apiKey: string): void {
+  const key = apiKey.trim()
+  const service = serviceAt(baseUrl)
+  const keys = (s.apiKeys ??= {})
+  if (!key) delete keys[service]
+  else if (using().keychain.available()) keys[service] = { enc: using().keychain.lock(key) }
 }
 
 export function saveWindowBounds(state: WindowState, bounds: { x: number; y: number; width: number; height: number }): void {

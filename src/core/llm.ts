@@ -107,7 +107,7 @@ export interface SessionDeps {
   pruneChats(): Promise<number>
   memory(): MemoryStore
   profile(): Profile
-  provider(sent: SentTag): Provider
+  provider(sent: SentTag, opts?: { hard?: boolean }): Provider
   /** What Otty changed (D-46), or null when nothing keeps it. */
   ledger(): Ledger | null
   /** Keeps a message's hidden lines in memory, for "Otty hid 1 key" (D-40). */
@@ -119,6 +119,9 @@ export interface SessionDeps {
   /** "Always for this site". Left out, every card asks every time. */
   grants?: { has(tool: Grant['tool'], host: string): boolean; add(tool: Grant['tool'], host: string): void }
 }
+
+/** A real problem: worth thinking about, and worth the Best model (D-25). */
+const isHard = (turn: Turn): boolean => turn.action === 'working' || mathTier(turn.typed, turn.captures.length > 0) === 'problem'
 
 export class ChatSession {
   /** The chat on show. */
@@ -531,8 +534,7 @@ export class ChatSession {
 
   /** "Think deeper" means always think. Otherwise only a real problem is worth the wait. */
   private reasoningFor(turn: Turn): 'normal' | undefined {
-    const tier = mathTier(turn.typed, turn.captures.length > 0)
-    return (tier === 'problem' || turn.action === 'working') && !this.deps.settings().thinking ? 'normal' : undefined
+    return isHard(turn) && !this.deps.settings().thinking ? 'normal' : undefined
   }
 
   private async run(thread: Thread, turn: Turn, reasoning?: 'normal'): Promise<void> {
@@ -611,7 +613,7 @@ export class ChatSession {
       // D-54: the user's own tools that are on, fixed for this turn.
       const allowed = new Set([...CHAT_TOOLS, ...ownToolNames()])
       await runLoop({
-        provider: () => this.deps.provider(sent),
+        provider: () => this.deps.provider(sent, { hard: isHard(turn) }),
         system,
         history,
         tools: () => toolDefs(allowed),

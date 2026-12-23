@@ -81,6 +81,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'monthlyCap', section: 'usage', title: 'Set a monthly limit', words: 'cap budget cost' },
   { id: 'usage', section: 'usage', title: 'This month', words: 'questions cost usage' },
   { id: 'service', section: 'conn', title: 'Your AI service', words: 'api key model deepseek claude openai' },
+  { id: 'bestModel', section: 'conn', title: 'Best model', words: 'harder work reports smarter' },
   { id: 'thinking', section: 'conn', title: 'Always think deeper', words: 'reasoning' },
   { id: 'connections', section: 'links', title: 'Connections', words: 'calendar canvas notion google mcp connector app' },
   { id: 'addOwn', section: 'links', title: 'Add your own connection', words: 'mcp server custom connector address' },
@@ -552,6 +553,9 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
               : 'Nothing leaves this Mac.'
           }
         />
+        {settings.bestModel && settings.readsPages && (
+          <ValueRow title={t('Harder work')} description={t('It also goes to {service}.', { service: serviceById(serviceAt(settings.bestModel.baseUrl)).label })} />
+        )}
         <LinkRow {...row('sent')} title="See what left my Mac" onClick={() => onOpenLogbook('sent')} />
         <LinkRow {...row('changed')} title="See what Otty changed" onClick={() => onOpenLogbook('changed')} />
       </Group>
@@ -689,7 +693,66 @@ function Conn({ settings, shown, row, save, onSaved }: { settings: PublicSetting
         )}
         <SwitchRow {...row('thinking')} title="Always think deeper" description="Slower, and uses more of your plan, but better on hard questions." on={shown.thinking} onChange={(v) => void save('thinking', v)} />
       </Group>
+      <BestModelGroup settings={settings} {...row('bestModel')} onSaved={onSaved} />
     </>
+  )
+}
+
+/** D-25: an optional second model for harder work. Saved by its own button, with its key if one is typed. */
+function BestModelGroup({ settings, onSaved, found, failed }: { settings: PublicSettings; onSaved: (s: PublicSettings) => void; found: boolean; failed: boolean }) {
+  const best = settings.bestModel
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState(best ?? { baseUrl: settings.baseUrl, model: settings.model, apiFormat: settings.apiFormat })
+  const [key, setKey] = useState('')
+  const [saveFailed, setSaveFailed] = useState(false)
+  // With a model on this Mac nothing may leave it, so one online would never be asked.
+  const local = !settings.readsPages
+  const service = best && serviceById(serviceAt(best.baseUrl))
+  const keyless = service?.needsKey && !settings.savedKeys.includes(service.id)
+  const save = async (bestModel: PublicSettings['bestModel']) => {
+    setSaveFailed(false)
+    const next = await window.otty.saveSettings({ bestModel, ...(bestModel && key.trim() ? { bestApiKey: key.trim() } : {}) }).catch(() => null)
+    if (!next) return setSaveFailed(true)
+    onSaved(next)
+    setKey('')
+    setOpen(false)
+  }
+  return (
+    <Group label={t('For harder work')}>
+      <button
+        className={`set-row set-row--tap best-row${found ? ' set-row--found' : ''}`}
+        aria-expanded={open && !local}
+        disabled={local}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="set-row__text">
+          <span className="set-row__title">{t('Best model')}</span>
+          <span className="set-row__desc">
+            {local
+              ? t('Your model runs on this Mac, so nothing may leave it.')
+              : keyless
+                ? t('No key saved for it yet, so the usual one answers.')
+                : t('For reports, documents and checking. Leave it as the same to keep costs down.')}
+          </span>
+        </span>
+        <span className="set-row__value best-row__value">{service && !local ? `${service.label} · ${best.model}` : t('Same as above')}</span>
+        <Icon name={open && !local ? 'angle-small-up' : 'angle-small-down'} className="set-row__chevron" />
+      </button>
+      {(failed || saveFailed) && <p className="hint hint--warn set-conn">{t('That didn’t save. Please try again.')}</p>}
+      {open && !local && (
+        <div className="set-conn">
+          <ConnectionFields group="best-service" value={form} onChange={(c) => setForm((f) => ({ ...f, ...c }))} apiKey={key} onKey={setKey} savedKeys={settings.savedKeys} keychain={settings.keychain} />
+          <button className="btn btn--primary" disabled={!connectionReady(form)} onClick={() => void save(form)}>
+            {t('Save')}
+          </button>
+          {best && (
+            <button className="btn btn--quiet" onClick={() => void save(null)}>
+              {t('Same as above')}
+            </button>
+          )}
+        </div>
+      )}
+    </Group>
   )
 }
 

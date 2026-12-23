@@ -11,6 +11,12 @@ export class FriendlyError extends Error {
   }
 }
 
+/** The account has no credit left. */
+export class BillingError extends FriendlyError {}
+
+/** The service has no model by that name. */
+export class NoModelError extends FriendlyError {}
+
 /** The model rejected an image, i.e. it has no vision. */
 export class NoVisionError extends FriendlyError {}
 
@@ -32,12 +38,12 @@ export function friendlyStatus(status: number, body: string, profile: Profile): 
   if (status === 401) return new FriendlyError('Otty’s key doesn’t look right. Please check it in Settings.', 'key')
   if (status === 402 || /credit balance/i.test(body)) {
     const name = profile.topUp ? `Your ${profile.label}` : 'Your'
-    return new FriendlyError(`${name} balance is empty.${profile.topUp ? ` Top up at ${profile.topUp}, then try again.` : ''}`)
+    return new BillingError(`${name} balance is empty.${profile.topUp ? ` Top up at ${profile.topUp}, then try again.` : ''}`)
   }
   if (status === 404 && profile.id === 'local') {
-    return new FriendlyError('Otty can’t find that model. Check its name in Settings, and that it’s downloaded in Ollama or LM Studio.')
+    return new NoModelError('Otty can’t find that model. Check its name in Settings, and that it’s downloaded in Ollama or LM Studio.')
   }
-  if (status === 404) return new FriendlyError('Otty can’t find that model. Check its name in Settings.')
+  if (status === 404) return new NoModelError('Otty can’t find that model. Check its name in Settings.')
   if (status === 429) return new FriendlyError('Otty is getting lots of questions right now. Give it a few seconds and try again.')
   if (status >= 500) return new FriendlyError('The AI service is having a moment. Please try again shortly.')
   if ((status === 400 || status === 413) && TOO_LONG.test(body)) return new FriendlyError('This chat has grown too long. Please start a new one.', 'too-long')

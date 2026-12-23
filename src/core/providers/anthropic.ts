@@ -157,7 +157,8 @@ function client(c: AnthropicConfig): Anthropic {
 /** Anthropic counts cached input apart from the rest, so `input` adds them back together. */
 function usageOf(u: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null }): Usage {
   const cached = u.cache_read_input_tokens ?? 0
-  return { input: u.input_tokens + cached + (u.cache_creation_input_tokens ?? 0), output: u.output_tokens, ...(cached ? { cached } : {}) }
+  const written = u.cache_creation_input_tokens ?? 0
+  return { input: u.input_tokens + cached + written, output: u.output_tokens, ...(cached ? { cached } : {}), ...(written ? { written } : {}) }
 }
 
 export function anthropicProvider(config: () => AnthropicConfig): Provider {
