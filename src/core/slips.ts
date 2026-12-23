@@ -16,7 +16,7 @@ const MAX_HAN = 8
 
 const small = (s: string): boolean => {
   const han = s.match(/\p{Script=Han}/gu)?.length ?? 0
-  return han ? [...s].length <= MAX_HAN : s.split(/\s+/).length <= MAX_WORDS
+  return han ? s.length <= MAX_HAN : s.split(/\s+/).length <= MAX_WORDS
 }
 
 /** A capital that isn't just a case fix is likely a name. */

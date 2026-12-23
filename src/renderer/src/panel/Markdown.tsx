@@ -336,14 +336,15 @@ function FixedCard({ text }: { text: string }) {
   const why = all ? reasonsFor(all, reasons) : []
   // With nothing to compare against, the reasons are still worth reading.
   const listed = all ? all.filter(isChange).flatMap((h, i) => (why[i] ? [{ ...h, why: why[i] }] : [])) : reasons
-  let at = 0
+  // Each change's place among the changes, which is what `decided` and the reasons count by.
+  const changes = all?.filter(isChange) ?? []
   return (
     <div className="fixed-card">
       <p className="fixed-card__text">
         {all
           ? all.map((h, i) => {
               if (!isChange(h)) return h.same
-              const n = at++
+              const n = changes.indexOf(h)
               return <Change key={i} hunk={h} why={why[n]} kept={kept.has(n)} onKeep={(keep) => setKept((k) => new Set(keep ? [...k, n] : [...k].filter((x) => x !== n)))} />
             })
           : text}
