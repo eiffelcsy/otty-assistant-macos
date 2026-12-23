@@ -93,6 +93,10 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'addOwn', section: 'links', title: 'Add your own connection', words: 'mcp server custom connector address' },
   { id: 'apple', section: 'links', title: 'Apple Calendar and Reminders', words: 'eventkit' },
   { id: 'google', section: 'links', title: 'Google Calendar', words: 'gmail account' },
+  { id: 'gmail', section: 'links', title: 'Gmail', words: 'google mail email draft' },
+  { id: 'applemail', section: 'links', title: 'Apple Mail', words: 'email draft inbox' },
+  { id: 'microsoft', section: 'links', title: 'Microsoft 365', words: 'outlook office mail calendar teams' },
+  { id: 'slack', section: 'links', title: 'Slack', words: 'messages chat workspace' },
   { id: 'canvas', section: 'links', title: 'Canvas', words: 'school course assignment nus' },
   { id: 'notion', section: 'links', title: 'Notion', words: 'notes pages' },
   { id: 'diagnostics', section: 'help', title: 'Copy diagnostics', words: 'help support problem log' }

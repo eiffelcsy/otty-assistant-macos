@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { ConnectionDraft, ConnectionKind, ConnectionView, ConnectRequest, ConnectResult, McpAuth } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
 import { Icon } from './Icon'
 
 // The form that connects one service (D-54, docs/design/specs/10-connections.md, Part 3). Shared by Settings and the
@@ -30,7 +31,9 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
   /** Cancel was pressed while the browser sign-in was waiting: its late answer is ignored. */
   const cancelled = useRef(false)
 
-  const browser = busy && (kind === 'google' || (kind === 'mcp' && auth === 'oauth'))
+  /** Signs in in the browser, with nothing to type. */
+  const signsIn = kind === 'google' || kind === 'gmail' || kind === 'microsoft' || kind === 'slack'
+  const browser = busy && (signsIn || (kind === 'mcp' && auth === 'oauth'))
   const needsToken = auth === 'token'
 
   const ready =
@@ -46,13 +49,12 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
     setToken('')
     if (cancelled.current) return
     if (r.ok && r.view) return onDone(r.view, r.message)
-    if (kind === 'apple') setRefused(true)
+    if (kind === 'apple' || kind === 'applemail') setRefused(true)
     setError(kind === 'apple' && !r.ok ? APPLE_REFUSED : r.message)
   }
 
   const submit = () => {
-    if (kind === 'apple') return void connect({ kind: 'apple' })
-    if (kind === 'google') return void connect({ kind: 'google' })
+    if (kind === 'apple' || kind === 'applemail' || signsIn) return void connect({ kind })
     if (kind === 'canvas') return void connect({ kind: 'canvas', url: withScheme(address), token: token.trim() })
     if (kind === 'notion') return void connect({ kind: 'notion', token: token.trim() })
     void connect({ kind: 'mcp', name: name.trim(), url: url.trim(), auth, ...(needsToken ? { token: token.trim() } : {}) })
@@ -64,11 +66,15 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
     void window.otty.cancelConnect()
   }
 
-  const label = kind === 'apple' ? 'Allow access' : kind === 'google' ? 'Sign in with Google' : kind === 'mcp' ? 'Check and add' : 'Check and connect'
+  const label =
+    kind === 'apple' || kind === 'applemail' ? 'Allow access' : kind === 'google' || kind === 'gmail' ? 'Sign in with Google' : kind === 'microsoft' ? t('Sign in with Microsoft') : kind === 'slack' ? t('Sign in with Slack') : kind === 'mcp' ? 'Check and add' : 'Check and connect'
 
   return (
     <div className="connection connect-form">
       {kind === 'apple' && <p className="hint">macOS will ask you to allow Otty.</p>}
+
+      {kind === 'applemail' && <p className="hint">{t('macOS will ask whether Otty may control Mail. Otty can only write drafts. It never sends.')}</p>}
+      {kind === 'gmail' && <p className="hint">{t('Otty can only write drafts. It never sends.')}</p>}
 
       {kind === 'canvas' && (
         <>
@@ -143,7 +149,7 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
 
       {error && <div className="error-card">{error}</div>}
       {refused && (
-        <button className="link-btn" onClick={() => void window.otty.openPermissionSettings('calendars')}>
+        <button className="link-btn" onClick={() => void window.otty.openPermissionSettings(kind === 'applemail' ? 'automation' : 'calendars')}>
           Open System Settings <Icon name="arrow-up-right-from-square" />
         </button>
       )}

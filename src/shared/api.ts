@@ -121,6 +121,10 @@ export const connectRequest: Guard = (x) => {
   switch (r.kind) {
     case 'apple':
     case 'google':
+    case 'gmail':
+    case 'applemail':
+    case 'microsoft':
+    case 'slack':
       return only(['kind'])
     case 'canvas':
       return only(['kind', 'url', 'token']) && str(2000)(r.url) && str(2000)(r.token)
@@ -153,7 +157,7 @@ export const CHANNELS = {
   'settings:counts': { method: 'settingsCounts', views: PANEL, args: [] },
   'settings:test': { method: 'testConnection', views: PANEL, args: [] },
   'permissions:get': { method: 'getPermissions', views: PANEL, args: [] },
-  'permissions:open': { method: 'openPermissionSettings', views: CHAT, args: [oneOf('accessibility', 'screen', 'calendars', 'microphone', 'speech', 'dictation')] },
+  'permissions:open': { method: 'openPermissionSettings', views: CHAT, args: [oneOf('accessibility', 'screen', 'calendars', 'automation', 'microphone', 'speech', 'dictation')] },
   'app:relaunch': { method: 'relaunch', views: PANEL, args: [] },
   'usage:get': { method: 'getUsage', views: PANEL, args: [] },
   'diagnostics:get': { method: 'getDiagnostics', views: PANEL, args: [] },
@@ -167,6 +171,7 @@ export const CHANNELS = {
   'connections:cancel': { method: 'cancelConnect', views: CHAT, args: [] },
   'connections:tool': { method: 'setConnectionTool', views: PANEL, args: [id, text(200), bool] },
   'connections:recheck': { method: 'recheckConnection', views: PANEL, args: [id] },
+  'connections:writes': { method: 'setConnectionWrites', views: PANEL, args: [id, bool] },
   'connections:sign-in': { method: 'signInAgain', views: PANEL, args: [id] },
   'connections:remove': { method: 'removeConnection', views: PANEL, args: [id] },
   // D-73: Otty's own calendar. Main checks each field and the ranges (`ipc/calendar.ts`).
@@ -253,6 +258,7 @@ export const CHANNELS = {
   'memory:remove': { method: 'removeMemory', views: PANEL, args: [int(0, Number.MAX_SAFE_INTEGER)] },
   'memory:clear': { method: 'clearMemories', views: PANEL, args: [] },
   'chat:undo-receipt': { method: 'undoReceipt', views: CHAT, args: [id, int(0, 100)] },
+  'chat:open-receipt': { method: 'openReceipt', views: CHAT, args: [id, int(0, 100)] },
   'chat:draft': { method: 'setDraft', send: true, views: CHAT, args: [text(20_000), text(40)] },
   'memory:undo': { method: 'undoMemory', views: CHAT, args: [id, int(0, Number.MAX_SAFE_INTEGER)] },
   'memory:open': { method: 'openMemories', views: CHAT, args: [] },

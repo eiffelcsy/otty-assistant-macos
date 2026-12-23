@@ -17,19 +17,24 @@ const jobLimits = () => ({ rounds: LIMITS.rounds, lookups: LIMITS.lookups, workM
 
 export const PUBLIC_SCOPE: Scope = { tools: [...JOB_TOOLS], sites: null, sources: [], limits: jobLimits() }
 
+/** Their rows say words may leave; from Apple Mail alone they don't, and a run only ever has Apple Mail. */
+const APPLE_MAIL = new Set(['mail_search', 'mail_read'])
+
 /** Tools that read the user's own things, and can't send anything out or change anything; and sums. */
 export const PRIVATE_TOOLS: ReadonlySet<string> = new Set(
   (Object.keys(SAFETY) as ToolName[]).filter((n) => {
     const s = SAFETY[n]
     // A kept file belongs to its chat, and earlier chats are only a chat's to look through; a run has neither.
-    return n === 'calculate' || (n !== 'read_file' && n !== 'recall_chats' && s.reads === 'private' && !s.leaves && s.changes === 'nothing')
+    return n === 'calculate' || APPLE_MAIL.has(n) || (n !== 'read_file' && n !== 'recall_chats' && s.reads === 'private' && !s.leaves && s.changes === 'nothing')
   })
 )
 
 /** The connections each private tool reads. Otty's own calendar is always a source, so it isn't listed. */
 const SOURCES: Record<string, string[]> = {
-  calendar_events: ['apple', 'google'],
-  calendar_free: ['apple', 'google'],
+  calendar_events: ['apple', 'google', 'microsoft'],
+  calendar_free: ['apple', 'google', 'microsoft'],
+  mail_search: ['applemail'],
+  mail_read: ['applemail'],
   reminders_due: ['apple'],
   canvas_due: ['canvas'],
   canvas_announcements: ['canvas']
@@ -77,10 +82,12 @@ export function narrow(parent: Scope, asked: Partial<Scope>): Scope {
 
 /** Throws unless a run may really hold this: read-only, the Rule of Two, and no way out beside anything private. */
 export function checkScope(s: Scope): void {
-  ruleOfTwo(s.tools, false)
+  ruleOfTwo(s.tools.filter((t) => !APPLE_MAIL.has(t) || s.sources.some((x) => x === 'gmail' || x === 'microsoft')), false)
   const rows = s.tools.map((t) => safetyOf(t)!)
   if (rows.some((r) => r.changes !== 'nothing')) throw new ScopeError('A run can’t change things.')
-  if (rows.some((r) => r.reads === 'private') && rows.some((r) => r.leaves)) throw new ScopeError('A run that reads private things can’t send anything out.')
+  const onlineMail = s.sources.some((x) => x === 'gmail' || x === 'microsoft')
+  const leaves = s.tools.some((t, i) => rows[i].leaves && (onlineMail || !APPLE_MAIL.has(t)))
+  if (rows.some((r) => r.reads === 'private') && leaves) throw new ScopeError('A run that reads private things can’t send anything out.')
 }
 
 const words = (x: unknown): x is string[] => Array.isArray(x) && x.every((v) => typeof v === 'string')

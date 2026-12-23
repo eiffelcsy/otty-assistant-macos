@@ -200,6 +200,17 @@
   --logo-google-yellow: #fbbc05;
   --logo-google-green: #34a853;
   --logo-canvas: #e72429;
+  --logo-gmail: #ea4335;
+  --logo-applemail: #1e90ff;
+  --logo-on: #ffffff;
+  --logo-ms-red: #f25022;
+  --logo-ms-green: #7fba00;
+  --logo-ms-blue: #00a4ef;
+  --logo-ms-yellow: #ffb900;
+  --logo-slack-blue: #36c5f0;
+  --logo-slack-yellow: #ecb22e;
+  --logo-slack-red: #e01e5a;
+  --logo-slack-green: #2eb67d;
 
   /* Radius scale. Nested shapes step down by their padding so corners stay concentric. */
   --r-xs: 6px;

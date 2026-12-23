@@ -7,6 +7,9 @@ import { declined, hostOf, text, webOff, type Tool, type ToolContext, type ToolD
 import { appleEvents, appleReminders } from './apple'
 import { canvasAnnouncements, canvasDue } from './canvas'
 import { googleEvents, googleToken } from './google'
+import type { Auth } from './http'
+import { microsoftEvents, microsoftToken } from './microsoft'
+import { slackToken } from './slack'
 import { callTool, mcpToolName } from './mcp'
 import { notionPage, notionSearch } from './notion'
 import { dayRange, freeTime, mergeEvents } from './calendar'
@@ -15,13 +18,13 @@ import type { EventStore } from '../calendar/store'
 import { ConnectionError, LIMITS, type CalendarEvent } from './types'
 import type { SavedConnection, SavedTool } from './types'
 
-const fmtDay = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
-const fmtTime = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+export const fmtDay = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+export const fmtTime = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
 
-const online = () => !webOff()
+export const online = () => !webOff()
 
 /** Writes one row for "What left your Mac" (D-31): names and counts only. */
-function note(ctx: ToolContext, service: string, host: string, local: boolean, what: string): void {
+export function note(ctx: ToolContext, service: string, host: string, local: boolean, what: string): void {
   record({ kind: 'connection', service, host, local, what, ...ctx.sent })
 }
 
@@ -30,15 +33,15 @@ function expiredWords(name: string): string {
 }
 
 /** A connection that's saved and working, or undefined. */
-function usable(id: string): SavedConnection | undefined {
+export function usable(id: string): SavedConnection | undefined {
   const c = savedConnection(id)
   return c && !c.expired ? c : undefined
 }
 
-type Got<T> = { value: T } | { words: string }
+export type Got<T> = { value: T } | { words: string }
 
 /** Runs one source. A sign-in that ran out marks the connection; any other ConnectionError is its own words. */
-async function attempt<T>(id: string, name: string, fn: () => Promise<T>): Promise<Got<T>> {
+export async function attempt<T>(id: string, name: string, fn: () => Promise<T>): Promise<Got<T>> {
   try {
     return { value: await fn() }
   } catch (err) {
@@ -51,11 +54,13 @@ async function attempt<T>(id: string, name: string, fn: () => Promise<T>): Promi
   }
 }
 
-const tokenOf = (c: SavedConnection): string => unlockSecret(c).token ?? ''
+export const tokenOf = (c: SavedConnection): string => unlockSecret(c).token ?? ''
 
-async function googleFor(): Promise<string> {
-  const c = savedConnection('google')!
-  return googleToken(unlockSecret(c), (s) => putConnection({ ...savedConnection('google')!, secret: lockSecret(s) }))
+const TOKENS = { google: googleToken, gmail: googleToken, microsoft: microsoftToken, slack: slackToken }
+
+/** How one connection's requests get their token: refreshed when due, or when the service turned the old one down. */
+export function authFor(id: keyof typeof TOKENS): Auth {
+  return (fresh) => TOKENS[id](unlockSecret(savedConnection(id)!), (s) => putConnection({ ...savedConnection(id)!, secret: lockSecret(s) }), fresh)
 }
 
 export interface Events {
@@ -95,11 +100,20 @@ export async function readCalendars(
   }
   if (usable('google') && online() && (only?.has('google') ?? true)) {
     sources++
-    const got = await attempt('google', 'Google Calendar', async () => googleEvents(await googleFor(), from, to))
+    const got = await attempt('google', 'Google Calendar', () => googleEvents(authFor('google'), from, to))
     if ('words' in got) failures.push(got.words)
     else {
       lists.push(got.value)
       noteRead('Google Calendar', 'www.googleapis.com', false, `Read ${got.value.length} events`)
+    }
+  }
+  if (usable('microsoft') && online() && (only?.has('microsoft') ?? true)) {
+    sources++
+    const got = await attempt('microsoft', 'Outlook Calendar', () => microsoftEvents(authFor('microsoft'), from, to))
+    if ('words' in got) failures.push(got.words)
+    else {
+      lists.push(got.value)
+      noteRead('Outlook Calendar', 'graph.microsoft.com', false, `Read ${got.value.length} events`)
     }
   }
   return { events: mergeEvents(lists, Infinity), failures, sources }
@@ -114,6 +128,9 @@ const reads = (ctx: ToolContext, id: string) => ((ctx.sources?.has(id) ?? true) 
 const shown = (r: Events): CalendarEvent[] => r.events.slice(0, LIMITS.events)
 
 // Otty's own calendar never fails, so an empty week with no connection is "No events", not an error.
+/** The handles `calendar_move` takes, shown only for calendars Otty may change. */
+const movable = (e: CalendarEvent): string => (e.ref && savedConnection(e.ref.split(':')[0])?.writes ? ` [id ${e.ref}]` : '')
+
 const failedAll = (r: Events): string | null => (r.sources > 0 && r.failures.length === r.sources ? r.failures.join(' ') : null)
 const alsoFailed = (r: Events): string => (r.failures.length ? `\n${r.failures.join('\n')}` : '')
 
@@ -123,7 +140,7 @@ const DAY_PARAMS = {
 }
 const DAYS = ['from', 'to'] as const
 
-const fn = (name: string, description: string, properties: object, required: string[] = []): ToolDef => ({
+export const fn = (name: string, description: string, properties: object, required: string[] = []): ToolDef => ({
   type: 'function',
   function: { name, description, parameters: { type: 'object', properties, required } }
 })
@@ -149,7 +166,7 @@ const calendarEventsTool: Tool = {
     const body = events.length
       ? `${r.events.length} events${more ? ` (the first ${events.length} shown; ask for fewer days to see the rest)` : ''}:\n` +
         events
-          .map((e) => `- ${fmtDay(e.start)}, ${e.allDay ? 'all day' : `${fmtTime(e.start)}–${fmtTime(e.end)}`} · ${e.title}${e.location ? ` · ${e.location}` : ''} (${e.calendar}, ${e.source})`)
+          .map((e) => `- ${fmtDay(e.start)}, ${e.allDay ? 'all day' : `${fmtTime(e.start)}–${fmtTime(e.end)}`} · ${e.title}${e.location ? ` · ${e.location}` : ''} (${e.calendar}, ${e.source})${movable(e)}`)
           .join('\n')
       : 'No events in that time.'
     return { result: body + alsoFailed(r), status: 'done' }
@@ -194,7 +211,7 @@ const remindersDueTool: Tool = {
     note(ctx, 'Apple Reminders', 'this Mac', true, `Read ${list.length} reminders`)
     if (!list.length) return { result: 'No open reminders.', status: 'done' }
     return {
-      result: list.map((r) => `- ${r.title}${r.due ? ` · due ${fmtDay(r.due)} ${fmtTime(r.due)}` : ''} (${r.list})`).join('\n'),
+      result: list.map((r) => `- ${r.title}${r.due ? ` · due ${fmtDay(r.due)} ${fmtTime(r.due)}` : ''} (${r.list})${r.id && savedConnection('apple')?.writes ? ` [id ${r.id}]` : ''}`).join('\n'),
       status: 'done'
     }
   }

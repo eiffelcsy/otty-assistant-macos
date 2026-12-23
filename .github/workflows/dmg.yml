@@ -95,6 +95,8 @@ jobs:
           # from the app's users, but it stays out of git.
           MAIN_VITE_GOOGLE_CLIENT_ID: ${{ secrets.MAIN_VITE_GOOGLE_CLIENT_ID }}
           MAIN_VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.MAIN_VITE_GOOGLE_CLIENT_SECRET }}
+          MAIN_VITE_MICROSOFT_CLIENT_ID: ${{ secrets.MAIN_VITE_MICROSOFT_CLIENT_ID }}
+          MAIN_VITE_SLACK_CLIENT_ID: ${{ secrets.MAIN_VITE_SLACK_CLIENT_ID }}
 
       # D-47 step 3: the packaged app starts, with a fresh home and a mock keychain (LAUNCH_READINESS 7.8).
       - name: Check the packaged app starts

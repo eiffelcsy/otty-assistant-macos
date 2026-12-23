@@ -2,8 +2,11 @@ import { getStored } from '../settings'
 import { ToolPause } from '../pause'
 import { begin } from '../ledger'
 import { needsOnce, safetyOf, type ToolName } from '../toolSafety'
-import { connectedKinds } from '../connections/store'
+import { connectedKinds, writableKinds } from '../connections/store'
 import { BUILT_IN_TOOLS, ownTool, ownToolDefs } from '../connections/tools'
+import { MAIL_TOOLS } from '../connections/mailTools'
+import { SLACK_TOOLS } from '../connections/slackTools'
+import { WRITE_TOOLS } from '../connections/writes'
 import { calculateTool, forgetTool, makeChartTool, rememberTool, runDataTool, scheduleJobTool, showStepsTool, startJobTool } from './chat'
 import { copyTool, openUrlTool, reminderTool } from './mac'
 import { planEventTool } from './calendar'
@@ -51,14 +54,18 @@ export const TOOLS = {
   // D-118: Otty docs, at the end.
   edit_document: editDocumentTool,
   // D-112: at the end.
-  recall_chats: recallChatsTool
+  recall_chats: recallChatsTool,
+  // D-107, D-108, D-111: connections that change things, mail and Slack, at the end.
+  ...WRITE_TOOLS,
+  ...MAIL_TOOLS,
+  ...SLACK_TOOLS
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))
 
 /** What decides which tools are offered right now. Read per request, so a settings change applies at once. */
 export function currentSetup(files = false): Setup {
-  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), files, recall: Boolean(getStored().rememberChats) }
+  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), writes: writableKinds(), files, recall: Boolean(getStored().rememberChats) }
 }
 
 /** The tools offered to the model: the allowed ones this setup offers. */

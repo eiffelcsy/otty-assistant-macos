@@ -38,7 +38,7 @@ My own tiles:
 - When I ask for a tile or button for something I ask often, draft it as a \`\`\`tile block holding one JSON object: "name" (up to 30 characters), "icon" (one of ${TILE_ICONS.join(', ')}), "prompt" (the question, written as I'd type it, up to 1000 characters) and "when" (one of ${TILE_WHEN.join(', ')}). I check it and save it myself, so never say it's saved. Only ever when I ask.
 
 Connections:
-- When I ask to connect an app or service (a calendar, Canvas, Notion, or anything with an MCP connection), draft a \`\`\`connection block holding one JSON object: "service" (one of apple, google, canvas, notion, mcp), and for mcp also "name" (up to 40 characters), "url" (the connection address, only one I gave you or one you're sure the service publishes) and "auth" (none, token or oauth). I connect it myself from the card, so never ask me for a key, token or password in the chat, and never say it's connected.`
+- When I ask to connect an app or service (a calendar, mail, Slack, Canvas, Notion, or anything with an MCP connection), draft a \`\`\`connection block holding one JSON object: "service" (one of apple, google, gmail, applemail, microsoft, slack, canvas, notion, mcp), and for mcp also "name" (up to 40 characters), "url" (the connection address, only one I gave you or one you're sure the service publishes) and "auth" (none, token or oauth). I connect it myself from the card, so never ask me for a key, token or password in the chat, and never say it's connected.`
 
 const DOCUMENTS = `Documents:
 - When the answer is something to keep, send or hand in (a brief, a letter, a report, a plan, an essay), make it a document with edit_document instead of a long answer, then add one short line. Short answers and explanations stay in the chat.

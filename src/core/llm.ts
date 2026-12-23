@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 import { pebblesOf, type Pebble } from '../shared/pebbles'
-import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, Grant, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepSpot, StepTarget, Twist } from '../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, Grant, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepSpot, StepTarget, Twist, MailApp } from '../shared/types'
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
 import { pictureCard, receiptFor } from './cards'
@@ -35,6 +35,8 @@ import { currentSetup, text as textArg, toolDefs, type MacHands, type ToolOutcom
 import { CHAT_TOOLS, isLasting, isOutside, type RunTaint } from './toolSafety'
 import { onlyOwnWords } from './ownWords'
 import { ownToolNames } from './connections/tools'
+import { undoLink } from './connections/writes'
+import { appleMailOpen } from './connections/appleMail'
 import { runLoop } from './loop'
 import { begin, canUndo, type Ledger } from './ledger'
 import { count } from './usage'
@@ -72,7 +74,7 @@ interface LiveTurn {
   /** The confirm card on show, so coming back to the chat shows it again. */
   asking?: { confirmId: string; card: ConfirmCard }
   /** The receipt of a card just allowed, which gets its Undo once the tool says how (D-60). */
-  undoable?: { at: number; kind: 'reminder' | 'job' | 'event' }
+  undoable?: { at: number; kind: 'reminder' | 'job' | 'event' | 'link'; open?: MailApp }
   /** The user pressed Stop, as opposed to the turn giving way to a new question. */
   stopped?: boolean
 }
@@ -836,7 +838,8 @@ export class ChatSession {
         if (site && allowed && !this.sites.has(site)) this.sites.set(site, 'yes')
         const receipt = receiptFor(card, allowed, keep ? 'always from now on' : why)
         const at = (turn.answer.receipts = [...(turn.answer.receipts ?? []), receipt]).length - 1
-        turn.undoable = allowed && (card.kind === 'reminder' || card.kind === 'job' || card.kind === 'event') ? { at, kind: card.kind } : undefined
+        const kind = card.kind === 'write' ? 'link' : card.kind === 'reminder' || card.kind === 'job' || card.kind === 'event' ? card.kind : null
+        turn.undoable = allowed && kind ? { at, kind, open: card.mail } : undefined
         this.tell(turn.thread, { type: 'receipt', id: turn.answerId, at, receipt })
         resolve(allowed)
       })
@@ -847,16 +850,28 @@ export class ChatSession {
 
   /** The tool a card allowed has run: its Undo, if it has one, goes on the receipt. */
   private receiptUndo(turn: LiveTurn, outcome: ToolOutcome): void {
-    const { at, kind } = turn.undoable!
+    const { at, kind, open } = turn.undoable!
     turn.undoable = undefined
     const receipt = turn.answer.receipts?.[at]
-    if (!receipt || !outcome.undo || outcome.status !== 'done') return
-    receipt.undo = { kind, ...outcome.undo }
+    if (!receipt || outcome.status !== 'done' || !(outcome.undo || open)) return
+    if (outcome.undo) receipt.undo = { kind, ...outcome.undo }
+    if (open) receipt.open = open
     this.tell(turn.thread, { type: 'receipt', id: turn.answerId, at, receipt })
   }
 
-  /** Takes back a reminder, look-up, event or document Otty made. False when it couldn't. */
-  private async takeBack(kind: 'reminder' | 'job' | 'event' | 'doc', ref: string): Promise<boolean> {
+  /**
+   * Takes back a reminder, look-up, event, document or change through a connection. False when it couldn't, and words
+   * when it was left alone because someone changed it since.
+   */
+  private async takeBack(kind: 'reminder' | 'job' | 'event' | 'doc' | 'link', ref: string): Promise<boolean | string> {
+    if (kind === 'link') {
+      try {
+        return await undoLink(ref)
+      } catch (err) {
+        console.error('Could not undo a change', (err as Error).name)
+        return false
+      }
+    }
     if (kind === 'doc') {
       const docs = this.deps.docs?.()
       return docs ? undoDocument(docs, ref) : false
@@ -880,12 +895,33 @@ export class ChatSession {
     const receipt = answer?.role === 'assistant' ? answer.receipts?.[at] : undefined
     if (!receipt?.undo || receipt.undone) return false
     const { kind, ref } = receipt.undo
-    if (!(await this.takeBack(kind, ref))) return false
-    this.deps.ledger()?.markUndone(thread.id, kind, ref)
-    receipt.undone = true
+    const back = await this.takeBack(kind, ref)
+    if (!back) return false
+    if (back === true) {
+      this.deps.ledger()?.markUndone(thread.id, kind, ref)
+      receipt.undone = true
+    } else {
+      receipt.why = back
+      delete receipt.undo
+    }
     this.persist(thread, { messages: index, history: thread.history.length })
     this.emit({ type: 'receipt', id: answerId, at, receipt })
     return true
+  }
+
+  /** Open Mail on a draft's receipt (D-108): main looks up which mail; the window only says which receipt. */
+  async openReceipt(answerId: string, at: number): Promise<boolean> {
+    const answer = this.thread.messages.find((m) => m.id === answerId)
+    const app = answer?.role === 'assistant' ? answer.receipts?.[at]?.open : undefined
+    if (!app) return false
+    try {
+      if (app === 'applemail') await appleMailOpen()
+      else await this.deps.mac.open(app === 'gmail' ? 'https://mail.google.com/mail/u/0/#drafts' : 'https://outlook.office.com/mail/drafts')
+      return true
+    } catch (err) {
+      console.error('Could not open Mail', (err as Error).name)
+      return false
+    }
   }
 
   /**
@@ -911,7 +947,7 @@ export class ChatSession {
       this.tell(thread, { type: 'memory', id: answer.id, note: undone })
       return true
     }
-    if (row.undo === 'none' || !(await this.takeBack(row.undo, ref))) return false
+    if (row.undo === 'none' || (await this.takeBack(row.undo, ref)) !== true) return false
     ledger!.markUndone(chatId, row.undo, ref)
     this.hooks.onUndone?.(`${row.undo}:${ref}`)
     const at = answer?.role === 'assistant' ? (answer.receipts?.findIndex((r) => r.undo?.ref === ref && !r.undone) ?? -1) : -1

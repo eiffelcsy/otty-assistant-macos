@@ -3,7 +3,7 @@ import type { ConnectionDraft, ConnectionKind, McpAuth } from './types'
 // D-54: a ```connection block from the model. It only shows a card; nothing connects until the user presses the button.
 // Any token, key or secret the model writes is dropped here, so none can reach a form.
 
-const KINDS: ConnectionKind[] = ['apple', 'google', 'canvas', 'notion', 'mcp']
+const KINDS: ConnectionKind[] = ['apple', 'google', 'gmail', 'applemail', 'microsoft', 'slack', 'canvas', 'notion', 'mcp']
 const AUTHS: McpAuth[] = ['none', 'token', 'oauth']
 
 /** The draft in a ```connection block, or null when it isn't one we can show. */

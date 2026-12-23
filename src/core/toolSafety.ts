@@ -61,7 +61,21 @@ export const SAFETY = {
   // D-118: a document in Otty. A new one can be removed; a change waits until the user takes it. Nothing leaves.
   edit_document: row('none', false, false, 'undoable'),
   // D-112: earlier chats. The user's own words, and whatever outside words were quoted in them; nothing leaves.
-  recall_chats: row('private', true, false, 'nothing')
+  recall_chats: row('private', true, false, 'nothing'),
+  // D-107: changes through a connection, each behind its own card. The ones that go to a company leave the Mac.
+  calendar_add: row('none', false, true, 'undoable', 'always'),
+  // These read the event, reminder or page they change, whose name may be someone else's words.
+  calendar_move: row('private', true, true, 'undoable', 'always'),
+  reminder_add: row('none', false, false, 'undoable', 'always'),
+  reminder_done: row('private', true, false, 'undoable', 'always'),
+  notion_add: row('private', true, true, 'undoable', 'always'),
+  // D-108: mail, anyone's words. With only Apple Mail nothing leaves, but the row is the strict one. There is no send.
+  mail_search: row('private', true, true, 'nothing', 'mixed'),
+  mail_read: row('private', true, true, 'nothing', 'mixed'),
+  mail_draft: row('none', false, true, 'undoable', 'always'),
+  // D-111: Slack, read only.
+  slack_search: row('private', true, true, 'nothing', 'mixed'),
+  slack_thread: row('private', true, true, 'nothing', 'mixed')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

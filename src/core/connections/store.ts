@@ -65,3 +65,8 @@ export function markExpired(id: string, expired = true): void {
 export function connectedKinds(): ReadonlySet<ConnectionKind> {
   return new Set(savedConnections().filter((c) => !c.expired).map((c) => c.kind))
 }
+
+/** The kinds whose "Let Otty add things" switch is on (D-107). */
+export function writableKinds(): ReadonlySet<ConnectionKind> {
+  return new Set(savedConnections().filter((c) => !c.expired && c.writes).map((c) => c.kind))
+}

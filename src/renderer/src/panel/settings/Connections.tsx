@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ConnectionKind, ConnectionOffer, ConnectionsState, ConnectionToolView, ConnectionView, ConnectResult } from '../../../../shared/types'
+import { t } from '../../../../shared/i18n'
 import { ConnectForm } from '../../components/ConnectForm'
 import { Icon } from '../../components/Icon'
 import { Group, HoldButton, SwitchRow } from './rows'
@@ -7,14 +8,26 @@ import { Group, HoldButton, SwitchRow } from './rows'
 // Settings › Connections (D-54, docs/design/specs/10-connections.md, Part 2). One list of what Otty can read, one open
 // item at a time, and the off switch in plain view. Every action goes through main and then refreshes the list.
 
-const GLYPH: Record<ConnectionKind, string> = { apple: 'brand-apple', google: 'brand-google', canvas: 'brand-canvas', notion: 'brand-notion', mcp: 'puzzle-alt' }
+const GLYPH: Record<ConnectionKind, string> = { apple: 'brand-apple', google: 'brand-google', gmail: 'brand-gmail', applemail: 'brand-applemail', microsoft: 'brand-microsoft', slack: 'brand-slack', canvas: 'brand-canvas', notion: 'brand-notion', mcp: 'puzzle-alt' }
 
 /** The add-group rows: the words under each, from the spec. */
-const OFFER: Record<ConnectionOffer['kind'], { title: string; description: string }> = {
+const offerWords = (): Record<ConnectionOffer['kind'], { title: string; description: string }> => ({
   apple: { title: 'Apple Calendar and Reminders', description: 'Your Mac’s calendars, including Google ones you’ve added to Calendar. Stays on this Mac.' },
-  google: { title: 'Google Calendar', description: 'Sign in with Google. Otty can read your calendars, never change them.' },
+  google: { title: 'Google Calendar', description: t('Sign in with Google. Otty reads your calendars, and changes them only if you allow it.') },
+  gmail: { title: 'Gmail', description: t('Sign in with Google. Otty reads your mail and writes drafts. It never sends.') },
+  applemail: { title: 'Apple Mail', description: t('The inboxes in Mail on this Mac. Otty writes drafts and never sends.') },
+  microsoft: { title: 'Microsoft 365', description: t('Sign in with Microsoft for your Outlook calendar and mail.') },
+  slack: { title: 'Slack', description: t('Sign in with Slack. Otty reads and searches your messages.') },
   canvas: { title: 'Canvas', description: 'Paste a token from your Canvas profile. Otty can read what’s due and announcements.' },
   notion: { title: 'Notion', description: 'Paste a token from an integration you made. Otty sees only pages you share with it.' }
+})
+
+/** The "Let Otty add things" switch (D-107), in each connection's own words. */
+const writesWords = (kind: ConnectionKind): { title: string; description: string } => {
+  if (kind === 'google') return { title: t('Let Otty add and change events'), description: t('Google asks you to sign in again. You see each change first.') }
+  if (kind === 'apple') return { title: t('Let Otty add things'), description: t('Events and reminders. You see each change first.') }
+  if (kind === 'microsoft') return { title: t('Let Otty add events and drafts'), description: t('Microsoft asks you to sign in again. You see each change first.') }
+  return { title: t('Let Otty add to pages'), description: t('Your integration needs “Insert content”. You see each change first.') }
 }
 const OWN = 'Your own connection'
 const OWN_DESCRIPTION = 'Any app with a connection address (MCP). Its help pages give you the address.'
@@ -51,6 +64,11 @@ function Detail({ view, onState, fail, say, busy, setBusy, onRemoved }: { view: 
   return (
     <div className="set-conn">
       <p className="hint">{view.privacy}</p>
+      {view.writes !== undefined && (
+        <Group label={t('Changes')}>
+          <SwitchRow {...writesWords(view.kind)} on={view.writes} disabled={busy} onChange={(on) => void run(() => window.otty.setConnectionWrites(view.id, on))} />
+        </Group>
+      )}
       {view.kind === 'mcp' && (
         <Group label="What Otty may use">
           {view.tools.map((t) => (
@@ -100,7 +118,7 @@ export function Connections({ state, onChange }: { state: ConnectionsState; onCh
             return (
               <div key={c.id}>
                 <button className="set-row set-row--tap" aria-expanded={isOpen} onClick={() => toggle(c.id)}>
-                  <Icon name={c.kind === 'mcp' ? GLYPH.mcp : GLYPH[c.kind]} className="set-row__glyph" />
+                  <Icon name={GLYPH[c.kind]} className="set-row__glyph" />
                   <span className="set-row__text">
                     <span className="set-row__title">{c.label}</span>
                     <span className="set-row__desc">{c.reads}</span>
@@ -125,15 +143,16 @@ export function Connections({ state, onChange }: { state: ConnectionsState; onCh
         {state.offers.map((o) => {
           const key = `add-${o.kind}`
           const isOpen = open === key
-          const blocked = !o.available || (webOff && o.kind !== 'apple')
-          const description = blocked && (o.why ?? (webOff && o.kind !== 'apple' ? OFF : undefined))
+          const onMac = o.kind === 'apple' || o.kind === 'applemail'
+          const blocked = !o.available || (webOff && !onMac)
+          const description = blocked && (o.why ?? (webOff && !onMac ? OFF : undefined))
           return (
             <div key={o.kind}>
               <button className={`set-row set-row--tap${blocked ? ' set-row--off' : ''}`} disabled={blocked} aria-expanded={isOpen} onClick={() => toggle(key)}>
                 <Icon name={GLYPH[o.kind]} className="set-row__glyph" />
                 <span className="set-row__text">
-                  <span className="set-row__title">{OFFER[o.kind].title}</span>
-                  <span className="set-row__desc">{description || OFFER[o.kind].description}</span>
+                  <span className="set-row__title">{offerWords()[o.kind].title}</span>
+                  <span className="set-row__desc">{description || offerWords()[o.kind].description}</span>
                 </span>
                 <Icon name={isOpen ? 'angle-small-up' : 'angle-small-down'} className="set-row__chevron" />
               </button>

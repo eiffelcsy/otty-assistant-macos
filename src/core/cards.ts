@@ -56,7 +56,7 @@ export function jobCard(title: string, item: string, detail: string, later: bool
   return { kind: 'job', title, yes: later ? 'Schedule it' : 'Start it', item, detail, ...(overCap ? { unusual: 'cap' as const } : {}) }
 }
 
-const DONE: Record<ConfirmCard['kind'], string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar' }
+const DONE: Record<Exclude<ConfirmCard['kind'], 'write'>, string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar' }
 
 /** A tool of a connection of the user's own, or a built-in that sends words out (D-54). `reads`: a read, not a change. */
 export function connectionCard(service: string, item: string, args: string, reads = false): ConfirmCard {
@@ -70,10 +70,18 @@ export function connectionCard(service: string, item: string, args: string, read
   }
 }
 
+/**
+ * D-107: exactly what will be written through a connection, and where. `verb` starts the receipt. The words are the
+ * connection's and the model's; main only lays them out.
+ */
+export function writeCard(card: Omit<ConfirmCard, 'kind'> & { verb: string }): ConfirmCard {
+  return { kind: 'write', ...card }
+}
+
 /** The line a card leaves behind. `why`: how it ended without the user's Skip, or that it's allowed from now on. */
 export function receiptFor(card: ConfirmCard, allowed: boolean, why?: string): Receipt {
   const what = card.kind === 'use' ? `${card.service}: ${card.item}` : card.host ?? (card.query !== undefined ? `“${cut(card.query, 60)}”` : `“${card.item ?? ''}”`)
-  const verb = !allowed ? 'Skipped' : card.kind === 'job' && card.yes === 'Schedule it' ? 'Scheduled' : DONE[card.kind]
+  const verb = !allowed ? 'Skipped' : card.kind === 'write' ? card.verb! : card.kind === 'job' && card.yes === 'Schedule it' ? 'Scheduled' : DONE[card.kind]
   return { allowed, verb, what, ...(why ? { why } : {}) }
 }
 
