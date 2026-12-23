@@ -77,7 +77,11 @@ function Words({ value, was, label, prompt, className = '', onChange, onKey, car
         if (el.textContent !== value) {
           el.textContent = value
           end(el)
-        } else if (caretRef) requestAnimationFrame(() => window.getSelection()?.anchorNode && el.contains(window.getSelection()!.anchorNode) ? undefined : end(el))
+        } else
+          requestAnimationFrame(() => {
+            // Focus from a script brings no caret. Only while still here: selecting would pull focus back.
+            if (document.activeElement === el && !el.contains(window.getSelection()?.anchorNode ?? null)) end(el)
+          })
       }}
       onBlur={(e) => (e.currentTarget.innerHTML = inline(e.currentTarget.textContent ?? ''))}
       onInput={(e) => {
