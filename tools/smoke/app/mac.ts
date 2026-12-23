@@ -123,7 +123,10 @@ export function macSpawn(file: string): ChildProcess | null {
       if (text.includes('"moment"')) stdout.write(momentLine())
       if (text.includes('"windows"')) stdout.write('{"t":"windows","rects":[]}\n')
       if (text.includes('"caret"')) stdout.write('{"t":"caret","ok":false,"x":0,"y":0,"h":0}\n')
-      if (text.includes('"quit"')) (sensors.delete(stdout), queueMicrotask(() => child.emit('exit', 0)))
+      if (text.includes('"quit"')) {
+        sensors.delete(stdout)
+        queueMicrotask(() => child.emit('exit', 0))
+      }
       done()
     }
   })
