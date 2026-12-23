@@ -333,3 +333,19 @@ describe('createTickleDetector', () => {
     expect(def.move(50)).toBe(false)
   })
 })
+
+describe('presence before words (D-103)', () => {
+  it('greets once a day, and never while paused', () => {
+    let t = new Date(2027, 0, 1, 9).getTime()
+    const arbiter = createMoodArbiter({ now: () => t })
+    const greet = () => arbiter.signal({ kind: 'interact', action: 'greet' }).emote?.name
+    expect(greet()).toBe('heart')
+    t += 3_600_000
+    expect(greet()).toBeUndefined()
+    t += 24 * 3_600_000
+    arbiter.signal({ kind: 'paused', on: true })
+    expect(greet()).toBeUndefined()
+    arbiter.signal({ kind: 'paused', on: false })
+    expect(greet()).toBe('heart')
+  })
+})

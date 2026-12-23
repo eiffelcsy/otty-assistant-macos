@@ -11,6 +11,9 @@ const FACE = { x: 0.3, y: 0.385 }
 const REACH = 120
 
 /** Pool states rendered by Bubble.tsx. */
+/** A window event asking Otty to look somewhere (page pixels in `detail`), as the pointer would. */
+export const LOOK_AT = 'otty:look-at'
+
 export type PoolPose = 'paused' | 'waiting' | 'munching' | 'feeding' | 'working' | 'carried' | 'startled' | 'asleep' | 'resting'
 
 /** Maps the pool's state and main's bubble state to the rig's `mood` enum. */
@@ -245,11 +248,19 @@ export function RigOtty({
     // Hidden windows pause their animations (data-asleep, NFR-3), the rig too.
     const sleep = new MutationObserver(syncPause)
     sleep.observe(document.documentElement, { attributes: true, attributeFilter: ['data-asleep'] })
-    if (lookMode !== 'none') window.addEventListener('pointermove', look)
+    const glance = (e: Event) => {
+      const at = (e as CustomEvent<{ x: number; y: number }>).detail
+      lookAt(at.x, at.y)
+    }
+    if (lookMode !== 'none') {
+      window.addEventListener('pointermove', look)
+      window.addEventListener(LOOK_AT, glance)
+    }
     return () => {
       gone = true
       sleep.disconnect()
-      if (lookMode !== 'none') window.removeEventListener('pointermove', look)
+      window.removeEventListener('pointermove', look)
+      window.removeEventListener(LOOK_AT, glance)
       away?.()
       rig?.stop()
       setMountedRig(null)

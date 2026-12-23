@@ -50,6 +50,8 @@ export type PetInteraction =
   | 'feed-drop'
   | 'carry-start'
   | 'carry-end'
+  | 'greet'
+  | 'listen'
 
 export type OttySignal =
   | { kind: 'turn-start' }
@@ -124,6 +126,7 @@ export function createMoodArbiter(opts?: { now?: () => number; hourlyBudget?: nu
   let toolFailStreak = 0
   let patIndex = 0
   let lastTickleAt = -Infinity
+  let greetedOn = ''
   let nextEmoteId = 1
   const lastEmoteAt: Partial<Record<RigEmote, number>> = {}
   let hourlyTimes: number[] = []
@@ -176,6 +179,17 @@ export function createMoodArbiter(opts?: { now?: () => number; hourlyBudget?: nu
       case 'carry-end':
         carried = false
         return null
+      // Otty is seen on a screen (D-103): one wave a day. The rig has no wave, so it's the heart.
+      case 'greet': {
+        const day = new Date(now()).toDateString()
+        if (day === greetedOn) return null
+        const emote = tryEmit('heart', true)
+        if (emote) greetedOn = day
+        return emote
+      }
+      // The user started typing: the rig's head tilt.
+      case 'listen':
+        return tryEmit('curious', true)
       case 'pat': {
         if (asleep) {
           asleep = false

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { m, useMotionValue, useReducedMotion, useSpring, type MotionValue } from 'motion/react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { m, useAnimate, useMotionValue, useReducedMotion, useSpring, type MotionValue } from 'motion/react'
 import { createTickleDetector, type OttyMoodSnapshot } from '../../../shared/ottyMood'
 import dawnShore from '../assets/cove/cove-dawn-shore.webp'
 import dawnWater from '../assets/cove/cove-dawn-water.webp'
@@ -22,9 +22,11 @@ import leafArt from '../assets/cove/leaf.webp'
 import float from '../assets/otty/float.webp'
 import { coveGlass, coveTime, untilNextCove, type CoveTime } from '../lib/cove'
 import { leafShift, nextVisit, type Visit } from '../lib/visitors'
-import { T, glide } from '../lib/motion'
+import { T, glide, swell } from '../lib/motion'
+import { ottyMove, type Look } from '../lib/swim'
+import type { Place } from '../frame/Frame'
 import { InWater, Ripple, RefractFilter } from './InWater'
-import { RigGroup, RigOtty, type RigEmoteEvent } from './RigOtty'
+import { LOOK_AT, RigGroup, RigOtty, type RigEmoteEvent } from './RigOtty'
 
 const PAINTINGS: Record<CoveTime, [shore: string, water: string, sky: string]> = {
   dawn: [dawnShore, dawnWater, dawnSky],
@@ -146,6 +148,7 @@ function Rings({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
 }
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
+const SWIM = { swimSpeed: 60, turn: 0 }
 /** The fish ring's spots: open water, away from Otty's centre and the lily pad (D-84). */
 const FISH: [left: string, top: string][] = [
   ['14%', 'calc(var(--horizon) + 96px)'],
@@ -176,15 +179,16 @@ function useVisits(on: boolean, time: CoveTime) {
     let timer: ReturnType<typeof setTimeout>
     let last: Visit | null = null
     let id = 0
-    let pick = nextVisit(now.current, null, Math.random)
+    let turn = 0
+    let pick = nextVisit(now.current, null, false, Math.random)
     const fire = () => {
       const still = document.documentElement.dataset.asleep !== undefined || document.hidden || !!window.matchMedia?.(REDUCED)?.matches
       if (!still) {
         setLive({ kind: pick.visit, id: ++id })
         if (pick.visit === 'wind') setGusts((n) => n + 1)
-        last = pick.visit
+        if (pick.visit !== 'light') last = pick.visit
       }
-      pick = nextVisit(now.current, last, Math.random)
+      pick = nextVisit(now.current, last, ++turn % 2 === 1, Math.random)
       timer = setTimeout(fire, pick.delay)
     }
     timer = setTimeout(fire, pick.delay)
@@ -208,6 +212,8 @@ function VisitView({ live, onDone }: { live: Live; onDone: () => void }) {
         FIREFLIES.map((i) => (
           <span key={i} className="cove__firefly" style={{ left: `calc(4% + ${i * 10}px)`, top: `calc(var(--horizon) + ${40 + i * 9}px)`, animationDelay: `${i * 300}ms` }} />
         ))}
+      {kind === 'leaf' && <img className={`cove__falling cove__falling--${ltr ? 'ltr' : 'rtl'}`} src={leafArt} alt="" draggable={false} />}
+      {kind === 'light' && <span className="cove__light" />}
       {kind === 'fish' && (
         <span className="cove__fish" style={{ left, top }}>
           <Ripple trigger={id} />
@@ -218,18 +224,63 @@ function VisitView({ live, onDone }: { live: Live; onDone: () => void }) {
 }
 
 /**
+ * Otty swimming between screens (D-103): out of frame the way the camera travels, and back in to exactly his place, on
+ * the camera's curve. A new move takes over from where he is. With Reduce Motion he stays, and rides the tilt.
+ */
+function useSwim(full: boolean, place: Place) {
+  const reduced = useReducedMotion()
+  const [scope, animate] = useAnimate<HTMLSpanElement>()
+  const [trip, setTrip] = useState<{ kind: 'out' | 'in' | 'dip' | 'gone' | 'here'; side: 1 | -1 }>({ kind: 'here', side: 1 })
+  const was = useRef<Look>({ full, place })
+  const away = useRef<1 | -1 | 0>(0)
+  const running = useRef<{ stop: () => void } | null>(null)
+  useLayoutEffect(() => {
+    const before = was.current
+    was.current = { full, place }
+    const move = reduced ? null : ottyMove(before, { full, place }, away.current)
+    const el = scope.current
+    if (!move || !el) {
+      if (before.full !== full && full) setTrip((t) => ({ kind: 'here', side: t.side }))
+      return
+    }
+    if (move.kind === 'dip') return setTrip({ kind: 'dip', side: 1 })
+    running.current?.stop()
+    const mid = el.dataset.swimming !== undefined
+    // Past the column's edge, whichever side.
+    const far = (el.offsetParent?.clientWidth ?? 600) / 2 + el.offsetWidth
+    const out = move.kind === 'out'
+    away.current = out ? move.side : 0
+    el.dataset.swimming = ''
+    // He faces where he's going: onward leaving, back the way he went returning.
+    setTrip({ kind: move.kind, side: out ? move.side : move.side === 1 ? -1 : 1 })
+    const x = out ? move.side * far : 0
+    const y = out ? 120 : 0
+    const run = animate(el, mid ? { x, y } : { x: [out ? 0 : move.side * far, x], y: [0, y] }, { duration: T.camera, ease: swell })
+    running.current = run
+    void run.then(() => {
+      if (running.current !== run) return
+      delete el.dataset.swimming
+      setTrip((t) => ({ kind: out ? 'gone' : 'here', side: t.side }))
+    })
+  }, [full, place, reduced, animate, scope])
+  return { scope, trip, swims: !reduced }
+}
+
+/**
  * The living cove (D-72), full bleed (D-74, Spec 07): the painted sky and shore, the water, a few foreground pieces,
  * and the water's own colour under them, from assets/cove (made by tools/otty-art/prepare.py). It's the backdrop of the
  * frame's main column, placed by `--horizon` (one value per band); the screen's own scroller, header and message box sit
  * over it on glass, and Otty floats in the screen's hero (`CoveOtty`). `wash` keeps only the band behind the header, for
  * a chat with content. Nothing moves on its own: the first cove settles in once, then only a scroll or the pointer.
  */
-export function Cove({ mode }: { mode: 'full' | 'wash' }) {
+export function Cove({ mode, place = 'home' }: { mode: 'full' | 'wash'; place?: Place }) {
   const { time, before, settle } = useCoveTime()
   const glass = coveGlass(time, useDark())
   const ref = useRef<HTMLDivElement>(null)
   const touch = useTouch(ref, mode === 'full')
   const visits = useVisits(mode === 'full', time)
+  const swim = useSwim(mode === 'full', place)
+  const swimming = swim.trip.kind === 'out' || swim.trip.kind === 'in'
   // Until one has settled in where it was seen, every cove arrives; a hidden one waits, since CSS doesn't run there.
   const [arriving, setArriving] = useState(() => !arrived)
   return (
@@ -239,6 +290,7 @@ export function Cove({ mode }: { mode: 'full' | 'wash' }) {
       data-time={time}
       data-glass={glass}
       data-arriving={arriving || undefined}
+      data-otty={swim.swims ? swim.trip.kind : undefined}
       style={touch.style}
       aria-hidden="true"
       onAnimationEnd={(e) => e.animationName === 'cove-arrive-front' && ((arrived = true), setArriving(false))}
@@ -277,10 +329,45 @@ export function Cove({ mode }: { mode: 'full' | 'wash' }) {
         <img className="cove-otty__refl" src={float} alt="" draggable={false} />
         <InWater water={PAINTINGS[time][1]} maskSrc={float} frames={<img className="cove-otty__img" src={float} alt="" draggable={false} />} />
       </span>
+      {/* The Otty who swims between screens: there all along (so the rig is loaded), shown only on the way. */}
+      <span className="cove__swimmer" ref={swim.scope}>
+        <span className={`cove__facing${swim.trip.side < 0 ? ' cove__facing--left' : ''}`}>
+          <RigOtty part="solo" artboard="Swim" src={float} active={swimming} numbers={SWIM} lookMode="none" frameClassName="cove__swim-img" canvasClassName="cove__swim-canvas" />
+        </span>
+      </span>
       </div>
       <div className="cove__scrim" />
     </m.div>
   )
+}
+
+/**
+ * Presence before words (D-103): a hello the first time Otty is seen (the arbiter keeps it to once a day), and a tilt of
+ * the head toward the message box as typing starts.
+ */
+function usePresence(self: React.RefObject<HTMLButtonElement | null>) {
+  useEffect(() => {
+    const seen = () => !!self.current?.getClientRects().length
+    const greet = () => seen() && window.otty?.petInteract?.('greet')
+    greet()
+    const off = window.otty?.onWindowVisible?.((visible) => visible && greet())
+    let empty = true
+    const typed = (e: Event) => {
+      const box = e.target
+      if (!(box instanceof HTMLTextAreaElement)) return
+      const starting = empty && box.value !== ''
+      empty = box.value === ''
+      if (!starting || !seen()) return
+      window.otty?.petInteract?.('listen')
+      const at = box.getBoundingClientRect()
+      window.dispatchEvent(new CustomEvent(LOOK_AT, { detail: { x: at.left + 24, y: at.top } }))
+    }
+    document.addEventListener('input', typed)
+    return () => {
+      off?.()
+      document.removeEventListener('input', typed)
+    }
+  }, [self])
 }
 
 /**
@@ -296,6 +383,8 @@ export function CoveOtty() {
   const tickle = useMemo(() => createTickleDetector(), [])
 
   useEffect(() => window.otty?.onOttyMood?.(setSnapshot), [])
+  const self = useRef<HTMLButtonElement>(null)
+  usePresence(self)
 
   const mood = snapshot?.mood ?? 'idle'
   const active = !(snapshot?.paused ?? false)
@@ -304,6 +393,7 @@ export function CoveOtty() {
 
   return (
     <button
+      ref={self}
       className="cove-otty"
       aria-label="Otty"
       data-arriving={arriving || undefined}
