@@ -90,8 +90,8 @@ export async function captureSelection(delayMs = 0): Promise<PanelOpenPayload> {
   }
 
   let text = ''
-  // Short, so an empty selection is decided quickly and the box comes up (D-114).
-  for (let i = 0; i < 5; i++) {
+  // Slow apps need this long; a missed selection would draw the box instead (D-114).
+  for (let i = 0; i < 12; i++) {
     await sleep(35)
     const now = await clipboard.readText()
     if (now !== sentinel) {
