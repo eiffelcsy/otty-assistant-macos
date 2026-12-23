@@ -47,11 +47,15 @@ export interface SmokeMac {
   hands: string[]
   /** D-98: what the listening helper answers, as its JSON: the words it heard, or why there are none. */
   voice: string
+  /** D-105: what the pet's sensor reports about the microphone, camera and full screen. */
+  moment: { mic: boolean; camera: boolean; full: boolean }
+  /** D-126: running on battery. */
+  battery: boolean
 }
 
 /** Something Otty did to the Mac, recorded instead of done. */
 export interface SmokeCall {
-  kind: 'osascript' | 'open-external' | 'open-path' | 'show-in-folder' | 'notify' | 'login-item' | 'dialog' | 'dock' | 'hands' | 'voice'
+  kind: 'osascript' | 'open-external' | 'open-path' | 'show-in-folder' | 'notify' | 'login-item' | 'dialog' | 'dock' | 'hands' | 'voice' | 'awake'
   detail: string[]
   at: number
 }

@@ -9,7 +9,7 @@ import { join } from 'path'
 import { app, nativeTheme, powerMonitor } from 'electron'
 import { blocked, guardProcesses, guardRenderers, guardSockets } from './hermetic'
 import { installNet, netState } from './net'
-import { calls, clickTray, dialogs, installMac, mac, macProcess, notifications, press, shortcuts, trayItems } from './mac'
+import { calls, change, clickMenu, clickTray, macSpawn, dialogs, installMac, mac, macProcess, notifications, press, shortcuts, trayItems } from './mac'
 import { clock, installClock, shiftClock } from './clock'
 import type { SmokeMac, SmokeSnapshot } from './types'
 
@@ -29,13 +29,15 @@ app.commandLine.appendSwitch('use-mock-keychain') // safeStorage never touches t
 /** Processes that may really run: local converters and the helpers this repo builds. */
 const REAL = new Set(['/usr/bin/textutil', 'sips'])
 guardSockets(Number(new URL(world).port))
-guardProcesses(macProcess, (file) => REAL.has(file) || file.endsWith('/build/bin/otty-ocr') || file.endsWith('/build/bin/otty-pet-sensor'))
+guardProcesses(macProcess, (file) => REAL.has(file) || file.endsWith('/build/bin/otty-ocr') || file.endsWith('/build/bin/otty-pet-sensor'), macSpawn)
 guardRenderers()
 installNet(world)
 installMac(join(__dirname, '..'))
 installClock(Number(process.env['OTTY_SMOKE_CLOCK'] ?? 0))
 // Someone is at the Mac. Its real idle time put Otty to sleep on a CI runner nobody had touched for five minutes.
 powerMonitor.getSystemIdleTime = () => 0
+powerMonitor.getSystemIdleState = () => 'active'
+powerMonitor.isOnBatteryPower = () => mac.battery
 
 let ready = false
 
@@ -54,7 +56,8 @@ const control = {
     offline: netState.offline,
     clockOffset: clock.offset
   }),
-  mac: (change: Partial<SmokeMac>) => Object.assign(mac, change),
+  mac: (to: Partial<SmokeMac>) => change(to),
+  clickMenu,
   press,
   tray: trayItems,
   clickTray,
@@ -63,7 +66,7 @@ const control = {
   nextSave: (path: string) => void dialogs.save.push(path),
   offline: (on: boolean) => void (netState.offline = on),
   shiftClock,
-  power: (event: 'suspend' | 'resume') => powerMonitor.emit(event),
+  power: (event: 'suspend' | 'resume' | 'on-ac' | 'on-battery') => powerMonitor.emit(event),
   theme: (mode: 'light' | 'dark' | 'system') => void (nativeTheme.themeSource = mode),
   /** The harness's own check: each way out must be refused. Returns what was refused, and forgets it. */
   probeEscapes: async (): Promise<string[]> => {

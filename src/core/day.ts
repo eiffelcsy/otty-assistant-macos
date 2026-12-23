@@ -64,12 +64,12 @@ export function createDay(sources: DaySources, now: () => number = Date.now) {
     const [events, reminders, canvas, lookups] = await Promise.all([
       read('calendar', () => t('your calendar'), failed, () => sources.events(midnight(at, 0), midnight(at, 2))),
       read('reminders', () => t('Reminders'), failed, () => sources.reminders()),
-      read('canvas', () => 'Canvas', failed, () => sources.canvas(at - 14 * DAY, at + 3 * DAY)),
+      read('canvas', () => 'Canvas', failed, () => sources.canvas(at, at + 3 * DAY)),
       read('lookups', () => 'Otty', failed, () => sources.lookups())
     ])
     const due: Due[] = [
       ...reminders.flatMap((r) => (r.due !== undefined && r.due < midnight(at, 1) ? [{ title: r.title, at: r.due, source: 'reminders' as const }] : [])),
-      ...canvas.map((c) => ({ title: c.title, at: c.due, source: 'canvas' as const })),
+      ...canvas.filter((c) => c.due <= at + 3 * DAY).map((c) => ({ title: c.title, at: c.due, source: 'canvas' as const })),
       ...lookups.flatMap((l) => (l.dueAt > at && l.dueAt < midnight(at, 1) ? [{ title: l.title, at: l.dueAt, source: 'otty' as const }] : []))
     ].sort((a, b) => a.at - b.at)
     const next = events.filter((e) => !e.allDay && e.start > at && e.start < noonTomorrow).sort((a, b) => a.start - b.start)[0]
