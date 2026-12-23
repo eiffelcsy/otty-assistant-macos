@@ -1,4 +1,4 @@
-import { newQuickJSWASMModuleFromVariant, type QuickJSContext, type QuickJSDeferredPromise, type QuickJSHandle, type QuickJSRuntime } from 'quickjs-emscripten-core'
+import { newQuickJSWASMModuleFromVariant, newVariant, type QuickJSContext, type QuickJSDeferredPromise, type QuickJSHandle, type QuickJSRuntime } from 'quickjs-emscripten-core'
 import variant from '@jitl/quickjs-singlefile-cjs-release-sync'
 import { plainJson, toJson } from './json'
 import { LIMITS, type CreateRequest, type HostFns, type Sealed, type SealedLimits, type SealedRequest, type SealedResult } from './types'
@@ -16,11 +16,14 @@ export const GLOBALS = (
   'Float32Array Float64Array DataView Promise WeakRef FinalizationRegistry'
 ).split(' ')
 
+/** WebAssembly pages (64 KB) the module starts with. */
+const BASE_PAGES = 256
+
 /** Host calls one run may make, so a loop can't flood the host. */
 const MAX_HOST_CALLS = 100
 
 // Runs inside, before anything else. What it returns is held out here, where the code can't reach it.
-const BOOT = `(function (keep, inputJson, now, seed, max, send, names, isInstance) {
+const BOOT = `(function (keep, inputJson, now, seed, max, send, full, names, isInstance) {
   'use strict'
   const g = globalThis
   const { parse, stringify } = JSON
@@ -52,11 +55,11 @@ const BOOT = `(function (keep, inputJson, now, seed, max, send, names, isInstanc
   }
   const define = (name, value) => Object.defineProperty(g, name, { value, enumerable: true })
   define('input', freeze(parse(inputJson)))
-  let lines = [], size = 0, over = false
+  let lines = [], size = 0
   define('print', (...args) => {
     const line = args.map((a) => (typeof a === 'string' ? a : stringify(a) ?? String(a))).join(' ')
     size += line.length + 1
-    if (size > max) { over = true; throw new RangeError('Too much was printed.') }
+    if (size > max) { full(); throw new RangeError('Too much was printed.') }
     lines.push(line)
   })
   if (names) {
@@ -70,7 +73,7 @@ const BOOT = `(function (keep, inputJson, now, seed, max, send, names, isInstanc
 
   return {
     encode: (v) => { const s = stringify(v) ?? 'null'; return s.length > max ? 0 : s },
-    printed: () => { const out = over ? 0 : lines.join('\\n'); lines = []; size = 0; over = false; return out },
+    printed: () => { const out = lines.join('\\n'); lines = []; size = 0; return out },
     call: (name, args) => {
       const all = g.exports
       const f = all && Object.prototype.hasOwnProperty.call(all, name) ? all[name] : undefined
@@ -101,6 +104,8 @@ interface Vm {
   timedOut: boolean
   /** The engine itself threw, so nothing more may run in it. */
   broken: boolean
+  /** It printed past the limit, whether or not it caught the error. */
+  overPrinted: boolean
   calls: number
   pending: Set<QuickJSDeferredPromise>
   wake?: () => void
@@ -198,9 +203,12 @@ function helper(vm: Vm, name: string, ...args: QuickJSHandle[]): QuickJSHandle {
   return vm.context.getProp(vm.helpers, name).consume((fn) => unwrap(vm, vm.context.callFunction(fn, vm.context.undefined, ...args)))
 }
 
+const tooBig = () => new Failed('output', 'The code made too much output.')
+
+const failure = (f: Failed): SealedResult => ({ ok: false, why: f.why, message: f.message, ...(f.line ? { line: f.line } : {}) })
+
 /** The handle as the result: its JSON, checked. Takes the handle. */
 function result(vm: Vm, value: QuickJSHandle): SealedResult {
-  const tooBig = () => new Failed('output', 'The code made too much output.')
   const json = value.consume((v) => helper(vm, 'encode', v))
   const data = json.consume((h) => {
     if (vm.context.typeof(h) !== 'string') throw tooBig()
@@ -208,10 +216,7 @@ function result(vm: Vm, value: QuickJSHandle): SealedResult {
     if (text.length > vm.limits.output) throw tooBig()
     return plainJson(text)
   })
-  const printed = helper(vm, 'printed').consume((h) => {
-    if (vm.context.typeof(h) !== 'string') throw tooBig()
-    return vm.context.getString(h)
-  })
+  const printed = helper(vm, 'printed').consume((h) => vm.context.getString(h))
   return { ok: true, value: data, printed }
 }
 
@@ -221,10 +226,13 @@ async function step(vm: Vm, work: () => Promise<SealedResult>): Promise<SealedRe
   vm.deadline = Date.now() + vm.limits.time
   vm.timedOut = false
   vm.calls = 0
+  vm.overPrinted = false
   try {
-    return await work()
+    const done = await work()
+    return vm.overPrinted ? failure(tooBig()) : done
   } catch (err) {
-    if (err instanceof Failed) return { ok: false, why: err.why, message: err.message, ...(err.line ? { line: err.line } : {}) }
+    if (vm.overPrinted) return failure(tooBig())
+    if (err instanceof Failed) return failure(err)
     const message = String((err as Error).message ?? err).slice(0, 500)
     // Not one of ours: the engine itself gave way (usually its stack), or the value couldn't be read.
     if (err instanceof RangeError || !vm.context.alive) {
@@ -238,16 +246,22 @@ async function step(vm: Vm, work: () => Promise<SealedResult>): Promise<SealedRe
 async function open(req: { limits?: Partial<SealedLimits>; input?: SealedRequest['input']; host?: HostFns }, isInstance: boolean): Promise<Vm> {
   const limits = { ...LIMITS, ...req.limits }
   const input = toJson(req.input)
-  const module = await newQuickJSWASMModuleFromVariant(variant)
+  // QuickJS can't count its own allocations when built for WebAssembly, so its memory limit only stops one huge one.
+  // What holds is the most the WebAssembly memory may grow to.
+  const wasmMemory = new WebAssembly.Memory({ initial: BASE_PAGES, maximum: BASE_PAGES + Math.ceil(limits.memory / 65_536) })
+  const module = await newQuickJSWASMModuleFromVariant(newVariant(variant, { wasmMemory }))
   const runtime = module.newRuntime()
   runtime.setMemoryLimit(limits.memory)
   runtime.setMaxStackSize(limits.stack)
   const context = runtime.newContext()
-  const vm: Vm = { runtime, context, helpers: context.undefined, limits, deadline: Date.now() + limits.time, timedOut: false, broken: false, calls: 0, pending: new Set() }
+  const vm: Vm = { runtime, context, helpers: context.undefined, limits, deadline: Date.now() + limits.time, timedOut: false, broken: false, overPrinted: false, calls: 0, pending: new Set() }
   runtime.setInterruptHandler(() => (vm.timedOut ||= Date.now() > vm.deadline))
   const host = req.host ?? {}
   const names = Object.keys(host)
   const fn = context.newFunction('send', (name, json) => send(vm, host, context.getString(name), context.getString(json)).handle)
+  const full = context.newFunction('full', () => {
+    vm.overPrinted = true
+  })
   const args = [
     context.newString(GLOBALS.join(' ')),
     context.newString(input),
@@ -255,6 +269,7 @@ async function open(req: { limits?: Partial<SealedLimits>; input?: SealedRequest
     context.newNumber(limits.seed),
     context.newNumber(limits.output),
     fn,
+    full,
     context.newString(req.host ? names.join(' ') : ''),
     isInstance ? context.true : context.false
   ]
