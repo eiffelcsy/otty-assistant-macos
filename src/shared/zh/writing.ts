@@ -40,5 +40,8 @@ export const writing: Record<string, string> = {
   '{n} weeks': '{n} 星期',
   'a month': '1 個月',
   '{n} months': '{n} 個月',
-  'Saved words: {n}.': '已存詞語：{n} 個。'
+  'Saved words: {n}.': '已存詞語：{n} 個。',
+  '“{words}” taken out: {why}': '刪去「{words}」：{why}',
+  '“{words}” added: {why}': '加上「{words}」：{why}',
+  '“{was}” → “{now}”: {why}': '「{was}」→「{now}」：{why}'
 }

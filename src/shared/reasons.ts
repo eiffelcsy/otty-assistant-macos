@@ -9,13 +9,15 @@ export interface Reason {
   why: string
 }
 
-const LINE = /^[\s•*-]*[“"「]([^”"」]*)[”"」]\s*(?:→|->)\s*[“"「]([^”"」]*)[”"」]\s*[:：]\s*(.+)$/
+// Words taken out have no new ones: the model writes “…” → (removed).
+const LINE = /^[\s•*-]*[“"「]([^”"」]*)[”"」]\s*(?:→|->)\s*(?:[“"「]([^”"」]*)[”"」]|[(（][^)）]*[)）])\s*[:：]\s*(.+)$/
 
 export function parseReasons(answer: string): Reason[] {
-  const block = answer.match(/^```why\n([\s\S]*?)\n?```$/m)?.[1] ?? ''
+  // A block that ends the answer may be missing its closing fence.
+  const block = answer.match(/^```why\n([\s\S]*?)(?:\n?```$|$(?![\s\S]))/m)?.[1] ?? ''
   return block.split('\n').flatMap((line) => {
     const m = line.trim().match(LINE)
-    return m ? [{ was: m[1].trim(), now: m[2].trim(), why: m[3].trim() }] : []
+    return m ? [{ was: m[1].trim(), now: (m[2] ?? '').trim(), why: m[3].trim() }] : []
   })
 }
 

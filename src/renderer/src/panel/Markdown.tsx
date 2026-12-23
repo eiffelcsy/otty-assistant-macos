@@ -375,7 +375,11 @@ function FixedCard({ text }: { text: string }) {
           <ul>
             {listed.map((r, i) => (
               <li key={i}>
-                “{r.was.trim()}” → “{r.now.trim()}”: {r.why}
+                {!r.now.trim()
+                  ? t('“{words}” taken out: {why}', { words: r.was.trim(), why: r.why })
+                  : !r.was.trim()
+                    ? t('“{words}” added: {why}', { words: r.now.trim(), why: r.why })
+                    : t('“{was}” → “{now}”: {why}', { was: r.was.trim(), now: r.now.trim(), why: r.why })}
               </li>
             ))}
           </ul>

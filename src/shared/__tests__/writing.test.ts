@@ -24,6 +24,15 @@ describe('a rewrite, change by change', () => {
     expect(reasonsFor(all, reasons)).toEqual(['simple past', 'past of buy'])
   })
 
+  it('reads a last block with no closing fence, and words that were taken out', () => {
+    const answer = '```fixed\nI went.\n```\n\n```why\n“has went” → “went”: simple past\n“ to the shop” → (removed): not needed'
+    expect(parseReasons(answer)).toEqual([
+      { was: 'has went', now: 'went', why: 'simple past' },
+      { was: 'to the shop', now: '', why: 'not needed' }
+    ])
+    expect(withoutFixedFence(answer)).not.toContain('```')
+  })
+
   it('works in Chinese, a character at a time', () => {
     const zh = changes('我在說一次。', '我再說一次。')
     expect(zh.filter(isChange)).toEqual([{ was: '在', now: '再' }])

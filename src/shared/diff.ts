@@ -72,7 +72,7 @@ export function decided(all: Hunk[], kept: ReadonlySet<number>): string {
   return all.map((h) => (isChange(h) ? (kept.has(at++) ? h.was : h.now) : h.same)).join('')
 }
 
-/** An answer without its ```fixed and ```why fences, for copying as plain text. */
+/** An answer without its ```fixed and ```why fences (the last may not be closed), for copying as plain text. */
 export function withoutFixedFence(answer: string): string {
-  return answer.replace(/^```(?:fixed|why)\n([\s\S]*?)\n?```$/gm, '$1')
+  return answer.replace(/^```(?:fixed|why)\n([\s\S]*?)(?:\n?```$|$(?![\s\S]))/gm, '$1')
 }
