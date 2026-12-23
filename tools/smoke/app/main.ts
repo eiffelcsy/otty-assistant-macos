@@ -63,7 +63,7 @@ const control = {
   nextSave: (path: string) => void dialogs.save.push(path),
   offline: (on: boolean) => void (netState.offline = on),
   shiftClock,
-  power: (event: 'suspend' | 'resume') => powerMonitor.emit(event),
+  power: (event: 'suspend' | 'resume' | 'lock-screen' | 'unlock-screen') => powerMonitor.emit(event),
   theme: (mode: 'light' | 'dark' | 'system') => void (nativeTheme.themeSource = mode),
   /** The harness's own check: each way out must be refused. Returns what was refused, and forgets it. */
   probeEscapes: async (): Promise<string[]> => {

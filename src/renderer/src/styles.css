@@ -2134,36 +2134,29 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .cove[data-time='dawn'] .cove__ghost {
   filter: sepia(0.1) hue-rotate(-8deg);
 }
-/* The swimmer (D-103): where Otty floats, a side view a little wider than him. Motion moves it; CSS only places it. */
+/* The swimmer (D-103): where the still Otty floats. Motion moves it; CSS places it and kicks its feet. */
 .cove__swimmer {
   position: absolute;
-  left: calc(50% + var(--cove-shift, 0px) / 2 - var(--otty-w) * 0.6);
-  top: calc(var(--horizon) + var(--waterline) - var(--otty-w) * 0.45);
-  width: calc(var(--otty-w) * 1.2);
-  aspect-ratio: 3 / 2;
-  visibility: hidden;
+  left: calc(50% + var(--cove-shift, 0px) / 2 - var(--otty-w) / 2);
+  top: calc(var(--horizon) + var(--waterline) - var(--otty-w) * 0.419);
+  width: var(--otty-w);
 }
-.cove[data-otty='out'] .cove__swimmer,
-.cove[data-otty='in'] .cove__swimmer {
-  visibility: visible;
-}
-.cove__facing,
-.cove__swimmer .rig-otty {
+.cove__facing {
   display: block;
-  width: 100%;
-  height: 100%;
+  position: relative;
 }
-.cove__facing--left {
+.cove__facing--right {
   transform: scaleX(-1);
 }
-.cove__swim-img {
-  display: none;
+.cove__facing .pool__swap {
+  display: block;
+  animation-duration: 900ms;
 }
-.cove__swim-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.cove__facing .pool__swap--kick {
+  animation-delay: -675ms;
+}
+.cove__facing .pool__swap--kick-back {
+  animation-delay: -225ms;
 }
 .cove[data-time='night'] .cove__swimmer {
   filter: brightness(0.8) saturate(0.85);

@@ -20,6 +20,8 @@ import birdsArt from '../assets/cove/birds.webp'
 import dragonflyArt from '../assets/cove/dragonfly.webp'
 import leafArt from '../assets/cove/leaf.webp'
 import float from '../assets/otty/float.webp'
+import floatPaddle from '../assets/otty/float-paddle.webp'
+import floatPaddle2 from '../assets/otty/float-paddle-2.webp'
 import { coveGlass, coveTime, untilNextCove, type CoveTime } from '../lib/cove'
 import { leafShift, nextVisit, type Visit } from '../lib/visitors'
 import { T, glide, swell } from '../lib/motion'
@@ -148,7 +150,11 @@ function Rings({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
 }
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
-const SWIM = { swimSpeed: 60, turn: 0 }
+const KICK: [string, string][] = [
+  [float, 'rest'],
+  [floatPaddle, 'kick'],
+  [floatPaddle2, 'kick-back']
+]
 /** The fish ring's spots: open water, away from Otty's centre and the lily pad (D-84). */
 const FISH: [left: string, top: string][] = [
   ['14%', 'calc(var(--horizon) + 96px)'],
@@ -233,6 +239,7 @@ function useSwim(full: boolean, place: Place) {
   const [trip, setTrip] = useState<{ kind: 'out' | 'in' | 'dip' | 'gone' | 'here'; side: 1 | -1 }>({ kind: 'here', side: 1 })
   const was = useRef<Look>({ full, place })
   const away = useRef<1 | -1 | 0>(0)
+  /** The move under way, if any: a new one takes over from where it got to. */
   const running = useRef<{ stop: () => void } | null>(null)
   useLayoutEffect(() => {
     const before = was.current
@@ -244,13 +251,12 @@ function useSwim(full: boolean, place: Place) {
       return
     }
     if (move.kind === 'dip') return setTrip({ kind: 'dip', side: 1 })
+    const mid = running.current !== null
     running.current?.stop()
-    const mid = el.dataset.swimming !== undefined
     // Past the column's edge, whichever side.
     const far = (el.offsetParent?.clientWidth ?? 600) / 2 + el.offsetWidth
     const out = move.kind === 'out'
     away.current = out ? move.side : 0
-    el.dataset.swimming = ''
     // He faces where he's going: onward leaving, back the way he went returning.
     setTrip({ kind: move.kind, side: out ? move.side : move.side === 1 ? -1 : 1 })
     const x = out ? move.side * far : 0
@@ -259,7 +265,7 @@ function useSwim(full: boolean, place: Place) {
     running.current = run
     void run.then(() => {
       if (running.current !== run) return
-      delete el.dataset.swimming
+      running.current = null
       setTrip((t) => ({ kind: out ? 'gone' : 'here', side: t.side }))
     })
   }, [full, place, reduced, animate, scope])
@@ -329,11 +335,20 @@ export function Cove({ mode, place = 'home' }: { mode: 'full' | 'wash'; place?: 
         <img className="cove-otty__refl" src={float} alt="" draggable={false} />
         <InWater water={PAINTINGS[time][1]} maskSrc={float} frames={<img className="cove-otty__img" src={float} alt="" draggable={false} />} />
       </span>
-      {/* The Otty who swims between screens: there all along (so the rig is loaded), shown only on the way. */}
+      {/* The Otty who swims between screens: the pool's painted kick, mounted only on the way.
+          shortcut: not the rig's Swim artboard, because a new rig draws otty.riv's splash (a black box) for its first
+          2.35 s; use RigOtty artboard="Swim" once the file is published without it. */}
       <span className="cove__swimmer" ref={swim.scope}>
-        <span className={`cove__facing${swim.trip.side < 0 ? ' cove__facing--left' : ''}`}>
-          <RigOtty part="solo" artboard="Swim" src={float} active={swimming} numbers={SWIM} lookMode="none" frameClassName="cove__swim-img" canvasClassName="cove__swim-canvas" />
-        </span>
+        {swimming && (
+          // His head is on the left of the painting, so he turns to lead with it.
+          <span className={`cove__facing${swim.trip.side > 0 ? ' cove__facing--right' : ''}`}>
+            {KICK.map(([src, beat]) => (
+              <span key={beat} className={`pool__swap pool__swap--${beat}`}>
+                <InWater water={PAINTINGS[time][1]} maskSrc={src} frames={<img className="cove-otty__img" src={src} alt="" draggable={false} />} />
+              </span>
+            ))}
+          </span>
+        )}
       </span>
       </div>
       <div className="cove__scrim" />
