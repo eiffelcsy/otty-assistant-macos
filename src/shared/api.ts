@@ -64,6 +64,9 @@ export const SETTABLE = {
   speaks: bool,
   morningNote: (x) => x === null || isMorningTime(x),
   deadlineNudge: oneOf(null, 1, 2, 3),
+  // A window can only reset it: main does the counting.
+  quieted: (x) => typeof x === 'object' && x !== null && !Array.isArray(x) && Object.keys(x).length === 0,
+  keepAwake: bool,
   notifyDone: bool,
   openAtLogin: bool,
   thinking: bool,
@@ -242,6 +245,7 @@ export const CHANNELS = {
   'phrases:save': { method: 'savePhrase', views: CHAT, args: [id, LANGUAGE] },
   'phrases:remove': { method: 'removePhrase', views: CHAT, args: [id] },
   'phrases:answer': { method: 'answerPhrase', views: PANEL, args: [id, oneOf('again', 'good', 'easy')] },
+  'home:day': { method: 'homeDay', views: PANEL, args: [bool] },
   'memory:list': { method: 'listMemories', views: PANEL, args: [] },
   'memory:add': { method: 'addMemory', views: PANEL, args: [text(2_000)] },
   'memory:update': { method: 'updateMemory', views: PANEL, args: [int(0, Number.MAX_SAFE_INTEGER), record] },
@@ -276,6 +280,7 @@ export const CHANNELS = {
   'say:decide': { method: 'sayDecide', views: ['say'], args: [id, bool] },
   'say:dismiss': { method: 'sayDismiss', views: ['say'], args: [id] },
   'say:open': { method: 'sayOpen', views: ['say'], args: [id] },
+  'say:menu': { method: 'sayMenu', views: ['say'], args: [] },
   'say:answer': { method: 'sayAnswer', views: ['say'], args: [optional(int(0, 9))] },
   'say:height': { method: 'sayHeight', send: true, views: ['say'], args: [num(0, 2000)] },
   // FIRST_RUN: onboarding's practice card. Main sends the practice sentence itself, never the window's words.

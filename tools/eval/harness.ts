@@ -1,5 +1,6 @@
 import { runLoop } from '../../src/core/loop'
 import { turnHints } from '../../src/core/hints'
+import { onlyOwnWords } from '../../src/core/ownWords'
 import { jobPrompt, systemPrompt } from '../../src/core/prompts'
 import { toolDefs } from '../../src/core/tools'
 import { webSetup } from '../../src/core/tools/web'
@@ -72,6 +73,7 @@ export async function runCase(c: Case, provider: Provider, opts: RunOpts = {}): 
         },
         // Pages and searches are scripted by the case, so the address is as good as known.
         knownUrl: () => true,
+        ownWords: (words) => onlyOwnWords(words, c.typed ?? c.prompt),
         learn: { remember: () => ok, forget: () => ok },
         showSteps: () => ok,
         startJob: opts.startJob ?? (async () => ok),

@@ -16,6 +16,8 @@ export interface Thread {
   history: Message[]
   /** False for "Don't learn from this chat" (D-10). Left out otherwise. */
   learn?: false
+  /** D-106: what the chat has read so far: the user's own data, and other people's words. */
+  taint?: { private: boolean; outside: boolean }
 }
 
 /** Where to start writing: everything before these positions is already stored. */

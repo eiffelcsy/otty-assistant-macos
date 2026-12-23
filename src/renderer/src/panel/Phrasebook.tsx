@@ -124,7 +124,7 @@ export function Phrasebook({ phrases, onChange, practising, onPractising }: { ph
               {open !== p.id && <span className="phrase__meaning">{p.meaning}</span>}
               <span className="phrase__tags">
                 {langName(p)}
-                {p.dueAt <= now && <span className="phrase__due">{t('Due')}</span>}
+                {p.dueAt <= now && <span className="phrase__due">{t('To practise')}</span>}
               </span>
             </button>
             {open === p.id && (

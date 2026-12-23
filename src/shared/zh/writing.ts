@@ -31,7 +31,7 @@ export const writing: Record<string, string> = {
   'Search your phrases': '搜尋詞語',
   'Practise {n}': '練習 {n} 個',
   'No phrase matches that.': '找不到相符的詞語。',
-  Due: '要練習',
+  'To practise': '要練習',
   Remove: '移除',
   '10 min': '10 分鐘',
   'a day': '1 天',

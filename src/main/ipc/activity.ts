@@ -1,7 +1,8 @@
 import { getStored } from '../../core/settings'
 import type { LogView } from '../../shared/types'
-import { activity, chat, homeSources, jobs, logbookSources } from '../core'
+import { activity, chat, day, homeSources, jobs, logbookSources } from '../core'
 import { home } from '../../core/home'
+import { dayPage } from '../../core/day'
 import { entryDetails, logbook } from '../../core/logbook'
 import { handle } from './check'
 
@@ -42,4 +43,8 @@ export function registerActivity(): void {
   handle('logbook:note', (_e, id: string, text: string) => jobs.note(id, text))
   // Home (D-66): one read-only query, worded in main; its buttons use the channels above, by id.
   handle('home:get', async () => home(await homeSources()))
+  handle('home:day', async (_e, fresh: boolean) => {
+    if (fresh) day.forget()
+    return dayPage(await day.facts(), Date.now())
+  })
 }

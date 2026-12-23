@@ -5,7 +5,7 @@
 import type { ChildProcess } from 'child_process'
 import { EventEmitter } from 'events'
 import { writeFileSync } from 'fs'
-import { PassThrough } from 'stream'
+import { PassThrough, Writable } from 'stream'
 import { clipboard, nativeImage, screen, type Menu, type MenuItem, type Notification } from 'electron'
 import type * as ElectronModule from 'electron'
 import type { SmokeCall, SmokeMac } from './types'
@@ -32,7 +32,9 @@ export const mac: SmokeMac = {
   cursor: null,
   hands: ['{"found":null,"why":"not-found"}'],
   voice: '{"why":"nothing"}',
-  ocr: null
+  ocr: null,
+  moment: { mic: false, camera: false, full: false },
+  battery: false
 }
 
 export const calls: SmokeCall[] = []
@@ -52,8 +54,8 @@ function bytes(dataUrl: string): Buffer {
 }
 
 /** The fake text reader, for `spawn`: it takes the picture on stdin and prints the scripted lines. */
-export function macSpawn(file: string): ChildProcess | null {
-  if (!file.endsWith('/otty-ocr') || !mac.ocr) return null
+function ocrProcess(): ChildProcess | null {
+  if (!mac.ocr) return null
   const stdin = new PassThrough()
   const stdout = new PassThrough()
   const child = Object.assign(new EventEmitter(), { stdin, stdout })
@@ -121,6 +123,47 @@ function calendarHelper(args: string[]): Promise<{ stdout: string; stderr: strin
   return Promise.reject(new Error(`unknown helper command: ${verb}`))
 }
 
+/** The pet's sensor, faked: the real one would report this Mac's own microphone and pointer. */
+const sensors = new Set<PassThrough>()
+const momentLine = () => `${JSON.stringify({ t: 'moment', ...mac.moment, shared: null, typedMs: 3_600_000 })}\n`
+
+export function macSpawn(file: string): ChildProcess | null {
+  if (file.endsWith('/otty-ocr')) return ocrProcess()
+  if (!file.endsWith('/otty-pet-sensor')) return null
+  const stdout = new PassThrough()
+  sensors.add(stdout)
+  const child = new EventEmitter()
+  const stdin = new Writable({
+    write(chunk, _e, done) {
+      const text = String(chunk)
+      if (text.includes('"moment"')) stdout.write(momentLine())
+      if (text.includes('"windows"')) stdout.write('{"t":"windows","rects":[]}\n')
+      if (text.includes('"caret"')) stdout.write('{"t":"caret","ok":false,"x":0,"y":0,"h":0}\n')
+      if (text.includes('"quit"')) {
+        sensors.delete(stdout)
+        queueMicrotask(() => child.emit('exit', 0))
+      }
+      done()
+    }
+  })
+  return Object.assign(child, { stdin, stdout, kill: () => true }) as unknown as ChildProcess
+}
+
+export function change(to: Partial<SmokeMac>): SmokeMac {
+  Object.assign(mac, to)
+  if (to.moment) for (const s of sensors) s.write(momentLine())
+  return mac
+}
+
+/** The menu popped up last, so a spec can pick from it. */
+let popped: Menu | null = null
+export function clickMenu(label: string): boolean {
+  const item = flatten(popped).find((i) => i.label === label)
+  if (!item) return false
+  item.click()
+  return true
+}
+
 function flatten(menu: Menu | null): MenuItem[] {
   return (menu?.items ?? []).flatMap((i) => [i, ...flatten(i.submenu ?? null)])
 }
@@ -177,7 +220,20 @@ function overlayClass<C extends new (...args: never[]) => object>(Real: C, fakes
  */
 export function installMac(appRoot: string): void {
   const electron = require('electron') as typeof ElectronModule
+  let blocker = 0
   const fakes: Partial<Record<keyof typeof electron, unknown>> = {
+    Menu: overlay(electron.Menu, {
+      buildFromTemplate: (template: Electron.MenuItemConstructorOptions[]) => {
+        const menu = electron.Menu.buildFromTemplate(template)
+        menu.popup = () => void (popped = menu)
+        return menu
+      }
+    }),
+    powerSaveBlocker: {
+      start: (type: string) => (record('awake', ['start', type]), ++blocker),
+      stop: () => record('awake', ['stop']),
+      isStarted: () => false
+    },
     globalShortcut: {
       register: (accelerator: string, run: () => void) => {
         if (shortcuts.has(accelerator)) return false

@@ -8,7 +8,7 @@ import { isSecret } from '../../core/memory/guard'
 import { phraseStore } from '../../core/phrases'
 import { slipStore } from '../../core/slips'
 import { knowhowStore } from '../../core/knowhow'
-import { chat, deleteChat, forgetAllChats, keepPebble, pebbles, resetChat, stuckOnStep } from '../core'
+import { chat, deleteChat, forgetAllChats, keepPebble, pebbles, resetChat, stuckOnStep, offers } from '../core'
 import { chatReady } from '../controls'
 import { getPanel, getQuick, showPanelByBubble } from '../windows'
 import { BrowserWindow } from 'electron'
@@ -77,6 +77,7 @@ export function registerChat(): void {
     phraseStore().clear()
     // D-113: know-how is something Otty knows too.
     knowhowStore().clear()
+    offers().clear()
     // A database a restore kept aside holds the old notes too.
     forgetReplaced()
   })

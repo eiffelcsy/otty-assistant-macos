@@ -6,6 +6,7 @@ import { clock } from './logbook/words'
 import { freeTime } from './connections/calendar'
 import { happened } from './runs/log'
 import { alarm, createScheduler, type Scheduler } from './runs/scheduler'
+import { t } from '../shared/i18n'
 
 // The morning note (D-93): once a day, at the time the user chose, Otty plans the day with them. The model reasons:
 // what matters most today, why, and a first step small enough to start. Code keeps the facts: every event, free block
@@ -23,6 +24,9 @@ export interface MorningFacts {
   needs: number
   /** What Otty knows about the user (goals, projects, how they like to work), as the memory note words it. */
   about: string
+  /** D-105: reminders and Canvas work due today, and the sources that couldn't be read. */
+  dueToday?: { title: string; source: string }[]
+  failed?: string[]
 }
 
 /** One fact the model may cite, with its words printed by code. */
@@ -50,6 +54,7 @@ export function factsOf(f: MorningFacts, now: number): Fact[] {
   })
   f.due.slice(0, 3).forEach((d, i) => facts.push({ id: `d${i + 1}`, shown: `looking into “${d.title}” at ${clock(d.dueAt)}`, line: `${clock(d.dueAt)}: Otty looks into “${d.title}”` }))
   f.finished.slice(0, 3).forEach((t, i) => facts.push({ id: `r${i + 1}`, shown: `what Otty found on “${t}”`, line: `ready to read: what Otty found on “${t}”` }))
+  ;(f.dueToday ?? []).slice(0, 5).forEach((d, i) => facts.push({ id: `u${i + 1}`, shown: `“${d.title}”, due today on ${d.source}`, line: `due today, from ${d.source}: “${d.title}”` }))
   return facts
 }
 
@@ -60,6 +65,7 @@ export function dayLines(f: MorningFacts): string[] {
     .slice(0, 8)
     .map((e) => (e.allDay ? `All day: “${e.title}”` : `${clock(e.start)}: “${e.title}”`))
   if (f.events.length > 8) lines.push(`${f.events.length - 8} more on your calendar`)
+  for (const d of (f.dueToday ?? []).slice(0, 5)) lines.push(t('Due today: “{title}” ({source})', { title: d.title, source: d.source }))
   for (const d of f.due.slice(0, 3)) lines.push(`${clock(d.dueAt)}: I’ll look into “${d.title}”`)
   for (const t of f.finished.slice(0, 3)) lines.push(`Ready: what I found on “${t}”`)
   if (f.needs) lines.push(f.needs === 1 ? 'One thing is waiting for your OK' : `${f.needs} things are waiting for your OK`)
@@ -201,7 +207,9 @@ export function createMorning(deps: MorningDeps) {
     const lines = dayLines(f)
     // Something to plan around: the day itself (free time alone isn't), or what Otty knows about the user.
     const plan = (lines.length || f.about) && !deps.overCap() ? readPlan(await deps.ask(planPrompt(facts, f.needs, f.about, at)).catch(() => ''), facts) : null
-    const thread = morningThread(noteText(plan, facts, lines), at, firstCard(plan))
+    // Written by code, so the model can't leave it out or word it away.
+    const missed = (f.failed ?? []).map((name) => t('I couldn’t read {name} this morning.', { name }))
+    const thread = morningThread([noteText(plan, facts, lines), ...missed].join('\n\n'), at, firstCard(plan))
     const kept = await deps.save(thread).catch(() => false)
     deps.markMade(day, kept ? thread.id : null)
     happened({ kind: 'timer', runKind: 'morning', runId: thread.id, ...(kept ? { chatId: thread.id } : {}), detail: thread.title })

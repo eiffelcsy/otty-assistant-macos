@@ -3,7 +3,7 @@ import type { EventFields } from '../../shared/types'
 import { calendarRange } from '../../core/calendar/range'
 import { cleanFields, toItem } from '../../core/calendar/fields'
 import type { StoredEvent } from '../../core/calendar/store'
-import { eventStore } from '../core'
+import { door, eventStore } from '../core'
 import { handle } from './check'
 
 // D-73: the Calendar screen. Main checks every field and looks up every id; a window sends only numbers and words.
@@ -34,7 +34,11 @@ export function registerCalendar(): void {
     store.save(event)
     return toItem(event)
   })
-  handle('calendar:remove', (_e, id: string) => eventStore().remove(id))
+  handle('calendar:remove', (_e, id: string) => {
+    // D-105: deleting what Otty offered and made tells it not to offer that again.
+    door.undone(`event:${id}`)
+    return eventStore().remove(id)
+  })
 }
 
 /** The fields a save sets, without the id and notes, which are handled apart. */

@@ -16,6 +16,8 @@ export interface McpTool {
 export interface ConnectionsWorld {
   /** Tokens Google was asked to revoke, in order. */
   revoked: string[]
+  /** Canvas answers with an error. */
+  canvasDown?: boolean
   /** When set, the MCP server at mcp.example.com needs `Bearer <this>`. */
   mcpToken?: string
   /** What the MCP servers list. A spec can change one to test a tool that changed on the server. */
@@ -77,7 +79,7 @@ const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOS
 export function answerConnection(a: Asked, s: ConnectionsWorld): Answer | null {
   switch (a.url.host) {
     case 'canvas.example.edu':
-      return canvas(a)
+      return s.canvasDown ? { status: 500 } : canvas(a)
     case 'api.notion.com':
       return notion(a)
     case 'oauth2.googleapis.com':

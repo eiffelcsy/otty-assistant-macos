@@ -78,6 +78,11 @@ test('a page it hasn’t seen is asked inside its card; the Logbook sends you to
 
 test('with no window on the chat, the pool asks in its speech box, Read it carries the look-up on, and Otty says when it’s done', { tag: ['@step-218', '@step-225'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
+  // D-105: at night the pool’s line about the report waits, so the run is by day.
+  await otty.control((c) => {
+    const h = new Date().getHours()
+    if (h >= 21 || h < 8) c.shiftClock((36 - h) * 3_600_000)
+  })
   // Asleep while the card is answered, so the look-up only meets the page once the panel has closed.
   await otty.control((c) => c.power('suspend'))
   await start(otty, world, panel, readBlog, { say: REPORT })

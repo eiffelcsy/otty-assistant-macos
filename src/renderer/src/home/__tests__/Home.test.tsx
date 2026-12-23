@@ -2,7 +2,7 @@
 // D-66: Home shows only the blocks with something in them, in main's words, and deciding sends the Logbook's id.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import type { CalendarItem, CalendarRange, HomePage } from '../../../../shared/types'
+import type { CalendarItem, CalendarRange, DayPage, HomePage } from '../../../../shared/types'
 import { Home } from '../Home'
 
 const quiet: HomePage = {
@@ -20,6 +20,7 @@ const quiet: HomePage = {
 let page: HomePage = quiet
 const otty = {
   home: vi.fn(async () => page),
+  homeDay: vi.fn(async (_fresh: boolean): Promise<DayPage> => ({ due: [], more: 0, failed: [] })),
   onLogbook: vi.fn(() => () => {}),
   answerActivity: vi.fn(async () => {}),
   calendarRange: vi.fn(async (): Promise<CalendarRange> => ({ items: [] }))
@@ -61,6 +62,15 @@ describe('Home (Spec 06)', () => {
     expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Today' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Try asking' })).toBeNull()
+  })
+
+  it('shows the next thing and what’s due once the connections answer, and retries a source (D-105)', async () => {
+    otty.homeDay.mockResolvedValueOnce({ next: { title: 'Stand-up', time: '10:30', at: Date.now() + 20 * 60_000 }, due: [{ title: 'Essay', when: 'today', source: 'canvas' }], more: 3, failed: ['Couldn’t read Reminders just now'] })
+    home({ widgets: ['due', 'today'] })
+    expect(await screen.findByText('Next: Stand-up')).toBeTruthy()
+    expect(screen.getByText('and 3 more')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(otty.homeDay).toHaveBeenLastCalledWith(true)
   })
 
   it('a waiting look-up: Read it answers it by its id', async () => {

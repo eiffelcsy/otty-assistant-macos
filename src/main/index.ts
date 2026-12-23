@@ -6,7 +6,9 @@ import { closeStore } from '../core/store'
 import { startMetrics } from './metrics'
 import { openChat } from './captureRoute'
 import { createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
-import { jobs, scheduler, startServices } from './core'
+import { door, jobs, scheduler, startServices } from './core'
+import { watchPower } from './awake'
+import { setMomentSensor } from './moment'
 import { registerIpc } from './ipc'
 import type { PublicSettings } from '../shared/types'
 import { currentOttyMood, onOttyMoodChange, signalOtty } from './mood'
@@ -41,6 +43,11 @@ if (!app.requestSingleInstanceLock()) {
     createQuick().on('show', () => setBadge(false))
     petSensor = createPetSensor()
     afkTracker = createAfkTracker()
+    // D-105: something waiting for a good moment looks again when one of these changes.
+    setMomentSensor(petSensor)
+    petSensor.onMoment(() => void door.recheck())
+    afkTracker.onChange(() => void door.recheck())
+    watchPower()
     // Otty keeps to the pool until onboarding has introduced the swimming (D-95), and under Reduce motion.
     const still = () => process.platform === 'darwin' && systemPreferences.getAnimationSettings().prefersReducedMotion
     const petSettings = (s: PublicSettings): PublicSettings => ((s.onboarded && !still()) || s.petMode === 'quiet' ? s : { ...s, petMode: 'pool' })
@@ -114,6 +121,7 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on('suspend', () => jobs.suspend())
     powerMonitor.on('resume', () => {
       scheduler.check()
+      void door.recheck()
       setTimeout(() => void jobs.wake(), WAKE_DELAY)
     })
 

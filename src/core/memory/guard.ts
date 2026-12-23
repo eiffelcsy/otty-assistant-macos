@@ -81,6 +81,9 @@ function cameFromOutside(text: string, turn: LearnTurn): boolean {
   return fold(turn.outside).includes(words) && !fold(turn.typed).includes(words)
 }
 
+/** What an inferred memory is remembered by once the user has taken it back. */
+export const inferredKey = (text: string): string => `inferred:${[...keyWords(text)].sort().join(' ')}`
+
 export function isSecret(text: string): boolean {
   return SECRET.test(text)
 }

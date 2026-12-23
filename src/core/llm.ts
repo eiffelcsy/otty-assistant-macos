@@ -32,6 +32,7 @@ import { termsToWarm } from './explainCache'
 import { MemorySlips, pairsFrom, slipLang, slipNote, type SlipStore } from './slips'
 import { currentSetup, text as textArg, toolDefs, type MacHands, type ToolOutcome } from './tools'
 import { CHAT_TOOLS, isLasting, isOutside, type RunTaint } from './toolSafety'
+import { onlyOwnWords } from './ownWords'
 import { ownToolNames } from './connections/tools'
 import { runLoop } from './loop'
 import { begin, canUndo, type Ledger } from './ledger'
@@ -110,6 +111,8 @@ export interface SessionHooks {
   onHomeUsed?(): void
   /** A short line for the pool to say about this chat (D-91). Whoever plugs it in decides whether it's said. */
   onSpoken?(chatId: string, line: string): void
+  /** Something Otty made was taken back, as `event:<id>` and the like (D-105). */
+  onUndone?(ref: string): void
 }
 
 
@@ -411,6 +414,8 @@ export class ChatSession {
       const message: Answer = { id: randomUUID(), role: 'assistant', text: report, tools: [], language, at, report: { jobId } }
       thread.messages.push(message)
       // Otty's words, not the user's: the model hears where the report came from if the chat carries on.
+      // A report is made of other people's words.
+      thread.taint = { private: Boolean(thread.taint?.private), outside: true }
       thread.history.push({ role: 'user', content: `[Otty finished looking into “${withoutUrls(title)}” in the background. Its report follows.]` }, { role: 'assistant', content: report })
       thread.updatedAt = at
       this.tell(thread, { type: 'append', message })
@@ -665,12 +670,15 @@ export class ChatSession {
     }
 
     // D-41: the user's own data is in this turn's context: a capture or file in this chat, or a memory that matched.
+    // D-106: the chat keeps what it has read, so each turn starts with it.
     const taint: RunTaint = {
-      private: used.length > 0 || Boolean(doc) || thread.messages.some((m) => m.role === 'user' && (m.captures.length > 0 || Boolean(m.files?.length))),
+      private: Boolean(thread.taint?.private) || used.length > 0 || Boolean(doc) || thread.messages.some((m) => m.role === 'user' && (m.captures.length > 0 || Boolean(m.files?.length))),
       // D-113: know-how's labels were read off a screen.
-      outside: knows.length > 0
+      outside: Boolean(thread.taint?.outside) || knows.length > 0
     }
 
+    // The card offers “Always for this site” by what this turn has read, not the whole chat (D-106), or it never would.
+    let readOutside = false
     const offers = { cause, confirm: (card: ConfirmCard) => this.askConfirm(live, card), hooks: this.hooks, tell: (e: ChatEvent) => this.tell(thread, e) }
     try {
       const sent = { kind: 'question' as const, chatId: thread.id, group: id, what: turn.sent }
@@ -688,8 +696,9 @@ export class ChatSession {
           taint,
           cause: { chatId: thread.id, answerId: id },
           sent: { chatId: thread.id, group: id },
-          confirm: (card, url) => this.askConfirm(live, card, grantFor(card.kind === 'read' ? 'read_page' : card.kind === 'open' ? 'open_url' : '', url, taint), !taint.outside),
+          confirm: (card, url) => this.askConfirm(live, card, grantFor(card.kind === 'read' ? 'read_page' : card.kind === 'open' ? 'open_url' : '', url, taint), !readOutside),
           granted: (tool, host) => this.deps.grants?.has(tool, host) ?? false,
+          ownWords: (words) => onlyOwnWords(words, thread.messages.flatMap((m) => (m.role === 'user' ? [m.text] : [])).join('\n')),
           knownUrl: (url) => isKnownUrl(url, history),
           mac: this.deps.mac,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app, knows),
@@ -736,10 +745,12 @@ export class ChatSession {
           if (e.type === 'tool-result' && isLasting(e.name) && e.outcome.status === 'done') answer.lasting = [...(answer.lasting ?? []), e.outcome.result.slice(0, 160)]
           if (e.type === 'tool-result' && live.undoable) this.receiptUndo(live, e.outcome)
           if (e.type === 'tool-result' && isOutside(e.name)) {
+            readOutside = true
             heard.hadOutside = true
             heard.outside += `\n${e.outcome.result}`
           }
           if (e.type === 'search') {
+            readOutside = true
             heard.hadOutside = true
             const chip = { callId: `${id}-search-${e.round}`, label: 'Searching the web', icon: 'search' }
             if (e.status === 'done') answer.tools = [...answer.tools.filter((t) => t.callId !== chip.callId), { ...chip, status: 'done' }]
@@ -772,6 +783,7 @@ export class ChatSession {
     } finally {
       if (this.live.get(thread.id) === live) this.live.delete(thread.id)
       this.hooks.onTurn?.(finished && thread.id !== this.thread.id)
+      if (taint.private || taint.outside) thread.taint = { ...taint }
       thread.updatedAt = Date.now()
       // Only this turn's rows: the cost doesn't grow with the length of the chat.
       this.persist(thread, { messages: answerAt, history: roomed ? 0 : turnStart })
@@ -897,6 +909,7 @@ export class ChatSession {
     }
     if (row.undo === 'none' || !(await this.takeBack(row.undo, ref))) return false
     ledger!.markUndone(chatId, row.undo, ref)
+    this.hooks.onUndone?.(`${row.undo}:${ref}`)
     const at = answer?.role === 'assistant' ? (answer.receipts?.findIndex((r) => r.undo?.ref === ref && !r.undone) ?? -1) : -1
     if (thread && answer?.role === 'assistant' && at >= 0) {
       const receipt = { ...answer.receipts![at], undone: true }

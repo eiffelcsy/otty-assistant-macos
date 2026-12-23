@@ -1,5 +1,7 @@
 import type { SayPage } from '../shared/types'
-import { broughtUp, mayBringUp, reacted, type Attention } from '../shared/attention'
+import { mayBringUp, type Attention } from '../shared/attention'
+import type { Offering } from './attention'
+import { t } from '../shared/i18n'
 import { morningAt, untilNextMorning } from '../shared/morning'
 import { describeWhen } from '../shared/when'
 import type { CalendarEvent } from './connections/types'
@@ -43,8 +45,11 @@ interface NudgeDeps {
   /** What's due and not handed in. Null when Canvas couldn't be read. */
   deadlines(from: number, to: number): Promise<Deadline[] | null>
   events(from: number, to: number): Promise<Pick<CalendarEvent, 'title' | 'start' | 'end' | 'allDay'>[]>
-  ask(question: NonNullable<SayPage['ask']>, answer: (index: number | null) => void): void
-  plan(title: string, start: number, end: number): void
+  /** The one door for unprompted things (D-105): the budget and a good moment are its job. */
+  offer(offering: Offering): Promise<void>
+  ask(question: NonNullable<SayPage['ask']>, answer: (index: number | null) => void, offered: { why: string[]; less: () => number }): void
+  /** Puts the time on Otty's calendar and returns the event's id. */
+  plan(title: string, start: number, end: number): string
   scheduler?: Scheduler
 }
 
@@ -98,23 +103,41 @@ export function createNudge(deps: NudgeDeps) {
     const [first, ...more] = due.filter((d) => d.due > now && !told.includes(d.id)).sort((a, b) => a.due - b.due)
     if (!first) return untilNextMorning(FROM, now)
     const slot = timeFor(await deps.events(now, first.due), now, first.due)
-    // Reading took a moment: the user may have paused, or something else may be asking.
-    if (deps.silent() || deps.busy() || deps.days() === null) return RETRY_MS
-    const attention = broughtUp(deps.state().attention, now)
-    deps.save({ attention, told: [...told, first.id].slice(-TOLD_MAX) })
-    happened({ kind: 'timer', runKind: 'nudge', detail: first.title })
+    // Reading took a moment: the user may have paused.
+    if (deps.silent() || deps.days() === null) return RETRY_MS
     const name = first.title.length > 60 ? `${first.title.slice(0, 59).trim()}…` : first.title
     const detail = [
       `“${name}”${first.course ? `, ${first.course.slice(0, 40)}` : ''}.`,
       slot && `You’re free ${describeWhen(slot.start)}.`,
       more.length > 0 && `${more.length} more due soon.`
     ]
-    deps.ask({ title: `Due ${describeWhen(first.due)}`, detail: detail.filter(Boolean).join(' '), answers: [...(slot ? [`Save ${clock(slot.start)} for it`] : []), 'I’m on it'] }, (index) => {
-      deps.save({ ...deps.state(), attention: reacted(attention, index !== null) })
-      if (index !== 0 || !slot) return
-      // Answered late, the time put aside starts now rather than in the past.
-      const start = Math.max(slot.start, Date.now())
-      deps.plan(`Work on “${name}”`, start, start + slot.end - slot.start)
+    const because = [
+      t('“{name}” is due {when}', { name, when: describeWhen(first.due) }),
+      ...(slot ? [t('You have time from {time}', { time: clock(slot.start) })] : []),
+      days === 1 ? t('You asked for 1 day’s notice') : t('You asked for {days} days’ notice', { days })
+    ]
+    void deps.offer({
+      kind: 'deadline',
+      key: first.id,
+      title: name,
+      because,
+      show: (react) => {
+        // It may have waited: turned off, or past due, it isn't said.
+        if (deps.days() === null || first.due <= Date.now()) return false
+        happened({ kind: 'timer', runKind: 'nudge', detail: first.title })
+        deps.save({ ...deps.state(), told: [...deps.state().told, first.id].slice(-TOLD_MAX) })
+        deps.ask(
+          { title: `Due ${describeWhen(first.due)}`, detail: detail.filter(Boolean).join(' '), answers: [...(slot ? [`Save ${clock(slot.start)} for it`] : []), 'I’m on it'] },
+          (index) => {
+            if (index !== 0 || !slot) return void react(index === null ? 'later' : 'taken')
+            // Answered late, the time put aside starts now rather than in the past.
+            const start = Math.max(slot.start, Date.now())
+            react('taken', `event:${deps.plan(`Work on “${name}”`, start, start + slot.end - slot.start)}`)
+          },
+          { why: because, less: () => react('less') }
+        )
+        return true
+      }
     })
     return untilNextMorning(FROM, now)
   }

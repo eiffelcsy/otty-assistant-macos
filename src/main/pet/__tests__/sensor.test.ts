@@ -42,6 +42,11 @@ afterEach(() => {
 })
 
 describe('parseSensorLine', () => {
+  it('reads the moment line, with screen sharing unknown (D-105)', () => {
+    expect(parseSensorLine('{"t":"moment","mic":true,"camera":false,"full":false,"shared":null,"typedMs":900}')).toEqual({ t: 'moment', mic: true, camera: false, full: false, shared: null, typedMs: 900 })
+    expect(parseSensorLine('{"t":"moment","mic":"yes","camera":false,"full":false}')).toBeNull()
+  })
+
   it('parses valid events of every kind and trims whitespace', () => {
     expect(parseSensorLine('  {"t":"ptr","x":10,"y":20,"buttons":1,"ts":100}\r\n')).toEqual({
       t: 'ptr',

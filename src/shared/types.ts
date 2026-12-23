@@ -147,6 +147,16 @@ export interface StepSpot {
   box: { x: number; y: number; width: number; height: number }
 }
 
+/** D-105: Home's next event and what's due, read from the connections after Home has drawn. */
+export interface DayPage {
+  next?: { title: string; time: string; at: number }
+  due: { title: string; when: string; source: 'reminders' | 'canvas' | 'otty' }[]
+  /** How many more are due than are listed. */
+  more: number
+  /** A line for each source that couldn't be read. */
+  failed: string[]
+}
+
 /** What the pointing window shows (D-94): where, in the window's own points, and what Otty says beside it. */
 /** A small numbered mark on a control of a later step (D-113). */
 export interface PointMark {
@@ -342,6 +352,10 @@ export interface PublicSettings {
   morningNote: string | null
   /** D-97: a nudge this many days before something's due on Canvas, or null for none. Off until chosen. */
   deadlineNudge: number | null
+  /** D-105: how often "Less of this" was said, by kind. A window can only reset it. */
+  quieted: Record<string, number>
+  /** D-126: keep the Mac awake while a look-up runs, on power only. */
+  keepAwake: boolean
   /** Otty has asked for Screen Recording, at the first snip (FIRST_RUN). Until then the health banner doesn't mention it. */
   screenAsked: boolean
   /** The message box's language switch: shown or hidden by the user's choice, or null to show it once `homeUsed`. */
@@ -431,6 +445,8 @@ export type SettableKey =
   | 'speaks'
   | 'morningNote'
   | 'deadlineNudge'
+  | 'quieted'
+  | 'keepAwake'
   | 'notifyDone'
   | 'openAtLogin'
   | 'thinking'
@@ -855,7 +871,15 @@ export interface SayItem {
 export interface SayPage {
   items: SayItem[]
   /** A question with a few answers to pick from (D-96), shown only while no look-up's question is waiting. */
-  ask?: { title: string; detail: string; answers: string[] }
+  ask?: {
+    title: string
+    detail: string
+    answers: string[]
+    /** D-105: Otty brought this up by itself, so it has a menu. */
+    offered?: boolean
+    /** The reasons, once “Why this?” was chosen. */
+    why?: string[]
+  }
   /** A short line Otty says on its own (D-91), shown only while no question is waiting. */
   line?: string
   /** The tail's tip, in px from the box's left edge, over Otty's head. */
@@ -1246,6 +1270,8 @@ export interface OttyApi {
   savePhrase(term: string, lang: AnswerLanguage): Promise<Phrase[]>
   removePhrase(id: string): Promise<Phrase[]>
   answerPhrase(id: string, answer: PracticeAnswer): Promise<Phrase[]>
+  /** D-105: the next event and what's due. `fresh` reads the sources again. */
+  homeDay(fresh: boolean): Promise<DayPage>
   /** What Try again or Edit on the latest turn would undo (D-36). Null when it isn't the latest turn. */
   rewindPlan(messageId: string): Promise<RewindPlan | null>
   /** Takes the latest turn back, undoing the ticked items. `retry` asks again; `edit` returns the question. */
@@ -1368,6 +1394,8 @@ export interface OttyApi {
   /** Opens the chat with the card. */
   sayOpen(id: string): Promise<void>
   /** The answer picked, by its place in `SayPage.ask`, or null for Not now. */
+  /** D-105: opens the menu of something Otty brought up: Why this?, Less of this, Not now. */
+  sayMenu(): Promise<void>
   sayAnswer(index: number | null): Promise<void>
   /** The box's height, so the window fits its words. */
   sayHeight(height: number): void

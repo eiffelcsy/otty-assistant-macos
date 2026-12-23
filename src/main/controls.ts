@@ -6,8 +6,10 @@ import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
 import { nextTextSize } from '../shared/textSize'
 import * as settings from '../core/settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
-import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, nudge, scheduler, tidyOldChats } from './core'
+import { activityChanged, chat, door, eventStore, forgetAllChats, jobs, morning, nudge, scheduler, tidyOldChats } from './core'
 import { alarm } from '../core/runs/scheduler'
+import { setWorkingBeside } from './moment'
+import { updateAwake } from './awake'
 import { answerPool, askedNow, askFromPool, dropQuestion, onAsking, setQuiet, tellLogbook, tellSettings } from './notify'
 import { Beside, BESIDE_ANSWERS, BESIDE_MINUTES } from '../core/beside'
 import { signalOtty } from './mood'
@@ -58,6 +60,7 @@ export const beside = new Beside({
   changed: (on) => {
     setQuiet(on)
     signalOtty({ kind: 'beside', on })
+    if (!on) void door.recheck()
     refreshTray()
   },
   ask: (minutes, answer) =>
@@ -68,6 +71,7 @@ export const beside = new Beside({
     sayLineNow('It’s in Today')
   }
 })
+setWorkingBeside(() => beside.until !== null)
 
 /** What the pool is asking, so it can be answered from the menu bar with the keyboard or VoiceOver too. */
 function questionItems(): Item[] {
@@ -338,6 +342,8 @@ export function applySettings(u: SettingsUpdate) {
     void activityChanged(false)
     checkPause()
   }
+  if (u.keepAwake !== undefined || u.workPaused !== undefined) updateAwake()
+  if (u.workPaused !== undefined || u.petMode !== undefined) void door.recheck()
   if (u.textSize !== undefined) applyTextSize()
   if (u.morningNote !== undefined) morning.check()
   if (u.deadlineNudge !== undefined || u.workPaused !== undefined || u.petMode !== undefined) nudge.check()

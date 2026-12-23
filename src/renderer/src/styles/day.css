@@ -1,0 +1,70 @@
+/* D-105: the day on Home, and the reasons and menu on something Otty brought up. */
+
+.home-next {
+  margin: 0;
+  padding: 0 var(--s-2) var(--s-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--s-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.home-next__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.home-next__when {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-due__row {
+  min-height: 36px;
+  padding: 0 var(--s-2);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.home-due__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.home-due__mark {
+  display: flex;
+  font-size: var(--i-md);
+  color: var(--text-2);
+}
+.home-due__failed {
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+/* Shown on hover and focus, left of Not now. */
+.say__more {
+  position: absolute;
+  top: var(--s-2);
+  right: calc(var(--s-2) + 28px);
+  opacity: 0;
+}
+.say__box:hover .say__more,
+.say__more:focus-visible {
+  opacity: 1;
+}
+.say__box--offered .say__pick {
+  padding-right: var(--s-6);
+}
+
+.say__why {
+  margin: var(--s-2) 0;
+  padding-left: var(--s-4);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}

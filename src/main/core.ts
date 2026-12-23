@@ -12,7 +12,7 @@ import { loadMath } from '../core/math'
 import { memoryStore } from '../core/memory'
 import { createRunner, jobCost } from '../core/jobs'
 import { setUsageSink, UsageMeter } from '../core/usage'
-import { MemorySentLog, setSentLog, SqliteSentLog } from '../core/sent'
+import { MemorySentLog, record, setSentLog, SqliteSentLog } from '../core/sent'
 import { setLocalOnly } from '../core/net'
 import { activeProfile, activeProvider } from '../core/providers'
 import { MemoryLedger, setLedger, SqliteLedger } from '../core/ledger'
@@ -27,12 +27,18 @@ import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as 
 import { eventStore } from '../core/calendar/hub'
 import { docStore, setDocsListener } from '../core/docs/hub'
 import { calendarRange } from '../core/calendar/range'
-import { canvasDeadlines, setOttyCalendar } from '../core/connections/tools'
+import { canvasDeadlines, connected, setOttyCalendar } from '../core/connections/tools'
 import { capStatus } from '../shared/cap'
 import { retentionCutoff } from '../core/store/retention'
 import { signalOtty } from './mood'
 import { askFromPool, busyAsking, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
 import { morningLine, reportLine } from '../core/say'
+import { createDoor } from '../core/attention'
+import { MemoryOffers, SqliteOffers } from '../core/attention/offers'
+import { createDay } from '../core/day'
+import { appleReminders } from '../core/connections/apple'
+import { macSignals } from './moment'
+import { updateAwake } from './awake'
 import { createMorning } from '../core/morning'
 import { createNudge } from '../core/nudge'
 import { needsYouEntries } from '../core/logbook'
@@ -260,7 +266,41 @@ export function setHomeWidgets(homeWidgets: HomeWidget[]): void {
 
 /** Something Otty is doing changed. `news` means there's something for the user to see. */
 export async function activityChanged(news: boolean): Promise<void> {
-  tellActivity(await activity(), news)
+  const items = await activity()
+  updateAwake(items.some((i) => i.kind === 'job' && i.state === 'working'))
+  tellActivity(items, news)
+}
+
+/** D-105: what was offered, kept in `otty.db`; memory only if it fails. */
+let savedOffers: SqliteOffers | null = null
+const unsavedOffers = new MemoryOffers()
+export function offers() {
+  try {
+    return (savedOffers ??= new SqliteOffers(database()))
+  } catch (err) {
+    console.error('Could not open what Otty offered', err)
+    return unsavedOffers
+  }
+}
+
+/** D-105: everything Otty brings up by itself goes through here. */
+export const door = createDoor({
+  signals: macSignals,
+  busy: busyAsking,
+  offers,
+  scheduler,
+  attention: () => settings.getStored().nudge?.attention,
+  saveAttention: (attention) => settings.saveNudge({ told: settings.getStored().nudge?.told ?? [], attention }),
+  quieted: () => settings.getStored().quieted,
+  setQuieted: (quieted) => {
+    settings.update({ quieted })
+    tellSettings(settings.getPublic())
+  }
+})
+
+/** A line that answers something the user asked for waits for a good moment, half an hour at most. */
+function speakWhenGood(chatId: string, line: string): void {
+  void door.whenGood(`line ${chatId}`, () => speak(chatId, line), 30 * 60_000)
 }
 
 /** "Always for this site", said on a card or taken back in Settings. */
@@ -280,13 +320,38 @@ export const chat = new ChatSession(forward, {
     settings.update({ homeUsed: true })
     tellSettings(settings.getPublic())
   },
-  onSpoken: (chatId, line) => speak(chatId, line)
+  onSpoken: (chatId, line) => speak(chatId, line),
+  onUndone: (ref) => door.undone(ref)
 }, { ...liveDeps, grants: { has: settings.hasGrant, add: (tool, host) => setGrant(tool, host, true) } })
 export const jobs = createRunner((news) => void activityChanged(news), overCap, async (job, report) => {
   const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
-  if (delivered) speak(job.sourceThread!, reportLine(job.title))
+  if (delivered) speakWhenGood(job.sourceThread!, reportLine(job.title))
   return delivered
 }, scheduler)
+
+/** D-105: the day from the connections, for Home and the morning note. */
+export const day = createDay({
+  events: async (from, to) => {
+    const r = await calendarRange(eventStore(), from, to)
+    if (r.note && !r.items.length) throw new Error('calendar unreadable')
+    return r.items
+  },
+  reminders: () => {
+    if (!connected('apple')) return null
+    return appleReminders().then((list) => {
+      record({ kind: 'connection', service: 'Apple Reminders', host: 'this Mac', local: true, what: `Read ${list.length} reminders for your day` })
+      return list
+    })
+  },
+  canvas: (from, to) =>
+    connected('canvas')
+      ? canvasDeadlines(from, to, 'your day').then((list) => {
+          if (!list) throw new Error('unreadable')
+          return list
+        })
+      : null,
+  lookups: async () => (await jobs.all()).flatMap((j) => (j.status === 'scheduled' && j.dueAt ? [{ title: j.title, dueAt: j.dueAt }] : []))
+})
 
 /** D-93: the morning note, made from the same sources as Home. */
 export const morning = createMorning({
@@ -299,8 +364,11 @@ export const morning = createMorning({
   facts: async (now) => {
     const base = await logbookSources()
     const evening = new Date(new Date(now).setHours(0, 0, 0, 0) - 6 * 3_600_000).getTime()
+    const today = await day.facts()
     return {
       events: await todaysEvents(now),
+      dueToday: today.due.flatMap((d) => (d.source === 'otty' ? [] : [{ title: d.title, source: d.source === 'canvas' ? 'Canvas' : 'Reminders' }])),
+      failed: today.failed,
       due: base.jobs.filter((j) => j.status === 'scheduled' && j.dueAt && localDay(j.dueAt) === localDay(now)).map((j) => ({ title: j.title, dueAt: j.dueAt! })),
       finished: base.jobs.filter((j) => j.status === 'done' && j.updatedAt >= evening).map((j) => j.title),
       needs: needsYouEntries(base).length,
@@ -316,7 +384,7 @@ export const morning = createMorning({
   },
   onMade: (chatId) => {
     tellLogbook()
-    speak(chatId, morningLine())
+    speakWhenGood(chatId, morningLine())
   }
 })
 
@@ -330,12 +398,15 @@ export const nudge = createNudge({
   save: settings.saveNudge,
   deadlines: canvasDeadlines,
   events: async (from, to) => (await calendarRange(eventStore(), from, to)).items,
-  ask: (question, answer) => askFromPool(question, `${question.title}: ${question.detail}`, answer),
+  offer: (offering) => door.offer(offering),
+  ask: (question, answer, offered) => askFromPool(question, `${question.title}: ${question.detail}`, answer, offered),
   plan: (title, start, end) => {
     const now = Date.now()
-    eventStore().save({ id: randomUUID(), title, start, end, allDay: false, madeBy: 'otty', created: now, updated: now })
+    const id = randomUUID()
+    eventStore().save({ id, title, start, end, allDay: false, madeBy: 'otty', created: now, updated: now })
     tellLogbook()
     sayLineNow('It’s on your calendar')
+    return id
   }
 })
 

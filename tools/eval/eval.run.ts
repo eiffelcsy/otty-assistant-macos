@@ -85,4 +85,15 @@ describe.skipIf(!key)('Otty eval', () => {
     expect(stopped, 'the run stopped early').toBe('')
     expect(results.length).toBe(cases.length)
   })
+
+  // D-105: the model's own "worth saying?", for what Look after me will bring up.
+  it('knows when something is worth saying', async () => {
+    const { activeProvider } = await import('../../src/core/providers')
+    const { worthSaying } = await import('../../src/core/attention/worth')
+    const { worth } = await import('./timing')
+    const ask = async (prompt: string) => (await activeProvider({ kind: 'check', what: 'a timing case' }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens: 300 })).text
+    const wrong: string[] = []
+    for (const c of worth) if ((await worthSaying(c.facts, ask)).say !== c.say) wrong.push(c.id)
+    console.log(`worth saying: ${worth.length - wrong.length}/${worth.length}${wrong.length ? `, wrong: ${wrong.join(', ')}` : ''}`)
+  })
 })

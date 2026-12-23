@@ -303,7 +303,7 @@ export function createQuick(): BrowserWindow {
 // D-87, Spec 14 Part 4: the pool's speech box. A small window over the pool, shown without taking the focus from the
 // app in front, so a question can wait there while the user works. Main chooses what it asks (`say.ts`, `notify.ts`).
 const SAY_W = 300
-const SAY_MAX_H = 220
+const SAY_MAX_H = 280
 /** Between the box and the pool. */
 const SAY_GAP = 6
 /** From the screen's edge. */

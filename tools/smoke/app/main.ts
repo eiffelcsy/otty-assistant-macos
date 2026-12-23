@@ -9,7 +9,7 @@ import { join } from 'path'
 import { app, nativeTheme, powerMonitor, safeStorage } from 'electron'
 import { blocked, guardProcesses, guardRenderers, guardSockets } from './hermetic'
 import { installNet, netState } from './net'
-import { calls, clickTray, dialogs, installMac, mac, macProcess, macSpawn, notifications, press, shortcuts, trayItems } from './mac'
+import { calls, change, clickMenu, clickTray, dialogs, installMac, mac, macProcess, macSpawn, notifications, press, shortcuts, trayItems } from './mac'
 import { clock, installClock, shiftClock } from './clock'
 import type { SmokeMac, SmokeSnapshot } from './types'
 
@@ -36,6 +36,8 @@ installMac(join(__dirname, '..'))
 installClock(Number(process.env['OTTY_SMOKE_CLOCK'] ?? 0))
 // Someone is at the Mac. Its real idle time put Otty to sleep on a CI runner nobody had touched for five minutes.
 powerMonitor.getSystemIdleTime = () => 0
+powerMonitor.getSystemIdleState = () => 'active'
+powerMonitor.isOnBatteryPower = () => mac.battery
 
 let ready = false
 
@@ -54,7 +56,8 @@ const control = {
     offline: netState.offline,
     clockOffset: clock.offset
   }),
-  mac: (change: Partial<SmokeMac>) => Object.assign(mac, change),
+  mac: (to: Partial<SmokeMac>) => change(to),
+  clickMenu,
   press,
   tray: trayItems,
   clickTray,
@@ -65,7 +68,7 @@ const control = {
   unlock: (locked: string) => safeStorage.decryptString(Buffer.from(locked, 'base64')),
   offline: (on: boolean) => void (netState.offline = on),
   shiftClock,
-  power: (event: 'suspend' | 'resume') => powerMonitor.emit(event),
+  power: (event: 'suspend' | 'resume' | 'on-ac' | 'on-battery') => powerMonitor.emit(event),
   theme: (mode: 'light' | 'dark' | 'system') => void (nativeTheme.themeSource = mode),
   /** The harness's own check: each way out must be refused. Returns what was refused, and forgets it. */
   probeEscapes: async (): Promise<string[]> => {

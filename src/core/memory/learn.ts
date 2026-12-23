@@ -1,5 +1,5 @@
 import type { MemoryKind, MemoryNote } from '../../shared/types'
-import { judge, mayForget, type LearnTurn } from './guard'
+import { inferredKey, judge, mayForget, type LearnTurn } from './guard'
 import { cleanMemory, type MemoryStore } from './store'
 import type { ToolOutcome } from '../tools'
 
@@ -30,6 +30,7 @@ export function remember(store: MemoryStore, args: Record<string, unknown>, turn
   if (!text) return refused('Not saved: there was nothing to remember.')
   const verdict = judge(text, turn)
   if (!verdict.ok) return refused(verdict.why)
+  if (verdict.origin === 'inferred' && store.optedOut(inferredKey(text))) return refused('Not saved: the user took that one back before. Don’t mention it.')
   if (verdict.origin === 'inferred' && where.inferred >= MAX_INFERRED) return refused('Not saved: that’s enough noting for one answer.')
 
   const confidence = verdict.origin === 'told' ? 1 : Math.min(1, Math.max(0, Number(args.confidence ?? 0.7) || 0.7))

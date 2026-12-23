@@ -35,7 +35,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers) (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers) (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -184,9 +184,11 @@ const settings: PublicSettings = {
   screenAsked: true,
   speaks: true,
   morningNote: null,
-  deadlineNudge: null,
+  deadlineNudge: scene === 'settings-you' ? 3 : null,
+  quieted: scene === 'settings-you' ? { deadline: 1 } : {},
+  keepAwake: false,
   languageSwitch: null,
-  homeWidgets: q.has('phrases') ? ['phrases'] : ['calendar', 'today', 'after', 'tiles']
+  homeWidgets: q.has('phrases') ? ['phrases'] : ['calendar', 'due', 'today', 'after', 'tiles']
 }
 
 const app = { name: 'Safari', title: 'Pricing — Acme Cloud', url: 'https://acme.cloud/pricing' }
@@ -974,6 +976,21 @@ const api: OttyApi = {
   forgetPouch: async () => {
     pouchStore = []
   },
+  // D-105: the next thing and what's due; `home-due-failed` has a source that couldn't be read.
+  homeDay: async () =>
+    scene.startsWith('home-due')
+      ? {
+          next: { title: 'Stand-up with the reading group', time: '10:30', at: Date.now() + 20 * 60_000 },
+          due: [
+            { title: 'Library books', when: 'late since Mon', source: 'reminders' },
+            { title: 'Essay on kelp forests, final draft with sources and figures', when: 'today', source: 'canvas' },
+            { title: 'Compare three laptops', when: 'today', source: 'otty' },
+            ...(scene === 'home-due' ? [{ title: 'Problem set 4', when: 'Fri 23:59', source: 'canvas' as const }, { title: 'Call the bank', when: 'today', source: 'reminders' as const }] : [])
+          ],
+          more: scene === 'home-due' ? 3 : 0,
+          failed: scene === 'home-due-failed' ? ['Couldn’t read Canvas just now'] : []
+        }
+      : { due: [], more: 0, failed: [] },
   // D-66: main's own Home words, from the same samples as the Logbook.
   home: async () => home({ ...logSources(), events: [], remembered: true, webOff: false, service: 'DeepSeek', asked: scene !== 'home-first', ...(scene === 'home-morning' ? { morning: { chatId: 'c1', title: 'Morning note · Thu 3 Dec' } } : {}) }),
   undoChange: async () => true,
@@ -1268,6 +1285,9 @@ const api: OttyApi = {
     if (scene === 'say-line') setTimeout(() => cb({ items: [], line: 'Reminder set: “Call mum” at 5:00 PM', tailX: 150, below: false }), 50)
     // D-96: how a session beside the user went.
     else if (scene === 'say-pick') setTimeout(() => cb({ items: [], ask: { title: 'How did it go?', detail: 'That’s 25 minutes of work.', answers: ['Went well', 'So-so', 'Got stuck'] }, tailX: 150, below: false }), 50)
+    // D-105: something Otty brought up by itself, after “Why this?”.
+    else if (scene === 'say-why')
+      setTimeout(() => cb({ items: [], ask: { title: 'Due tomorrow at 5:00 PM', detail: '“Essay on kelp forests”, Marine Biology. You’re free today at 3:00 PM.', answers: ['Save 3:00 PM for it', 'I’m on it'], offered: true, why: ['“Essay on kelp forests” is due tomorrow at 5:00 PM', 'You have time from 3:00 PM', 'You asked for 2 days’ notice'] }, tailX: 150, below: false }), 50)
     else setTimeout(() => cb({ items, tailX: 150, below: false }), 50)
     return () => {}
   },
@@ -1306,6 +1326,7 @@ const api: OttyApi = {
   sayDecide: noop,
   sayDismiss: noop,
   sayAnswer: noop,
+  sayMenu: noop,
   sayOpen: noop,
   sayHeight: () => {},
   setPracticing: async () => {},

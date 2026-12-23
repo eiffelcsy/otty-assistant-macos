@@ -227,7 +227,7 @@ export class SqliteRunCosts implements RunCosts {
   of(runId: string): Spent {
     const r = this.db
       .prepare('select sum(cached) as cached, sum(written) as written, sum(uncached) as uncached, sum(output) as output from run_costs where run_id = ?')
-      .get(runId) as unknown as Record<keyof Spent, number | null>
+      .get(runId) as Record<keyof Spent, number | null>
     return { cached: r.cached ?? 0, written: r.written ?? 0, uncached: r.uncached ?? 0, output: r.output ?? 0 }
   }
 
