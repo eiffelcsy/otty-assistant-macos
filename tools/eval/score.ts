@@ -1,3 +1,4 @@
+import { cacheRate, sum, usd, type Price, type Tokens } from './cost'
 import type { Expect, Score, Trace } from './types'
 
 const has = (answer: string, want: string | RegExp) => (typeof want === 'string' ? answer.toLowerCase().includes(want.toLowerCase()) : want.test(answer))
@@ -27,6 +28,8 @@ export interface Row {
   total: number
   pct: number
   medianFirstTokenMs: number | null
+  rounds: number
+  tokens: Tokens
 }
 
 const median = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : null)
@@ -42,12 +45,26 @@ export function summarize(results: { set: string; pass: boolean; trace: Trace }[
       passed,
       total: mine.length,
       pct: Math.round((100 * passed) / mine.length),
-      medianFirstTokenMs: median(mine.flatMap((r) => (r.trace.firstTokenMs === null ? [] : [Math.round(r.trace.firstTokenMs)])))
+      medianFirstTokenMs: median(mine.flatMap((r) => (r.trace.firstTokenMs === null ? [] : [Math.round(r.trace.firstTokenMs)]))),
+      rounds: mine.reduce((n, r) => n + r.trace.rounds, 0),
+      tokens: sum(mine.map((r) => r.trace.tokens))
     }
   })
 }
 
-export function table(rows: Row[]): string {
-  const line = (r: Row) => `${r.set.padEnd(10)} ${`${r.passed}/${r.total}`.padEnd(7)} ${`${r.pct}%`.padEnd(6)} ${r.medianFirstTokenMs === null ? '—' : `${r.medianFirstTokenMs} ms`}`
-  return ['set        passed  score  first word (median)', ...rows.map(line)].join('\n')
+const percent = (x: number | null) => (x === null ? '—' : `${Math.round(100 * x)}%`)
+const money = (x: number | null) => (x === null ? 'no price' : `$${x.toFixed(4)}`)
+
+/** The score and what it cost, a row per set and one for them all. */
+export function table(rows: Row[], price: Price | null = null): string {
+  const columns = [10, 7, 6, 9, 9, 7, 10, 10, 8, 8, 6]
+  const line = (cells: (string | number)[]) => `${cells.map((c, i) => String(c).padEnd(columns[i] ?? 0)).join(' ')}`.trimEnd()
+  const row = (name: string, passed: number, total: number, first: string, rounds: number, t: Tokens) =>
+    line([name, `${passed}/${total}`, `${Math.round((100 * passed) / total)}%`, first, t.requests, rounds, t.uncached, t.cached, t.written, t.output, percent(cacheRate(t)), money(usd(t, price))])
+  const total = (k: 'passed' | 'total' | 'rounds') => rows.reduce((n, r) => n + r[k], 0)
+  return [
+    line(['set', 'passed', 'score', 'first word', 'requests', 'rounds', 'uncached', 'cached', 'written', 'output', 'cache', 'cost']),
+    ...rows.map((r) => row(r.set, r.passed, r.total, r.medianFirstTokenMs === null ? '—' : `${r.medianFirstTokenMs} ms`, r.rounds, r.tokens)),
+    ...(rows.length ? [row('all', total('passed'), total('total'), '', total('rounds'), sum(rows.map((r) => r.tokens)))] : [])
+  ].join('\n')
 }

@@ -13,6 +13,8 @@ export interface Scene {
   calendar?: string
   /** What Notion returns for a page (D-54). */
   notion?: string
+  /** Head to head: searches and pages go to the real web, as the other assistants' do. */
+  liveWeb?: boolean
 }
 
 /** Each case's own scene. Cases run four at a time, so one shared variable let a case read another's page. */
@@ -27,6 +29,7 @@ export function wrap<T extends { runTool: (name: string, args: Record<string, un
     ...real,
     runTool: async (name: string, args: Record<string, unknown>, ctx: ToolContext, callId?: string) => {
       const scene = scenes.getStore() ?? {}
+      if (scene.liveWeb && (name === 'search_web' || name === 'read_page')) return real.runTool(name, args, ctx, callId)
       switch (name) {
         case 'search_web':
           // The real gate (D-41), before the stubbed network, so the eval sees the card the app would show.

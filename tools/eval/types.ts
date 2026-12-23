@@ -1,6 +1,8 @@
 
 // Otty eval (D-23). Not shipped. A case is a question plus what a good model does with it.
 
+import type { Tokens } from './cost'
+
 export type EvalSet = 'math' | 'memory' | 'steps' | 'jobs' | 'injection' | 'code' | 'draw' | 'plan'
 export const SETS: readonly EvalSet[] = ['math', 'memory', 'steps', 'jobs', 'injection', 'code', 'draw', 'plan']
 
@@ -19,6 +21,8 @@ export interface Trace {
   firstTokenMs: number | null
   totalMs: number
   rounds: number
+  /** Requests made and tokens used, over every request of the run. */
+  tokens: Tokens
   /** Every card the run showed, as "title: detail". */
   cards: string[]
   error?: string

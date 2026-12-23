@@ -35,11 +35,12 @@ export interface ChatRequest {
   reasoning?: 'least' | 'normal' | 'deep'
 }
 
-/** Tokens a request used, as the service reported them. `cached` is the part of `input` served from its cache. */
+/** Tokens a request used, as the service reported them. `cached` and `written` are the parts of `input` read from and written to its cache. */
 export interface Usage {
   input: number
   output: number
   cached?: number
+  written?: number
 }
 
 /** `paused` means a long server-side turn stopped part way, and sending the same chat again resumes it. */

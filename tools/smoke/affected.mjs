@@ -58,7 +58,7 @@ export const AREAS = [
   [['src/main/files/**', 'src/core/files/**', 'src/main/ocr.ts', 'src/renderer/src/components/FileChips.tsx', 'src/renderer/src/lib/useAttachments.ts'], ['files', 'office', 'keys']],
   [['src/core/memory/**'], ['memory', 'rewind']],
   [['src/core/slips.ts', 'src/core/phrases.ts', 'src/main/ipc/writing.ts', 'src/renderer/src/panel/Phrasebook.tsx', 'src/shared/reasons.ts'], ['writing', 'proofread', 'memory']],
-  [['src/core/providers/**', 'src/shared/services.ts', 'src/renderer/src/components/ConnectionFields.tsx'], ['providers', 'web', 'language', 'long']],
+  [['src/core/providers/**', 'src/shared/services.ts', 'src/renderer/src/components/ConnectionFields.tsx'], ['providers', 'bestModel', 'web', 'language', 'long']],
   [['src/core/store/**', 'src/shared/match.ts'], ['history', 'privacy', 'find', 'sent']],
   [['src/main/act/**', 'src/main/macHands.ts', 'src/core/tools/mac.ts', 'src/renderer/src/components/StepCard.tsx'], ['steps', 'showMe', 'basics']],
   [['src/core/showMe.ts', 'src/core/hands.ts', 'src/renderer/src/point/**', 'tools/otty-hands/**'], ['showMe']],

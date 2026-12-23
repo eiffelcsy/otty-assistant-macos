@@ -16,6 +16,7 @@ const base: PublicSettings = {
   baseUrl: 'https://api.deepseek.com',
   model: 'deepseek-flash',
   thinking: false,
+  bestModel: null,
   showBubble: true,
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
@@ -297,3 +298,24 @@ describe('desktop pet settings', () => {
   })
 })
 
+
+describe('the Best model (D-25)', () => {
+  it('is saved with its own key, and cleared again', async () => {
+    const saveSettings = vi.fn(async (u: object) => ({ ...base, ...u }))
+    Object.assign(window, { otty: { ...otty, saveSettings } })
+    open('conn')
+    fireEvent.click(screen.getByRole('button', { name: /Best model/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /^Claude/ }))
+    fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'sk-ant-1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(saveSettings).toHaveBeenCalledWith({ bestModel: { baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-5-5', apiFormat: 'auto' }, bestApiKey: 'sk-ant-1' })
+    )
+  })
+
+  it('can’t be chosen with a model on this Mac', () => {
+    open('conn', { ...base, readsPages: false, baseUrl: 'http://localhost:11434/v1' })
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Best model/ }).disabled).toBe(true)
+    expect(screen.getByText(/nothing may leave it/)).toBeTruthy()
+  })
+})

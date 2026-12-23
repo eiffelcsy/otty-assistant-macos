@@ -40,7 +40,10 @@ describe('CLAUDE.md: the preload hands the renderer no path, key or file content
     const fields = [...TYPES.matchAll(/^\s+(?:readonly\s+)?(\w*(?:[Pp]ath|[Kk]ey|[Ss]ecret|[Tt]oken|[Cc]ontents?|[Pp]assword)\w*)\??:/gm)].map((m) => m[1])
     expect(fields.filter((f) => f === 'apiKey')).toHaveLength(1)
     expect(iface('SettingsUpdate')).toMatch(/\n\s+apiKey\?: string/)
-    expect(fields.filter((f) => !OK.has(f) && f !== 'apiKey')).toEqual([])
+    // The Best model's key goes the same one way: in with a save, never back out.
+    expect(fields.filter((f) => f === 'bestApiKey')).toHaveLength(1)
+    expect(iface('SettingsUpdate')).toMatch(/\n\s+bestApiKey\?: string/)
+    expect(fields.filter((f) => !OK.has(f) && f !== 'apiKey' && f !== 'bestApiKey')).toEqual([])
   })
 
   it('gives the renderer files as ids and names only', () => {

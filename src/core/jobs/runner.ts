@@ -42,7 +42,7 @@ export const NOTE_MAX = 500
 export interface RunnerDeps {
   store(): JobStore
   /** The model service. `sent` says the request is for this job, for "What left your Mac". */
-  provider(sent: SentTag): Provider
+  provider(sent: SentTag, opts?: { hard?: boolean }): Provider
   tools(allowed: ReadonlySet<string>): readonly object[]
   /** True when nothing may leave the Mac. */
   webOff(): boolean
@@ -427,7 +427,8 @@ export class JobRunner {
 
     try {
       await runLoop({
-        provider: () => this.deps.provider({ kind: 'job', group: job.id, what: job.title, ...(job.sourceThread ? { chatId: job.sourceThread } : {}) }),
+        // D-25: a look-up is hard work from start to finish, so it keeps one model for life and its cache holds.
+        provider: () => this.deps.provider({ kind: 'job', group: job.id, what: job.title, ...(job.sourceThread ? { chatId: job.sourceThread } : {}) }, { hard: true }),
         system: jobPrompt(this.deps.home()),
         history,
         tools: () => this.deps.tools(JOB_TOOLS),

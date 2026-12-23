@@ -235,6 +235,12 @@ export type KeepChats = '30d' | '1y' | 'forever'
 /** Which API shape the server speaks. `auto` goes by the address, and OpenAI's is the default for an unknown one. */
 export type ApiFormat = 'auto' | 'openai' | 'anthropic'
 
+export interface BestModel {
+  baseUrl: string
+  apiFormat: ApiFormat
+  model: string
+}
+
 export interface PublicSettings {
   hasApiKey: boolean
   /** False for a service that works with no key, such as a local model. */
@@ -249,6 +255,8 @@ export interface PublicSettings {
   baseUrl: string
   model: string
   thinking: boolean
+  /** For harder work (D-25). Null: everything goes to the usual model. */
+  bestModel: BestModel | null
   showBubble: boolean
   /** Desktop-pet roaming behavior (`roam`, `pool`, or `quiet`). */
   petMode?: PetMode
@@ -368,6 +376,8 @@ export interface SentItem {
 }
 
 export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'canOpenAtLogin' | 'keychain'>> {
+  /** A key for the Best model's service, saved with it. */
+  bestApiKey?: string
   /** Plaintext key from the settings form; main encrypts it. Empty string clears it. */
   apiKey?: string
 }
@@ -393,6 +403,7 @@ export type SettableKey =
   | 'notifyDone'
   | 'openAtLogin'
   | 'thinking'
+  | 'bestModel'
   | 'shareAppContext'
   | 'rememberChats'
   | 'learn'

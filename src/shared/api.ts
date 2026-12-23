@@ -52,6 +52,13 @@ const hotkey: Guard = (x) => typeof x === 'string' && /^[A-Za-z0-9+]{1,60}$/.tes
  * What Settings may change one at a time (D-61), each with its check. The connection isn't here: it goes through
  * `settings:save`, which tests it. `monthlyCap` is cleaned by `cleanCap` as it's saved.
  */
+const bestModel: Guard = (x) => {
+  if (!record(x)) return false
+  const { baseUrl, apiFormat, model, ...rest } = x as Record<string, unknown>
+  const filled = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.length <= max
+  return !Object.keys(rest).length && filled(baseUrl, 2000) && filled(model, 200) && oneOf('auto', 'openai', 'anthropic')(apiFormat)
+}
+
 export const SETTABLE = {
   showBubble: bool,
   speaks: bool,
@@ -60,6 +67,7 @@ export const SETTABLE = {
   notifyDone: bool,
   openAtLogin: bool,
   thinking: bool,
+  bestModel: (x) => x === null || bestModel(x),
   shareAppContext: bool,
   rememberChats: bool,
   learn: bool,
@@ -92,6 +100,7 @@ const SAVABLE: Partial<Record<keyof SettingsUpdate, Guard>> = {
   baseUrl: text(2000),
   model: text(200),
   apiKey: text(2000),
+  bestApiKey: text(2000),
   onboarded: bool,
   workPaused: bool,
   workPausedUntil: checkedLater // cleaned by `cleanPauseEnd` as it's saved

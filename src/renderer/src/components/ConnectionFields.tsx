@@ -18,7 +18,8 @@ export function ConnectionFields({
   onKey,
   savedKeys,
   keychain = true,
-  autoFocus
+  autoFocus,
+  group = 'service'
 }: {
   value: Connection
   onChange: (c: Connection) => void
@@ -28,6 +29,8 @@ export function ConnectionFields({
   /** False when the Keychain can't be reached, so a pasted key wouldn't be saved (D-51). */
   keychain?: boolean
   autoFocus?: boolean
+  /** Names the radios, so two pickers on one screen don't act as one. */
+  group?: string
 }) {
   const [advanced, setAdvanced] = useState(false)
   const picked = serviceAt(value.baseUrl)
@@ -45,7 +48,7 @@ export function ConnectionFields({
       <div className="choices" role="radiogroup" aria-label="Otty’s brain">
         {SERVICES.map((s) => (
           <label key={s.id} className={`choice${picked === s.id ? ' choice--on' : ''}`}>
-            <input type="radio" name="service" checked={picked === s.id} onChange={() => pick(s.id)} />
+            <input type="radio" name={group} checked={picked === s.id} onChange={() => pick(s.id)} />
             <span className="choice__text">
               <b>{s.label}</b>
               <span>{s.blurb}</span>

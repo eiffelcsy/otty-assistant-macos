@@ -26,7 +26,7 @@ describe('CLAUDE.md "What left the Mac": every request says why it went', () => 
   })
 
   it('keeps the SentTag parameter required', () => {
-    expect(read('src/core/providers/index.ts')).toMatch(/export function activeProvider\(sent: SentTag\)/)
+    expect(read('src/core/providers/index.ts')).toMatch(/export function activeProvider\(sent: SentTag[,)]/)
   })
 
   it('records searches and pages where they go out', () => {
