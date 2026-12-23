@@ -47,6 +47,8 @@ export interface ToolContext extends PolicyRun {
   startJob?(args: Args): Promise<ToolOutcome>
   /** D-110: a recipe, a goal or changes to one, each from a card. Only a chat turn can. */
   plans?: { recipe(args: Args): Promise<ToolOutcome>; goal(args: Args): Promise<ToolOutcome>; change(args: Args): Promise<ToolOutcome> }
+  /** D-123: a routine's step card, or starting to watch after a yes. Only a chat turn can. */
+  routines?: { use(name: string): ToolOutcome; watch(): Promise<ToolOutcome> }
   /** D-73: adds an event to Otty's own calendar, after a card. Only a chat turn can. */
   planEvent?(args: Args): Promise<ToolOutcome>
   /** D-118: makes a document, or suggests changes to one of this chat's. Only a chat turn can. */
@@ -157,6 +159,8 @@ export interface Setup {
   recall?: boolean
   /** D-109: there is a folder, or a way to pick one. */
   folders?: boolean
+  /** D-123: the user has saved a routine. */
+  routines?: boolean
 }
 
 export interface Tool {

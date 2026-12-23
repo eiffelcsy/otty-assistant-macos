@@ -6,7 +6,7 @@ import { text, type Tool, type ToolOutcome } from './types'
 // Tools that work on the Mac with what the chat holds: sums, cards, charts, memories and jobs. Most reach the chat
 // through `ToolContext`, so work that wasn't given a way (a job) simply can't use them.
 
-const unavailable = (result: string): ToolOutcome => ({ result, status: 'error' })
+export const unavailable = (result: string): ToolOutcome => ({ result, status: 'error' })
 const needsWeb = unavailable('Background work needs the web, which is off with this model.')
 
 export const calculateTool: Tool = {

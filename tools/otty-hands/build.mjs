@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '../..')
-const source = join(root, 'tools/otty-hands/main.swift')
+const sources = ['main.swift', 'record.swift'].map((f) => join(root, 'tools/otty-hands', f))
 const output = join(root, 'build/bin/otty-hands')
 
-const upToDate = () => existsSync(output) && statSync(output).mtimeMs > statSync(source).mtimeMs
+const upToDate = () => existsSync(output) && sources.every((source) => statSync(output).mtimeMs > statSync(source).mtimeMs)
 
 if (process.platform === 'darwin' && !upToDate()) {
   mkdirSync(join(root, 'build/bin'), { recursive: true })
@@ -16,7 +16,7 @@ if (process.platform === 'darwin' && !upToDate()) {
   try {
     const slices = ['arm64', 'x86_64'].map((arch) => {
       const slice = join(temp, arch)
-      execFileSync('swiftc', ['-O', '-target', `${arch}-apple-macos12`, source, '-o', slice], { stdio: 'inherit' })
+      execFileSync('swiftc', ['-O', '-target', `${arch}-apple-macos12`, ...sources, '-o', slice], { stdio: 'inherit' })
       return slice
     })
     execFileSync('lipo', ['-create', ...slices, '-output', output], { stdio: 'inherit' })

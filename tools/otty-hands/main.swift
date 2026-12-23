@@ -35,6 +35,8 @@ let watching = args.count > 1 && args[1] == "watch"
 
 func fail(_ why: String) -> Never { emit(watching ? ["state": why] : pressing ? ["pressed": false, "why": why] : ["found": NSNull(), "why": why]) }
 
+if args.count > 2 && args[1] == "record" { recordClicks(args[2]) }
+
 guard args.count > 2, pressing || watching || many || args[1] == "locate", let input = args[2].data(using: .utf8),
   let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any]
 else { fail("failed") }

@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { app, globalShortcut, Menu, Tray } from 'electron'
 import type { FrameCommand, PublicSettings, SettingsUpdate } from '../shared/types'
 import { pauseEnd, type PauseChoice } from '../shared/pauseUntil'
@@ -6,7 +7,7 @@ import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
 import { nextTextSize } from '../shared/textSize'
 import * as settings from '../core/settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
-import { activityChanged, chat, door, eventStore, forgetAllChats, goals, jobs, morning, nudge, recipes, scheduler, tidyOldChats } from './core'
+import { activityChanged, chat, door, eventStore, forgetAllChats, goals, jobs, morning, nudge, onWatching, recipes, scheduler, teach, tidyOldChats } from './core'
 import { alarm } from '../core/runs/scheduler'
 import { setWorkingBeside } from './moment'
 import { updateAwake } from './awake'
@@ -16,7 +17,7 @@ import { signalOtty } from './mood'
 import { trayIcon } from './trayIcon'
 import { startUpdates, updateItems } from './update'
 import { setAppMenu } from './roomy'
-import { applyTextSize, expandPanel, getBubble, getPanel, getQuick, openSettings, sayLineNow, shrinkPanel } from './windows'
+import { applyTextSize, expandPanel, getBubble, getPanel, getQuick, openSettings, openPanel, sayLineNow, shrinkPanel } from './windows'
 
 // D-45: what the user controls Otty with outside its windows: the menu bar, the hotkeys, and applying settings.
 
@@ -72,6 +73,19 @@ export const beside = new Beside({
   }
 })
 setWorkingBeside(() => beside.until !== null)
+
+/** D-123: while Otty watches, the menu bar says so, and Esc ends it. */
+onWatching((count) => {
+  tray?.setTitle(count === null ? '' : `● ${t('Watching')}`)
+  if (count === null) globalShortcut.unregister('Escape')
+  else if (count === 0) globalShortcut.register('Escape', () => void teach.done())
+  if (!count) refreshTray()
+})
+
+function teachItems(): Item[] {
+  if (teach.watching !== null) return [{ label: t('Done watching'), click: () => void teach.done() }, { label: t('Cancel watching'), click: () => teach.cancel() }]
+  return [{ label: t('Teach Otty a routine'), enabled: !settings.getStored().workPaused, click: () => openPanel({ context: null, notice: 'open-teach' }, 'bubble') }]
+}
 
 /** What the pool is asking, so it can be answered from the menu bar with the keyboard or VoiceOver too. */
 function questionItems(): Item[] {
@@ -197,6 +211,7 @@ export function menuTemplate(): Item[] {
     { label: 'Open chat', click: openChat },
     { label: 'Open the Otty window', click: openRoomy },
     { type: 'separator' },
+    ...teachItems(),
     ...besideItems(),
     ...pauseItems(),
     {
@@ -335,6 +350,7 @@ export function applySettings(u: SettingsUpdate) {
       chat.stopAll()
       chat.stopShowing()
       beside.stop()
+      teach.cancel()
       dropQuestion()
     }
     recipes.check()

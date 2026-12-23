@@ -87,7 +87,10 @@ export const SAFETY = {
   // D-110: recipes and goals. Each is made or changed from a card; ticking a step the user says is done shows a line with Undo.
   make_recipe: row('none', false, true, 'undoable', 'always'),
   plan_goal: row('none', false, false, 'undoable', 'always'),
-  change_goal: row('none', false, false, 'undoable', 'always')
+  change_goal: row('none', false, false, 'undoable', 'always'),
+  // D-123: a routine's step card, and asking to watch the user. Neither changes or sends anything.
+  use_routine: row('none', false, false, 'nothing'),
+  watch_me: row('none', false, false, 'nothing', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

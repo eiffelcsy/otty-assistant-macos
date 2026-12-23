@@ -1,5 +1,6 @@
-import { execFile } from 'child_process'
+import { execFile, spawn } from 'child_process'
 import type { ActResult } from './act/types'
+import type { Click } from './routines/steps'
 import type { FoundTarget, OcrLine, StepApp, StepTarget } from '../shared/types'
 
 // Show me (D-94): finding a control on screen through `tools/otty-hands`, the Swift helper that reads the app's
@@ -186,4 +187,70 @@ export async function press(target: StepTarget, was: FoundTarget, skipPid: numbe
   if (process.platform !== 'darwin' || !helper() || !was.press || !was.pid || !was.name) return readPressed('', target.label)
   const request = { label: target.label, ...(target.role ? { role: target.role } : {}), ...(target.near ? { near: target.near } : {}), pid: was.pid, skipPid, was: { name: was.name, role: was.role } }
   return readPressed(await ask('press', request, 10_000), was.name)
+}
+
+/** One line of `record`, checked. Only these fields are ever taken, whatever else a line holds. */
+export function readRecorded(line: string): { click: Click } | { end: string } | null {
+  let data: { click?: Record<string, unknown>; end?: unknown }
+  try {
+    data = JSON.parse(line) as typeof data
+  } catch {
+    return null
+  }
+  if (typeof data?.end === 'string') return { end: data.end }
+  const c = data?.click
+  if (!c || typeof c.app !== 'string' || typeof c.role !== 'string') return null
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 6) : [])
+  return {
+    click: {
+      app: c.app,
+      bundle: typeof c.bundle === 'string' ? c.bundle : '',
+      role: c.role,
+      at: typeof c.at === 'number' ? c.at : 0,
+      ...(typeof c.name === 'string' && c.secure !== true ? { name: c.name } : {}),
+      ...(c.field === true ? { field: true } : {}),
+      ...(c.secure === true ? { secure: true } : {}),
+      ...(list(c.menu).length ? { menu: list(c.menu) } : {}),
+      ...(list(c.in).length ? { in: list(c.in) } : {})
+    }
+  }
+}
+
+/** A little over the helper's own ten minutes, for one that hangs. */
+const RECORD_MS = 10.5 * 60_000
+
+/**
+ * Teach (D-123): says which control each click landed on until the returned function is called, which closes the
+ * helper's stdin. `onEnd` hears when it stops by itself.
+ */
+export function record(skipPid: number, skipApps: string, onClick: (click: Click) => void, onEnd: (why: string) => void): () => void {
+  if (process.platform !== 'darwin' || !helper()) {
+    queueMicrotask(() => onEnd('failed'))
+    return () => {}
+  }
+  let over = false
+  let rest = ''
+  const end = (why: string) => {
+    if (over) return
+    over = true
+    onEnd(why)
+  }
+  // `spawn`, because its words come one click at a time.
+  const child = spawn(helper(), ['record', JSON.stringify({ skipPid, skipApps })], { timeout: RECORD_MS, stdio: ['pipe', 'pipe', 'ignore'] })
+  child.on('error', () => end('failed'))
+  child.on('close', () => end('closed'))
+  child.stdout?.on('data', (chunk) => {
+    const lines = (rest + String(chunk)).split('\n')
+    rest = lines.pop()!
+    for (const line of lines) {
+      const read = readRecorded(line)
+      if (over || !read) continue
+      if ('click' in read) onClick(read.click)
+      else end(read.end)
+    }
+  })
+  return () => {
+    over = true
+    child.stdin?.end()
+  }
 }

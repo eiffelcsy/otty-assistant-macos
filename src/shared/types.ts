@@ -1,3 +1,4 @@
+import type { TeachSave } from './routines'
 import type { PebbleKind, PebbleSource } from './pebbles'
 import type { GoalDraft, NewRecipe, PlansPage, RecipeCardLines } from './plans'
 import type { PageSize } from './page'
@@ -204,6 +205,8 @@ export interface Step {
   manual?: boolean
   /** Asks "Sure?" first. Set by Otty, never the model. */
   risky?: boolean
+  /** D-123: the user's to do, so Otty never presses it. */
+  you?: true
 }
 
 /** The app a step card acts in. */
@@ -222,6 +225,8 @@ export interface StepCard {
    * one puts it on Otty's calendar from now; `eventId` and `until` say it's there.
    */
   start?: { minutes: number; eventId?: string; until?: number }
+  /** D-123: a routine being played, so a step can be watched again. */
+  routine?: { id: string }
 }
 
 /** The language an answer is written in. Keyed by language (not "Chinese") so zh-TW can slot in later. */
@@ -602,7 +607,7 @@ export interface Grant {
 export interface ConfirmCard {
   /** `use`: a tool of a connection of the user's own (D-54). */
   /** `write`: a change through a connection (D-107), laid out by `rows` and `body`. */
-  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'write' | 'files' | 'folder' | 'recipe' | 'goal' | 'goal-change'
+  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'write' | 'files' | 'folder' | 'recipe' | 'goal' | 'goal-change' | 'teach'
   /** write: its icon, each field with its name, any longer text, the other button, and the receipt's first words. */
   icon?: string
   rows?: { label: string; value: string }[]
@@ -1494,6 +1499,15 @@ export interface OttyApi {
   copyText(text: string): Promise<void>
 
   // D-110: Plans. Windows send ids and form fields; main checks them.
+  /** D-123: starts watching what the user clicks, or one step of a routine again. */
+  teachStart(routineId?: string, index?: number): Promise<boolean>
+  teachSave(form: TeachSave): Promise<boolean>
+  teachDiscard(): Promise<void>
+  playRoutine(id: string): Promise<{ chatId: string; answerId: string } | null>
+  removeRoutine(id: string): Promise<void>
+  /** "Do the next step": presses one control. 'ask' when it wants a second press first. */
+  doNextStep(answerId: string, sure?: boolean): Promise<'ask' | null>
+  onBubbleWatching(cb: (count: number | null) => void): () => void
   plans(): Promise<PlansPage>
   newRecipe(form: NewRecipe): Promise<boolean>
   recipeAction(id: string, action: 'on' | 'off' | 'run' | 'remove' | 'time', time?: string): Promise<PlansPage>

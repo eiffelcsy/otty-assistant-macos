@@ -77,7 +77,10 @@ export function goalChangeCard(goal: string, changes: string[]): ConfirmCard {
   return { kind: 'goal-change', title: t('Change this goal?'), yes: t('Change it'), item: goal, changes }
 }
 
-const DONE: Record<Exclude<ConfirmCard['kind'], 'files' | 'folder' | 'write'>, string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar', recipe: 'Set up', goal: 'Planned', 'goal-change': 'Changed' }
+const DONE: Record<Exclude<ConfirmCard['kind'], 'files' | 'folder' | 'write'>, string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar', recipe: 'Set up', goal: 'Planned', 'goal-change': 'Changed', teach: 'Started' }
+
+/** D-123: before Otty watches the user click through something. */
+export const teachCard = (): ConfirmCard => ({ kind: 'teach', title: t('Teach Otty this?'), yes: t('Start'), item: t('Otty will watch what you click, not what you type.') })
 
 /** A tool of a connection of the user's own, or a built-in that sends words out (D-54). `reads`: a read, not a change. */
 export function connectionCard(service: string, item: string, args: string, reads = false): ConfirmCard {
@@ -101,7 +104,7 @@ export function writeCard(card: Omit<ConfirmCard, 'kind'> & { verb: string }): C
 
 /** The line a card leaves behind. `why`: how it ended without the user's Skip, or that it's allowed from now on. */
 export function receiptFor(card: ConfirmCard, allowed: boolean, why?: string): Receipt {
-  const what = card.kind === 'use' ? `${card.service}: ${card.item}` : card.host ?? (card.query !== undefined ? `“${cut(card.query, 60)}”` : `“${card.item ?? ''}”`)
+  const what = card.kind === 'use' ? `${card.service}: ${card.item}` : card.kind === 'teach' ? t('watching your clicks') : card.host ?? (card.query !== undefined ? `“${cut(card.query, 60)}”` : `“${card.item ?? ''}”`)
   const verb = !allowed ? 'Skipped' : card.kind === 'write' ? card.verb! : card.kind === 'files' ? t('Changed') : card.kind === 'folder' ? (card.folderId ? t('Allowed changes in') : t('Picked a folder')) : card.kind === 'job' && card.yes === 'Schedule it' ? 'Scheduled' : DONE[card.kind]
   return { allowed, verb, what, ...(why ? { why } : {}) }
 }

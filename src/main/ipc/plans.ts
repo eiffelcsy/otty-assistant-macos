@@ -1,7 +1,8 @@
 import { cleanGoal, dayAt } from '../../core/goals/clean'
 import { ready } from '../../core/recipes/ready'
 import { validTime } from '../../shared/plans'
-import { chat, goals, plans, recipes } from '../core'
+import { beginTeaching, chat, goals, plans, recipes, teach } from '../core'
+import type { TeachSave } from '../../shared/routines'
 import { handle } from './check'
 
 // D-110: the Plans screen. Windows send ids and form fields; recipes and goals check them.
@@ -35,5 +36,12 @@ export function registerPlans(): void {
     else goals.dateStep(id, dayAt(date))
     return plans()
   })
+  // D-123: routines. Starting is only ever the user's press; Save takes places in the draft, never controls.
+  handle('teach:start', (_e, routineId?: string, index?: number) => beginTeaching(routineId !== undefined && index !== undefined ? { routineId, index } : undefined))
+  handle('teach:save', (_e, form: unknown) => Boolean(teach.save(form as TeachSave)))
+  handle('teach:discard', () => teach.cancel())
+  handle('routine:play', (_e, id: string) => chat.playRoutine(id))
+  handle('routine:remove', (_e, id: string) => teach.remove(id))
+  handle('steps:next', (_e, answerId: string, sure?: boolean) => chat.doNext(answerId, sure === true))
   handle('chat:edit-card', (_e, confirmId: string, edit: { time?: unknown; goal?: unknown }) => chat.editCard(confirmId, edit))
 }

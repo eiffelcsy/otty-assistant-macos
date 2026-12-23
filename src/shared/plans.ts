@@ -1,4 +1,5 @@
 import type { Repeat } from './repeat'
+import type { RoutineView, TeachDraft } from './routines'
 
 // Recipes and goals (D-110): what a card drafts and what the Plans screen shows. Plain JSON, so it crosses to windows.
 
@@ -104,6 +105,9 @@ export interface PlansPage {
   goals: GoalView[]
   recipes: RecipeView[]
   lookups: LookupView[]
+  /** D-123: what the user showed Otty, and what was just watched. */
+  routines: RoutineView[]
+  draft: TeachDraft | null
 }
 
 /** The recipe card's lines, every word chosen in code. */

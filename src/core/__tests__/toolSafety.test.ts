@@ -8,8 +8,8 @@ const { CHAT_TOOLS, claimOnce, JOB_TOOLS, needsOnce, OUTSIDE_TOOLS, ruleOfTwo, S
 
 // D-73: the calendar tools are offered to every chat now (Otty's own calendar is always read).
 const CONNECTION_TOOLS = ['reminders_due', 'canvas_due', 'canvas_announcements', 'notion_search', 'notion_page', 'calendar_add', 'calendar_move', 'reminder_add', 'reminder_done', 'notion_add', 'mail_search', 'mail_read', 'mail_draft', 'slack_search', 'slack_thread']
-// Offered only in a chat with a long file kept (D-117), or with "Remember my chats" on (D-112): both read private data.
-const KEPT_TOOLS = ['read_file', 'recall_chats']
+// Offered only in a chat with a long file kept (D-117), with "Remember my chats" on (D-112), or with a routine saved (D-123).
+const KEPT_TOOLS = ['read_file', 'recall_chats', 'use_routine']
 // D-109: offered only with a folder picked, or a Mac to pick one on. The first three read private data.
 const FOLDER_TOOLS = ['find_files', 'list_folder', 'read_folder_file', 'change_files']
 
