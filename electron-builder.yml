@@ -8,6 +8,10 @@ files:
   # The UI preview is a dev tool that can build into out/ui-preview; it must never ship.
   - '!out/ui-preview/**'
   - package.json
+  # D-101: libsql's native builds, for Macs only. A native module can't be loaded from inside the asar.
+  - '!**/node_modules/@libsql/{linux,win32}-*/**'
+asarUnpack:
+  - '**/*.node'
 extraResources:
   - from: build/bin/otty-ocr
     to: otty-ocr
