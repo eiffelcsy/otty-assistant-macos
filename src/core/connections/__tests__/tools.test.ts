@@ -154,6 +154,15 @@ describe('notion_search', () => {
     expect(confirm).not.toHaveBeenCalled()
     expect(out.result).toContain('Plans (id p1')
   })
+
+  it('opens a page its search listed without asking, and asks about any other id', async () => {
+    confirm.mockImplementation(async () => false)
+    mocks.notionPage.mockResolvedValue({ title: 'Plans', text: 'x' })
+    await runTool('notion_search', { query: 'budget' }, ctx())
+    const both = ctx({ private: true, outside: true })
+    expect((await runTool('notion_page', { id: 'p1' }, both)).status).toBe('done')
+    expect((await runTool('notion_page', { id: 'my-secret' }, both)).status).toBe('denied')
+  })
 })
 
 describe('the user’s own tools', () => {

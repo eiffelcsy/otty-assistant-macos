@@ -38,6 +38,17 @@ export function usable(id: string): SavedConnection | undefined {
   return c && !c.expired ? c : undefined
 }
 
+/**
+ * Ids a search of ours gave back. Opening one says nothing the service didn't just say itself, so it isn't asked about;
+ * an id from anywhere else could carry words out, so that is. They last until Otty quits.
+ */
+const listed = new Set<string>()
+export const list = (ids: string[]): void => {
+  if (listed.size > 5000) listed.clear()
+  for (const id of ids) listed.add(id)
+}
+export const wasListed = (id: string): boolean => listed.has(id)
+
 export type Got<T> = { value: T } | { words: string }
 
 /** Runs one source. A sign-in that ran out marks the connection; any other ConnectionError is its own words. */
@@ -299,6 +310,7 @@ const notionSearchTool: Tool = {
     const got = await attempt('notion', 'Notion', () => notionSearch(tokenOf(c), query))
     if ('words' in got) return { result: got.words, status: 'error' }
     note(ctx, 'Notion', 'api.notion.com', false, `Searched, ${got.value.length} pages`)
+    list(got.value.map((h) => `notion:${h.id}`))
     if (!got.value.length) return { result: 'No pages found. Notion only shows Otty the pages shared with it.', status: 'done' }
     return {
       result: got.value.map((h) => `- ${h.title} (id ${h.id}, edited ${fmtDay(h.edited)})`).join('\n'),
@@ -319,7 +331,7 @@ const notionPageTool: Tool = {
     const c = usable('notion')
     if (!c) return { result: 'Notion isn’t connected.', status: 'error' }
     const id = text(args, 'id')
-    if (!(await permit('notion_page', ctx, () => connectionCard('Notion', 'Open a page', id, true)))) return declined
+    if (!wasListed(`notion:${id}`) && !(await permit('notion_page', ctx, () => connectionCard('Notion', 'Open a page', id, true)))) return declined
     const got = await attempt('notion', 'Notion', () => notionPage(tokenOf(c), id))
     if ('words' in got) return { result: got.words, status: 'error' }
     note(ctx, 'Notion', 'api.notion.com', false, `Read “${got.value.title.slice(0, 60)}”`)

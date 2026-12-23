@@ -9,7 +9,7 @@ import { gmailDraft, gmailRead, gmailSearch } from './gmail'
 import { addressOf, type Draft, type Mail, type MailQuery } from './mail'
 import { microsoftDraft, microsoftRead, microsoftSearch } from './microsoft'
 import { savedConnection } from './store'
-import { attempt, authFor, fmtDay, fmtTime, fn, note, online, usable } from './tools'
+import { attempt, authFor, fmtDay, fmtTime, fn, list as keepIds, note, online, usable, wasListed } from './tools'
 import { LIMITS } from './types'
 
 type Source = 'gmail' | 'outlook' | 'apple'
@@ -76,8 +76,9 @@ const mailSearch: Tool = {
       }
     }
     if (failures.length === on.length) return { result: failures.join(' '), status: 'error' }
-    const list = found.sort((a, b) => b.date - a.date).slice(0, LIMITS.mailHits)
-    return { result: [list.length ? list.map(line).join('\n') : 'No mail found.', ...failures].join('\n'), status: 'done' }
+    const hits = found.sort((a, b) => b.date - a.date).slice(0, LIMITS.mailHits)
+    keepIds(hits.map((m) => m.id))
+    return { result: [hits.length ? hits.map(line).join('\n') : 'No mail found.', ...failures].join('\n'), status: 'done' }
   }
 }
 
@@ -88,7 +89,7 @@ const mailRead: Tool = {
     const at = parse(text(args, 'id'))
     if (!at || !sources(ctx).includes(at.source)) return { result: 'Use an id from mail_search.', status: 'error' }
     const s = SOURCES[at.source]
-    if (!local(ctx) && !(await permit('mail_read', ctx, () => connectionCard(s.name, t('Open a mail'), at.id, true)))) return declined
+    if (!local(ctx) && !wasListed(text(args, 'id')) && !(await permit('mail_read', ctx, () => connectionCard(s.name, t('Open a mail'), at.id, true)))) return declined
     const got = await attempt(s.conn, s.name, () => readOne(at.source, at.id, ctx))
     if ('words' in got) return { result: got.words, status: 'error' }
     const m = got.value

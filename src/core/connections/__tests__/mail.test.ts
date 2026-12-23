@@ -34,6 +34,14 @@ describe('mailText', () => {
     expect(mailText('<p>a</p><div style="display:none">never closed')).toBe('a')
   })
 
+  it('reads newsletters: size 0 around everything with a real size inside, and white words on a colour', () => {
+    const text = mailText('<td style="font-size:0px"><div style="font-size:13px">Your order shipped</div>gone</td><a style="background:#414141;color:#ffffff" href="https://shop.example/t">Track it</a>')
+    expect(text).toContain('Your order shipped')
+    expect(text).toContain('Track it (shop.example)')
+    expect(text).not.toContain('gone')
+    expect(mailText('<div style="font-size:0"><span style="font-size:1em">still nothing</span></div>')).toBe('')
+  })
+
   it('stays quick on a pile of unclosed tags', () => {
     const start = Date.now()
     mailText('<div style="display:none">'.repeat(5000) + '<p'.repeat(5000))
