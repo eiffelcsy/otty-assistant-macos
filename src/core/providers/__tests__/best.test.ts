@@ -23,7 +23,7 @@ function setUp(settings: object, status: (url: URL) => number = () => 200) {
   const sent: { host: string; auth: string | null; model: string }[] = []
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
     const to = new URL(url)
-    sent.push({ host: to.host, auth: new Headers(init.headers).get('authorization'), model: JSON.parse(String(init.body)).model })
+    sent.push({ host: to.host, auth: new Headers(init.headers).get('authorization'), model: JSON.parse(init.body as string).model })
     const code = status(to)
     const ok = JSON.stringify({ choices: [{ message: { content: `from ${to.host}` } }] })
     return Promise.resolve(new Response(code === 200 ? ok : 'no', { status: code }))

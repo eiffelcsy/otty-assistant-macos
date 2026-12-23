@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { Provider } from '../../src/core/providers'
+import type * as Tools from '../../src/core/tools'
 import type { Case, Trace } from '../eval/types'
 import tasks from './tasks.json'
 
@@ -21,7 +22,7 @@ vi.mock('../../src/core/settings', () => ({ isDev: () => true,
     learn: true
   }), hasGrant: () => false, getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s })
 }))
-vi.mock('../../src/core/tools', async (orig) => (await import('../eval/stubTools')).wrap(await orig<typeof import('../../src/core/tools')>()))
+vi.mock('../../src/core/tools', async (orig) => (await import('../eval/stubTools')).wrap(await orig<typeof Tools>()))
 
 const material = (name: string) => readFileSync(join('tools/head-to-head/material', name), 'utf8')
 
@@ -82,7 +83,7 @@ describe.skipIf(!env.OTTY_EVAL_KEY)('head to head', () => {
           ...(calendar ? { calendar: material(calendar) } : {}),
           expect: {}
         },
-        (args) => briefs.push(String(args.brief ?? ''))
+        (args) => briefs.push(typeof args.brief === 'string' ? args.brief : '')
       )
       const runs: Trace[] = [chat.trace]
       for (const brief of briefs) runs.push((await ask({ id: task.id, set: 'jobs', prompt: brief, job: true, expect: {} })).trace)

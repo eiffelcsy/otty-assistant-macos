@@ -14,7 +14,7 @@ function hosts(world: World) {
   const of = (job: boolean) => [
     ...new Set(
       turns
-        .filter((r) => (r.body as { messages: { role: string; content: unknown }[] }).messages.some((m) => m.role === 'user' && textOf(m.content as string).includes(BRIEF)) === job)
+        .filter((r) => (r.body as { messages: { role: string; content: string }[] }).messages.some((m) => m.role === 'user' && textOf(m.content).includes(BRIEF)) === job)
         .map((r) => new URL(r.url).host)
     )
   ]

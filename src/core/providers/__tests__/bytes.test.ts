@@ -32,11 +32,11 @@ async function sent(baseUrl: string, model: string, extra: object = {}): Promise
   })
   let body = ''
   vi.stubGlobal('fetch', (_url: unknown, init: RequestInit) => {
-    body = String(init.body)
+    body = init.body as string
     return Promise.resolve(new Response('{}', { status: 400 }))
   })
   await (async () => {
-    for await (const _ of activeProvider({ kind: 'question' }).stream(req, new AbortController().signal)) void _
+    for await (const _event of activeProvider({ kind: 'question' }).stream(req, new AbortController().signal)) continue
   })().catch(() => {})
   return body
 }
