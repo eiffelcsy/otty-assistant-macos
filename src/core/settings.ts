@@ -38,6 +38,8 @@ export interface SettingsBackend {
   packaged(): boolean
   /** Launch at login, which macOS owns. Null where it can't be set (development, other systems). */
   loginItem: { get(): boolean; set(on: boolean): void } | null
+  /** Resolves once what was written is really on disk. Left out where `write` puts it there itself (D-90: not the brain). */
+  stored?(): Promise<void>
 }
 
 let backend: SettingsBackend | null = null
@@ -158,9 +160,18 @@ export function setTakenHotkeys(hotkeys: string[]): void {
 let databaseFailed: PublicSettings['databaseFailed'] = false
 let dataLocked = false
 
+type Facts = { databaseFailed: PublicSettings['databaseFailed']; dataLocked: boolean }
+let factsChanged: (facts: Facts) => void = () => {}
+
+/** D-90: what only the brain knows about its database, told to the Mac, whose settings the windows see. */
+export function onFacts(fn: (facts: Facts) => void): void {
+  factsChanged = fn
+}
+
 /** `otty.db` couldn't be opened, so nothing in it is kept after a quit and the panel says so. */
 export function setDatabaseFailed(why: PublicSettings['databaseFailed'] = true): void {
   databaseFailed = why
+  factsChanged({ databaseFailed, dataLocked })
 }
 
 export const isDatabaseFailed = (): boolean => Boolean(databaseFailed)
@@ -168,6 +179,7 @@ export const isDatabaseFailed = (): boolean => Boolean(databaseFailed)
 /** Whether the open `otty.db` is encrypted (D-101), for Privacy to say so truthfully. */
 export function setDataLocked(on: boolean): void {
   dataLocked = on
+  factsChanged({ databaseFailed, dataLocked })
 }
 
 function load(): StoredSettings {
@@ -242,6 +254,24 @@ function persist(): void {
 export function getStored(): StoredSettings {
   return load()
 }
+
+/** D-90: takes the top-level keys the other copy of the settings changed (`core/brain/settingsLink.ts`). */
+export function mergeStored(patch: Partial<StoredSettings>, gone: string[]): void {
+  const s = load()
+  Object.assign(s, patch)
+  for (const key of gone) Reflect.deleteProperty(s, key)
+  if (patch.uiLanguage !== undefined) setUiLanguage(uiLanguageFor(s.uiLanguage, using().systemLanguages()))
+  persist()
+}
+
+/** Every value in `s` that the Keychain locked. */
+export function lockedValues(s: Partial<StoredSettings>): string[] {
+  const keys = [...Object.values(s.apiKeys ?? {}), ...Object.values(s.pictureKeys ?? {})].filter((k) => !k.plain).map((k) => k.enc)
+  return [...keys, ...(s.connections ?? []).map((c) => c.secret), s.dbKey, ...(s.oldDbKeys ?? [])].filter((v): v is string => Boolean(v))
+}
+
+/** See `SettingsBackend.stored`. */
+export const settingsStored = (): Promise<void> => using().stored?.() ?? Promise.resolve()
 
 export function getPublic(): PublicSettings {
   const s = load()
