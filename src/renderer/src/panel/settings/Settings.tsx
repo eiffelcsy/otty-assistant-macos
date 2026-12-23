@@ -734,9 +734,9 @@ function BestModelGroup({ settings, onSaved, found, failed }: { settings: Public
                 ? t('No key saved for it yet, so the usual one answers.')
                 : t('For reports, documents and checking. Leave it as the same to keep costs down.')}
           </span>
+          <span className="set-row__sum">{service && !local ? `${service.label} · ${best.model}` : t('Same as above')}</span>
         </span>
-        <span className="set-row__value best-row__value">{service && !local ? `${service.label} · ${best.model}` : t('Same as above')}</span>
-        <Icon name={open && !local ? 'angle-small-up' : 'angle-small-down'} className="set-row__chevron" />
+        {!local && <Icon name={open ? 'angle-small-up' : 'angle-small-down'} className="set-row__chevron" />}
       </button>
       {(failed || saveFailed) && <p className="hint hint--warn set-conn">{t('That didn’t save. Please try again.')}</p>}
       {open && !local && (
