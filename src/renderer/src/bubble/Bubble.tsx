@@ -388,7 +388,6 @@ export function Bubble() {
                   emote={rigEmote}
                   active={rigActive}
                   paused={!roaming || roamArtboard !== 'Swim'}
-                  idleFps={30}
                   numbers={roamNumbers}
                   lookMode="global"
                   flipX={pet.facing === 'left'}
@@ -408,7 +407,6 @@ export function Bubble() {
                   emote={rigEmote}
                   active={rigActive}
                   paused={!roaming || roamArtboard !== 'Sit'}
-                  idleFps={14}
                   lookMode="global"
                   flipX={pet.facing === 'left'}
                   faceCenter={sitFace}

@@ -102,8 +102,6 @@ interface RigOttyProps {
   active?: boolean
   /** Pauses Rive rendering while keeping the canvas visible (used when crossfading between mounted artboards). */
   paused?: boolean
-  /** Idle frame rate cap when resting (NFR-3). Defaults to 18. */
-  idleFps?: number
   /** Numeric ViewModel inputs (e.g., energy, swimSpeed, turn). */
   numbers?: Record<string, number>
   /** Where gaze tracks the pointer from: global desktop IPC + window, window only, or none. */
@@ -136,7 +134,6 @@ export function RigOtty({
   emote = null,
   active = true,
   paused = false,
-  idleFps = 10,
   numbers,
   lookMode = 'global',
   flipX = false,
@@ -215,7 +212,7 @@ export function RigOtty({
             setReady(false)
             onReadyRef.current?.()
           },
-          { artboard, idleFps }
+          { artboard }
         )
         rig.mood(moodRef.current)
         if (numbersRef.current) {
@@ -261,7 +258,7 @@ export function RigOtty({
         store.canvas = null
       }
     }
-  }, [on, part, artboard, idleFps, lookMode, store])
+  }, [on, part, artboard, lookMode, store])
 
   useEffect(() => {
     if (part === 'under' || !mountedRig) return

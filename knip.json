@@ -4,6 +4,7 @@
     "tools/smoke/playwright.config.ts",
     "tools/smoke/specs/*.smoke.ts",
     "tools/smoke/*.mjs",
+    "tools/perf/otty-cpu.mjs",
     "tools/verify/**/*.mjs",
     "tools/ui-preview/screens/*.screens.ts",
     "src/main/env.ts"

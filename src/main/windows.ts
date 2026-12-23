@@ -65,9 +65,20 @@ export function applyTextSize(): void {
   for (const win of [panel, quick, say, getViewer()]) if (win && !win.isDestroyed()) win.webContents.setZoomFactor(textSize())
 }
 
-/** Tells a window when it's hidden, so it can stop animating for nobody. */
+let screenOff = false
+const sleepers = new Set<() => void>()
+
+/** The screen locked or the Mac slept: every window stops animating, shown or not (NFR-3). */
+export function setScreenOff(off: boolean): void {
+  screenOff = off
+  for (const tell of sleepers) tell()
+}
+
+/** Tells a window when nobody can see it, so it can stop animating for nobody. */
 function sleepWhenHidden(win: BrowserWindow): void {
-  const tell = () => win.webContents.send('window:visible', win.isVisible())
+  const tell = () => win.webContents.send('window:visible', win.isVisible() && !screenOff)
+  sleepers.add(tell)
+  win.on('closed', () => sleepers.delete(tell))
   win.on('show', tell)
   win.on('hide', tell)
   win.webContents.on('did-finish-load', tell)
@@ -112,6 +123,7 @@ export function createBubble(sensor?: PetSensor): BrowserWindow {
   bubble.setAlwaysOnTop(true, 'floating')
   bubble.setVisibleOnAllWorkspaces(true, SPACES)
   secure(bubble)
+  sleepWhenHidden(bubble)
   load(bubble, 'bubble')
   bubble.webContents.on('did-finish-load', () => {
     bubble?.webContents.send('otty:mood', currentOttyMood())
@@ -139,7 +151,7 @@ function followPointer(win: BrowserWindow, sensor?: PetSensor): void {
   let last = ''
   const sendLook = (p: { x: number; y: number }): void => {
     const nowMood = currentOttyMood()
-    if (nowMood.paused || nowMood.asleep || win.isDestroyed()) return
+    if (screenOff || nowMood.paused || nowMood.asleep || win.isDestroyed()) return
     const b = win.getContentBounds()
     const at = { x: Math.round(p.x - b.x), y: Math.round(p.y - b.y) }
     const key = `${at.x},${at.y}`

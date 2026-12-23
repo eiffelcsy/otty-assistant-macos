@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "node tools/verify/lint.mjs",
     "knip": "knip --no-progress",
+    "perf": "node tools/perf/otty-cpu.mjs",
     "verify": "node tools/verify/verify.mjs standard",
     "verify:quick": "node tools/verify/verify.mjs quick",
     "verify:full": "node tools/verify/verify.mjs full",

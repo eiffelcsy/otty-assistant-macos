@@ -4,6 +4,7 @@ import { startLog } from '../core/log'
 import { offerMove } from './install'
 import { closeStore } from '../core/store'
 import { startMetrics } from './metrics'
+import { watchScreen } from './screenOff'
 import { openChat } from './captureRoute'
 import { beside, checkPause, createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
 import { jobs, morning, nudge, startServices } from './core'
@@ -14,7 +15,7 @@ import { setBadge } from './notify'
 import { createAfkTracker, type AfkTracker } from './pet/afk'
 import { createPetController, type PetController } from './pet/controller'
 import { createPetSensor, type PetSensor } from './pet/sensor'
-import { createBubble, createPanel, createQuick, defaultPoolPosition, getBubble, getPanel, setBubblePetHooks } from './windows'
+import { createBubble, createPanel, createQuick, defaultPoolPosition, getBubble, getPanel, setBubblePetHooks, setScreenOff } from './windows'
 
 let petSensor: PetSensor | null = null
 let afkTracker: AfkTracker | null = null
@@ -109,6 +110,7 @@ if (!app.requestSingleInstanceLock()) {
       lastAsleep = snap.asleep
       signalOtty({ kind: 'afk', asleep: snap.asleep, morning: snap.morning })
     })
+    watchScreen(powerMonitor, setScreenOff)
     registerHotkeys()
     setImmediate(startServices)
     powerMonitor.on('suspend', () => jobs.suspend())
