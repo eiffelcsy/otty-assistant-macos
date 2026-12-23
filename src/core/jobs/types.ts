@@ -2,6 +2,7 @@ import type { AnswerLanguage } from '../../shared/types'
 import type { Message } from '../providers'
 import type { Repeat } from '../../shared/repeat'
 import type { Scope } from '../runs/scope'
+import type { Checked } from '../check'
 
 // Background work (D-22). The truth about a job lives here, not in a process or a promise, so any of it can die and
 // the work carries on. Only the runner changes `status`.
@@ -51,6 +52,8 @@ export interface Job {
   cause?: number
   /** What it may use. Left out: the public web, as ever. Null: saved, but it can't be read. */
   scope?: Scope | null
+  /** What Otty's second look at the report found (ROADMAP 1.8). */
+  checked?: Checked
   createdAt: number
   updatedAt: number
   seenAt?: number

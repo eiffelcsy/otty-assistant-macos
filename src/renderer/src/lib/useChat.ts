@@ -47,6 +47,8 @@ export type UiMessage =
       docs?: DocRef[]
       /** A look-up's report (D-87). */
       report?: { jobId: string }
+      /** A sum in it that didn't add up (ROADMAP 1.8). */
+      mismatch?: string
     }
 
 export type Assistant = Extract<UiMessage, { role: 'assistant' }>
@@ -138,6 +140,9 @@ export function useChat(onReset?: () => void) {
             break
           case 'picture':
             patch((m) => ({ ...m, pictures: [...(m.pictures ?? []).filter((p) => p.id !== e.picture.id), e.picture] }))
+            break
+          case 'mismatch':
+            patch((m) => ({ ...m, mismatch: e.note }))
             break
           case 'memory-used':
             patch((m) => ({ ...m, used: e.used }))

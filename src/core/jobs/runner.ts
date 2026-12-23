@@ -19,7 +19,10 @@ import { ConnectionError, FriendlyError } from '../providers/errors'
 import type { Message, Provider } from '../providers/types'
 import type { SentTag } from '../sent'
 import type { Thread } from '../store'
-import { LIMITS, Supervisor, type Limits } from './limits'
+import { DEEP, LIMITS, Supervisor, type Limits } from './limits'
+import { goingNowhere, maskPages, readAlready } from './room'
+import { checkReport } from '../check'
+import { pagesRead, searchesSeen } from '../check/citations'
 import { assertMove } from './states'
 import type { Job, JobChange, JobStore } from './types'
 import { urlsIn } from '../knownUrls'
@@ -51,6 +54,10 @@ export interface RunnerDeps {
   /** The model service. `sent` says the request is for this job, for "What left your Mac". */
   provider(sent: SentTag, opts?: { hard?: boolean }): Provider
   tools(allowed: ReadonlySet<string>, delegate: boolean): readonly object[]
+  /** The model's window in tokens, which says when a job's old pages are shortened. */
+  window?(): number
+  /** True when the service searches by itself, so Otty never sees what those searches found. */
+  searchesItself?(): boolean
   /** The model's name, for what each request used. */
   model?(): string
   /** Where the one timer for scheduled jobs lives. Left out, the runner has its own. */
@@ -90,6 +97,8 @@ export interface NewJob {
   scope?: Scope
   /** The event that asked for it. */
   cause?: number
+  /** A deep look (ROADMAP 4.6). */
+  deep?: boolean
 }
 
 /** Started this long after it was due, it counts as late. */
@@ -107,6 +116,9 @@ interface Run {
   waiting: boolean
   seriesId?: string
 }
+
+/** A deep look is a job whose own limits are the longer ones; no other scope asks for more than the usual. */
+const isDeep = (j: Job) => !j.parentId && (j.scope?.limits.lookups ?? 0) > LIMITS.lookups
 
 const aborted = () => Object.assign(new Error('aborted'), { name: 'AbortError' })
 const over = (j: Job) => j.status === 'done' || j.status === 'failed'
@@ -167,6 +179,8 @@ export class JobRunner {
   private pastCap = new Set<string>()
   /** Steering notes added while a job runs, so its next step hears them without reloading the job. */
   private notes = new Map<string, string>()
+  /** Jobs whose report is being checked, so their cards can say so. */
+  private checking = new Set<string>()
   private now: () => number
   private limits: Limits
 
@@ -234,7 +248,7 @@ export class JobRunner {
     await this.store.add({
       id,
       ...(cause !== undefined ? { cause } : {}),
-      ...(req.scope ? { scope: req.scope } : {}),
+      ...(req.scope ? { scope: req.scope } : req.deep ? { scope: { ...PUBLIC_SCOPE, limits: DEEP } } : {}),
       title: req.title,
       brief: req.brief,
       status: 'queued',
@@ -490,7 +504,7 @@ export class JobRunner {
     for (let tries = 0; ; tries++) {
       try {
         const supervisor = await this.work(job, scope, run)
-        return await this.finish(job, supervisor)
+        return await this.finish(job, supervisor, run)
       } catch (err) {
         if (err instanceof ToolPause) {
           await this.change(job, { status: 'waiting', waitUrl: err.url })
@@ -520,17 +534,22 @@ export class JobRunner {
     // lets Otty go on. Gone: it was forgotten.
   }
 
+  /** A scope only ever lowers the limits, except a deep look's, which has its own. */
+  private limitsFor(job: Job, scope: Scope): Limits {
+    if (!job.scope) return this.limits
+    const top = isDeep(job) ? { ...this.limits, ...DEEP } : this.limits
+    return { ...this.limits, rounds: Math.min(top.rounds, scope.limits.rounds), lookups: Math.min(top.lookups, scope.limits.lookups), workMs: Math.min(top.workMs, scope.limits.workMs) }
+  }
+
   /** The loop, from wherever the saved history got to. */
   private async work(job: Job, scope: Scope, run: Run): Promise<Supervisor> {
     const store = this.store
     const abort = run.abort
-    // A scope only ever lowers the limits.
-    const limits: Limits = job.scope
-      ? { ...this.limits, rounds: Math.min(this.limits.rounds, scope.limits.rounds), lookups: Math.min(this.limits.lookups, scope.limits.lookups), workMs: Math.min(this.limits.workMs, scope.limits.workMs) }
-      : this.limits
+    const deep = isDeep(job)
+    const limits = this.limitsFor(job, scope)
     const holdsPrivate = scope.tools.some((n) => safetyOf(n)?.reads === 'private')
     // Only a top-level job on the public web may split.
-    const splits = !job.parentId && !job.scope
+    const splits = !job.parentId && (!job.scope || deep)
     const allowed: ReadonlySet<string> = new Set(splits ? [...scope.tools, 'delegate'] : scope.tools)
     const history: Message[] = await store.steps(job.id)
     if (!history.length) {
@@ -573,15 +592,17 @@ export class JobRunner {
           const what = holdsPrivate ? t('{title}, with your {things}', { title: job.title, things: privateThings(scope.tools) }) : job.title
           return this.deps.provider({ kind: 'job', group: job.id, what, ...(job.sourceThread ? { chatId: job.sourceThread } : {}) }, { hard: true })
         },
-        system: jobPrompt(this.deps.home()),
+        system: jobPrompt(this.deps.home(), deep),
         history,
+        prepare: (sent) => void maskPages(sent, this.deps.window?.()),
         tools: () => this.deps.tools(allowed, splits),
         context: {
           allowed,
           // A job holds only its brief, unless its scope lets it read the user's things, and then nothing it has can
           // send words out. Its tools change nothing today; a changing one would be claimed once per call.
           taint: { private: holdsPrivate, outside: false },
-          ...(job.scope ? { sites: scope.sites, sources: new Set(scope.sources) } : {}),
+          ...(job.scope && !deep ? { sites: scope.sites, sources: new Set(scope.sources) } : {}),
+          again: (name, args) => readAlready(everything, name, args),
           ...(splits ? { delegate: (args: Args, callId: string) => this.delegate(job, scope, run, args, callId, known) } : {}),
           runId: job.id,
           claims: store,
@@ -600,7 +621,7 @@ export class JobRunner {
         signal: abort.signal,
         stopTools: () => {
           supervisor.update(counts())
-          return supervisor.reached !== null
+          return supervisor.reached !== null || goingNowhere(everything)
         },
         wrapUp: WRAP_UP,
         steer: () => {
@@ -662,7 +683,7 @@ export class JobRunner {
     const ids = parts.map((_, n) => `${parent.id}:${callId}:${n}`)
     const before = new Map((await this.partsOf(parent.id)).map((j) => [j.id, j]))
     // The parts' look-ups come out of this job's own, so splitting never stretches its limit.
-    const room = Math.floor((Math.min(this.limits.lookups, scope.limits.lookups) - parent.lookups) / parts.length)
+    const room = Math.floor((this.limitsFor(parent, scope).lookups - parent.lookups) / parts.length)
     if (room < 1 && ids.some((id) => !before.has(id))) return { result: 'There’s no room left to split this. Carry on yourself.', status: 'error' }
     for (const [n, part] of parts.entries()) {
       const had = before.get(ids[n])
@@ -739,7 +760,8 @@ export class JobRunner {
 
   private reportIn(history: Message[]): string {
     const reply = [...history].reverse().find((m) => m.role === 'assistant' && m.content)
-    return reply?.role === 'assistant' ? (reply.content ?? '') : ''
+    // The notes a job writes to itself between pages aren't part of what it says.
+    return reply?.role === 'assistant' ? (reply.content ?? '').replace(/^[ \t]*(?:\*\*)?Found[:：].*\n?/gm, '').trim() : ''
   }
 
   /** A report is a normal chat, so it can be searched and followed up. It holds the brief and report, not every page. */
@@ -765,8 +787,41 @@ export class JobRunner {
     return thread.id
   }
 
-  private async finish(job: Job, supervisor: Supervisor): Promise<void> {
-    const report = this.reportIn(await this.store.steps(job.id))
+  /** The report after Otty's second look. It's extra, so anything going wrong delivers the report as written. */
+  private async check(job: Job, report: string, signal: AbortSignal): Promise<string> {
+    this.checking.add(job.id)
+    this.deps.onChange(false)
+    try {
+      const steps = await this.store.steps(job.id)
+      for (const part of await this.partsOf(job.id)) steps.push(...(await this.store.steps(part.id)))
+      const out = await checkReport(report, {
+        pages: pagesRead(steps),
+        searches: searchesSeen(steps),
+        unseen: this.deps.searchesItself?.() ?? false,
+        deep: isDeep(job),
+        language: job.language,
+        now: new Date(this.now()),
+        ask: async (prompt, maxTokens) => {
+          // Stopped or paused: the caller goes by the signal, not by this.
+          if (signal.aborted) throw aborted()
+          const tag: SentTag = { kind: 'job', group: job.id, what: job.title, ...(job.sourceThread ? { chatId: job.sourceThread } : {}) }
+          const reply = await this.deps.provider(tag, { hard: true }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens })
+          if (reply.usage) spent(job.id, reply.model ?? this.deps.model?.() ?? '', reply.usage)
+          return { text: reply.text, tokens: (reply.usage?.input ?? 0) + (reply.usage?.output ?? 0) }
+        }
+      })
+      await this.change(job, { checked: out.checked, tokens: (job.tokens ?? 0) + out.checked.tokens })
+      return out.report
+    } catch (err) {
+      if (!signal.aborted) console.error('Could not check a report', err)
+      return report
+    } finally {
+      this.checking.delete(job.id)
+    }
+  }
+
+  private async finish(job: Job, supervisor: Supervisor, run: Run): Promise<void> {
+    let report = this.reportIn(await this.store.steps(job.id))
     if (!report) return this.fail(job, new FriendlyError('Otty couldn’t put a report together.'))
     if (job.parentId) {
       // A part hands its report to its parent, which reads it from the steps.
@@ -774,6 +829,9 @@ export class JobRunner {
       this.deps.onChange(false)
       return
     }
+    report = await this.check(job, report, run.abort.signal)
+    // Stopped, paused or asleep while it was being checked: the report is in the steps, so it's checked again later.
+    if (run.abort.signal.aborted) return this.afterInterrupt(job, run)
     // A run of a series has no card in a chat, so its report stays a chat of its own, as does one whose chat is gone.
     const inChat = Boolean(job.sourceThread && !job.seriesId && (await this.deliverTo(job, report)))
     const resultThread = inChat ? job.sourceThread! : await this.saveReport(job, report)
@@ -960,11 +1018,11 @@ export class JobRunner {
   }
 
   /** A look-up's card in the chat that started it (D-87): the Logbook's words, worked out here so the two agree. */
-  private workCard(j: Job, expected: number, reading: number): WorkCard | undefined {
+  private workCard(j: Job, expected: number, reading: number, looked = j.lookups): WorkCard | undefined {
     if (!j.sourceThread || j.seriesId || j.repeat || j.status === 'scheduled') return undefined
-    const total = Math.max(expected, j.lookups + 1)
+    const total = Math.max(isDeep(j) ? 40 : expected, j.lookups + 1)
     const paused = j.status === 'paused' || (this.held && (j.status === 'working' || j.status === 'queued'))
-    const pages = plural(j.lookups, 'page')
+    const pages = plural(looked, 'page')
     const line =
       j.status === 'waiting'
         ? 'Needs your OK'
@@ -972,15 +1030,17 @@ export class JobRunner {
           ? 'Paused'
           : j.error && j.status === 'working'
             ? j.error
-            : reading && j.status === 'working'
-              ? readingLine(reading)
+            : this.checking.has(j.id)
+              ? t('Checking it over…')
+              : reading && j.status === 'working'
+              ? isDeep(j) ? `${readingLine(reading)} · ${pages}` : readingLine(reading)
             : j.status === 'queued' && !j.rounds
               ? 'Starting…'
               : `Page ${Math.min(j.lookups + 1, total)} of about ${total}`
     const reportHere = j.resultThread === j.sourceThread
     const ended: WorkCard['ended'] =
       j.status === 'done'
-        ? { tone: 'done', line: `Looked into it · ${pages} · ${reportHere ? 'the report is below' : 'the report is in its own chat'}`, reportHere }
+        ? { tone: 'done', line: `Looked into it · ${pages} · ${reportHere ? 'the report is below' : 'the report is in its own chat'}`, reportHere, ...(j.checked ? { checked: t('Checked') } : {}) }
         : j.status === 'failed' && j.error === STOPPED
           ? { tone: 'stopped', line: `Stopped after ${pages}`, reportHere }
           : j.status === 'failed'
@@ -1004,7 +1064,9 @@ export class JobRunner {
     const jobs = all.filter((j) => !j.parentId)
     const expected = typicalPages(jobs)
     return jobs.map((j): ActivityItem => {
-      const work = this.workCard(j, expected, partsGoing(all, j.id))
+      // A deep look counts what its parts have read so far; a finished one has already added them up.
+      const running = isDeep(j) && j.status === 'working' ? all.filter((p) => p.parentId === j.id && !over(p)).reduce((n, p) => n + p.lookups, 0) : 0
+      const work = this.workCard(j, expected, partsGoing(all, j.id), j.lookups + running)
       return {
         id: j.id,
         kind: 'job',

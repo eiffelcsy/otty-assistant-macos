@@ -564,6 +564,8 @@ export type ChatMessage =
       jobs?: { id: string; title: string }[]
       /** Documents it made or suggested changes to (D-118), drawn as cards. */
       docs?: DocRef[]
+      /** A sum in it that code worked out differently (ROADMAP 1.8), in words. */
+      mismatch?: string
       /** A look-up's report, added by Otty at the end of the chat that asked for it (D-87). It has no question to try again. */
       report?: { jobId: string }
       /** What it did that can't be taken back, in words: a reminder added, a link opened (D-36). */
@@ -919,7 +921,7 @@ export interface WorkCard {
   /** What the user said to each page it asked about, oldest first, whichever window answered. */
   receipts: Receipt[]
   /** Folded to one line: what it did, and where the report is. */
-  ended?: { tone: 'done' | 'failed' | 'stopped'; line: string; reportHere: boolean }
+  ended?: { tone: 'done' | 'failed' | 'stopped'; line: string; reportHere: boolean; checked?: string }
 }
 
 export interface ChatSummary {
@@ -979,6 +981,7 @@ export type ChatEvent =
   | { type: 'picture'; id: string; picture: MadePicture }
   /** Code was run over the user's tables (D-119). */
   | { type: 'worked'; id: string; worked: Worked }
+  | { type: 'mismatch'; id: string; note: string }
   /** "Don't learn from this chat" changed. */
   | { type: 'learn'; on: boolean }
   /** A whole message added at the end, such as a look-up's report arriving in the chat that asked for it (D-87). */

@@ -333,7 +333,7 @@ export const chat = new ChatSession(forward, {
     void activityChanged(unseen)
   },
   startJob: (job) => (job.dueAt ? jobs.schedule({ ...job, dueAt: job.dueAt }) : jobs.start(job)),
-  jobCost: () => jobCost(jobs, () => meter?.summary() ?? null),
+  jobCost: (deep) => jobCost(jobs, () => meter?.summary() ?? null, deep),
   overCap: () => overCap() !== null,
   jobLive: (id) => jobs.isLive(id),
   withdrawJob: (id) => jobs.withdraw(id),

@@ -96,4 +96,32 @@ describe.skipIf(!key)('Otty eval', () => {
     for (const c of worth) if ((await worthSaying(c.facts, ask)).say !== c.say) wrong.push(c.id)
     console.log(`worth saying: ${worth.length - wrong.length}/${worth.length}${wrong.length ? `, wrong: ${wrong.join(', ')}` : ''}`)
   })
+
+  // ROADMAP 1.8: 6 planted reports and 4 clean ones, with the real second look, and what the check costs.
+  it('finds what was planted in a report, and says nothing about a clean one', async () => {
+    const { activeProvider } = await import('../../src/core/providers')
+    const { checkReport } = await import('../../src/core/check')
+    const { CHECK_CASES } = await import('./checkCases')
+    const tokens = noTokens()
+    const wrong: string[] = []
+    for (const c of CHECK_CASES) {
+      const out = await checkReport(c.report, {
+        pages: new Map(c.pages.map((p) => [p.url, p])),
+        deep: false,
+        language: 'en',
+        ask: async (prompt, maxTokens) => {
+          const r = await activeProvider({ kind: 'check', what: 'a checking case' }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens })
+          if (r.usage) addUsage(tokens, r.usage)
+          tokens.requests++
+          return { text: r.text, tokens: (r.usage?.input ?? 0) + (r.usage?.output ?? 0) }
+        }
+      })
+      // Planted: something was found. Clean: not a word changed.
+      const found = out.checked.numbers + out.checked.citations > 0
+      if (found !== Boolean(c.plant) || (!c.plant && out.report !== c.report)) wrong.push(c.id)
+    }
+    const cost = usd(tokens, priceOf(model))
+    console.log(`own work: ${CHECK_CASES.length - wrong.length}/${CHECK_CASES.length}${wrong.length ? `, wrong: ${wrong.join(', ')}` : ''}; ${tokens.requests} requests, ${tokens.uncached + tokens.cached} in, ${tokens.output} out${cost === null ? '' : `, $${cost.toFixed(4)}`}`)
+    expect(wrong).toEqual([])
+  })
 })

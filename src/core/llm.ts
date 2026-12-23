@@ -51,6 +51,7 @@ import { FriendlyError, type Message, type Profile, type Provider, type SentTag 
 import { cleanTitle, explainTerm } from './chat/background'
 import { contentText, hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
 import { offerJob, planEvent } from './chat/offers'
+import { answerMismatch } from './check/answer'
 import { docTurn, editDocument, undoDocument, type DocAsk } from './chat/docs'
 import { sheetTables } from './chat/sheetDocs'
 import { numbersIn } from '../shared/docs/sheet'
@@ -97,6 +98,8 @@ export interface JobRequest {
   repeat?: Repeat
   /** The question's event in the log (D-100). */
   cause?: number
+  /** A deep look (ROADMAP 4.6). */
+  deep?: boolean
 }
 
 export interface SessionHooks {
@@ -105,7 +108,7 @@ export interface SessionHooks {
   /** Starts a job. The user has already agreed. Resolves to words for the model, if it couldn't start. */
   startJob?(job: JobRequest): Promise<string | null>
   /** One line for the job card about what a look like this costs and where it stops. */
-  jobCost?(): Promise<string>
+  jobCost?(deep?: boolean): Promise<string>
   /** True once this month's limit is reached (D-33): then nothing is fetched ahead in the background. */
   overCap?(): boolean
   /** Whether a look this chat started is still to do or under way, so Try again can offer to stop it (D-36). */
@@ -693,6 +696,7 @@ export class ChatSession {
 
     // The card offers “Always for this site” by what this turn has read, not the whole chat (D-106), or it never would.
     let readOutside = false
+    let readPages = false
     const offers = { cause, confirm: (card: ConfirmCard) => this.askConfirm(live, card), hooks: this.hooks, tell: (e: ChatEvent) => this.tell(thread, e) }
     try {
       const sent = { kind: 'question' as const, chatId: thread.id, group: id, what: turn.sent }
@@ -775,6 +779,7 @@ export class ChatSession {
             if (line) this.hooks.onSpoken?.(thread.id, line)
           }
           if (e.type === 'tool-result' && isLasting(e.name) && e.outcome.status === 'done') answer.lasting = [...(answer.lasting ?? []), e.outcome.result.slice(0, 160)]
+          if (e.type === 'tool-result' && e.name === 'read_page' && e.outcome.status === 'done') readPages = true
           if (e.type === 'tool-result' && live.undoable) this.receiptUndo(live, e.outcome)
           if (e.type === 'tool-result' && isOutside(e.name)) {
             readOutside = true
@@ -795,6 +800,12 @@ export class ChatSession {
           }
         }
       })
+      // ROADMAP 1.8: an answer from pages has its sums worked through again, by code.
+      const mismatch = readPages ? answerMismatch(answer.text) : undefined
+      if (mismatch) {
+        answer.mismatch = mismatch
+        this.tell(thread, { type: 'mismatch', id, note: mismatch })
+      }
       this.tell(thread, { type: 'done', id })
       finished = true
     } catch (err) {

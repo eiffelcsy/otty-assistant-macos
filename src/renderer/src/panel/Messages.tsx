@@ -512,6 +512,12 @@ export function AssistantMessage({
       {m.charts?.map((c, i) => (
         <DrawingCard key={i} kind="mermaid" code={c.code} chart={{ table: c.table }} host={{ done: !m.streaming, ask: (text) => ask(text) }} pebble={{ answerId: m.id, index: i }} />
       ))}
+      {m.mismatch && !m.streaming && (
+        <p className="answer-mismatch" role="note">
+          <Icon name="triangle-warning" />
+          <span>{m.mismatch}</span>
+        </p>
+      )}
       {m.pictures?.map((p) => {
         const index = pebbleIndex({ text: m.text, charts: m.charts, pictures: m.pictures }, p.id)
         return <PictureCard key={p.id} answerId={m.id} picture={p} done={!m.streaming} ask={(text) => ask(text)} pebble={index >= 0 ? { answerId: m.id, index } : undefined} />
