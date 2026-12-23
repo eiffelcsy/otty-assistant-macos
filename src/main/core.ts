@@ -20,6 +20,9 @@ import { MemoryRunCosts, MemoryRunLog, setRunLog, SqliteRunCosts, SqliteRunLog }
 import { createScheduler } from '../core/runs/scheduler'
 import { forgetHidden } from '../core/hiddenLines'
 import { forgetFiles } from '../core/files/library'
+import { parseChecklist } from '../shared/checklist'
+import { stepCard } from '../core/act/card'
+import { riskyLabel } from '../core/act/risk'
 import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from '../core/pebbles'
 import { eventStore } from '../core/calendar/hub'
 import { docStore, setDocsListener } from '../core/docs/hub'
@@ -143,6 +146,17 @@ export function keepPebble(answerId: string, index: number, keep: boolean): bool
 }
 
 /** D-77: the Pouch screen's reads and changes. Main looks every item up by its answer and place. */
+/** D-113: "Do it with me". The kept steps are read again as a fresh card, so only what a card may hold gets in. */
+export function doKept(answerId: string, index: number): { chatId: string; answerId: string } | null {
+  const row = pebbles().get(answerId, index)
+  const list = row?.kind === 'checklist' ? parseChecklist(row.code) : null
+  const card = list && stepCard({ title: list.title, steps: list.steps }, null)
+  if (!card) return null
+  for (const step of card.steps) if (step.target && riskyLabel(step.target.label)) step.risky = true
+  resetChat()
+  return chat.startChecklist(card)
+}
+
 export function pouch() {
   return pouchItems(pebbles())
 }

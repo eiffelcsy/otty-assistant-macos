@@ -1,14 +1,17 @@
 import { app, screen, systemPreferences } from 'electron'
 import type { PanelOpenPayload } from '../shared/types'
 import { PRACTICE } from '../shared/practice'
-import { captureScreenshot, captureSelection, captureWholeScreen, frontmostApp, withWindowsHidden } from './capture'
+import { captureScreenshot, captureSelection, captureWholeScreen, finderSelection, frontmostApp, screenAllowed, withWindowsHidden } from './capture'
 import { signalOtty } from './mood'
 import { celebrate, tellSettings } from './notify'
 import { getPublic, update } from '../core/settings'
 import { chat } from './core'
 import { listen, localesFor } from '../core/talk'
 import { heldKeys } from '../shared/hotkeys'
-import { getPanel, getQuick, openPanel, prepareQuickAtCursor, quickIsCollecting, shownWindows } from './windows'
+import { t } from '../shared/i18n'
+import { remember } from '../core/files/registry'
+import { prettyKey } from '../shared/hotkeys'
+import { getPanel, getQuick, hideHint, showHint, openPanel, prepareQuickAtCursor, quickIsCollecting, shownWindows } from './windows'
 
 // D-45: where a capture goes. The three ways in (highlight, snip, whole screen) share one `deliver`: the open
 // panel's tray, a collecting quick view, or a fresh window.
@@ -78,14 +81,52 @@ export async function askAboutSelection(where: 'cursor' | 'bubble'): Promise<voi
     if (where === 'cursor') ownWindow.hide()
     return
   }
-  const target = captureTarget()
-  // The hotkey's modifiers may still be held; give the user a beat to release them.
-  const [payload, app] = await Promise.all([captureSelection(where === 'cursor' ? 220 : 0), frontmostApp()])
-  payload.app = app
-  deliver(payload, target, where === 'cursor' ? 'quick' : 'bubble')
+  if (asking) {
+    // Pressed again: the whole screen instead of the box.
+    asking.whole = true
+    asking.box?.abort()
+    return
+  }
+  const mine: Asking = { whole: false }
+  asking = mine
+  try {
+    await ask(where, mine)
+  } finally {
+    asking = null
+  }
+  if (mine.whole) await snapWholeScreen()
 }
 
-export async function snipScreen(): Promise<void> {
+/** The Ask shortcut while it's working out what's meant (D-114). */
+type Asking = { whole: boolean; box?: AbortController }
+let asking: Asking | null = null
+
+/** Finder's selected files, else the selected words, else (from the shortcut) a box to draw. */
+async function ask(where: 'cursor' | 'bubble', mine: Asking): Promise<void> {
+  const target = captureTarget()
+  const appSoon = frontmostApp()
+  // With "which app" off there's no app to go by, so the script checks for itself.
+  const files = appSoon.then((app) => (app && app.bundleId !== 'com.apple.finder' ? [] : finderSelection()))
+  // The hotkey's modifiers may still be held; give the user a beat to release them.
+  const [paths, app] = await Promise.all([files, appSoon, new Promise((r) => setTimeout(r, where === 'cursor' ? 220 : 0))])
+  if (paths.length) {
+    mine.whole = false
+    return openPanel({ context: null, app, files: paths.map(remember) }, where)
+  }
+  const payload = await captureSelection()
+  payload.app = app
+  // Selected words win, however often the shortcut was pressed.
+  if (payload.context) mine.whole = false
+  // Without Screen Recording there's no box to draw, so the plain question box opens, as it always has.
+  if (where === 'bubble' || payload.context || payload.notice || !screenAllowed()) return deliver(payload, target, where === 'cursor' ? 'quick' : 'bubble')
+  if (mine.whole) return
+  mine.box = new AbortController()
+  await snip(t('Drag over what you mean · {key} again for the whole screen · Esc', { key: prettyKey(getPublic().askHotkey) }), mine.box.signal)
+}
+
+export const snipScreen = (): Promise<void> => snip()
+
+async function snip(hint?: string, signal?: AbortSignal): Promise<void> {
   const panel = getPanel()
   const quick = getQuick()
   const target = captureTarget()
@@ -93,7 +134,8 @@ export async function snipScreen(): Promise<void> {
   panel?.hide()
   quick?.hide()
   const app = frontmostApp() // ask before the crosshair takes over the screen
-  const payload = await captureScreenshot()
+  if (hint) showHint(hint)
+  const payload = await captureScreenshot(signal).finally(hideHint)
   payload.app = await app
   if (!payload.context && !payload.notice) {
     // The user pressed Esc.

@@ -121,7 +121,7 @@ export interface FoundTarget {
   width: number
   height: number
   /** How it was found: the app's Accessibility tree, its menu bar, or its words read off its window. */
-  how: 'ax' | 'menu' | 'words'
+  how: 'ax' | 'menu' | 'words' | 'picture'
   /** What the control calls itself, which may be more than the label asked for ("Delete all photos"). */
   name?: string
   /** The app it's in and its kind, so Press it for me presses this very control or nothing. */
@@ -136,10 +136,31 @@ export interface FoundTarget {
 }
 
 /** After Show me: Otty can press that control (`ask`: only after a "Sure?"), or null when it's the user's to press. */
-export type PressOffer = 'press' | 'ask' | null
+export type PressOffer = 'press' | 'ask' | { look: ConfirmCard } | null
+
+/** A step's control found on a picture the question carried (D-113), in that picture's pixels. */
+export interface StepSpot {
+  index: number
+  src: string
+  width: number
+  height: number
+  box: { x: number; y: number; width: number; height: number }
+}
 
 /** What the pointing window shows (D-94): where, in the window's own points, and what Otty says beside it. */
+/** A small numbered mark on a control of a later step (D-113). */
+export interface PointMark {
+  n: number
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 export interface PointPage {
+  marks?: PointMark[]
+  /** Only a line at the bottom of the screen, no paw: what the box being drawn does (D-114). */
+  hint?: string
   x: number
   y: number
   width: number
@@ -167,12 +188,16 @@ export interface Step {
 }
 
 /** The app a step card acts in. */
-export type StepApp = Pick<AppInfo, 'name' | 'bundleId' | 'pid'>
+export type StepApp = Pick<AppInfo, 'name' | 'bundleId' | 'pid' | 'version'>
+
+/** Where a card's steps came from, when it isn't just what the model knows (D-113). */
+export type StepSource = { kind: 'knowhow'; app: string; version: string; now?: string } | { kind: 'page'; url: string }
 
 export interface StepCard {
   title: string
   steps: Step[]
   app?: StepApp
+  from?: StepSource
   /**
    * Tiny first step (D-92): the card helps the user get started, and its first step takes `minutes`. Start the first
    * one puts it on Otty's calendar from now; `eventId` and `until` say it's there.
@@ -286,6 +311,8 @@ export interface PublicSettings {
   onboarded: boolean
   /** Send the frontmost app's name, window title and page address with each question. */
   shareAppContext: boolean
+  /** "Let Otty look at a window to find a button": one picture of that window may go to the model. */
+  pointPicture: boolean
   /** Save chats (text only) to disk so they show under Recent chats. */
   rememberChats: boolean
   keepChats: KeepChats
@@ -407,6 +434,7 @@ export type SettableKey =
   | 'thinking'
   | 'bestModel'
   | 'shareAppContext'
+  | 'pointPicture'
   | 'rememberChats'
   | 'learn'
   | 'keepChats'
@@ -1046,12 +1074,14 @@ export interface CalendarRange {
 
 /** D-77: one kept Pebble in the Pouch. Keyed by its answer and its place in that answer's Pebbles. */
 export interface PouchItem {
+  /** A checklist's ticks, by step. */
+  state?: boolean[]
   answerId: string
   index: number
-  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc'
+  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'checklist'
   title: string
   /** The fence language and source, drawn by Otty's own renderer. */
-  drawing: 'mermaid' | 'svg' | 'slides' | 'doc'
+  drawing: 'mermaid' | 'svg' | 'slides' | 'doc' | 'checklist'
   code: string
   /** Absent when no shelf. */
   shelf?: string
@@ -1156,6 +1186,13 @@ export interface OttyApi {
   showStep(answerId: string, index: number): Promise<PressOffer>
   /** D-94: presses the one control Show me just found. Nothing when the paw isn't on it any more. */
   pressStep(answerId: string, index: number, sure?: boolean): Promise<void>
+  /** Yes or no to one picture of the window, after Show me couldn't find the step's control. */
+  lookStep(answerId: string, index: number, yes: boolean): Promise<PressOffer>
+  stepSpots(answerId: string): Promise<StepSpot[]>
+  /** Ticks a step of a kept checklist; step -1 clears them all. */
+  checkKept(answerId: string, index: number, step: number, on: boolean): Promise<PouchItem[]>
+  /** A new chat with the kept steps as a step card. */
+  doKept(answerId: string, index: number): Promise<{ chatId: string; answerId: string } | null>
   stopShowing(): Promise<void>
   /** Guide me (D-94): the paw goes from step to step as you do them. `stopShowing` ends it. */
   guideMe(answerId: string): Promise<void>

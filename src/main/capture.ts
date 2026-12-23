@@ -90,6 +90,7 @@ export async function captureSelection(delayMs = 0): Promise<PanelOpenPayload> {
   }
 
   let text = ''
+  // Slow apps need this long; a missed selection would draw the box instead (D-114).
   for (let i = 0; i < 12; i++) {
     await sleep(35)
     const now = await clipboard.readText()
@@ -138,17 +139,18 @@ export async function captureWholeScreen(display: Display): Promise<PanelOpenPay
   }
 }
 
-const screenAllowed = (): boolean => systemPreferences.getMediaAccessStatus('screen') === 'granted'
+export const screenAllowed = (): boolean => systemPreferences.getMediaAccessStatus('screen') === 'granted'
 
 /** Native crosshair snip (`screencapture -i`). Resolves with null context if the user presses Esc. */
-export async function captureScreenshot(): Promise<PanelOpenPayload> {
+export async function captureScreenshot(signal?: AbortSignal): Promise<PanelOpenPayload> {
   if (!isMac) return { context: null, notice: 'snip-mac-only' }
   // Asked here, at the first snip, rather than in onboarding (FIRST_RUN): a crosshair without it would only see the wallpaper.
   if (!screenAllowed()) return { context: null, notice: 'ask-screen' }
 
   const path = join(tmpdir(), `otty-snip-${Date.now()}.png`)
   try {
-    await run('screencapture', ['-i', '-x', '-t', 'png', path])
+    // Aborting ends the crosshair, for a second ⌥Space.
+    await run('screencapture', ['-i', '-x', '-t', 'png', path], { signal })
   } catch {
     // Non-zero exit = cancelled.
   }
@@ -178,6 +180,31 @@ export async function captureWindow(id: number): Promise<Buffer | null> {
     return null
   } finally {
     rmSync(path, { force: true })
+  }
+}
+
+// The files selected in Finder, when Finder is in front. Nothing from outside goes into the script.
+const FINDER_SCRIPT = [
+  'tell application "System Events" to set b to bundle identifier of first application process whose frontmost is true',
+  'if b is not "com.apple.finder" then return ""',
+  'tell application "Finder" to set chosen to selection as alias list',
+  'set out to ""',
+  'repeat with i from 1 to count of chosen',
+  'if i > 5 then exit repeat',
+  'set out to out & POSIX path of (item i of chosen) & linefeed',
+  'end repeat',
+  'return out'
+]
+
+/** At most five. Empty when Finder isn't in front, nothing is selected, or Automation isn't allowed. */
+export async function finderSelection(): Promise<string[]> {
+  if (!isMac) return []
+  try {
+    const { stdout } = await run('osascript', FINDER_SCRIPT.flatMap((l) => ['-e', l]), { timeout: 1_500 })
+    // A folder's path ends in a slash: Otty reads files.
+    return String(stdout).split('\n').filter((p) => p.startsWith('/') && !p.endsWith('/')).slice(0, 5)
+  } catch {
+    return []
   }
 }
 

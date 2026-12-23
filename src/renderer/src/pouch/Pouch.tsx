@@ -160,6 +160,14 @@ export function Pouch({ band, onOpenChat, onOpenDoc }: { band: Band; onOpenChat:
             onOpenChat(chatId, answerId)
           }}
           onPutBack={() => void putBack(current)}
+          onCheck={(step, on) => void window.otty.checkKept(current.answerId, current.index, step, on).then(setAll, () => undefined)}
+          onDo={() =>
+            void window.otty.doKept(current.answerId, current.index).then((made) => {
+              if (!made) return
+              setOpen(null)
+              onOpenChat(made.chatId, made.answerId)
+            }, () => undefined)
+          }
         />
       )}
     </div>

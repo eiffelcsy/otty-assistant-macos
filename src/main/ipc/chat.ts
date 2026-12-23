@@ -7,6 +7,7 @@ import { memoryStore } from '../../core/memory'
 import { isSecret } from '../../core/memory/guard'
 import { phraseStore } from '../../core/phrases'
 import { slipStore } from '../../core/slips'
+import { knowhowStore } from '../../core/knowhow'
 import { chat, deleteChat, forgetAllChats, keepPebble, pebbles, resetChat, stuckOnStep } from '../core'
 import { chatReady } from '../controls'
 import { getPanel, getQuick, showPanelByBubble } from '../windows'
@@ -41,6 +42,8 @@ export function registerChat(): void {
   handle('steps:run', (_e, answerId: string, index: number, sure?: boolean) => chat.runStep(answerId, index, sure === true))
   handle('steps:start', (_e, answerId: string, on: boolean) => chat.startFirstStep(answerId, on))
   handle('steps:show', (_e, answerId: string, index: number) => chat.showStep(answerId, index))
+  handle('steps:look', (_e, answerId: string, index: number, yes: boolean) => chat.lookStep(answerId, index, yes))
+  handle('steps:spots', (_e, answerId: string) => chat.stepSpots(answerId))
   handle('steps:press', (_e, answerId: string, index: number, sure?: boolean) => chat.pressStep(answerId, index, sure === true))
   handle('steps:guide', (_e, answerId: string) => chat.guideMe(answerId))
   handle('steps:show-stop', () => chat.stopShowing())
@@ -72,6 +75,8 @@ export function registerChat(): void {
     memoryStore().clear()
     slipStore().clear()
     phraseStore().clear()
+    // D-113: know-how is something Otty knows too.
+    knowhowStore().clear()
   })
   handle('memory:undo', (_e, answerId: string, memoryId: number) => chat.undoMemory(answerId, memoryId))
   handle('memory:open', () => {

@@ -453,6 +453,26 @@ function stepAside(found: FoundTarget, wa: Electron.Rectangle): void {
   }
 }
 
+let pointed: { page: PointPage; display: Electron.Rectangle } | null = null
+
+/** D-113: numbers on the controls of the steps to come, beside the paw that's already there. */
+export function markPoint(marks: { n: number; on: FoundTarget }[]): void {
+  if (!pointed || !pointer || pointed.page.hint) return
+  const d = pointed.display
+  pointed.page = { ...pointed.page, from: undefined, marks: marks.map(({ n, on }) => ({ n, x: on.x - d.x, y: on.y - d.y, w: on.width, h: on.height })) }
+  pointer.webContents.send('point:show', pointed.page)
+}
+
+/** D-114: what the box being drawn does, at the foot of the screen. Gone the moment the box is. */
+export function showHint(text: string): void {
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+  openPointer(display.bounds, { x: 0, y: 0, width: 0, height: 0, words: '', hint: text })
+}
+
+export function hideHint(): void {
+  if (pointed?.page.hint) pointer?.hide()
+}
+
 export function showPoint(found: FoundTarget, words: string, risky: boolean, onEsc?: () => void): void {
   const display = screen.getDisplayMatching({ x: Math.round(found.x), y: Math.round(found.y), width: Math.round(found.width), height: Math.round(found.height) })
   stepAside(found, display.workArea)
@@ -472,6 +492,16 @@ export function showPoint(found: FoundTarget, words: string, risky: boolean, onE
     ...(risky ? { risky } : {}),
     ...fromPool
   }
+  openPointer(d, page)
+  if (pointTimer) clearTimeout(pointTimer)
+  pointEsc = onEsc ?? null
+  // Guide me keeps it until the step is done.
+  pointTimer = onEsc ? null : setTimeout(hidePoint, POINT_MS)
+  holdEsc(true)
+}
+
+function openPointer(d: Electron.Rectangle, page: PointPage): void {
+  pointed = { page, display: d }
   if (!pointer) {
     pointer = new BrowserWindow({
       ...d,
@@ -502,16 +532,12 @@ export function showPoint(found: FoundTarget, words: string, risky: boolean, onE
   const win = pointer
   win.setBounds(d)
   const send = () => {
-    win.webContents.send('point:show', page)
+    // The newest page: numbers may have come while the window was loading.
+    win.webContents.send('point:show', pointed?.page ?? page)
     if (!win.isVisible()) win.showInactive()
   }
   if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send)
   else send()
-  if (pointTimer) clearTimeout(pointTimer)
-  pointEsc = onEsc ?? null
-  // Guide me keeps it until the step is done.
-  pointTimer = onEsc ? null : setTimeout(hidePoint, POINT_MS)
-  holdEsc(true)
 }
 
 /** The paw lets go: it ebbs away in the window, which then hides (and sleeps). */

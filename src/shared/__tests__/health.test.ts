@@ -15,7 +15,7 @@ describe('healthProblem', () => {
   })
 
   it('names a shortcut another app owns, before Screen Recording', () => {
-    expect(healthProblem(mac(true, false), { ...keys, takenHotkeys: ['Alt+Shift+Space'] })).toEqual({ kind: 'hotkey', hotkey: 'Alt+Shift+Space', what: 'snapping part of the screen' })
+    expect(healthProblem(mac(true, false), { ...keys, takenHotkeys: ['Alt+Shift+Space'] })).toEqual({ kind: 'hotkey', hotkey: 'Alt+Shift+Space', what: 'snipping part of the screen' })
     expect(healthProblem(mac(true, false), { ...keys, screenAsked: true })).toEqual({ kind: 'screen' })
     // Not asked yet: the first snip asks (FIRST_RUN), so there's nothing to warn about.
     expect(healthProblem(mac(true, false), keys)).toBeNull()

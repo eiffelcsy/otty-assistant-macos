@@ -98,6 +98,7 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   rememberChats: true,
   keepChats: '1y',
   learn: true,
+  pointPicture: false,
   workPaused: false,
   workPausedUntil: null,
   notifyDone: false,

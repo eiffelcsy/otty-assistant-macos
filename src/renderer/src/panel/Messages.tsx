@@ -5,6 +5,9 @@ import { Icon } from '../components/Icon'
 import { HiddenSheet } from '../components/HiddenSheet'
 import { MenuButton } from '../components/MenuButton'
 import { StepCard } from '../components/StepCard'
+import { KeepList } from '../components/KeepList'
+import { pebblesOf } from '../../../shared/pebbles'
+import { checklistCode, taskList } from '../../../shared/checklist'
 import { ConfirmCard, ReceiptLine } from '../components/ConfirmCard'
 import { useWorkContext } from '../lib/useWork'
 import { WorkCard } from './WorkCard'
@@ -469,6 +472,7 @@ export function AssistantMessage({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [latest, m.streaming])
+  const tasks = taskList(m.text)
   return (
     <div className={`msg msg--otty${found ? ' msg--found' : ''}${latest ? ' msg--latest' : ''}${m.streaming ? ' msg--streaming' : ''}`} data-msg-id={m.id} data-report-job={m.report?.jobId}>
       {m.tools.length > 0 && (
@@ -503,7 +507,8 @@ export function AssistantMessage({
       {m.docs?.map((d) => (
         <DocAnswerCard key={d.id} doc={d} />
       ))}
-      {m.steps && <StepCard answerId={m.id} card={m.steps} guiding={m.guiding} stuck={!m.streaming} />}
+      {!m.streaming && tasks && <KeepList answerId={m.id} index={pebblesOf(m).findIndex((p) => p.code === tasks)} />}
+      {m.steps && <StepCard answerId={m.id} card={m.steps} guiding={m.guiding} stuck={!m.streaming} keepAt={m.streaming ? -1 : pebblesOf(m).findIndex((p) => p.code === checklistCode(m.steps!))} />}
       {m.confirm && <ConfirmCard key={m.confirm.confirmId} {...m.confirm} />}
       {m.stopped && !m.error && <div className="msg__stopped">You stopped this answer.</div>}
       {m.error && (

@@ -6,7 +6,7 @@ import { mathTier } from '../shared/math'
 // upgrade, and remove a hint once the eval passes without it.
 
 /** "How do I…", "how to…", "where do I find…": a question whose answer is likely steps on the Mac. */
-const HOW_TO = /^\s*(?:how\s+(?:do|can|should|would)\s+i\b|how\s+to\b|where\s+(?:do|can)\s+i\b|what\s+are\s+the\s+steps\b|steps\s+to\b|show\s+me\s+how\b)|點樣|怎麼|怎样|如何/i
+export const HOW_TO = /^\s*(?:how\s+(?:do|can|should|would)\s+i\b|how\s+to\b|where\s+(?:do|can)\s+i\b|what\s+are\s+the\s+steps\b|steps\s+to\b|show\s+me\s+how\b)|點樣|怎麼|怎样|如何/i
 
 /**
  * Something lasting the user says about themself: "I've been learning…", "I work in…", "my daughter…".

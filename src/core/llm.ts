@@ -1,19 +1,25 @@
 import { randomUUID } from 'crypto'
 import { pebblesOf, type Pebble } from '../shared/pebbles'
-import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, Grant, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepTarget, Twist } from '../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, Grant, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepSpot, StepTarget, Twist } from '../shared/types'
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
-import { receiptFor } from './cards'
+import { pictureCard, receiptFor } from './cards'
 import { guide } from './guide'
 import { grantFor } from './policy'
-import { riskyTarget, showMe } from './showMe'
+import { pictureBox, picturePrompt, riskyTarget, showMe } from './showMe'
+import { findWords, type HandsWindow } from './hands'
+import { isPrivateApp } from './act/risk'
+import { bestKnowhow, knowhowNote, taskWords, type Knowhow, type KnowhowStore } from './knowhow'
 import { cleanFields } from './calendar/fields'
 import type { EventStore } from './calendar/store'
 import { tablesIn, type Table } from '../shared/table'
 import { buildChart } from './chart'
 import { dataRunner } from './sandbox/data'
 import { mathTier } from '../shared/math'
-import { turnHints } from './hints'
+import { t } from '../shared/i18n'
+import { serviceAt, serviceById } from '../shared/services'
+import { maskSecrets } from '../shared/secrets'
+import { HOW_TO, turnHints } from './hints'
 import type { Repeat } from '../shared/repeat'
 import type { ChatStore, Thread, WriteFrom } from './store'
 import { fileBudget, fitFiles, sampleText } from './files/budget'
@@ -110,6 +116,8 @@ export interface SessionHooks {
 
 /** Everything a chat session reaches outside itself (D-45). The app's are in `sessionDeps.ts`. */
 export interface SessionDeps {
+  /** D-113: steps that worked before. Left out, nothing is kept or offered. */
+  knowhow?: () => KnowhowStore
   settings(): StoredSettings
   chats(): ChatStore
   pruneChats(): Promise<number>
@@ -613,6 +621,7 @@ export class ChatSession {
     // D-118: the document this chat is about goes with the question.
     const docs = this.deps.docs?.()
     const doc = docs ? safely(null, () => docTurn(docs, thread.id, this.docAsk.get(thread.id))) : null
+    let knows: Knowhow[] = []
     if (!resend) {
       // Saved as sent: nothing already sent may change, or DeepSeek's cache misses from that point on.
       const from = captures[0]?.app ?? app
@@ -625,7 +634,9 @@ export class ChatSession {
       // D-117: pages the answer can point to.
       const cite = files.some((f) => f.pages) ? '[When you use something from an attached file, cite its page like (p. 12).]' : ''
       const slips = turn.action === 'proofread' && this.learns(thread) ? safely('', () => slipNote(this.deps.slips?.() ?? new MemorySlips(), capturedText(captures))) : ''
-      const note = [turnNote(language, home), cite, memory.note, slips, hiddenNote(turn.hidden), ...hints, ...stepNotes, doc?.note].filter(Boolean).join('\n')
+      const store = this.deps.settings().learn && where && HOW_TO.test(turn.typed) ? this.deps.knowhow?.() : undefined
+      if (store) knows = safely([], () => bestKnowhow(store.forApp(where!), turn.typed))
+      const note = [turnNote(language, home), cite, memory.note, slips, hiddenNote(turn.hidden), ...hints, ...stepNotes, knows.length ? knowhowNote(knows, where!) : '', doc?.note].filter(Boolean).join('\n')
       history.push({ role: 'user', content: withNote(userContent(text, captures, app, files), note) })
     }
     const system = systemPrompt(home, this.deps.profile().web !== 'off', Boolean(this.deps.settings().learn))
@@ -656,7 +667,8 @@ export class ChatSession {
     // D-41: the user's own data is in this turn's context: a capture or file in this chat, or a memory that matched.
     const taint: RunTaint = {
       private: used.length > 0 || Boolean(doc) || thread.messages.some((m) => m.role === 'user' && (m.captures.length > 0 || Boolean(m.files?.length))),
-      outside: false
+      // D-113: know-how's labels were read off a screen.
+      outside: knows.length > 0
     }
 
     const offers = { cause, confirm: (card: ConfirmCard) => this.askConfirm(live, card), hooks: this.hooks, tell: (e: ChatEvent) => this.tell(thread, e) }
@@ -680,7 +692,7 @@ export class ChatSession {
           granted: (tool, host) => this.deps.grants?.has(tool, host) ?? false,
           knownUrl: (url) => isKnownUrl(url, history),
           mac: this.deps.mac,
-          showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app),
+          showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app, knows),
           makeChart: (args) => this.makeChart(thread, answer, args),
           readFile: (args) => {
             const read = readKept(thread.id, textArg(args, 'file'), textArg(args, 'pages'), textArg(args, 'find'))
@@ -908,12 +920,17 @@ export class ChatSession {
   }
 
   /** The card under an answer. `replaces` puts right the chat's last one, after the user got stuck. */
-  private showSteps(thread: Thread, answer: Answer, args: Record<string, unknown>, app: AppInfo | null): ToolOutcome {
+  private showSteps(thread: Thread, answer: Answer, args: Record<string, unknown>, app: AppInfo | null, knows: Knowhow[] = []): ToolOutcome {
     const earlier = [...thread.messages].reverse().find((m): m is Answer => m.role === 'assistant' && !!m.steps)
-    const where: StepApp | null = app ? { name: app.name, bundleId: app.bundleId, pid: app.pid } : (earlier?.steps?.app ?? null)
+    const where: StepApp | null = app ? { name: app.name, bundleId: app.bundleId, pid: app.pid, ...(app.version ? { version: app.version } : {}) } : (earlier?.steps?.app ?? null)
     const card = stepCard(args, where)
     if (!card) return { result: 'There were no steps to show.', status: 'error' }
     for (const step of card.steps) if (step.action && isRisky(step.action)) step.risky = true
+    // Where the steps came from, when it isn't just what the model knows.
+    const used = knows.find((k) => k.steps.some((s) => s.target && card.steps.some((c) => c.target?.label === s.target)))
+    const page = used ? null : pageRead(thread, answer)
+    if (used) card.from = { kind: 'knowhow', app: used.app, version: used.version, ...(where?.version && where.version !== used.version ? { now: where.version } : {}) }
+    else if (page) card.from = { kind: 'page', url: page }
     const target = args.replaces && earlier ? earlier : answer
     target.steps = card
     this.tell(thread, { type: 'steps', id: target.id, card })
@@ -980,18 +997,139 @@ export class ChatSession {
     const found = this.card(answerId, index)
     const step = found?.card.steps[index]
     if (!found || !step?.target) return null
-    this.endGuide()
+    this.stopShowing()
     const token = ++this.pointing
     this.pointed = null
-    const { on, note } = await this.pointAt(step, found.card)
+    const { on, note, window } = await this.pointAt(step, found.card)
     if (token !== this.pointing) return null
     this.noteStep(answerId, index, note)
+    if (!on && window && this.mayLook(window)) return this.offerLook(answerId, index, window)
+    if (on) this.tickWhenUsed(answerId, index, step.target, on, token)
     if (!on?.press || !this.deps.mac.press) return null
     this.pointed = { answerId, index, on }
     return riskyTarget(step.target, on) ? 'ask' : 'press'
   }
 
-  private pointAt(step: Step, card: StepCard, onEsc?: () => void): Promise<{ on?: FoundTarget; note?: string }> {
+  /** After Show me: if the user uses the control within a minute, the step ticks itself. */
+  private tickWhenUsed(answerId: string, index: number, target: StepTarget, on: FoundTarget, token: number): void {
+    const stop = (this.watching = new AbortController())
+    void this.deps.mac.watch?.(target, on, 60_000, stop.signal).then(
+      (state) => {
+        if (state !== 'done' || token !== this.pointing) return
+        this.noteStep(answerId, index)
+        this.tickStep(answerId, index, true)
+        this.stopShowing()
+      },
+      (err) => console.error('Could not watch for a step', err)
+    )
+  }
+
+  private watching: AbortController | null = null
+
+  /** D-113: windows of apps the user has agreed to have pictured, until Otty quits. */
+  private lookedAt = new Set<string>()
+  private look: { answerId: string; index: number; window: HandsWindow } | null = null
+
+  /** Only with the switch on and the web allowed, and never a window that holds passwords. */
+  private mayLook(window: HandsWindow): boolean {
+    return (
+      Boolean(this.deps.settings().pointPicture) &&
+      this.deps.profile().web !== 'off' &&
+      this.deps.mac.windowPicture !== undefined &&
+      !window.secure &&
+      !isPrivateApp({ name: window.app, bundleId: window.bundleId })
+    )
+  }
+
+  private offerLook(answerId: string, index: number, window: HandsWindow): Promise<PressOffer> {
+    this.look = { answerId, index, window }
+    if (this.lookedAt.has(window.bundleId ?? window.app ?? '')) return this.lookStep(answerId, index, true)
+    const label = this.card(answerId, index)?.card.steps[index].target?.label ?? ''
+    return Promise.resolve({ look: pictureCard(window.app || t('this app'), label, serviceById(serviceAt(this.deps.settings().baseUrl)).label) })
+  }
+
+  /** The user's yes (or no) to one picture. Only the window Show me just looked through can be pictured. */
+  async lookStep(answerId: string, index: number, yes: boolean): Promise<PressOffer> {
+    const asked = this.look
+    this.look = null
+    const step = this.card(answerId, index)?.card.steps[index]
+    if (!yes || !asked || asked.answerId !== answerId || asked.index !== index || !step?.target || !this.mayLook(asked.window)) return null
+    const { window } = asked
+    this.lookedAt.add(window.bundleId ?? window.app ?? '')
+    const token = this.pointing
+    let on: FoundTarget | null = null
+    let note = t('Otty couldn’t find it in the picture either.')
+    try {
+      const url = await this.deps.mac.windowPicture!(window.id)
+      if (url && token === this.pointing) {
+        const sent = { kind: 'question' as const, chatId: this.thread.id, what: t('A picture of your {app} window', { app: window.app || t('this app') }) }
+        const content = [{ type: 'text' as const, text: picturePrompt(step.target.label, step.target.near) }, { type: 'image_url' as const, image_url: { url } }]
+        const reply = await this.deps.provider(sent).complete({ messages: [{ role: 'user', content }], maxTokens: 120, reasoning: 'least' })
+        on = pictureBox(reply.text, window)
+      }
+    } catch (err) {
+      console.error('Could not look at the window', err)
+      if (err instanceof FriendlyError) note = err.message
+    }
+    if (token !== this.pointing) return null
+    if (on) this.deps.mac.point?.(on, t('about here: {label}', { label: step.target.label }), riskyTarget(step.target, on))
+    this.noteStep(answerId, index, on ? undefined : note)
+    return null
+  }
+
+  /** D-113: the step's control on a picture the question carried, read on this Mac. One match, or nothing. */
+  async stepSpots(answerId: string): Promise<StepSpot[]> {
+    const card = this.card(answerId, 0)
+    const mac = this.deps.mac
+    if (!card || mac.readWords === undefined || !card.card.steps.some((s) => s.target)) return []
+    const asked = this.thread.messages.slice(0, card.at).findLast((m) => m.role === 'user')
+    const pictures = asked?.role === 'user' ? asked.captures.flatMap((c) => (c.context.kind === 'image' && c.context.dataUrl ? [c.context] : [])) : []
+    const words = await Promise.all(pictures.map((p) => mac.readWords!(p.dataUrl).catch(() => null)))
+    return card.card.steps.flatMap((step, index) => {
+      if (!step.target) return []
+      const hits = pictures.flatMap((p, i) => {
+        const lines = words[i]
+        const found = lines ? findWords(lines, step.target!, { id: 0, x: 0, y: 0, width: p.width, height: p.height }).found : null
+        return found ? [{ index, src: p.dataUrl, width: p.width, height: p.height, box: { x: found.x, y: found.y, width: found.width, height: found.height } }] : []
+      })
+      return hits.length === 1 ? hits : []
+    })
+  }
+
+  /** D-113: a kept checklist as a step card in the chat on show, to be done together. No request is made. */
+  startChecklist(card: StepCard): { chatId: string; answerId: string } {
+    this.reset()
+    const thread = this.thread
+    const asked = t('Do it with me: {title}', { title: card.title })
+    const user: ChatMessage = { id: randomUUID(), role: 'user', text: asked, captures: [], app: null, language: 'en', at: Date.now() }
+    const answer: Answer = { id: randomUUID(), role: 'assistant', text: t('Here are the steps you kept.'), tools: [], steps: card, language: 'en', at: Date.now() }
+    thread.title = card.title
+    thread.messages.push(user, answer)
+    thread.history.push({ role: 'user', content: `Do it with me: ${card.title}` }, { role: 'assistant', content: card.steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n') })
+    this.tell(thread, { type: 'user', ...user })
+    this.tell(thread, { type: 'start', id: answer.id, language: 'en' })
+    this.tell(thread, { type: 'delta', id: answer.id, text: answer.text })
+    this.tell(thread, { type: 'steps', id: answer.id, card })
+    this.tell(thread, { type: 'done', id: answer.id })
+    this.persist(thread, { messages: 0, history: 0 })
+    return { chatId: thread.id, answerId: answer.id }
+  }
+
+  /** A guide got through, or didn't. Kept only while Otty may note things, and only for a card with an app. */
+  private learnSteps(thread: Thread, answerId: string, card: StepCard, ok: boolean): void {
+    const store = this.learns(thread) ? this.deps.knowhow?.() : undefined
+    if (!store || !card.app) return
+    const at = thread.messages.findIndex((m) => m.id === answerId)
+    const asked = thread.messages.slice(0, at).findLast((m) => m.role === 'user')
+    const task = taskWords((asked?.role === 'user' && asked.text) || card.title)
+    safely(undefined, () => {
+      if (!ok) return store.failed(card.app!.name, task)
+      const steps = card.steps.map((s) => ({ text: maskSecrets(s.text).text, ...(s.target ? { target: maskSecrets(s.target.label).text } : {}) }))
+      store.worked({ app: card.app!.name, version: card.app!.version ?? '', task, steps, source: card.from?.kind === 'page' ? card.from.url : '' })
+    })
+  }
+
+  private pointAt(step: Step, card: StepCard, onEsc?: () => void): Promise<{ on?: FoundTarget; note?: string; window?: HandsWindow }> {
     const mac = this.deps.mac
     const token = this.pointing
     if (!step.target) return Promise.resolve({ note: '' })
@@ -1023,19 +1161,31 @@ export class ChatSession {
     this.guiding = mine
     this.emit({ type: 'guide', id: answerId, on: true })
     const thread = this.thread
+    // How many steps were ticked because the user used the control, not by hand.
+    let used = 0
+    let stuck = false
     await guide(
       {
         next: () => {
           const i = this.card(answerId, 0)?.card.steps.findIndex((s) => !s.done) ?? -1
           return i < 0 ? null : i
         },
-        point: (i) => this.pointAt(card.steps[i], card, () => this.stopShowing()),
+        point: async (i) => {
+          const at = await this.pointAt(card.steps[i], card, () => this.stopShowing())
+          if (at.on) void this.markSteps(card, i, at.on, mine.stop.signal)
+          return at
+        },
         leave: (i, note) => {
           this.deps.mac.unpoint?.()
+          if (note) stuck = true
           if (note) this.noteStep(answerId, i, note)
           else this.hooks.onSpoken?.(thread.id, card.steps[i].text)
         },
-        watch: async (i, on, ms, signal) => this.deps.mac.watch?.(card.steps[i].target!, on, ms, signal) ?? 'failed',
+        watch: async (i, on, ms, signal) => {
+          const state = (await this.deps.mac.watch?.(card.steps[i].target!, on, ms, signal)) ?? 'failed'
+          if (state === 'done') used++
+          return state
+        },
         tick: (i) => {
           delete card.steps[i].note
           this.tickStep(answerId, i, true)
@@ -1044,7 +1194,20 @@ export class ChatSession {
       },
       mine.stop.signal
     )
+    if (used && card.steps.every((s) => s.done)) this.learnSteps(thread, answerId, card, true)
+    else if (stuck) this.learnSteps(thread, answerId, card, false)
     if (this.guiding === mine) this.stopShowing()
+  }
+
+  /** D-113: small numbers on the controls of the next steps that are already on screen. */
+  private async markSteps(card: StepCard, at: number, on: FoundTarget, stop: AbortSignal): Promise<void> {
+    const mac = this.deps.mac
+    if (!mac.locateMany || !mac.mark) return
+    const next = card.steps.map((s, i) => ({ s, i })).filter(({ s, i }) => i > at && !s.done && s.target).slice(0, 2)
+    const found = next.length ? await mac.locateMany(next.map(({ s }) => s.target!), card.app ?? null).catch(() => []) : []
+    if (stop.aborted) return
+    const marks = [{ n: at + 1, on }, ...next.flatMap(({ i }, k) => (found[k] ? [{ n: i + 1, on: found[k] }] : []))]
+    mac.mark(marks.length > 1 ? marks : [])
   }
 
   private endGuide(): void {
@@ -1073,6 +1236,8 @@ export class ChatSession {
 
   stopShowing(): void {
     this.endGuide()
+    this.watching?.abort()
+    this.look = null
     this.pointing++
     this.pointed = null
     this.deps.mac.unpoint?.()
@@ -1143,6 +1308,8 @@ export class ChatSession {
 
   /** "I'm stuck": the words of the follow-up. */
   stuckQuestion(answerId: string, index: number): string | null {
+    const stuck = this.card(answerId, index)?.card
+    if (stuck) this.learnSteps(this.thread, answerId, stuck, false)
     const found = this.card(answerId, index)
     return found && `I’m on step ${index + 1} (“${found.card.steps[index].text}”) and I’m stuck.`
   }
@@ -1158,3 +1325,22 @@ export class ChatSession {
   }
 }
 
+
+/** The page read in this answer, for the card's "From …". Only one that was actually read. */
+function pageRead(thread: Thread, answer: Answer): string | null {
+  const done = new Set(answer.tools.filter((c) => c.status === 'done').map((c) => c.callId))
+  for (let i = thread.history.length - 1; i >= 0; i--) {
+    const m = thread.history[i]
+    if (m.role === 'user') return null
+    if (m.role !== 'assistant') continue
+    const call = m.tool_calls?.find((c) => c.function.name === 'read_page' && done.has(c.id))
+    if (!call) continue
+    try {
+      const { url } = JSON.parse(call.function.arguments) as { url?: unknown }
+      return typeof url === 'string' && /^https?:\/\//i.test(url) && URL.canParse(url) ? url : null
+    } catch {
+      return null
+    }
+  }
+  return null
+}

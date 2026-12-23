@@ -188,8 +188,8 @@ export function menuTemplate(): Item[] {
   return [
     ...questionItems(),
     { label: 'Ask about highlighted text', accelerator: s.askHotkey, click: () => void askAboutSelection('bubble') },
-    { label: 'Snap part of my screen', accelerator: s.snapHotkey, click: () => void snipScreen() },
-    { label: 'Capture the whole screen', accelerator: s.screenHotkey, click: () => void snapWholeScreen() },
+    { label: 'Snip part of my screen', accelerator: s.snapHotkey, click: () => void snipScreen() },
+    { label: 'Snip the whole screen', accelerator: s.screenHotkey, click: () => void snapWholeScreen() },
     { label: 'Open chat', click: openChat },
     { label: 'Open the Otty window', click: openRoomy },
     { type: 'separator' },
@@ -247,8 +247,8 @@ export function appMenuTemplate(): Item[] {
       submenu: [
         { label: 'New chat', ...shown('Cmd+N'), click: () => frame('new') },
         { label: 'Ask about highlighted text', ...shown(s.askHotkey), click: () => void askAboutSelection('bubble') },
-        { label: 'Snap part of my screen', ...shown(s.snapHotkey), click: () => void snipScreen() },
-        { label: 'Capture the whole screen', ...shown(s.screenHotkey), click: () => void snapWholeScreen() },
+        { label: 'Snip part of my screen', ...shown(s.snapHotkey), click: () => void snipScreen() },
+        { label: 'Snip the whole screen', ...shown(s.screenHotkey), click: () => void snapWholeScreen() },
         { label: 'Attach files…', click: () => frame('attach') },
         { type: 'separator' },
         { label: 'Close window', role: 'close' }

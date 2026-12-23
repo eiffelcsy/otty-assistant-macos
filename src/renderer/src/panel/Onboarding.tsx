@@ -21,7 +21,7 @@ import { PRACTICE } from "../../../shared/practice";
 const HERO: [title: string, sentence: string][] = [
   [
     "Hi! I’m Otty",
-    "Highlight text or snap your screen, and I’ll explain it in plain words.",
+    "Highlight text or snip your screen, and I’ll explain it in plain words.",
   ],
   [
     "Choose Otty’s brain",

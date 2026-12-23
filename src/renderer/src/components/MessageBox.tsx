@@ -51,7 +51,7 @@ export function MessageBox({ value, onChange, onSend, placeholder, label, canSen
       <div className="composer__row">
         {tools && (
           <>
-            <button className="composer__tool" title={busy ? 'After this answer' : 'Snap part of my screen'} aria-label="Snap part of my screen" onClick={tools.onSnip} disabled={busy}>
+            <button className="composer__tool" title={busy ? 'After this answer' : 'Snip part of my screen'} aria-label="Snip part of my screen" onClick={tools.onSnip} disabled={busy}>
               <Icon name="scissors" />
             </button>
             <button className="composer__tool" title={busy ? 'After this answer' : 'Attach files'} aria-label="Attach files" onClick={tools.onAttach} disabled={busy}>

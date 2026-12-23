@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { PointPage } from '../../../shared/types'
 import { Icon } from '../components/Icon'
+import { AnimatePresence, m } from 'motion/react'
 import { T } from '../lib/motion'
 import pawArt from '../assets/otty/paw.webp'
 import rippleArt from '../assets/cove/ripple-round.webp'
@@ -65,12 +66,18 @@ export function Point() {
           gone.current = true
           return setLeaving(true)
         }
+        if (page.hint) {
+          gone.current = true
+          setLeaving(false)
+          return setShown({ page, start: null, pool: false, n: 0 })
+        }
         const fresh = gone.current
         gone.current = false
         setLeaving(false)
         setShown((last) => {
           // The same target again (a repeat, or a held page delivered twice) keeps the paw where it is.
-          if (last && !fresh && ['x', 'y', 'width', 'height', 'words'].every((k) => last.page[k as keyof PointPage] === page[k as keyof PointPage])) return last
+          // Only its numbers may have changed, and they come without replaying the swim.
+          if (last && !fresh && ['x', 'y', 'width', 'height', 'words'].every((k) => last.page[k as keyof PointPage] === page[k as keyof PointPage])) return { ...last, page }
           const hop = !page.from && last && !fresh ? touch(last.page) : null
           return { page, start: page.from ?? hop, pool: !!page.from, n: (last?.n ?? 0) + 1 }
         })
@@ -80,6 +87,13 @@ export function Point() {
 
   if (!shown) return null
   const { page, start, pool, n } = shown
+  if (page.hint) {
+    return (
+      <div className="point__hint" role="status">
+        {page.hint}
+      </div>
+    )
+  }
   const tip = touch(page)
   const calm = still()
   const far = start ? Math.hypot(tip.x - start.x, tip.y - start.y) > FAR : false
@@ -114,7 +128,17 @@ export function Point() {
   } as CSSProperties
 
   return (
-    // A fresh key per target replays the whole moment: swim, tap, rings, words.
+    <>
+      {/* D-113: the numbers of this step and the next ones. Outside the keyed moment, so they fade rather than replay. */}
+      <AnimatePresence>
+        {!leaving &&
+          page.marks?.map((mark) => (
+            <m.span key={mark.n} className="point__mark" aria-hidden="true" style={{ left: mark.x, top: mark.y }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: T.quick }}>
+              {mark.n}
+            </m.span>
+          ))}
+      </AnimatePresence>
+    {/* A fresh key per target replays the whole moment: swim, tap, rings, words. */}
     <div key={n} className={`point${page.risky ? ' point--risky' : ''}${leaving ? ' point--leaving' : ''}${start ? '' : ' point--surface'}`} style={vars}>
       {pool && start && !calm && <span className="point__splash" aria-hidden="true" style={{ left: start.x - 36, top: start.y - 36 }} />}
       <div className="point__ring" aria-hidden="true" style={{ left: page.x, top: page.y, width: page.width, height: page.height }} />
@@ -131,5 +155,6 @@ export function Point() {
         </div>
       </div>
     </div>
+    </>
   )
 }

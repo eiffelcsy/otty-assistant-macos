@@ -33,6 +33,8 @@ export interface SmokeMac {
   front: SmokeApp | null
   /** A `data:image/png` for the next snip. Null cancels it, like Esc. */
   snip: string | null
+  /** The files selected in Finder, when it's in front. */
+  finder?: string[]
   /** A `data:image/png` for the whole screen. */
   screenImage: string | null
   /** What an osascript run by a step card or a tool prints, and whether it fails. */

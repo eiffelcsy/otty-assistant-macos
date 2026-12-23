@@ -13,5 +13,10 @@ export function isRisky(action: StepAction): boolean {
   return false
 }
 
+/** Apps whose windows are never pictured to find a button: passwords live in them. */
+const PRIVATE_APPS = /1password|onepassword|bitwarden|dashlane|keychain|com\.apple\.passwords|^passwords$/i
+
+export const isPrivateApp = (app: { name?: string; bundleId?: string } | null): boolean => !!app && (PRIVATE_APPS.test(app.bundleId ?? '') || PRIVATE_APPS.test(app.name ?? ''))
+
 /** D-94: a control whose name sounds like it can't be taken back gets the warning ring. */
 export const riskyLabel = (words: string): boolean => RISKY.test(words)

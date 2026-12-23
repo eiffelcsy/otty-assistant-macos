@@ -1,14 +1,15 @@
 import { drawingKind, type DrawingKind } from './drawing'
 import { docFacts } from './doc'
-import type { ChartCard } from './types'
+import type { ChartCard, StepCard } from './types'
+import { checklistCode, parseChecklist, taskList } from './checklist'
 
 // Pebbles, step 1 (BRAINSTORM, "Pebbles and the Pouch"): what Otty made in an answer, as a thing you can keep. Today
 // that's its charts and drawings, wrapped, not rewritten. A Pebble is data Otty draws, never code that runs.
 
-export type PebbleKind = 'chart' | 'deck' | 'diagram' | 'picture' | 'doc'
+export type PebbleKind = 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'checklist'
 
 /** A drawing's fence language, or `doc` for a report (D-87), which is shown as text rather than drawn. */
-export type PebbleSource = DrawingKind | 'doc'
+export type PebbleSource = DrawingKind | 'doc' | 'checklist'
 
 export interface Pebble {
   kind: PebbleKind
@@ -31,11 +32,15 @@ export interface KeptPebble extends Pebble {
   /** D-77: the shelf the person put it on. Absent when none. */
   shelf?: string
   chatGone?: boolean
+  /** A checklist's ticks, by step. */
+  state?: boolean[]
 }
 
-export const KIND_LABELS: Record<PebbleKind, string> = { chart: 'Chart', deck: 'Slides', diagram: 'Diagram', picture: 'Picture', doc: 'Doc' }
+export const KIND_LABELS: Record<PebbleKind, string> = { chart: 'Chart', deck: 'Slides', diagram: 'Diagram', picture: 'Picture', doc: 'Doc', checklist: 'Checklist' }
 
 const TITLE_MAX = 80
+
+type Answered = { text: string; charts?: ChartCard[]; steps?: StepCard }
 
 function kindOf(drawing: DrawingKind, code: string): PebbleKind {
   if (drawing === 'slides') return 'deck'
@@ -58,9 +63,10 @@ function titleBefore(text: string, kind: PebbleKind): string {
 
 /**
  * Every Pebble in an answer, in a fixed order: its charts, then the drawings in its text, then its docs (D-87, after
- * the drawings so a kept drawing keeps its number). Main and the window agree on it.
+ * the drawings so a kept drawing keeps its number). Then its step card and task list (D-113). Main and
+ * the window agree on it.
  */
-export function pebblesOf(answer: { text: string; charts?: ChartCard[] }): Pebble[] {
+export function pebblesOf(answer: Answered): Pebble[] {
   const charts = (answer.charts ?? []).map((c): Pebble => ({ kind: 'chart', title: c.title.slice(0, TITLE_MAX) || 'Chart', drawing: 'mermaid', code: c.code }))
   const drawn: Pebble[] = []
   const docs: Pebble[] = []
@@ -79,11 +85,15 @@ export function pebblesOf(answer: { text: string; charts?: ChartCard[] }): Pebbl
     drawn.push({ kind, title: titleBefore(answer.text.slice(last, m.index), kind), drawing, code })
     last = m.index + m[0].length
   }
-  return [...charts, ...drawn, ...docs]
+  const lists = [answer.steps && checklistCode(answer.steps), taskList(answer.text)].flatMap((code): Pebble[] => {
+    const list = code ? parseChecklist(code) : null
+    return list ? [{ kind: 'checklist', title: list.title.slice(0, TITLE_MAX), drawing: 'checklist', code: code! }] : []
+  })
+  return [...charts, ...drawn, ...docs, ...lists]
 }
 
 /** Which Pebble a drawing card is, by its source. -1 for one that isn't there. */
-export const pebbleIndex = (answer: { text: string; charts?: ChartCard[] }, code: string): number => pebblesOf(answer).findIndex((p) => p.code.trim() === code.trim())
+export const pebbleIndex = (answer: Answered, code: string): number => pebblesOf(answer).findIndex((p) => p.code.trim() === code.trim())
 
 /** A shelf name: 1 to 40 characters once trimmed, or null for "Not on a shelf". Anything else is refused (undefined). */
 export function cleanShelf(x: unknown): string | null | undefined {

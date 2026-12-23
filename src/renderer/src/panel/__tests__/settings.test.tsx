@@ -30,6 +30,7 @@ const base: PublicSettings = {
   databaseFailed: false,
   onboarded: true,
   shareAppContext: true,
+  pointPicture: false,
   rememberChats: true,
   keepChats: '1y',
   homeLanguage: 'zh-HK',
@@ -107,13 +108,14 @@ describe('each kind of row saves through main as it changes', () => {
 
   it('a shortcut, recorded as a whole chord; Esc and a lone modifier change nothing', async () => {
     open('keys')
-    fireEvent.click(screen.getByRole('button', { name: /^Ask about highlighted text: Alt\+Space/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Ask Otty: Alt\+Space/ }))
     const field = screen.getByRole('button', { name: /recording/ })
     fireEvent.keyDown(field, { key: 'Shift', code: 'ShiftLeft', shiftKey: true })
     expect(otty.setSetting).not.toHaveBeenCalled()
     fireEvent.keyDown(field, { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
     await waitFor(() => expect(otty.setSetting).toHaveBeenCalledWith('askHotkey', 'Alt+Command+K'))
     await screen.findByText('Saved')
+    fireEvent.click(screen.getByRole('button', { name: 'More shortcuts' }))
     fireEvent.click(screen.getByRole('button', { name: /^Snip part of the screen/ }))
     fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'Escape', code: 'Escape' })
     expect(otty.setSetting).toHaveBeenCalledTimes(1)
@@ -193,7 +195,7 @@ describe('the list and Find a setting', () => {
 it('puts the old shortcut back when another app owns the new one', async () => {
   otty.setSetting.mockImplementation(async (key: string, value: unknown) => ({ ...base, [key]: value, takenHotkeys: value === 'Alt+Command+K' ? ['Alt+Command+K'] : [] }))
   open('keys')
-  fireEvent.click(screen.getByRole('button', { name: /^Ask about highlighted text/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Ask Otty/ }))
   fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
   expect(await screen.findByText('Another app uses this. Pick a different one.')).toBeTruthy()
   expect(otty.setSetting.mock.calls).toEqual([
@@ -274,7 +276,7 @@ describe('a taken shortcut with a free one (D-80)', () => {
     otty.suggestHotkey.mockResolvedValue('Alt+Shift+A')
     try {
       open('keys')
-      fireEvent.click(screen.getByRole('button', { name: /^Ask about highlighted text/ }))
+      fireEvent.click(screen.getByRole('button', { name: /^Ask Otty/ }))
       fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
       expect(await screen.findByText('Another app uses this. ⌥⇧A is free.')).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Use it' }))
