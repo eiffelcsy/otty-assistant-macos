@@ -48,10 +48,6 @@ export const checkedLater: Guard = () => true
 /** An Electron accelerator as the shortcut recorder writes it: "Alt+Shift+Space". */
 const hotkey: Guard = (x) => typeof x === 'string' && /^[A-Za-z0-9+]{1,60}$/.test(x)
 
-/**
- * What Settings may change one at a time (D-61), each with its check. The connection isn't here: it goes through
- * `settings:save`, which tests it. `monthlyCap` is cleaned by `cleanCap` as it's saved.
- */
 const bestModel: Guard = (x) => {
   if (!record(x)) return false
   const { baseUrl, apiFormat, model, ...rest } = x as Record<string, unknown>
@@ -59,6 +55,10 @@ const bestModel: Guard = (x) => {
   return !Object.keys(rest).length && filled(baseUrl, 2000) && filled(model, 200) && oneOf('auto', 'openai', 'anthropic')(apiFormat)
 }
 
+/**
+ * What Settings may change one at a time (D-61), each with its check. The connection isn't here: it goes through
+ * `settings:save`, which tests it. `monthlyCap` is cleaned by `cleanCap` as it's saved.
+ */
 export const SETTABLE = {
   showBubble: bool,
   speaks: bool,

@@ -52,7 +52,10 @@ export const SAFETY = {
   // D-73: adds an event to Otty's own calendar, behind a card. Nothing leaves; Undo removes it.
   plan_event: row('none', false, false, 'undoable', 'always'),
   // D-117: a long file kept in this chat. The user's own data and someone else's words at once; nothing leaves.
-  read_file: row('private', true, false, 'nothing')
+  read_file: row('private', true, false, 'nothing'),
+  // D-119: runs the model's code, sealed off, over tables already in this chat, like make_chart. The sandbox has no way
+  // out, so nothing is read or sent beyond what the turn holds.
+  run_data: row('none', false, false, 'nothing')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

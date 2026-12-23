@@ -41,6 +41,7 @@ import { refreshAll } from '../core/connections'
 import { setCalendarHelper } from '../core/connections/apple'
 import { setOpener } from '../core/connections/oauth'
 import { setHandsHelper } from '../core/hands'
+import { plugSandbox } from './sandboxOnMac'
 import { setVoiceHelper } from '../core/talk'
 
 // D-45: the chat, the jobs and the stores around them, made once. Windows, menus and IPC reach them from here.
@@ -347,6 +348,7 @@ setCalendarHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-cale
 setHandsHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-hands') : join(app.getAppPath(), 'build/bin/otty-hands')))
 setVoiceHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-voice') : join(app.getAppPath(), 'build/bin/otty-voice')))
 setOpener((url) => shell.openExternal(url))
+plugSandbox()
 
 /** Chats past the "Keep chats" setting, and the finished jobs from the same time. */
 export async function tidyOldChats(): Promise<void> {

@@ -34,7 +34,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -278,6 +278,23 @@ const chartSample: ChatMessage[] = [
         title: 'Total Sales by Month',
         code: CHART,
         table: '| Month | Sales |\n| --- | ---: |\n| Jan 2026 | 12,400 |\n| Feb 2026 | 9,800 |\n| Mar 2026 | 14,100 |\n| Apr 2026 | 16,000 |\n| May 2026 | 11,250 |\n| Jun 2026 | 13,900 |'
+      }
+    ]
+  }
+]
+
+const workedSample: ChatMessage[] = [
+  { id: 'u1', role: 'user', text: 'What did each region sell, month by month?', captures: [], app: null, files: [{ id: 'f1', name: 'sales.csv', kind: 'text' }] },
+  {
+    id: 'a1',
+    role: 'assistant',
+    tools: [{ callId: 't1', label: 'Worked it out from sales.csv', icon: 'calculator', status: 'done', copy: 'month,total' }],
+    text: '**January** came to **1,050** and **February** to **30**. North made most of it.',
+    worked: [
+      {
+        table: 'sales.csv',
+        explain: 'Puts each sale in its month, then adds up the sales column for each region.',
+        code: 'const rows = input.tables["sales.csv"].rows\nconst months = groupBy(rows, (r) => monthOf(r.Date))\nanswer(Object.entries(months).map(([month, list]) => ({ month, total: sum(list, "Sales") })))'
       }
     ]
   }
@@ -1004,6 +1021,11 @@ const api: OttyApi = {
     if (scene === 'code') setTimeout(() => cb({ type: 'load', messages: codeSample }), 50)
     if (scene === 'drawing') setTimeout(() => cb({ type: 'load', messages: drawingSample }), 50)
     if (scene === 'chart' || scene === 'cap' || scene === 'near') setTimeout(() => cb({ type: 'load', messages: chartSample }), 50)
+    if (scene === 'worked') {
+      setTimeout(() => cb({ type: 'load', messages: workedSample }), 50)
+      // Shown unfolded.
+      setTimeout(() => document.querySelector<HTMLButtonElement>('.worked__line[aria-expanded="false"]')?.click(), 400)
+    }
     if (scene === 'memory') setTimeout(() => cb({ type: 'load', messages: memorySample }), 50)
     if (scene === 'noted') setTimeout(() => cb({ type: 'load', messages: notedSample }), 50)
     if (scene === 'receipts') setTimeout(() => cb({ type: 'load', messages: receiptsSample }), 50)

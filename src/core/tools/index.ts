@@ -4,7 +4,7 @@ import { begin } from '../ledger'
 import { needsOnce, safetyOf, type ToolName } from '../toolSafety'
 import { connectedKinds } from '../connections/store'
 import { BUILT_IN_TOOLS, ownTool, ownToolDefs } from '../connections/tools'
-import { calculateTool, forgetTool, makeChartTool, rememberTool, scheduleJobTool, showStepsTool, startJobTool } from './chat'
+import { calculateTool, forgetTool, makeChartTool, rememberTool, runDataTool, scheduleJobTool, showStepsTool, startJobTool } from './chat'
 import { copyTool, openUrlTool, reminderTool } from './mac'
 import { planEventTool } from './calendar'
 import { readFileTool } from './files'
@@ -40,7 +40,9 @@ export const TOOLS = {
   // D-73: Otty's own calendar, at the end.
   plan_event: planEventTool,
   // D-117: offered only in a chat with a long file, so at the very end.
-  read_file: readFileTool
+  read_file: readFileTool,
+  // D-119: questions over a table, at the end.
+  run_data: runDataTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))

@@ -8,6 +8,9 @@ import { CHAT_TOOLS, JOB_TOOLS } from '../../src/core/toolSafety'
 import type { ToolOutcome } from '../../src/core/tools'
 import type { Provider, Message } from '../../src/core/providers'
 import { buildChart } from '../../src/core/chart'
+import { dataRunner } from '../../src/core/sandbox/data'
+import { createSealed, runSealed } from '../../src/core/sandbox/engine'
+import { setSandboxHost } from '../../src/core/sandbox/host'
 import { parseTable } from '../../src/shared/table'
 import { score } from './score'
 import { addUsage, noTokens, type Tokens } from './cost'
@@ -41,7 +44,10 @@ export interface RunOpts {
 export async function runCase(c: Case, provider: Provider, opts: RunOpts = {}): Promise<CaseResult> {
   const tokens = noTokens()
   const history: Message[] = [{ role: 'user', content: c.job ? c.prompt : userText(c) }]
-  const allowed = c.job ? JOB_TOOLS : CHAT_TOOLS
+  // As in the app, run_data is offered only with a table, and runs sealed off.
+  const allowed = new Set(c.job ? JOB_TOOLS : CHAT_TOOLS)
+  if (!c.table) allowed.delete('run_data')
+  setSandboxHost({ run: runSealed, create: createSealed })
   const started = performance.now()
   let firstTokenMs: number | null = null
   let answer = ''
@@ -70,7 +76,8 @@ export async function runCase(c: Case, provider: Provider, opts: RunOpts = {}): 
         showSteps: () => ok,
         startJob: opts.startJob ?? (async () => ok),
         scheduleJob: async () => ok,
-        makeChart: (args) => chartFor(c, args)
+        makeChart: (args) => chartFor(c, args),
+        runData: dataRunner(() => tableFor(c), () => {})
       },
       maxRounds: 6,
       signal: AbortSignal.timeout(opts.timeoutMs ?? 120_000),
@@ -106,6 +113,12 @@ function counting(p: Provider, tokens: Tokens): Provider {
     },
     complete: (req) => p.complete(req)
   }
+}
+
+/** The case's table as the chat would hold it, for run_data. */
+function tableFor(c: Case) {
+  const table = c.table ? parseTable(c.table, 'sales.csv') : null
+  return table ? [table] : []
 }
 
 /** The app's own chart step, on the case's table: what the model gets back is exactly what it would in Otty. */

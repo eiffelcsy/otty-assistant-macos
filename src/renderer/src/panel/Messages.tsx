@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import type { AppInfo, Capture, EditDraft, MemoryNote, RewindPlan, ScreenContext, ToolChipInfo, Twist, UsedMemory } from '../../../shared/types'
+import type { AppInfo, Capture, EditDraft, MemoryNote, RewindPlan, ScreenContext, ToolChipInfo, Twist, UsedMemory, Worked } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
 import { HiddenSheet } from '../components/HiddenSheet'
 import { MenuButton } from '../components/MenuButton'
@@ -113,6 +114,31 @@ function FoldedText({ text }: { text: string }) {
           {open ? 'Show less' : 'Show all'}
         </button>
       )}
+    </div>
+  )
+}
+
+/** A quiet line under an answer whose numbers came from code (D-119): tap it to see how. */
+function HowWorked({ worked }: { worked: Worked[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="worked">
+      <button className="worked__line" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Icon name="calculator" />
+        <span>{t('How this was worked out')}</span>
+        <Icon name={open ? 'angle-small-up' : 'angle-small-down'} />
+      </button>
+      {open &&
+        worked.map((w, i) => {
+          // A fence longer than any run of backticks inside, so the code can't end its own block.
+          const fence = '`'.repeat(Math.max(3, ...(w.code.match(/`+/g) ?? []).map((run) => run.length + 1)))
+          return (
+            <div key={i} className="worked__run">
+              {w.explain && <p className="worked__explain">{w.explain}</p>}
+              <Markdown text={`${fence}js\n${w.code}\n${fence}`} />
+            </div>
+          )
+        })}
     </div>
   )
 }
@@ -472,6 +498,7 @@ export function AssistantMessage({
       {m.charts?.map((c, i) => (
         <DrawingCard key={i} kind="mermaid" code={c.code} chart={{ table: c.table }} host={{ done: !m.streaming, ask: (text) => ask(text) }} pebble={{ answerId: m.id, index: i }} />
       ))}
+      {m.worked?.length && !m.streaming ? <HowWorked worked={m.worked} /> : null}
       {m.steps && <StepCard answerId={m.id} card={m.steps} guiding={m.guiding} stuck={!m.streaming} />}
       {m.confirm && <ConfirmCard key={m.confirm.confirmId} {...m.confirm} />}
       {m.stopped && !m.error && <div className="msg__stopped">You stopped this answer.</div>}

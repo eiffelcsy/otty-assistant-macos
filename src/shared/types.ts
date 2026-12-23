@@ -487,6 +487,8 @@ export type ChatMessage =
       steps?: StepCard
       /** Charts drawn from the user's own data, with every number worked out by Otty (D-35). */
       charts?: ChartCard[]
+      /** Code run over the user's tables to work numbers out (D-119), for "How this was worked out". */
+      worked?: Worked[]
       /** Looks this answer started or scheduled, so Try again can offer to stop them (D-36). */
       jobs?: { id: string; title: string }[]
       /** A look-up's report, added by Otty at the end of the chat that asked for it (D-87). It has no question to try again. */
@@ -569,6 +571,13 @@ export interface EditDraft {
   text: string
   captures: Capture[]
   files: string[]
+}
+
+/** One run over the user's tables: which, why in a sentence, and the code. */
+export interface Worked {
+  table: string
+  explain: string
+  code: string
 }
 
 /** A chart under an answer. `code` is Mermaid that Otty wrote from the numbers, never the model. */
@@ -881,6 +890,8 @@ export type ChatEvent =
   | { type: 'job'; id: string; job: { id: string; title: string } }
   /** A chart of the user's data, worked out by Otty (D-35). */
   | { type: 'chart'; id: string; chart: ChartCard }
+  /** Code was run over the user's tables (D-119). */
+  | { type: 'worked'; id: string; worked: Worked }
   /** "Don't learn from this chat" changed. */
   | { type: 'learn'; on: boolean }
   /** A whole message added at the end, such as a look-up's report arriving in the chat that asked for it (D-87). */
