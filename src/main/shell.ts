@@ -11,6 +11,8 @@ import { pdfOf } from './draw'
 import { macHands } from './macHands'
 import { macMeaning } from './meaning'
 import { macSignals } from './moment'
+import { record } from '../core/hands'
+import { runProgram } from './programs'
 import { signalOtty } from './mood'
 import { askedNow, askFromPool, busyAsking, celebrate, dropQuestion, featureNotify, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
 import { readText } from './ocr'
@@ -50,6 +52,7 @@ export function macShell(brain: BrainApi): Shell {
   setShownChat(() => shownChat)
   let lastAsk: { id: string; question: unknown } | null = null
   let meaning: ReturnType<typeof macMeaning> | null = null
+  const recording = new Map<number, () => void>()
   return {
     info,
     send(to, channel, payload) {
@@ -93,6 +96,17 @@ export function macShell(brain: BrainApi): Shell {
     idleMs: async () => powerMonitor.getSystemIdleTime() * 1000,
     pace: async () => (powerMonitor.getSystemIdleTime() >= 60 && !powerMonitor.isOnBatteryPower() ? 'fast' : 'slow'),
     awake: updateAwake,
+    exec: (program, args, options, signal) => runProgram(Object.values(info.helpers), program, args, { ...options, signal }),
+    clicks: {
+      start(id, skipApps) {
+        const stop = record(info.pid, skipApps, (click) => brain.click(id, click), (why) => brain.clicksEnded(id, why))
+        recording.set(id, stop)
+      },
+      stop(id) {
+        recording.get(id)?.()
+        recording.delete(id)
+      }
+    },
     mac: { ...macHands, point: (found, words, risky, esc) => macHands.point!(found, words, risky, esc ? () => brain.pointEsc() : undefined) },
     meaning: { embed: (texts, lang, download) => (meaning ??= macMeaning(info.helpers.meaning)).embed(texts, lang, download) },
     async captureScreen() {

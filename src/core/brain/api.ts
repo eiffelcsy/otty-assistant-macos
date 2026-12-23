@@ -9,7 +9,7 @@ import { exportAll } from '../exportAll'
 import { closeStore } from '../store'
 import { docStore } from '../docs/hub'
 import { pendingFiles, remember } from '../files/registry'
-import { activityChanged, care, chat, door, eventStore, features, forgetAllChats, goals, jobs, morning, nudge, recipes, sandboxExit, sandboxMessage, scheduler, startServices, teach, tidyOldChats } from './brain'
+import { activityChanged, care, chat, clicked, clicksEnded, door, eventStore, features, forgetAllChats, goals, jobs, morning, nudge, recipes, sandboxExit, sandboxMessage, scheduler, startServices, teach, tidyOldChats } from './brain'
 import { answered, dropAsk, less, state } from './asks'
 import { kept } from './kept'
 import { shell } from './shell'
@@ -40,6 +40,8 @@ export const brainApi = {
   less,
   sandboxMessage,
   sandboxExit,
+  click: clicked,
+  clicksEnded,
   /** The brain's half of applying settings; the shell has done its own. */
   settingsApplied(u: SettingsUpdate) {
     if (u.rememberChats === false) void forgetAllChats()
@@ -91,4 +93,4 @@ export const brainApi = {
 export type BrainApi = typeof brainApi
 
 /** What the shell sends without waiting for an answer. */
-export const TOLD_BRAIN = new Set('start suspend woke recheck shellState answered sandboxMessage sandboxExit settingsApplied replay addToDraft addEvent teachDone teachCancel pointEsc'.split(' '))
+export const TOLD_BRAIN = new Set('start suspend woke recheck shellState answered sandboxMessage sandboxExit click clicksEnded settingsApplied replay addToDraft addEvent teachDone teachCancel pointEsc'.split(' '))

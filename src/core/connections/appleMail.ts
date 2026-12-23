@@ -1,6 +1,6 @@
 // D-108: Apple Mail, through one fixed script run by osascript with arguments only, never built from strings. It reads
 // the inboxes and makes drafts. It never sends. macOS asks once whether Otty may control Mail.
-import { execFile } from 'child_process'
+import { exec } from '../exec'
 import { body, clean, type Draft, type Mail, type MailQuery } from './mail'
 import { ConnectionError, LIMITS } from './types'
 
@@ -52,7 +52,7 @@ export const MAIL_CLOSED = 'Mail isn’t open, so I couldn’t look.'
 async function run(command: string, args: object, open: boolean): Promise<any> {
   if (process.platform !== 'darwin') throw new ConnectionError('Apple Mail only works on a Mac.', 'bad')
   const stdout = await new Promise<string>((resolve, reject) => {
-    execFile('osascript', ['-l', 'JavaScript', '-e', SCRIPT, command, JSON.stringify(args), open ? 'open' : 'running'], { timeout: LIMITS.connectMs, maxBuffer: 4_000_000 }, (err, out, stderr) => {
+    exec('osascript', ['-l', 'JavaScript', '-e', SCRIPT, command, JSON.stringify(args), open ? 'open' : 'running'], { timeout: LIMITS.connectMs, maxBuffer: 4_000_000 }, (err, out, stderr) => {
       if (err) reject(Object.assign(err, { stderr }))
       else resolve(String(out))
     })

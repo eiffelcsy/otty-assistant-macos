@@ -1,4 +1,4 @@
-import { execFile } from 'child_process'
+import { exec } from './exec'
 
 // Talk to Otty (D-98): `otty-voice` listens while the shortcut is held and turns it into words on this Mac. The words
 // go in the message box, and the user sends them: a voice never sends, and never answers a card. No electron here:
@@ -34,6 +34,6 @@ export function readHeard(stdout: string): Heard {
 
 export function listen(locales: string[], keys: string[]): Promise<Heard> {
   return new Promise((resolve) => {
-    execFile(helper(), [JSON.stringify({ locales, keys })], { timeout: TIMEOUT_MS, maxBuffer: 100_000 }, (err, out) => resolve(err ? { why: 'failed' } : readHeard(String(out))))
+    exec(helper(), [JSON.stringify({ locales, keys })], { timeout: TIMEOUT_MS, maxBuffer: 100_000 }, (err, out) => resolve(err ? { why: 'failed' } : readHeard(String(out))))
   })
 }

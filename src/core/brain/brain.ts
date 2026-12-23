@@ -1,4 +1,5 @@
-import { record as recordClicks } from '../hands'
+import type { Click } from '../routines/steps'
+import { setExec } from '../exec'
 import { PRIVATE_APPS } from '../act/risk'
 import { createTeach, namePrompt, readNames, type Redo } from '../routines/teach'
 import { routineStore } from '../routines/store'
@@ -575,6 +576,25 @@ function offerRecipe(typed: string, action?: string): void {
   }
 }
 
+/** The clicks the shell is hearing for Teach, by id. */
+const recording = new Map<number, { click: (click: Click) => void; end: (why: string) => void }>()
+let lastRecording = 0
+export const clicked = (id: number, click: Click): void => recording.get(id)?.click(click)
+export function clicksEnded(id: number, why: string): void {
+  recording.get(id)?.end(why)
+  recording.delete(id)
+}
+
+function recordClicks(onClick: (click: Click) => void, onEnd: (why: string) => void): () => void {
+  const id = ++lastRecording
+  recording.set(id, { click: onClick, end: onEnd })
+  shell().clicks.start(id, PRIVATE_APPS.source)
+  return () => {
+    recording.delete(id)
+    shell().clicks.stop(id)
+  }
+}
+
 // D-123: teaching Otty a routine. What the user sees while it watches is here; the menu bar's part is in `controls.ts`.
 function showWatching(count: number | null): void {
   shell().watching(count)
@@ -588,7 +608,7 @@ function showWatching(count: number | null): void {
 
 export const teach = createTeach({
   store: routineStore,
-  record: (onClick, onEnd) => recordClicks(shell().info.pid, PRIVATE_APPS.source, onClick, onEnd),
+  record: recordClicks,
   name: async (app, list) => {
     if (webOff()) return null
     const provider = activeProvider({ kind: 'question', what: t('Naming a routine you showed Otty') })
@@ -907,6 +927,14 @@ export function sandboxExit(id: number): void {
 
 /** What needs to know the shell, once it's plugged in. */
 export function plugBrain(): void {
+  setExec((program, args, { signal, ...options }, done) => {
+    void shell()
+      .exec(program, args, options, signal)
+      .then(
+        ({ error, out, err }) => done(error && Object.assign(new Error(error.message), error), out, err),
+        (e: Error) => done(e, '', '')
+      )
+  })
   /** Where `otty.db` lives (D-90 stage 2). */
   setDataFolder(shell().info.folder)
   // D-112: meaning is the Mac's here. Without it, recall searches words only.

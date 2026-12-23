@@ -1,4 +1,5 @@
-import { execFile, spawn } from 'child_process'
+import { spawn } from 'child_process'
+import { exec } from './exec'
 import type { ActResult } from './act/types'
 import type { Click } from './routines/steps'
 import type { FoundTarget, OcrLine, StepApp, StepTarget } from '../shared/types'
@@ -174,7 +175,7 @@ export function readWindow(skipPid: number, pid?: number, peek = false): Promise
 function ask(command: 'locate' | 'locate-many' | 'press' | 'watch' | 'read', request: object, timeout: number, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve) => {
     // Callback style rather than `promisify`, so the smoke harness's fake `execFile` works the same.
-    execFile(helper(), [command, JSON.stringify(request)], { timeout, maxBuffer: 600_000, signal }, (err, out) => resolve(err && command !== 'locate-many' ? '' : String(out ?? '')))
+    exec(helper(), [command, JSON.stringify(request)], { timeout, maxBuffer: 600_000, signal }, (err, out) => resolve(err && command !== 'locate-many' ? '' : String(out ?? '')))
   })
 }
 
