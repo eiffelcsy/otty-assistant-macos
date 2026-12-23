@@ -30,6 +30,7 @@ import { FindBar } from './FindBar'
 import { Onboarding } from './Onboarding'
 import { Settings, type SectionId } from './settings/Settings'
 import { Notebook } from './Notebook'
+import { Den } from '../den/Den'
 import { Home } from '../home/Home'
 import { Plans } from '../plans/Plans'
 import { Frame, useWidth, type Place } from '../frame/Frame'
@@ -40,8 +41,8 @@ import { DocPage } from '../docs/DocPage'
 import { DocsContext } from '../docs/context'
 import { loadSides, saveSides, toggleSides, type Sides } from '../frame/sides'
 
-type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'plans' | 'pouch' | 'doc'
-const VIEWS: readonly View[] = ['home', 'chat', 'settings', 'onboarding', 'history', 'logbook', 'notebook', 'calendar', 'plans', 'pouch']
+type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'plans' | 'pouch' | 'den' | 'doc'
+const VIEWS: readonly View[] = ['home', 'chat', 'settings', 'onboarding', 'history', 'logbook', 'notebook', 'calendar', 'plans', 'pouch', 'den']
 /** The screen this window showed before Refresh Otty reloaded it (sessionStorage lasts a reload, not a quit). */
 const SHOWN_KEY = 'otty.shown'
 function shownBefore(): View {
@@ -120,7 +121,10 @@ const TITLES: Partial<Record<string, string>> = {
   notebook: 'Notebook',
   calendar: 'Calendar',
   plans: 'Plans',
-  pouch: 'Pouch'
+  pouch: 'Pouch',
+  get den() {
+    return t('Den')
+  }
 }
 
 /** Once the window is at the glide's size and a frame has been drawn there, tell main (and then go on). */
@@ -436,7 +440,7 @@ export function Panel() {
         if (p.files?.length) return navRef.current.feed(p.files)
         take(p, !!p.add)
         setView((v) => {
-          if (v !== 'history' && v !== 'logbook' && v !== 'doc') return v
+          if (v !== 'history' && v !== 'logbook' && v !== 'doc' && v !== 'den') return v
           setStack([])
           return 'chat'
         })
@@ -456,8 +460,8 @@ export function Panel() {
       // The frame's keys (Spec 05): ⌘1–⌘4 screens, ⌘, Settings, ⌘N new chat, ⌘[ back, ⌃⌘S the sidebar, F6 the columns.
       const nav = navRef.current
       if (e.metaKey && !e.shiftKey && !e.altKey && settingsRef.current?.onboarded) {
-        const to = ({ '1': 'home', '2': 'chat', '3': 'logbook', '4': 'notebook', '5': 'calendar', '6': 'pouch', '7': 'plans', ',': 'settings' } as const)[e.key as '1']
-        if (to && !e.ctrlKey) {
+        const to = ({ '1': 'home', '2': 'chat', '3': 'logbook', '4': 'notebook', '5': 'calendar', '6': 'pouch', '7': 'plans', '8': 'den', ',': 'settings' } as const)[e.key as '1' | '8']
+        if (to && !e.ctrlKey && (to !== 'den' || settingsRef.current.den)) {
           e.preventDefault()
           return nav.go(to)
         }
@@ -734,7 +738,7 @@ export function Panel() {
 
   const chatsAsColumn = settings.rememberChats && columns(width, true).list
   // Chats is a column beside the chat when there's room, and a page over it when there isn't.
-  const shown = view === 'history' && chatsAsColumn ? 'chat' : view
+  const shown = view === 'history' && chatsAsColumn ? 'chat' : view === 'den' && !settings.den ? 'home' : view
   const place: Place = shown === 'history' ? 'chats' : shown === 'doc' ? 'pouch' : shown
   const pushed = (stack.length > 0 && shown !== 'chat') || (shown === 'plans' && goalId !== null)
   const title = shown === 'chat' ? (messages.length ? 'Chat' : 'New chat') : shown === 'doc' ? t('Document') : shown === 'plans' ? t('Plans') : TITLES[shown]!
@@ -812,10 +816,11 @@ export function Panel() {
             roomy={roomy}
             onResize={() => void window.otty.setWindowState(roomy ? 'shrink' : 'expand')}
             noChats={!settings.rememberChats}
+            noDen={!settings.den}
             menuExtras={menuExtras}
             actions={shown === 'doc' ? <div className="doc-head" ref={setDocActions} /> : chatActions}
             titleNode={shown === 'doc' ? <div className="doc-head__title" ref={setDocTitle} /> : undefined}
-            cove={shown === 'home' || (shown === 'chat' && messages.length === 0) ? 'full' : 'wash'}
+            cove={shown === 'home' || shown === 'den' || (shown === 'chat' && messages.length === 0) ? 'full' : 'wash'}
             list={chatsAsColumn ? <History onOpen={() => go('chat')} focusSearch={searchFocus} keep={settings.keepChats} shown={shown === 'chat'} /> : undefined}
             listHere={shown === 'chat'}
           >
@@ -992,6 +997,7 @@ export function Panel() {
             )}
             {shown === 'calendar' && <Calendar band={bandFor(width)} />}
             {shown === 'pouch' && <Pouch band={bandFor(width)} onAsk={(file) => navRef.current.feed([file])} onOpenDoc={openDoc} onOpenChat={(chatId, answerId) => void window.otty.openChat(chatId, answerId).then(() => go('chat'))} />}
+            {shown === 'den' && <Den />}
             {shown === 'doc' && (
               <DocPage key={docId} id={docId} width={width} beside={width >= 980} titleSlot={docTitle} actionsSlot={docActions} messages={messages} busy={busy} paused={settings.workPaused} />
             )}
@@ -1027,6 +1033,7 @@ export function Panel() {
                     go('plans')
                     setGoalId(id ?? null)
                   }}
+                  onOpenDen={settings.den ? () => go('den') : undefined}
                   onPractise={() => {
                     setPractise(true)
                     push('notebook')

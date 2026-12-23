@@ -12,6 +12,7 @@ import { turnNote, withNote } from '../language'
 import { runLoop } from '../loop'
 import { ToolPause } from '../pause'
 import type { PolicyRun } from '../policy'
+import { denDid } from '../den'
 import { count } from '../usage'
 import { JOB_TOOLS } from '../toolSafety'
 import { jobPrompt } from '../prompts'
@@ -843,6 +844,7 @@ export class JobRunner {
     const resultThread = mine ? mine.thread : inChat ? job.sourceThread! : await this.saveReport(job, report)
     await this.change(job, { status: 'done', ...(resultThread ? { resultThread } : {}), partial: supervisor.reached !== null, waitUrl: null })
     count('jobs')
+    denDid('lookup')
     await this.store.clearSteps(job.id)
     for (const part of await this.partsOf(job.id)) await this.store.clearSteps(part.id)
     this.deps.onChange(true)

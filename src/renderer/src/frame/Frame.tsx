@@ -4,6 +4,7 @@ import { Cove } from '../components/Cove'
 import { Icon } from '../components/Icon'
 import { T, ebb, glide, swell } from '../lib/motion'
 import { Otter } from '../components/Otter'
+import { t } from '../../../shared/i18n'
 import { PauseButton } from '../components/PauseButton'
 import { columns, sameLayout, type Band, bandFor } from './bands'
 import { LIST_HIDE, LIST_MAX, LIST_MIN, NAV_FOLD, NAV_MAX, NAV_MIN, SIDES, canToggle, clamp, sideWidths, sidesOpen, toggleSides, type Sides } from './sides'
@@ -12,7 +13,7 @@ import { LIST_HIDE, LIST_MAX, LIST_MIN, NAV_FOLD, NAV_MAX, NAV_MIN, SIDES, canTo
 // decides where each part goes. Under 640 one screen at a time with a screen menu; from 640 a 72 px rail; from 712 a
 // list column beside the main one; from 980 a 216 px sidebar. Nothing here measures anything but its own width. The sidebar and the list can be sized by their edges, and folded by the sidebar button (Spec 09).
 
-export type Place = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'plans' | 'pouch' | 'settings'
+export type Place = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'plans' | 'pouch' | 'den' | 'settings'
 
 interface NavItem {
   place: Place
@@ -30,7 +31,15 @@ export const NAV: NavItem[] = [
   { place: 'notebook', label: 'Notebook', icon: 'notebook', keys: '⌘4' },
   { place: 'calendar', label: 'Calendar', icon: 'calendar', keys: '⌘5' },
   { place: 'pouch', label: 'Pouch', icon: 'pouch', keys: '⌘6' },
-  { place: 'plans', label: 'Plans', icon: 'bullseye', keys: '⌘7' }
+  { place: 'plans', label: 'Plans', icon: 'bullseye', keys: '⌘7' },
+  {
+    place: 'den',
+    get label() {
+      return t('Den')
+    },
+    icon: 'den',
+    keys: '⌘8'
+  }
 ]
 
 /** The rail and sidebar: Chats is the chat screen there, with its list beside it (Spec 05). */
@@ -80,6 +89,8 @@ export interface FrameProps {
   listHere?: boolean
   /** With Remember my chats off there's no list of chats to go to. */
   noChats?: boolean
+  /** With Otty’s den switched off (D-124) it isn’t anywhere. */
+  noDen?: boolean
   /** The window's state (D-65): roomy windows have traffic lights in the nav and a 52 px header. */
   roomy?: boolean
   /** Expand to the roomy window, or Shrink back. */
@@ -424,7 +435,7 @@ function ScreenMenu(p: FrameProps) {
             animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: T.quick, ease: glide } }}
             exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.16, ease: ebb } }}
           >
-            {NAV.filter((n) => !(p.noChats && n.place === 'chats')).map((n) => (
+            {NAV.filter((n) => !(p.noChats && n.place === 'chats') && !(p.noDen && n.place === 'den')).map((n) => (
               <button
                 key={n.place}
                 role="menuitem"
@@ -476,7 +487,7 @@ function Nav({ kind, edge, ...p }: FrameProps & { kind: 'rail' | 'sidebar'; edge
         )}
       </button>
       <div className="frame__nav-items">
-        {RAIL.map((n) => (
+        {RAIL.filter((n) => !(p.noDen && n.place === 'den')).map((n) => (
           <NavButton
             key={n.place}
             item={n}

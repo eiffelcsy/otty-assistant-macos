@@ -1,6 +1,7 @@
 import type { OttyApi, SettableKey, SettingsUpdate } from './types'
 import { MAX_PAGE_HTML, PAGE_SIZES } from './page'
 import { PICTURE_SERVICES } from './pictures'
+import { PROMISE_CHARS } from './den'
 import { validTiles } from './tiles'
 import { validWidgets } from './homeWidgets'
 import { cleanShelf } from './pebbles'
@@ -96,7 +97,8 @@ export const SETTABLE = {
   myTiles: validTiles,
   homeWidgets: validWidgets,
   petMode: oneOf('roam', 'pool', 'quiet'),
-  petCaretPeek: bool
+  petCaretPeek: bool,
+  den: bool
 } as const satisfies Record<SettableKey, Guard>
 
 /**
@@ -334,7 +336,14 @@ export const CHANNELS = {
   'bubble:feed': { method: 'feedOtty', views: ['bubble'], args: [list(id, 5)] },
   'bubble:feed-text': { method: 'feedOttyText', views: ['bubble'], args: [text(200_000)] },
   'pet:interact': { method: 'petInteract', send: true, views: ['bubble', 'panel'], args: [oneOf('pat', 'tickle', 'poke', 'feed-over', 'feed-leave', 'feed-drop', 'carry-start', 'carry-end', 'greet', 'listen')] },
-  'pet:recall': { method: 'petRecall', views: ['bubble', 'panel'], args: [] }
+  'pet:recall': { method: 'petRecall', views: ['bubble', 'panel'], args: [] },
+  // D-124: Otty's den (`ipc/den.ts`).
+  'den:get': { method: 'den', views: PANEL, args: [] },
+  'den:eat': { method: 'feedDen', views: PANEL, args: [] },
+  'den:promise': { method: 'addPromise', views: PANEL, args: [text(PROMISE_CHARS), bool] },
+  'den:tick': { method: 'tickPromise', views: PANEL, args: [id, bool] },
+  'den:drop': { method: 'dropPromise', views: PANEL, args: [id] },
+  'den:reset': { method: 'resetDen', views: PANEL, args: [] }
 } as const satisfies Record<string, ChannelSpec>
 
 export type Channel = keyof typeof CHANNELS

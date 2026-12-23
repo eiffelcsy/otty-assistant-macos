@@ -7,6 +7,7 @@ import type { ServiceId } from './services'
 import type { HotkeySetting } from './hotkeys'
 import type { MyTile } from './tiles'
 import type { HomeWidget } from './homeWidgets'
+import type { DenPage } from './den'
 import type { OttyMoodSnapshot, PetInteraction } from './ottyMood'
 import type { PetMode, PetStateSnapshot } from './ottyPet'
 
@@ -313,6 +314,8 @@ export interface PublicSettings {
   petMode?: PetMode
   /** Whether Otty peeks out near the text caret while typing. */
   petCaretPeek?: boolean
+  /** Otty’s den (D-124). */
+  den: boolean
   askHotkey: string
   snapHotkey: string
   screenHotkey: string
@@ -485,6 +488,7 @@ export type SettableKey =
   | 'homeWidgets'
   | 'petMode'
   | 'petCaretPeek'
+  | 'den'
 
 export interface Permissions {
   platform: string
@@ -763,7 +767,7 @@ export interface WindowGlide {
 }
 
 /** What the app menu asks the Otty window to do on its own screen (D-65); navigation lives in the renderer (D-64). */
-export type FrameCommand = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'settings' | 'new' | 'sidebar' | 'find' | 'attach' | 'help'
+export type FrameCommand = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'den' | 'settings' | 'new' | 'sidebar' | 'find' | 'attach' | 'help'
 
 /** The Logbook's views (D-63, Spec 04). The last three are the "Looking for…" ones. */
 export type LogView = 'wait' | 'next' | 'all' | 'sent' | 'changed' | 'noted'
@@ -1590,6 +1594,13 @@ export interface OttyApi {
   sayAnswer(index: number | null): Promise<void>
   /** The box's height, so the window fits its words. */
   sayHeight(height: number): void
+  // D-124: Otty's den. Null while it's switched off.
+  den(): Promise<DenPage | null>
+  feedDen(): Promise<DenPage | null>
+  addPromise(words: string, everyDay: boolean): Promise<DenPage | null>
+  tickPromise(id: string, on: boolean): Promise<DenPage | null>
+  dropPromise(id: string): Promise<DenPage | null>
+  resetDen(): Promise<DenPage | null>
 }
 
 /** A word or phrase saved to practise. */

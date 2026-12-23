@@ -1,0 +1,448 @@
+/* Otty's den (D-124): the cove close to the water, so the horizon sits high and the water is most of the screen. */
+.frame__main--cove:has(.den) > .cove {
+  --horizon: 168px;
+}
+.den {
+  container: den / inline-size;
+  overflow-y: auto;
+}
+.den__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'story' 'stage' 'promises' 'keepsakes';
+  gap: var(--s-3);
+  align-content: start;
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  margin-top: var(--header-h);
+  padding: var(--s-2) var(--s-page) var(--s-4);
+  box-sizing: border-box;
+}
+/* The cards sit low, on deeper water than the cove's glass is measured on, so theirs is thicker. */
+.frame__main--full .den__glass {
+  background: color-mix(in srgb, var(--cove-solid) 74%, transparent);
+  backdrop-filter: var(--cove-frost);
+  box-shadow: var(--cove-lift);
+  color: var(--text);
+}
+
+.den__story-btn {
+  grid-area: story;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--s-1h);
+  height: 32px;
+  padding: 0 var(--s-3);
+  border: none;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.den__stage {
+  grid-area: stage;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-4);
+  min-height: 300px;
+  z-index: 1;
+  touch-action: pan-y;
+}
+.den__otty {
+  position: relative;
+  width: 180px;
+}
+/* The hero's Otty, here in the flow of the stage and larger. */
+.den__otty .cove-otty,
+.frame__main--cove:has(> .health) .den__otty .cove-otty {
+  position: relative;
+  display: block;
+  top: auto;
+  left: auto;
+  translate: none;
+  width: 100%;
+}
+.den__otty[data-swimming] .cove-otty {
+  visibility: hidden;
+}
+.den__ring {
+  top: 72%;
+}
+.den__swimmer {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+.den__facing {
+  display: block;
+  position: relative;
+}
+.den__facing--right {
+  transform: scaleX(-1);
+}
+.den__facing .pool__swap {
+  display: block;
+}
+.den__carried {
+  position: absolute;
+  left: 12%;
+  top: 34%;
+  width: 36px;
+}
+.den__tossed {
+  position: absolute;
+  left: calc(50% - 20px);
+  top: calc(60% - 20px);
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+}
+.den__arc {
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+.den__splash {
+  position: absolute;
+  left: -30px;
+  top: 22px;
+  width: 100px;
+}
+/* A happy spin for a kept promise: two names, so each tick plays again. */
+.den--spin1 .den__otty .cove-otty__body {
+  animation: den-spin-a var(--t-drift) var(--swell);
+}
+.den--spin0 .den__otty .cove-otty__body {
+  animation: den-spin-b var(--t-drift) var(--swell);
+}
+@keyframes den-spin-a {
+  to { transform: rotateY(360deg); }
+}
+@keyframes den-spin-b {
+  to { transform: rotateY(360deg); }
+}
+
+.den__dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+}
+.den__basket {
+  display: flex;
+  justify-content: center;
+  gap: var(--s-1);
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.den__snack {
+  display: block;
+  width: 32px;
+  cursor: grab;
+}
+.den__buttons {
+  display: flex;
+  gap: var(--s-2);
+  padding: var(--s-2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.den__button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--text);
+  font-size: var(--i-xl);
+  transition: background var(--t-quick) var(--glide), transform var(--t-tap) var(--glide);
+}
+.den__button .icon--own {
+  width: 22px;
+  height: 22px;
+}
+.den__button:hover:not(:disabled) {
+  background: var(--fill-strong);
+}
+.den__button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.den__button:disabled {
+  color: var(--text-2);
+  opacity: 0.5;
+}
+
+.den__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+.den__keepsakes {
+  grid-area: keepsakes;
+}
+.den__promises {
+  grid-area: promises;
+}
+.den__head {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--text-2);
+}
+.den__shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.den__keepsake {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: var(--s-0);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+}
+.den__keepsake:hover,
+.den__keepsake[aria-pressed='true'] {
+  background: var(--fill-strong);
+}
+.den__keepsake .shell {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Not found yet: its shape, faint, like a hollow in the sand. */
+.den__keepsake--locked .shell {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+.den__keepsake--new .shell {
+  animation: den-shine var(--t-camera) var(--swell) 2;
+}
+@keyframes den-shine {
+  50% { filter: brightness(1.35) drop-shadow(0 0 6px var(--straw)); transform: scale(1.12) rotate(-6deg); }
+}
+.den__words {
+  display: flex;
+  flex-direction: column;
+  min-height: 40px;
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+.den__words span {
+  color: var(--text-2);
+}
+
+.den__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.den__promise {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 32px;
+}
+.den__promise label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.den__promise-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.den__promise input:checked + .den__promise-text {
+  color: var(--text-2);
+}
+.den__daily {
+  flex: none;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.den__drop {
+  opacity: 0;
+}
+.den__promise:hover .den__drop,
+.den__promise:focus-within .den__drop {
+  opacity: 1;
+}
+.den__add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.den__add-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+.den__input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+}
+.den__input::placeholder {
+  color: var(--text-2);
+}
+.den__every {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-small);
+}
+
+.den__veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  background: rgba(34, 31, 32, 0.3);
+}
+/* A floating card is solid, like a menu, so its words never depend on the painting. */
+.den__sheet {
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--elev-3);
+  color: var(--text);
+}
+.den__sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.den__stats,
+.den__story {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.den__stats {
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--brand-soft);
+}
+.den__story li {
+  display: flex;
+  gap: var(--s-3);
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--hairline);
+}
+.den__story time {
+  flex: none;
+  width: 108px;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+.den__story span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.den__none {
+  margin: 0;
+  color: var(--text-2);
+}
+
+/* The shells: three tones from one colour, a lit edge and a soft shadow. */
+.shell__light { stop-color: color-mix(in srgb, var(--shell) 18%, white); }
+.shell__base { stop-color: color-mix(in srgb, var(--shell) 55%, var(--straw)); }
+.shell__deep { stop-color: color-mix(in srgb, var(--shell) 72%, var(--shadow-ink)); }
+.shell__shadow { fill: var(--shadow-ink); opacity: 0.18; }
+.shell__body { stroke: color-mix(in srgb, var(--shell) 50%, var(--shadow-ink)); stroke-width: 1; stroke-linejoin: round; }
+.shell__dark, .shell__lit { fill: none; stroke-linecap: round; }
+.shell__dark { stroke: color-mix(in srgb, var(--shell) 55%, var(--shadow-ink)); stroke-width: 1.2; opacity: 0.6; }
+.shell__lit { stroke: white; stroke-width: 1.6; opacity: 0.65; }
+.shell--glass .shell__body { fill-opacity: 0.88; }
+
+/* On the glass, whichever it is: the paper field would show as a grey block on dark glass in the light theme. */
+.den .check:not(:checked) {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 45%, transparent);
+}
+.den .check:not(:checked):focus-visible {
+  box-shadow: inset 0 0 0 1.5px currentColor, var(--ring);
+}
+
+@container den (min-width: 700px) {
+
+  .den__layout {
+    grid-template-columns: minmax(196px, 248px) minmax(0, 1fr) minmax(196px, 248px);
+    grid-template-areas: 'story story story' 'keepsakes stage promises';
+    align-items: end;
+    min-height: calc(100% - var(--header-h));
+    box-sizing: border-box;
+    grid-template-rows: auto 1fr;
+  }
+  .den__otty {
+    width: 240px;
+  }
+  .den__stage {
+    align-self: stretch;
+  }
+}
+@container den (min-width: 700px) and (max-width: 759px) {
+  .den__otty {
+    width: 200px;
+  }
+}
+/* A wide column draws the painting taller, so the far shore can sit lower. */
+.frame--medium .frame__main--cove:has(.den) > .cove,
+.frame--wide .frame__main--cove:has(.den) > .cove,
+.frame--rail .frame__main--cove:has(.den) > .cove {
+  --horizon: 224px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .den .cove-otty__body,
+  .den__keepsake--new .shell {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .frame__main--full .den__glass {
+    background: var(--cove-solid);
+    backdrop-filter: none;
+  }
+}

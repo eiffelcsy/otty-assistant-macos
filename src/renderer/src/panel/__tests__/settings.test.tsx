@@ -22,7 +22,7 @@ const base: PublicSettings = {
   picturesModel: '',
   picturesAddress: '',
   picturesReady: false,
-  showBubble: true,
+  showBubble: true, den: true,
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space', talkHotkey: 'Control+Alt+T',

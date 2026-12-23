@@ -2,6 +2,27 @@
 // they sit with the rounded UIcons. `Icon` draws them by name, so a glyph name from main needs nothing else.
 
 export const GLYPHS: Record<string, React.ReactNode> = {
+  // Otty's den (D-124): an arch over water.
+  den: (
+    <>
+      <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+      <path d="M9 15v-3a3 3 0 0 1 6 0v3" />
+      <path d="M3 19.500c1.500 1.300 3 1.300 4.500 0s3-1.300 4.500 0 3 1.300 4.500 0 3-1.300 4.500 0" />
+    </>
+  ),
+  // A scallop to toss, and a clam to share.
+  shell: (
+    <>
+      <path d="M12 20 8.500 18.500C4.500 16 3 13 3.500 10a3 3 0 0 1 3-3 3.200 3.200 0 0 1 5.500-2 3.200 3.200 0 0 1 5.500 2 3 3 0 0 1 3 3c.500 3-1 6-5 8.500Z" />
+      <path d="M12 19V6.500M11 19 7 8.500M13 19l4-10.500" />
+    </>
+  ),
+  snack: (
+    <>
+      <path d="M3 13h18c0 4.500-4 7-9 7s-9-2.500-9-7Z" />
+      <path d="M6 13c0-3 1.700-5 4-5s4 2 4 5M13 9.500c.600-.900 1.500-1.500 2.500-1.500 1.900 0 3 2.200 3 5" />
+    </>
+  ),
   // Show me (D-94): an otter's paw print, a pad and four toes. The pointing paw itself is painted art (owed).
   paw: (
     <>

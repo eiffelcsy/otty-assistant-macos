@@ -30,6 +30,7 @@ import type {
   PublicSettings,
   SentItem
 } from '../../src/shared/types'
+import type { DenPage } from '../../src/shared/den'
 import { setUiLanguage, t } from '../../src/shared/i18n'
 import { DocStore, MemoryDocs } from '../../src/core/docs/store'
 import { PAGE_SIZES, pageDocument } from '../../src/shared/page'
@@ -45,7 +46,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)logbook-why|memory-why|rewind-day|rewind-done|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=den|den-compact|den-roomy|den-night|den-story|den-new|den-promises|chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)logbook-why|memory-why|rewind-day|rewind-done|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -62,7 +63,7 @@ const clickWhenThere = (sel: string, tries = 40): void => {
 // D-74: `&time=dawn|day|golden|night` pins the cove's painting (and Home's greeting) by moving the clock to that hour.
 const HOURS: Record<string, number> = { dawn: 6, day: 14, golden: 17, night: 21 }
 // Spec 13: the pool's scenes are at day, and pool-night at night, unless `&time=` says otherwise.
-const pinned = HOURS[q.get('time') ?? (scene === 'pool-night' ? 'night' : scene.startsWith('pool') ? 'day' : '')]
+const pinned = HOURS[q.get('time') ?? (scene === 'pool-night' || scene === 'den-night' ? 'night' : scene.startsWith('pool') ? 'day' : '')]
 if (pinned !== undefined) {
   const Real = Date
   const at = new Real()
@@ -126,7 +127,14 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   goal: [900, 720],
   'goal-behind': [420, 720],
   recipe: [900, 720],
-  'recipe-paused': [420, 720]
+  'recipe-paused': [420, 720],
+  den: [900, 720],
+  'den-night': [900, 720],
+  'den-story': [900, 720],
+  'den-new': [900, 720],
+  'den-promises': [900, 720],
+  'den-compact': [420, 720],
+  'den-roomy': [1280, 800]
 }
 const size: [number, number] | undefined = FRAME_SIZES[scene]
 if (root && (q.get('w') || size)) root.style.width = `${Number(q.get('w') ?? size?.[0])}px`
@@ -158,6 +166,33 @@ const pickupSample = (() => {
   }
 })()
 
+// D-124: Otty's den. `den-new` is a den with nothing in it yet.
+const DEN_NEW = scene === 'den-new'
+let denSnacks = DEN_NEW ? 0 : 3
+let denPromises: DenPage['promises'] = DEN_NEW
+  ? []
+  : [
+      { id: '1', text: 'A walk by the water', everyDay: true, kept: scene === 'den-promises' },
+      { id: '2', text: '飲一大杯水', everyDay: false, kept: false },
+      ...(scene === 'den-promises' ? [{ id: '3', text: 'Twenty pages of the book about river otters', everyDay: false, kept: false }] : [])
+    ]
+const denAt = (days: number) => Date.now() - days * 864e5
+const denPage = (): DenPage => ({
+  keepsakes: DEN_NEW ? [] : (['question', 'highlight', 'snip', 'file', 'lookup', 'goal', 'word', 'keep', 'promise'] as const).map((id, i) => ({ id, at: denAt(400 - i * 30), fresh: id === 'promise' })),
+  snacks: denSnacks,
+  promises: denPromises,
+  story: DEN_NEW
+    ? []
+    : [
+        { kind: 'keepsake', id: 'promise', at: denAt(2) },
+        { kind: 'year', years: 1, at: denAt(35) },
+        { kind: 'goal', title: 'Hand in the thesis draft', at: denAt(60) },
+        { kind: 'month', at: denAt(370) },
+        { kind: 'keepsake', id: 'question', at: denAt(400) }
+      ],
+  stats: DEN_NEW ? { words: 0, kept: 0, lookups: 0, promises: 0 } : { words: 12, kept: 4, lookups: 1, promises: 9 }
+})
+
 // ROADMAP 5.5: `&ui=zh` draws any scene in Traditional Chinese.
 const uiShown = q.get('ui') === 'zh' ? 'zh-Hant' : 'en'
 setUiLanguage(uiShown)
@@ -181,6 +216,7 @@ const settings: PublicSettings = {
   showBubble: true,
   petMode: 'roam',
   petCaretPeek: false,
+  den: q.get('den') !== 'off',
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space',
@@ -1716,6 +1752,12 @@ const api: OttyApi = {
   onBubbleLook: () => () => {},
   petInteract: () => {},
   petRecall: noop,
+  den: async () => denPage(),
+  feedDen: async () => ((denSnacks = Math.max(0, denSnacks - 1)), denPage()),
+  addPromise: async (words, everyDay) => (denPromises.push({ id: String(denPromises.length + 9), text: words, everyDay, kept: false }), denPage()),
+  tickPromise: async (id, on) => ((denPromises = denPromises.map((p) => (p.id === id ? { ...p, kept: on } : p))), denPage()),
+  dropPromise: async (id) => ((denPromises = denPromises.filter((p) => p.id !== id)), denPage()),
+  resetDen: async () => denPage(),
   onOttyMood: (cb) => {
     const base = {
       mood: scene === 'pool-working' ? 'working' : scene === 'pool-waiting' ? 'waiting' : scene === 'pool-paused' ? 'sleepy' : 'idle',
@@ -1752,6 +1794,8 @@ const api: OttyApi = {
   onFrameCommand: (cb) => {
     if (scene.startsWith('home')) setTimeout(() => cb('home'), 120)
     if (scene.startsWith('calendar')) setTimeout(() => cb('calendar'), 120)
+    if (scene.startsWith('den')) setTimeout(() => cb('den'), 120)
+    if (scene === 'den-story') setTimeout(() => clickWhenThere('.den__story-btn'), 300)
     if (scene.startsWith('pouch') || scene.startsWith('deck') || scene.startsWith('sheet') || (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') || scene === 'steps-kept') setTimeout(() => cb('pouch'), 120)
     return () => {}
   },

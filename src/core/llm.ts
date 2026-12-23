@@ -41,6 +41,7 @@ import { undoLink } from './connections/writes'
 import { appleMailOpen } from './connections/appleMail'
 import { runLoop } from './loop'
 import { begin, canUndo, type Agreed, type Ledger } from './ledger'
+import { denDid } from './den'
 import { count } from './usage'
 import type { ToolContext } from './tools'
 import { happened, spent } from './runs/log'
@@ -658,6 +659,10 @@ export class ChatSession {
   private async run(thread: Thread, turn: Turn, reasoning?: 'normal'): Promise<void> {
     const { prompt: text, captures, app, files, language, home, resend } = turn
     count('questions')
+    denDid('question')
+    if (captures.some((c) => c.context.kind === 'text')) denDid('highlight')
+    if (captures.some((c) => c.context.kind === 'image')) denDid('snip')
+    if (files?.length) denDid('file')
     const id = randomUUID()
     const cause = happened({ kind: 'asked', runKind: 'chat', runId: id, chatId: thread.id, detail: '' })
     const abort = new AbortController()

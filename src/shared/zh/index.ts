@@ -2,6 +2,7 @@ import { best } from './best'
 import { connect } from './connect'
 import { data } from './data'
 import { day } from './day'
+import { den } from './den'
 import { engine } from './engine'
 import { folders } from './folders'
 import { hands } from './hands'
@@ -20,4 +21,4 @@ import { why } from './why'
 import { writing } from './writing'
 
 /** Every line of the app in Traditional Chinese, by its English. One file per area; `i18n.test.ts` checks them. */
-export const ZH: Record<string, string> = { ...best, ...connect, ...data, ...day, ...engine, ...folders, ...hands, ...make, ...office, ...pictures, ...plans, ...pouch, ...recall, ...research, ...sandbox, ...settings, ...sheets, ...slides, ...why, ...writing }
+export const ZH: Record<string, string> = { ...best, ...connect, ...data, ...day, ...den, ...engine, ...folders, ...hands, ...make, ...office, ...pictures, ...plans, ...pouch, ...recall, ...research, ...sandbox, ...settings, ...sheets, ...slides, ...why, ...writing }
