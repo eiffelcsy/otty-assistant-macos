@@ -61,7 +61,7 @@ import { maskSecrets } from '../shared/secrets'
 import { LOOKUP_PLACES } from '../shared/services'
 import { t, uiLanguage } from '../shared/i18n'
 import type { Thread } from '../core/store'
-import { askedNow, askFromPool, busyAsking, dropQuestion, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
+import { askedNow, askFromPool, busyAsking, celebrate, dropQuestion, featureNotify, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
 import { morningLine, reportLine } from '../core/say'
 import { createDoor } from '../core/attention'
 import { MemoryOffers, SqliteOffers } from '../core/attention/offers'
@@ -76,7 +76,7 @@ import { localDay } from '../shared/morning'
 import type { LogSources } from '../core/logbook'
 import type { HomeSources } from '../core/home'
 import type { HomeWidget } from '../shared/homeWidgets'
-import type { CalendarItem } from '../shared/types'
+import type { CalendarItem, FeatureWidget } from '../shared/types'
 import { serviceAt, serviceById } from '../shared/services'
 import { getPanel, openPanel, sayLineNow, shownWindows, getBubble, getQuick } from './windows'
 import { refreshAll } from '../core/connections'
@@ -85,6 +85,8 @@ import { setOpener } from '../core/connections/oauth'
 import { setHandsHelper } from '../core/hands'
 import { plugSandbox } from './sandboxOnMac'
 import { setVoiceHelper } from '../core/talk'
+import { createFeatureHost } from '../core/features/host'
+import { featureStore } from '../core/features/hub'
 
 // D-45: the chat, the jobs and the stores around them, made once. Windows, menus and IPC reach them from here.
 
@@ -677,6 +679,36 @@ export const nudge = createNudge({
   }
 })
 
+/** D-55: your features, run sealed off. This is all they reach. */
+export const features = createFeatureHost({
+  store: featureStore,
+  scheduler,
+  paused: () => Boolean(settings.getStored().workPaused),
+  notify: featureNotify,
+  cheer: () => celebrate(),
+  changed: () => getPanel()?.webContents.send('features:changed'),
+  calendarToday: async () => (await todaysEvents(Date.now())).map((e) => ({ title: e.title, start: e.start, end: e.end, allDay: e.allDay })),
+  ask: async (question, name) => {
+    if (overCap() || settings.getStored().workPaused) throw new Error('Otty can’t be asked right now.')
+    const out = await activeProvider({ kind: 'feature', what: name }).complete({
+      messages: [{ role: 'user', content: `A small tool of mine called “${name}” asks:\n${question}\n\nAnswer briefly, in plain text.` }],
+      maxTokens: 600,
+      reasoning: 'least'
+    })
+    return out.text
+  }
+})
+
+/** Home's widgets from features that have one. */
+export async function featureWidgets(): Promise<FeatureWidget[]> {
+  const on = settings.getStored().homeWidgets
+  const rows = featureStore()
+    .list()
+    .filter((f) => f.state === 'on' && on.includes(`feature:${f.id}`))
+  const drawn = await Promise.all(rows.map(async (f) => ({ id: f.id, name: f.name, icon: f.icon, tree: await features.home(f.id) })))
+  return drawn.flatMap((w) => (w.tree ? [{ ...w, tree: w.tree }] : []))
+}
+
 // The pool's speech box steps aside for the chat on show, whose card asks the same question (D-87).
 setShownChat(() => chat.threadId)
 
@@ -706,6 +738,8 @@ export async function forgetAllChats(): Promise<void> {
   recipes.forgetChats()
   forgetHidden()
   forgetFiles()
+  // A preview never added is part of its chat.
+  for (const f of featureStore().list()) if (f.state === 'draft') features.remove(f.id)
   forgetReplaced()
   pictureShelf.clear()
 }
@@ -782,6 +816,7 @@ export function startServices(): void {
   nudge.check()
   recipes.check()
   goals.check()
+  void features.start()
   startIndexing(
     scheduler,
     () => settings.getStored().rememberChats,

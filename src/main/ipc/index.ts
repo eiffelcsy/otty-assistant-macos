@@ -6,6 +6,7 @@ import { registerPouch } from './pouch'
 import { registerPlans } from './plans'
 import { registerDen } from './den'
 import { registerDocs } from './docs'
+import { registerFeatures } from './features'
 import { registerConnections } from './connections'
 import { registerFolders } from './folders'
 import { registerSettings } from './settings'
@@ -26,6 +27,7 @@ export function registerIpc(): void {
   registerWhy()
   registerWriting()
   registerDocs()
+  registerFeatures()
   registerBackup()
   registerDen()
   registerWindows()

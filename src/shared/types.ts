@@ -1,6 +1,7 @@
 import type { TeachSave } from './routines'
 import type { PebbleKind, PebbleSource } from './pebbles'
 import type { GoalDraft, NewRecipe, PlansPage, RecipeCardLines } from './plans'
+import type { Json as FeatureJson, Node as FeatureNode, Use } from './features/kit'
 import type { PageSize } from './page'
 import type { MadePicture, PictureData, PictureService } from './pictures'
 import type { UiLanguage, UiLanguageSetting } from './i18n'
@@ -420,7 +421,7 @@ export interface UsageReport {
 }
 
 /** Why something left the Mac (D-31). */
-export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning' | 'picture'
+export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning' | 'picture' | 'feature'
 
 /** One row of "What Otty changed" (D-46): a change Otty made, in plain words. */
 /** One row of "What left your Mac". Built in code from what was sent, never the text itself. */
@@ -571,6 +572,8 @@ export type ChatMessage =
       charts?: ChartCard[]
       /** Pictures a service made for this answer (D-120). */
       pictures?: MadePicture[]
+      /** D-55: features this answer built, each a card with a preview. */
+      features?: FeatureCard[]
       /** Code run over the user's tables to work numbers out (D-119), for "How this was worked out". */
       worked?: Worked[]
       /** Looks this answer started or scheduled, so Try again can offer to stop them (D-36). */
@@ -1096,6 +1099,7 @@ export type ChatEvent =
   | { type: 'chart'; id: string; chart: ChartCard }
   /** A picture was asked for, made, or couldn't be (D-120). Replaces the one with the same id. */
   | { type: 'picture'; id: string; picture: MadePicture }
+  | { type: 'feature'; id: string; feature: FeatureCard }
   /** Code was run over the user's tables (D-119). */
   | { type: 'worked'; id: string; worked: Worked }
   | { type: 'mismatch'; id: string; note: string }
@@ -1279,6 +1283,13 @@ export interface PouchExtras {
 }
 
 export interface OttyApi {
+  features(): Promise<FeatureSummary[]>
+  /** `version` asks for the card's preview of that version, which saves nothing. */
+  featureView(id: string, version: number | null): Promise<FeaturePageView>
+  featureEvent(id: string, version: number | null, event: string, value: FeatureJson): Promise<FeaturePageView>
+  changeFeature(id: string, action: FeatureAction, version: number): Promise<FeatureSummary[]>
+  featureWidgets(): Promise<FeatureWidget[]>
+  onFeaturesChanged(cb: () => void): () => void
   /** D-118: documents. Windows send ids; main looks each one up. */
   listDocs(): Promise<DocSummary[]>
   getDoc(id: string): Promise<DocView | null>
@@ -1721,3 +1732,45 @@ export interface DocExtras {
   /** The sheet on show, for CSV and Copy. */
   sheet?: number
 }
+
+/** D-55: the card under an answer that built a feature. Whether it's been added is read from the features list. */
+export interface FeatureCard {
+  /** This card, from "building" to "ready". */
+  card: string
+  id: string
+  version: number
+  name: string
+  icon: string
+  about?: string
+  uses: Use[]
+  state: 'building' | 'ready' | 'failed'
+  /** A new version of one already made. */
+  update?: boolean
+  /** The chat had read outside text, so only the user's words went to the builder. */
+  outside?: boolean
+}
+
+export interface FeatureSummary {
+  id: string
+  name: string
+  icon: string
+  about: string
+  uses: Use[]
+  version: number
+  state: 'draft' | 'on' | 'off' | 'broken'
+  versions: { n: number; asked: string; at: number }[]
+  notified: number
+  asked: number
+}
+
+/** A feature's page as drawn, or why it can't be. */
+export type FeaturePageView = { tree: FeatureNode } | { broken: string }
+
+export interface FeatureWidget {
+  id: string
+  name: string
+  icon: string
+  tree: FeatureNode
+}
+
+export type FeatureAction = 'add' | 'dismiss' | 'on' | 'off' | 'remove'

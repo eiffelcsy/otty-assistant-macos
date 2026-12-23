@@ -93,7 +93,9 @@ export const SAFETY = {
   watch_me: row('none', false, false, 'nothing', 'always'),
   // D-115: the words in the window in front, read on the Mac. The user's own data and someone else's words at once;
   // nothing is changed, and it always asks.
-  read_window: row('private', true, false, 'nothing', 'always')
+  read_window: row('private', true, false, 'nothing', 'always'),
+  // D-55: what the user asked for goes to the model, which writes a feature. Nothing is added until they press Add.
+  build_feature: row('none', false, true, 'undoable', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

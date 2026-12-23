@@ -146,6 +146,8 @@ export const connectRequest: Guard = (x) => {
 
 const CHAT: View[] = ['panel', 'quick']
 const PANEL: View[] = ['panel']
+const featureEvent: Guard = (x) => typeof x === 'string' && /^[\w.:-]{1,40}$/.test(x)
+const smallJson: Guard = (x) => x !== undefined && (JSON.stringify(x)?.length ?? Infinity) <= 2_000
 const LANGUAGE = oneOf('en', 'zh-HK')
 
 /** Every channel a window may use. The preload's channels must all be here (a rule test checks). */
@@ -190,6 +192,12 @@ export const CHANNELS = {
   'calendar:save': { method: 'saveEvent', views: PANEL, args: [checkedLater] },
   'calendar:remove': { method: 'removeEvent', views: PANEL, args: [id] },
   // D-77: the Pouch (`ipc/pouch.ts`). Main looks each Pebble up by its answer and place; a shelf name is checked here.
+  // D-55: your features (`ipc/features.ts`). A window sends ids, event names and small JSON; main draws nothing itself.
+  'features:list': { method: 'features', views: CHAT, args: [] },
+  'features:view': { method: 'featureView', views: CHAT, args: [id, (x) => x === null || int(1, 1_000_000)(x)] },
+  'features:event': { method: 'featureEvent', views: CHAT, args: [id, (x) => x === null || int(1, 1_000_000)(x), featureEvent, smallJson] },
+  'features:change': { method: 'changeFeature', views: CHAT, args: [id, oneOf('add', 'dismiss', 'on', 'off', 'remove'), int(1, 1_000_000)] },
+  'features:widgets': { method: 'featureWidgets', views: PANEL, args: [] },
   'pouch:list': { method: 'pouch', views: PANEL, args: [] },
   'pouch:shelf': { method: 'setShelf', views: PANEL, args: [id, int(0, 100), (x) => cleanShelf(x) !== undefined] },
   'pouch:drop': { method: 'putBack', views: PANEL, args: [id, int(0, 100)] },
@@ -376,6 +384,7 @@ export const EVENTS = {
   'point:show': { method: 'onPoint', held: true },
   'activity:changed': { method: 'onActivity' },
   'logbook:changed': { method: 'onLogbook' },
+  'features:changed': { method: 'onFeaturesChanged' },
   'settings:changed': { method: 'onSettings' },
   'bubble:state': { method: 'onBubbleState' },
   'bubble:mood': { method: 'onBubbleMood' },

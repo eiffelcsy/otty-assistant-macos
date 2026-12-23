@@ -73,6 +73,15 @@ export function forward(e: ChatEvent): void {
   }
 }
 
+/** D-55: a feature's own words, under its name, so they can't pass for Otty's. Paused, it says nothing. */
+export function featureNotify(id: string, name: string, text: string): void {
+  if (getStored().workPaused) return
+  if (!Notification.isSupported()) return sayLineNow(`${name}: ${text}`)
+  const note = new Notification({ title: name, body: text })
+  note.on('click', () => openPanel({ context: null, notice: `open-feature:${id}` }, 'bubble'))
+  note.show()
+}
+
 /** What each job was last time, so a notification fires once, on the change. Null until the first look. */
 let lastStates: Map<string, ActivityItem['state']> | null = null
 

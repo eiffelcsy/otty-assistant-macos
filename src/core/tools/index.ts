@@ -23,6 +23,7 @@ import { hostOf } from './types'
 import { useRoutineTool, watchMeTool } from './routines'
 import { routineStore } from '../routines/store'
 import { readWindowTool } from './window'
+import { buildFeatureTool } from './features'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -83,7 +84,9 @@ export const TOOLS = {
   use_routine: useRoutineTool,
   watch_me: watchMeTool,
   // D-115: the window in front, at the end.
-  read_window: readWindowTool
+  read_window: readWindowTool,
+  // D-55: your features, at the end.
+  build_feature: buildFeatureTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))

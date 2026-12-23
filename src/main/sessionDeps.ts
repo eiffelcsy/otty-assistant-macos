@@ -9,6 +9,7 @@ import { slipStore } from '../core/slips'
 import { getStored } from '../core/settings'
 import { chatStore, pruneOldChats } from '../core/store'
 import { eventStore } from '../core/calendar/hub'
+import { featureStore } from '../core/features/hub'
 import { docStore } from '../core/docs/hub'
 import { pictureSetup } from '../core/settings'
 import { pictureShelf } from './pictures'
@@ -32,6 +33,7 @@ export const liveDeps: SessionDeps = {
   mac: macHands,
   fileChanges,
   eventStore,
+  features: featureStore,
   docs: docStore,
   knowhow: knowhowStore,
   routines: routineStore,

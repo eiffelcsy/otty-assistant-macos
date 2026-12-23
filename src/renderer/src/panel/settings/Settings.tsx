@@ -15,6 +15,7 @@ import { howTo } from './help'
 import { Connections } from './Connections'
 import { Folders } from './Folders'
 import { MyTiles } from './Tiles'
+import { FeaturesSettings, type FeatureLinks } from '../../features/FeaturesSettings'
 import { YourData } from './YourData'
 import { ChoiceRow, CustomRow, Group, HoldButton, HoldRow, KeysRow, LinkRow, SwitchRow, ValueRow } from './rows'
 
@@ -38,7 +39,7 @@ const MORNING_OPTIONS = [
 // no draft: each control saves itself through `setSetting`, and what main sends back is what's shown. Forgetting is
 // always behind a hold, with the real count from main.
 
-export type SectionId = 'you' | 'tiles' | 'keys' | 'privacy' | 'links' | 'usage' | 'conn' | 'help'
+export type SectionId = 'you' | 'tiles' | 'keys' | 'privacy' | 'links' | 'usage' | 'conn' | 'help' | 'features'
 
 const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
   { id: 'you', title: 'You & Otty', icon: 'paw' },
@@ -48,11 +49,16 @@ const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
   { id: 'links', title: 'Connections', icon: 'plug-connection' },
   { id: 'usage', title: 'Usage & limit', icon: 'stats' },
   { id: 'conn', title: 'Connection', icon: 'brain' },
-  { id: 'help', title: 'Help', icon: 'life-ring' }
+  { id: 'help', title: 'Help', icon: 'life-ring' },
+  { id: 'features', title: 'Your features', icon: 'apps' }
 ]
+
+/** Asked while drawing, so it's in the app's language. */
+const sectionTitle = (s: { id: SectionId; title: string }): string => (s.id === 'features' ? t('Your features') : s.title)
 
 /** Every row Find a setting can reach, with a few words people might use instead. */
 const FINDABLE: { id: string; section: SectionId; title: string; words?: string }[] = [
+  { id: 'features', section: 'features', title: 'Your features', words: 'tool timer tracker build made for you' },
   { id: 'showBubble', section: 'you', title: 'Show the floating otter', words: 'bubble button' },
   { id: 'uiLanguage', section: 'you', title: 'Otty’s language', words: 'chinese english traditional 中文 繁體 語言 interface menus' },
   { id: 'textSize', section: 'you', title: 'Text size', words: 'bigger larger zoom font small read' },
@@ -126,6 +132,8 @@ const nextMonth = () => {
 }
 
 interface Props {
+  /** D-55: how Your features opens one, or puts words in the message box. */
+  features?: FeatureLinks
   settings: PublicSettings
   onSaved: (s: PublicSettings) => void
   /** The section on show, or null for the list. Kept by the panel so the health line can open one. */
@@ -163,10 +171,12 @@ function summary(id: SectionId, s: PublicSettings, usage: UsageReport | null, li
       return s.needsKey && !s.hasApiKey ? { text: `${serviceById(serviceAt(s.baseUrl)).label} · needs a key`, warn: true } : { text: `${serviceById(serviceAt(s.baseUrl)).label} · ${s.model}` }
     case 'help':
       return { text: 'Diagnostics, shown before they’re copied' }
+    case 'features':
+      return { text: t('Small tools Otty built for you') }
   }
 }
 
-export function Settings({ settings, onSaved, section, onSection, onOpenLogbook, onOpenNotebook }: Props) {
+export function Settings({ settings, onSaved, section, onSection, onOpenLogbook, onOpenNotebook, features }: Props) {
   const [usage, setUsage] = useState<UsageReport | null>(null)
   const [query, setQuery] = useState('')
   /** "More shortcuts" is unfolded. */
@@ -244,7 +254,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
                 <button key={h.id} className="set-row set-row--tap" onClick={() => open(h.section, h.id)}>
                   <span className="set-row__text">
                     <Marked text={t(h.title)} terms={terms} />
-                    <span className="set-row__desc">{SECTIONS.find((s) => s.id === h.section)!.title}</span>
+                    <span className="set-row__desc">{sectionTitle(SECTIONS.find((s) => s.id === h.section)!)}</span>
                   </span>
                 </button>
               ))
@@ -254,7 +264,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
                   <button key={s.id} className="set-row set-row--tap set-row--section" onClick={() => open(s.id)}>
                     <Icon name={s.icon} className="set-row__glyph" />
                     <span className="set-row__text">
-                      <span className="set-row__title">{s.title}</span>
+                      <span className="set-row__title">{sectionTitle(s)}</span>
                       <span className={`set-row__sum${sum.warn ? ' set-row__sum--warn' : ''}`}>{sum.text}</span>
                     </span>
                     <Icon name="angle-small-right" className="set-row__chevron" />
@@ -270,7 +280,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
   const row = (id: string) => ({ found: found === id, failed: failed === id })
   // A shortcut that needs a change, or one that was searched for, is never folded away.
   const moreKeys = allKeys || (['snapHotkey', 'screenHotkey'] as const).some((k) => found === k || clash === k || settings.takenHotkeys.includes(settings[k]))
-  const title = SECTIONS.find((s) => s.id === section)!.title
+  const title = sectionTitle(SECTIONS.find((s) => s.id === section)!)
   return (
     <div className="settings">
       <div className="set-bar">
@@ -407,6 +417,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
           </Group>
         </>
       )}
+      {section === 'features' && features && <FeaturesSettings links={features} />}
       {section === 'tiles' && <MyTiles tiles={shown.myTiles} save={(t) => void save('myTiles', t)} />}
       {section === 'keys' && (
         <Group label="Shortcuts">

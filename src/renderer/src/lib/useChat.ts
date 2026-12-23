@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MadePicture } from '../../../shared/pictures'
-import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ConfirmCard, ErrorKind, FileAttachment, MemoryNote, Receipt, StepCard, ToolChipInfo, UsedMemory, ChartCard, DocRef, Worked } from '../../../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ConfirmCard, ErrorKind, FileAttachment, MemoryNote, Receipt, StepCard, ToolChipInfo, UsedMemory, ChartCard, DocRef, FeatureCard, Worked } from '../../../shared/types'
 
 export type ToolChip = ToolChipInfo
 
@@ -48,6 +48,8 @@ export type UiMessage =
       docs?: DocRef[]
       /** A look-up's report (D-87). */
       report?: { jobId: string }
+      /** D-55: features it built. */
+      features?: FeatureCard[]
       /** A sum in it that didn't add up (ROADMAP 1.8). */
       mismatch?: string
     }
@@ -148,6 +150,9 @@ export function useChat(onReset?: () => void) {
             break
           case 'worked':
             patch((m) => ({ ...m, worked: [...(m.worked ?? []), e.worked].slice(-3) }))
+            break
+          case 'feature':
+            patch((m) => ({ ...m, features: [...(m.features ?? []).filter((f) => f.card !== e.feature.card), e.feature] }))
             break
           case 'picture':
             patch((m) => ({ ...m, pictures: [...(m.pictures ?? []).filter((p) => p.id !== e.picture.id), e.picture] }))

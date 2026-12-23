@@ -37,7 +37,9 @@ describe('CLAUDE.md "Web safety": the renderer never loads anything remote', () 
       // Show me's painted paw (D-94)
       'pawArt',
       // a slide's kept drawing, drawn on this Mac (D-118b)
-      'picture'])
+      'picture',
+      // a feature's chart (D-55): a drawing of its labels and numbers, made here as a data: URL
+      'url'])
     const found = CODE.flatMap((f) =>
       [...withoutComments(read(f)).matchAll(/<img\b[^>]*\bsrc=\{([^}]+)\}/g)].filter((m) => !OK.has(m[1].trim())).map((m) => `${f}  src={${m[1]}}`)
     )
