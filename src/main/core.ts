@@ -234,15 +234,9 @@ function offers() {
   }
 }
 
-/** Plugged in by `controls.ts`, which holds the session. */
-let workingBeside: () => boolean = () => false
-export function setWorkingBeside(fn: () => boolean): void {
-  workingBeside = fn
-}
-
 /** D-105: everything Otty brings up by itself goes through here. */
 export const door = createDoor({
-  signals: () => macSignals(workingBeside()),
+  signals: macSignals,
   busy: busyAsking,
   offers,
   attention: () => settings.getStored().nudge?.attention,

@@ -18,6 +18,16 @@ beforeEach(() => {
   where = { chatId: 'no-such-chat', messageId: 'm', inferred: 0 }
 })
 
+describe('an inferred memory the user took back (D-105)', () => {
+  const turn = quiet('I’m a nurse, what should I wear to work?')
+  it('is never inferred again, but can still be told', () => {
+    const first = remember(store, { text: 'Works as a nurse' }, turn, where)
+    undo(store, first.note!)
+    expect(remember(store, { text: 'Works as a nurse.' }, turn, where).outcome.status).toBe('denied')
+    expect(remember(store, { text: 'Works as a nurse' }, quiet('remember that I work as a nurse'), where).outcome.status).toBe('done')
+  })
+})
+
 describe('what Otty may keep', () => {
   it('counts as told only when the user’s own words ask for it', () => {
     expect(judge('Manager is Sam', quiet('Remember that my manager is Sam'))).toEqual({ ok: true, origin: 'told' })

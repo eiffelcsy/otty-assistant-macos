@@ -11,7 +11,13 @@ export function setMomentSensor(s: PetSensor): void {
   sensor = s
 }
 
-export async function macSignals(beside: boolean): Promise<MomentSignals> {
+/** Plugged in by `controls.ts`, which holds the session. */
+let workingBeside: () => boolean = () => false
+export function setWorkingBeside(fn: () => boolean): void {
+  workingBeside = fn
+}
+
+export async function macSignals(): Promise<MomentSignals> {
   const seen = await sensor?.queryMoment()
   const s = getStored()
   return {
@@ -25,7 +31,7 @@ export async function macSignals(beside: boolean): Promise<MomentSignals> {
     msSinceTyping: seen?.typedMs ?? Number.MAX_SAFE_INTEGER,
     quiet: s.petMode === 'quiet',
     paused: s.workPaused,
-    beside,
+    beside: workingBeside(),
     hour: new Date().getHours()
   }
 }

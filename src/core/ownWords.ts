@@ -13,7 +13,7 @@ function words(text: string): string[] {
   return (fold(text).match(/[\p{L}\p{N}]+/gu) ?? []).flatMap((word) => {
     if (!HAN.test(word)) return [word]
     // Chinese has no spaces, so it's compared in pairs of characters.
-    const chars = [...word]
+    const chars = Array.from(word)
     return chars.length < 2 ? chars : chars.slice(1).map((c, i) => chars[i] + c)
   })
 }

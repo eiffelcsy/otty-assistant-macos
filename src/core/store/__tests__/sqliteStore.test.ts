@@ -103,6 +103,13 @@ describe('SqliteChatStore', () => {
     expect(await store.get(chat.id)).not.toHaveProperty('learn')
   })
 
+  it('keeps what a chat has read (D-106)', async () => {
+    const store = memory()
+    const [chat] = fixtures()
+    await store.write({ ...chat, taint: { private: true, outside: false } })
+    expect((await store.get(chat.id))?.taint).toEqual({ private: true, outside: false })
+  })
+
   it('moves a database from the first release forward, keeping its memories', () => {
     const file = join(tmpDir(), 'otty.db')
     const old = openDatabase(file)

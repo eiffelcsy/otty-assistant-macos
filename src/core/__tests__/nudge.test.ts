@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { broughtUp, mayBringUp, reacted } from '../../shared/attention'
+import { createDoor } from '../attention'
+import { MemoryOffers } from '../attention/offers'
+import type { MomentSignals } from '../../shared/moment'
 import { createNudge, timeFor, type Deadline, type NudgeState } from '../nudge'
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m).getTime()
@@ -8,7 +11,18 @@ const essay: Deadline = { id: 'a9', title: 'Essay on kelp forests', course: 'Mar
 function make(over: Partial<Parameters<typeof createNudge>[0]> = {}) {
   let state: NudgeState = { told: [] }
   const ask = vi.fn<Parameters<typeof createNudge>[0]['ask']>()
-  const plan = vi.fn()
+  const plan = vi.fn((_title: string, _start: number, _end: number) => 'ev1')
+  const offers = new MemoryOffers()
+  const signals: MomentSignals = { idleMs: 0, awayOrLocked: false, micInUse: false, cameraInUse: false, screenShared: null, fullScreenApp: false, focus: null, msSinceTyping: 60_000, quiet: false, paused: false, beside: false, hour: 11 }
+  const door = createDoor({
+    signals: async () => ({ ...signals, hour: new Date().getHours() }),
+    busy: () => false,
+    offers: () => offers,
+    attention: () => state.attention,
+    saveAttention: (attention) => (state = { ...state, attention }),
+    quieted: () => ({}),
+    setQuieted: () => {}
+  })
   const deadlines = vi.fn(async (): Promise<Deadline[] | null> => [essay])
   const nudge = createNudge({
     days: () => 1,
@@ -20,9 +34,10 @@ function make(over: Partial<Parameters<typeof createNudge>[0]> = {}) {
     events: async () => [],
     ask,
     plan,
+    offer: (offering) => door.offer(offering),
     ...over
   })
-  return { nudge, ask, plan, deadlines, state: () => state }
+  return { nudge, ask, plan, deadlines, door, offers, signals, state: () => state }
 }
 
 beforeEach(() => {
@@ -115,6 +130,21 @@ describe('the deadline nudge (D-97)', () => {
     expect(ask.mock.calls[0][0]).toMatchObject({ detail: '“Essay on kelp forests”, Marine Biology.', answers: ['I’m on it'] })
     ask.mock.calls[0][1](0)
     expect(plan).not.toHaveBeenCalled()
+  })
+
+  it('waits while the microphone is in use, gives its reasons, and remembers what was made (D-105)', async () => {
+    const { nudge, ask, door, offers, signals } = make()
+    signals.micInUse = true
+    vi.setSystemTime(at(22, 11))
+    nudge.check()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(ask).not.toHaveBeenCalled()
+    signals.micInUse = false
+    await door.recheck()
+    const [, answer, offered] = ask.mock.calls[0]
+    expect(offered.why).toEqual([expect.stringContaining('“Essay on kelp forests” is due'), expect.stringContaining('You have time from'), 'You asked for 1 day’s notice'])
+    answer(0)
+    expect(offers.byRef('event:ev1')).toMatchObject({ outcome: 'taken', kind: 'deadline', key: 'a9' })
   })
 
   it('finds a whole hour before a half, never in the past or after it’s due', () => {

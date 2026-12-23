@@ -104,6 +104,16 @@ describe('a look-up in its chat (D-87)', () => {
     expect(await session.rewindPlan(answerId)).toBeNull()
   })
 
+  it('remembers what the chat has read, so a later search of new words asks first (D-106)', async () => {
+    const { session, events } = rig()
+    replies = [answer('An answer.')]
+    await session.send('A question', [{ id: 'c', context: { kind: 'text', text: 'the code is zebra-4417' }, app: null }], null)
+    await session.deliverReport(session.threadId, 'job-1', 'Trains', REPORT, 'en')
+    replies = [call('c1', 'search_web', { query: 'zebra-4417' }), answer('Done.')]
+    await session.send('Go on', [], null)
+    expect(events.filter((e) => e.type === 'confirm')).toHaveLength(1)
+  })
+
   it('says no for a chat that’s gone, so the report gets a chat of its own', async () => {
     const { session } = rig()
     replies = [answer('An answer.')]

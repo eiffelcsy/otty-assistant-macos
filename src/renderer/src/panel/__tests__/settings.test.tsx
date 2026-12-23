@@ -44,6 +44,8 @@ const base: PublicSettings = {
   speaks: true,
   morningNote: null,
   deadlineNudge: null,
+  quieted: {},
+  keepAwake: false,
   languageSwitch: null,
   canOpenAtLogin: true,
   myTiles: [],
