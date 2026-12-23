@@ -9,6 +9,8 @@ import { ConfirmCard, ReceiptLine } from '../components/ConfirmCard'
 import { useWorkContext } from '../lib/useWork'
 import { WorkCard } from './WorkCard'
 import { DrawingCard } from '../draw/DrawingCard'
+import { PictureCard } from '../components/PictureCard'
+import { pebbleIndex } from '../../../shared/pebbles'
 import { capturedText } from '../../../shared/captures'
 import { withoutFixedFence } from '../../../shared/diff'
 import type { Assistant, UiMessage } from '../lib/useChat'
@@ -490,7 +492,7 @@ export function AssistantMessage({
       {m.calc && <CalcCard calc={m.calc} />}
       {m.text && !m.calc && (
         <div className="msg__bubble">
-          <ProofreadContext.Provider value={{ source, done: !m.streaming, answer: { id: m.id, charts: m.charts } }}>
+          <ProofreadContext.Provider value={{ source, done: !m.streaming, answer: { id: m.id, charts: m.charts, pictures: m.pictures } }}>
             <Markdown text={m.text} language={m.language} />
           </ProofreadContext.Provider>
         </div>
@@ -498,6 +500,10 @@ export function AssistantMessage({
       {m.charts?.map((c, i) => (
         <DrawingCard key={i} kind="mermaid" code={c.code} chart={{ table: c.table }} host={{ done: !m.streaming, ask: (text) => ask(text) }} pebble={{ answerId: m.id, index: i }} />
       ))}
+      {m.pictures?.map((p) => {
+        const index = pebbleIndex({ text: m.text, charts: m.charts, pictures: m.pictures }, p.id)
+        return <PictureCard key={p.id} answerId={m.id} picture={p} done={!m.streaming} ask={(text) => ask(text)} pebble={index >= 0 ? { answerId: m.id, index } : undefined} />
+      })}
       {m.worked?.length && !m.streaming ? <HowWorked worked={m.worked} /> : null}
       {m.steps && <StepCard answerId={m.id} card={m.steps} guiding={m.guiding} stuck={!m.streaming} />}
       {m.confirm && <ConfirmCard key={m.confirm.confirmId} {...m.confirm} />}

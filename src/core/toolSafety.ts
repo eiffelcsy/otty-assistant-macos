@@ -57,7 +57,9 @@ export const SAFETY = {
   // out, so nothing is read or sent beyond what the turn holds.
   run_data: row('none', false, false, 'nothing'),
   // D-100: a background job splits its work into parts. The briefs go to the model, as the job's own words.
-  delegate: row('none', false, true, 'nothing')
+  delegate: row('none', false, true, 'nothing'),
+  // D-120: the description goes to whoever makes pictures, and a picture comes back.
+  make_picture: row('none', false, true, 'nothing', 'mixed')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

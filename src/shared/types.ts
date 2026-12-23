@@ -1,4 +1,5 @@
 import type { PageSize } from './page'
+import type { MadePicture, PictureData, PictureService } from './pictures'
 import type { UiLanguage, UiLanguageSetting } from './i18n'
 import type { ServiceId } from './services'
 import type { HotkeySetting } from './hotkeys'
@@ -260,6 +261,12 @@ export interface PublicSettings {
   baseUrl: string
   model: string
   thinking: boolean
+  /** D-120: who makes pictures, the model ('' for the service's usual one), and their own address. */
+  picturesService: PictureService
+  picturesModel: string
+  picturesAddress: string
+  /** Whether a picture could be asked for right now. */
+  picturesReady: boolean
   /** For harder work (D-25). Null: everything goes to the usual model. */
   bestModel: BestModel | null
   showBubble: boolean
@@ -358,7 +365,7 @@ export interface UsageReport {
 }
 
 /** Why something left the Mac (D-31). */
-export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning'
+export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning' | 'picture'
 
 /** One row of "What Otty changed" (D-46): a change Otty made, in plain words. */
 /** One row of "What left your Mac". Built in code from what was sent, never the text itself. */
@@ -380,7 +387,7 @@ export interface SentItem {
   group?: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'canOpenAtLogin' | 'keychain'>> {
+export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'canOpenAtLogin' | 'keychain' | 'picturesReady'>> {
   /** A key for the Best model's service, saved with it. */
   bestApiKey?: string
   /** Plaintext key from the settings form; main encrypts it. Empty string clears it. */
@@ -409,6 +416,9 @@ export type SettableKey =
   | 'openAtLogin'
   | 'thinking'
   | 'bestModel'
+  | 'picturesService'
+  | 'picturesModel'
+  | 'picturesAddress'
   | 'shareAppContext'
   | 'rememberChats'
   | 'learn'
@@ -492,6 +502,8 @@ export type ChatMessage =
       steps?: StepCard
       /** Charts drawn from the user's own data, with every number worked out by Otty (D-35). */
       charts?: ChartCard[]
+      /** Pictures a service made for this answer (D-120). */
+      pictures?: MadePicture[]
       /** Code run over the user's tables to work numbers out (D-119), for "How this was worked out". */
       worked?: Worked[]
       /** Looks this answer started or scheduled, so Try again can offer to stop them (D-36). */
@@ -897,6 +909,8 @@ export type ChatEvent =
   | { type: 'job'; id: string; job: { id: string; title: string } }
   /** A chart of the user's data, worked out by Otty (D-35). */
   | { type: 'chart'; id: string; chart: ChartCard }
+  /** A picture was asked for, made, or couldn't be (D-120). Replaces the one with the same id. */
+  | { type: 'picture'; id: string; picture: MadePicture }
   /** Code was run over the user's tables (D-119). */
   | { type: 'worked'; id: string; worked: Worked }
   /** "Don't learn from this chat" changed. */
@@ -1226,6 +1240,10 @@ export interface OttyApi {
 
   /** Copy a drawing as a picture, or save it as PNG or PDF (through the Mac's save dialog). */
   exportDrawing(d: DrawingExport, how: 'copy' | 'png' | 'pdf'): Promise<DrawingResult>
+  /** A made picture in the chat on show (D-120), or null when it's gone. */
+  picture(answerId: string, pictureId: string): Promise<PictureData | null>
+  /** Saves the key for whoever makes pictures. */
+  savePictureKey(key: string): Promise<PublicSettings>
   /** A page drawn in the hidden window, as a PNG, or null when it couldn't be (D-120). */
   drawPage(html: string, size: PageSize): Promise<{ dataUrl: string; width: number; height: number } | null>
   /** Opens the bigger view: a picture, or slides (full screen when `present`). */

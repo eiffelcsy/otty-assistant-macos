@@ -350,6 +350,24 @@ export function Panel() {
     []
   )
 
+  // D-120: a picture card asks for words in the box, or for who makes pictures to be set up.
+  useEffect(() => {
+    const fill = (e: Event) => {
+      setInput((e as CustomEvent<string>).detail)
+      inputRef.current?.focus()
+    }
+    const setup = () => {
+      navRef.current.go('settings')
+      setSettingsAt('conn')
+    }
+    addEventListener('otty:fill', fill)
+    addEventListener('otty:pictures-setup', setup)
+    return () => {
+      removeEventListener('otty:fill', fill)
+      removeEventListener('otty:pictures-setup', setup)
+    }
+  }, [])
+
   /** What Otty knows, for Try asking: read again each time a screen opens, so a new note shows up next time. */
   const [known, setKnown] = useState<Memory[]>([])
   const learning = settings?.learn ?? false

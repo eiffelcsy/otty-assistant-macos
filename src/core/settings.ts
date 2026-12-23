@@ -3,6 +3,9 @@ import { defaultHomeLanguage } from './language'
 import { profileFor } from './providers/profiles'
 import { serviceAt, type ServiceId } from '../shared/services'
 import { cleanCap } from '../shared/cap'
+import type { PictureService } from '../shared/pictures'
+import { PICTURE_PRESETS } from '../shared/pictures'
+import { randomBytes } from 'crypto'
 import { cleanPauseEnd } from '../shared/pauseUntil'
 import { HOME_WIDGETS } from '../shared/homeWidgets'
 import type { SavedConnection } from './connections/types'
@@ -57,9 +60,13 @@ interface SavedKey {
   plain?: boolean
 }
 
-export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown'> {
+export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown' | 'picturesReady'> {
   /** One per service, so a key only ever goes to the service it belongs to. */
   apiKeys?: Partial<Record<ServiceId, SavedKey>>
+  /** D-120: keys for who makes pictures, apart from OpenAI's, which is shared. `host` pins one to its own address. */
+  pictureKeys?: Partial<Record<'gemini' | 'custom', SavedKey & { host?: string }>>
+  /** D-120: locks the made pictures on disk; itself locked by the Keychain. */
+  pictureShelfKey?: string
   /** The single key from before 0.5, moved into `apiKeys` on load. */
   apiKeyEnc?: string
   apiKeyPlain?: boolean
@@ -82,6 +89,9 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   model: 'deepseek-flash',
   thinking: false,
   bestModel: null,
+  picturesService: 'off',
+  picturesModel: '',
+  picturesAddress: '',
   showBubble: true,
   petMode: 'roam',
   petCaretPeek: false,
@@ -186,7 +196,7 @@ export function getStored(): StoredSettings {
 
 export function getPublic(): PublicSettings {
   const s = load()
-  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, ...rest } = s
+  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, pictureKeys: _pk, pictureShelfKey: _ps, ...rest } = s
   return {
     ...rest,
     hasApiKey: Boolean(apiKeys?.[serviceAt(s.baseUrl)]) || Boolean(envKey(s)),
@@ -197,7 +207,8 @@ export function getPublic(): PublicSettings {
     keychain: using().keychain.available(),
     ...loginItem(),
     uiShown: uiLanguage(),
-    savedKeys: Object.keys(apiKeys ?? {}) as ServiceId[]
+    savedKeys: Object.keys(apiKeys ?? {}) as ServiceId[],
+    picturesReady: Boolean(pictureSetup())
   }
 }
 
@@ -212,6 +223,61 @@ export function getApiKey(baseUrl?: string): string | null {
     return saved.plain ? Buffer.from(saved.enc, 'base64').toString('utf8') : using().keychain.unlock(saved.enc)
   } catch (err) {
     console.error('Could not unlock the saved key', err)
+    return null
+  }
+}
+
+/** Who makes pictures, ready to be asked (D-120), or null when nobody is, or a key or address is still missing. */
+export function pictureSetup(): { service: Exclude<PictureService, 'off'>; baseUrl: string; model: string; key: string | null } | null {
+  const s = load()
+  const service = s.picturesService
+  if (service === 'off' || !Object.hasOwn(PICTURE_PRESETS, service)) return null
+  const preset = PICTURE_PRESETS[service]
+  const baseUrl = service === 'custom' ? s.picturesAddress.trim() : preset.baseUrl
+  if (!URL.canParse(baseUrl)) return null
+  const saved = service === 'openai' ? s.apiKeys?.openai : s.pictureKeys?.[service]
+  let key: string | null = null
+  if (saved && (service !== 'custom' || s.pictureKeys?.custom?.host === new URL(baseUrl).host)) {
+    try {
+      key = saved.plain ? Buffer.from(saved.enc, 'base64').toString('utf8') : using().keychain.unlock(saved.enc)
+    } catch (err) {
+      console.error('Could not unlock the saved key', err)
+    }
+  }
+  return key || service === 'custom' ? { service, baseUrl, model: s.picturesModel.trim() || preset.model, key } : null
+}
+
+/** Saves the key for whoever makes pictures now. OpenAI's is the same one the chat would use. */
+export function savePictureKey(apiKey: string): PublicSettings {
+  const s = load()
+  const service = s.picturesService
+  const key = apiKey.trim()
+  if (service === 'openai') saveKey(s, PICTURE_PRESETS.openai.baseUrl, key)
+  else if (service !== 'off') {
+    const keys = (s.pictureKeys ??= {})
+    if (!key) delete keys[service]
+    else if (using().keychain.available()) {
+      const host = service === 'custom' && URL.canParse(s.picturesAddress) ? new URL(s.picturesAddress).host : undefined
+      keys[service] = { enc: using().keychain.lock(key), ...(host ? { host } : {}) }
+    }
+  }
+  persist()
+  return getPublic()
+}
+
+/** The key the made pictures are locked with, made the first time. Null without the Keychain. */
+export function pictureShelfKey(): Buffer | null {
+  const s = load()
+  const keychain = using().keychain
+  if (!keychain.available()) return null
+  try {
+    if (!s.pictureShelfKey) {
+      s.pictureShelfKey = keychain.lock(randomBytes(32).toString('base64'))
+      persist()
+    }
+    return Buffer.from(keychain.unlock(s.pictureShelfKey), 'base64')
+  } catch (err) {
+    console.error('Could not unlock the saved pictures', err)
     return null
   }
 }
@@ -231,6 +297,8 @@ export function update(u: SettingsUpdate): PublicSettings {
   if (workPausedUntil !== undefined) s.workPausedUntil = cleanPauseEnd(workPausedUntil)
   if (u.workPaused === false) s.workPausedUntil = null
   if (openAtLogin !== undefined) using().loginItem?.set(openAtLogin)
+  // A model name belongs to the service it was typed for.
+  if (rest.picturesService !== undefined && rest.picturesService !== s.picturesService) s.picturesModel = ''
   Object.assign(s, rest)
   if (u.uiLanguage !== undefined) setUiLanguage(uiLanguageFor(s.uiLanguage, using().systemLanguages()))
   if (apiKey !== undefined) saveKey(s, s.baseUrl, apiKey)

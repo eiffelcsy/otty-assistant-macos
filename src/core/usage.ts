@@ -5,7 +5,7 @@ import { monthStart } from '../shared/cap'
 // counts, kept on the Mac, per local day. Callers count through `count`, which does nothing until main plugs in a
 // sink, so tests and background code never need a database to run.
 
-export type UsageKey = 'questions' | 'requests' | 'input' | 'output' | 'cached' | 'searches' | 'pages' | 'jobs'
+export type UsageKey = 'questions' | 'requests' | 'input' | 'output' | 'cached' | 'searches' | 'pages' | 'jobs' | 'pictures'
 
 export interface UsageSink {
   add(key: UsageKey, n: number, now?: Date): void

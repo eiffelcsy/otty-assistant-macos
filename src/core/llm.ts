@@ -12,6 +12,8 @@ import type { EventStore } from './calendar/store'
 import { tablesIn, type Table } from '../shared/table'
 import { buildChart } from './chart'
 import { dataRunner } from './sandbox/data'
+import { makePicture, pictureService, type Pictures } from './chat/picture'
+import type { PictureData } from '../shared/pictures'
 import { mathTier } from '../shared/math'
 import { turnHints } from './hints'
 import type { Repeat } from '../shared/repeat'
@@ -112,6 +114,8 @@ export interface SessionDeps {
   chats(): ChatStore
   pruneChats(): Promise<number>
   memory(): MemoryStore
+  /** Who makes pictures, and where they're kept (D-120). Left out, none can be made. */
+  pictures?: Pictures
   /** Mistakes that keep coming back. Left out, none are kept. */
   slips?(): SlipStore
   profile(): Profile
@@ -660,6 +664,23 @@ export class ChatSession {
               this.tell(thread, { type: 'worked', id, worked })
             }
           ),
+          ...(this.deps.pictures
+            ? {
+                pictureService: () => pictureService(this.deps.pictures!, this.deps.profile().web === 'off'),
+                makePicture: (args) =>
+                  makePicture(
+                    {
+                      pictures: this.deps.pictures!,
+                      offline: this.deps.profile().web === 'off',
+                      chatId: thread.id,
+                      answer,
+                      signal: abort.signal,
+                      show: (picture) => this.tell(thread, { type: 'picture', id, picture })
+                    },
+                    args
+                  )
+              }
+            : {}),
           startJob: (args) => offerJob(offers, thread, answer, args, language),
           scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),
@@ -724,6 +745,8 @@ export class ChatSession {
         this.tell(thread, { type: 'error', id, message, kind })
       }
     } finally {
+      // Stopped while painting: there's no picture, so there's no card for one.
+      if (answer.pictures?.some((p) => p.state === 'making')) answer.pictures = answer.pictures.filter((p) => p.state !== 'making')
       if (this.live.get(thread.id) === live) this.live.delete(thread.id)
       this.hooks.onTurn?.(finished && thread.id !== this.thread.id)
       thread.updatedAt = Date.now()
@@ -907,6 +930,20 @@ export class ChatSession {
   /** The chat on show, for saving a word that was looked up in it. */
   get shown(): { messages: ChatMessage[]; app: string } {
     return { messages: this.thread.messages, app: this.thread.app ?? '' }
+  }
+
+  /** A picture from any answer of the chat on show, for a page that names it. */
+  pictureAnywhere(pictureId: string): PictureData | null {
+    const answer = this.thread.messages.find((m) => m.role === 'assistant' && m.pictures?.some((p) => p.id === pictureId))
+    return answer ? this.pictureAt(answer.id, pictureId) : null
+  }
+
+  /** A made picture in an answer of the chat on show (D-120). */
+  pictureAt(answerId: string, pictureId: string): PictureData | null {
+    const answer = this.thread.messages.find((m) => m.id === answerId)
+    if (answer?.role !== 'assistant' || !answer.pictures?.some((p) => p.id === pictureId && p.state === 'ready')) return null
+    const held = this.deps.pictures?.shelf.get(this.thread.id, pictureId)
+    return held ? { src: `data:${held.mime};base64,${held.data}`, by: held.by, width: held.width, height: held.height } : null
   }
 
   /** A Pebble in an answer of the chat on show (charts, then drawings), for Keep. */

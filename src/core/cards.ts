@@ -55,6 +55,11 @@ export function jobCard(title: string, item: string, detail: string, later: bool
   return { kind: 'job', title, yes: later ? 'Schedule it' : 'Start it', item, detail, ...(overCap ? { unusual: 'cap' as const } : {}) }
 }
 
+/** D-120: shown only once private data and outside words have met, so it's always unusual. */
+export function pictureCard(service: string, description: string): ConfirmCard {
+  return { kind: 'use', title: `Send this to ${service}?`, yes: 'Make it', service, item: 'A description for a picture', query: cut(description, 500), unusual: 'private' }
+}
+
 const DONE: Record<ConfirmCard['kind'], string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar' }
 
 /** A tool of a connection of the user's own, or a built-in that sends words out (D-54). `reads`: a read, not a change. */

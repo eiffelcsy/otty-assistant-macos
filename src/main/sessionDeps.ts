@@ -7,6 +7,8 @@ import { slipStore } from '../core/slips'
 import { getStored } from '../core/settings'
 import { chatStore, pruneOldChats } from '../core/store'
 import { eventStore } from '../core/calendar/hub'
+import { pictureSetup } from '../core/settings'
+import { pictureShelf } from './pictures'
 import type { SessionDeps } from '../core/llm'
 
 // D-45: what a chat session reaches outside itself, wired to the app's real settings, stores and model service.
@@ -22,5 +24,6 @@ export const liveDeps: SessionDeps = {
   ledger: actions,
   keepHidden,
   mac: macHands,
+  pictures: { setup: () => pictureSetup(), shelf: pictureShelf },
   eventStore
 }

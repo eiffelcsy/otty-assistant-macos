@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
 import type { AnswerLanguage, ChartCard, ConnectionKind, ConnectionView, HomeLanguage, QuickAction } from '../../../shared/types'
+import type { MadePicture } from '../../../shared/pictures'
 import { connectionDraft } from '../../../shared/connectionDraft'
 import { ConnectForm } from '../components/ConnectForm'
 import { pebbleIndex } from '../../../shared/pebbles'
@@ -266,7 +267,7 @@ const Cell = ({ children }: { children?: ReactNode }) => <td className={NUMBER.t
 
 /** What the proofread card compares against: the text the user highlighted, and whether the answer has finished (drawings wait for that too). */
 /** The answer around the text: whether it's finished, the highlight a proofread compares against, and which answer it is (for Pebbles). */
-export const ProofreadContext = createContext<{ source: string; done: boolean; answer?: { id: string; charts?: ChartCard[] } }>({ source: '', done: true })
+export const ProofreadContext = createContext<{ source: string; done: boolean; answer?: { id: string; charts?: ChartCard[]; pictures?: MadePicture[] } }>({ source: '', done: true })
 
 /** One change in a rewrite: press it to keep your own words, or to use Otty's again. */
 function Change({ hunk, why, kept, onKeep }: { hunk: { was: string; now: string }; why?: string; kept: boolean; onKeep: (keep: boolean) => void }) {
@@ -415,7 +416,7 @@ function Drawing({ kind, code }: { kind: DrawingKind; code: string }) {
   const { done, answer } = useContext(ProofreadContext)
   const { text } = useContext(AnswerContext)
   const ask = useContext(AskContext)
-  const index = answer ? pebbleIndex({ text, charts: answer.charts }, code) : -1
+  const index = answer ? pebbleIndex({ text, charts: answer.charts, pictures: answer.pictures }, code) : -1
   return <DrawingCard kind={kind} code={code} host={{ done, ask: (text) => ask(text) }} pebble={answer && index >= 0 ? { answerId: answer.id, index } : undefined} />
 }
 

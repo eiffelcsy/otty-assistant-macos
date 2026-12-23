@@ -12,6 +12,9 @@ export const PAGE_SIZES: Record<PageSize, { w: number; h: number }> = {
   slide: { w: 1280, h: 720 }
 }
 
+/** A picture made earlier in the chat, named in a page as `pebble:<id>`. */
+export const PEBBLE_REF = /pebble:([0-9a-f]{8}-[0-9a-f-]{27})/g
+
 export const MAX_PAGE_CHARS = 60_000
 /** Once the pictures it names are put in, a page can be this big. */
 export const MAX_PAGE_HTML = 20 * 1024 * 1024

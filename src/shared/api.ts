@@ -1,5 +1,6 @@
 import type { OttyApi, SettableKey, SettingsUpdate } from './types'
 import { MAX_PAGE_HTML, PAGE_SIZES } from './page'
+import { PICTURE_SERVICES } from './pictures'
 import { validTiles } from './tiles'
 import { validWidgets } from './homeWidgets'
 import { cleanShelf } from './pebbles'
@@ -68,6 +69,9 @@ export const SETTABLE = {
   notifyDone: bool,
   openAtLogin: bool,
   thinking: bool,
+  picturesService: oneOf(...PICTURE_SERVICES),
+  picturesModel: text(100),
+  picturesAddress: text(2000),
   bestModel: (x) => x === null || bestModel(x),
   shareAppContext: bool,
   rememberChats: bool,
@@ -243,6 +247,8 @@ export const CHANNELS = {
   'pickup:close': { method: 'closePickup', views: ['pickup'], args: [] },
   'drawing:export': { method: 'exportDrawing', views: CHAT, args: [checkedLater, oneOf('copy', 'png', 'pdf')] },
   'drawing:show': { method: 'showDrawing', views: CHAT, args: [checkedLater] },
+  'pictures:get': { method: 'picture', views: CHAT, args: [id, id] },
+  'pictures:key': { method: 'savePictureKey', views: PANEL, args: [text(2000)] },
   'drawing:page': { method: 'drawPage', views: CHAT, args: [text(MAX_PAGE_HTML), oneOf(...Object.keys(PAGE_SIZES))] },
   'viewer:content': { method: 'viewerContent', views: ['viewer'], args: [] },
   'viewer:close': { method: 'closeViewer', views: ['viewer'], args: [] },

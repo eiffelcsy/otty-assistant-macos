@@ -35,6 +35,10 @@ export interface ToolContext extends PolicyRun {
   readFile?(args: Args): ToolOutcome
   /** Runs code over this chat's tables, sealed off (D-119). Only a chat turn has them. */
   runData?(args: Args): Promise<ToolOutcome>
+  /** Has a picture made and shows it under the answer (D-120). Only a chat turn can. */
+  makePicture?(args: Args): Promise<ToolOutcome>
+  /** Who a picture would be asked of, for the card; null when nothing would be sent. Only a chat turn knows. */
+  pictureService?: () => string | null
   /** Asks to start a background job. Only a chat turn can, so a job can never start another. */
   startJob?(args: Args): Promise<ToolOutcome>
   /** D-73: adds an event to Otty's own calendar, after a card. Only a chat turn can. */

@@ -31,7 +31,9 @@ import {
   webPreferences
 } from '../windows'
 import { glideReady } from '../roomy'
-import { jobs } from '../core'
+import { chat, jobs } from '../core'
+import { savePictureKey } from '../../core/settings'
+import { tellSettings } from '../notify'
 import { handle, on } from './check'
 
 export function registerWindows(): void {
@@ -80,6 +82,13 @@ export function registerWindows(): void {
   handle('pickup:close', () => getPickup()?.close())
 
   handle('drawing:export', (e, d: unknown, how: 'copy' | 'png' | 'pdf') => exportDrawing(d, how, BrowserWindow.fromWebContents(e.sender)))
+  // D-120: a page may name a picture from another answer, so an unknown answer id finds it anywhere in the chat.
+  handle('pictures:get', (_e, answerId: string, pictureId: string) => chat.pictureAt(answerId, pictureId) ?? chat.pictureAnywhere(pictureId))
+  handle('pictures:key', (_e, key: string) => {
+    const next = savePictureKey(key)
+    tellSettings(next)
+    return next
+  })
   handle('drawing:page', (_e, html: string, size: PageSize) => drawPage(html, size))
   handle('drawing:show', (_e, v: unknown) => showDrawing(v, (win) => load(win, 'viewer'), webPreferences))
   handle('viewer:content', () => viewerContent())
