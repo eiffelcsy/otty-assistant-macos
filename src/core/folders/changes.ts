@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { constants, createReadStream } from 'node:fs'
-import { chmod, copyFile, link, lstat, mkdir, readdir, readFile, rename, rmdir, stat, unlink, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { copyFile, link, lstat, mkdir, open, readdir, readFile, rename, rmdir, stat, unlink, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { t } from '../../shared/i18n'
 import { maskSecrets } from '../../shared/secrets'
 import { kindOf } from '../files/extract'
@@ -228,7 +228,7 @@ export interface Disk {
   trash?: (path: string) => Promise<void>
 }
 
-/** A copy of the file as it is now (an APFS clone where it can be), checked to be of the file that was looked at. */
+/** A copy of the file as it is now (an APFS clone where it can be), permissions and all, so it goes back the same. It's checked to be of the file that was looked at. */
 async function keep(disk: Disk, spot: Spot): Promise<{ kept: string; hash: string }> {
   const handle = await openSame(spot.path, changeable(spot))
   const hash = createHash('sha256')
@@ -242,7 +242,6 @@ async function keep(disk: Disk, spot: Spot): Promise<{ kept: string; hash: strin
   const to = join(disk.kept, kept)
   await mkdir(disk.kept, { recursive: true, mode: 0o700 })
   await copyFile(spot.path, to, constants.COPYFILE_FICLONE)
-  await chmod(to, 0o600)
   if ((await hashOf(to)) !== expected) {
     await unlink(to)
     throw new Refused('That file changed while Otty was copying it.')
@@ -268,11 +267,32 @@ async function moveFile(from: Spot, to: Spot): Promise<void> {
   await unlink(from.path)
 }
 
+/**
+ * New words for a file, all or nothing: they're written to a copy beside it (which keeps its tags, dates and
+ * permissions), and the copy takes its place. A full disk or a quit in the middle leaves the file as it was.
+ */
 async function overwrite(spot: Spot, data: Buffer): Promise<void> {
-  const handle = await openSame(spot.path, changeable(spot), constants.O_WRONLY)
+  const seen = changeable(spot)
+  const beside = join(dirname(spot.path), `.otty-${randomUUID()}`)
   try {
-    await handle.truncate(0)
+    await copyFile(spot.path, beside, constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE)
+    await writeFile(beside, data)
+    await (await openSame(spot.path, seen)).close()
+    await rename(beside, spot.path)
+  } catch (err) {
+    await unlink(beside).catch(() => {})
+    throw err
+  }
+}
+
+/** A new file, never over another, and never half of one. */
+async function create(path: string, data: Buffer): Promise<void> {
+  const handle = await open(path, 'wx')
+  try {
     await handle.writeFile(data)
+  } catch (err) {
+    await unlink(path).catch(() => {})
+    throw err
   } finally {
     await handle.close()
   }
@@ -318,7 +338,7 @@ export async function apply(disk: Disk, folder: { id: string; path: string }, st
         await parents(step.path)
         const spot = await resolveIn(folder.path, step.path)
         if (spot.stat) throw new Refused(`Something is already at ${spot.rel}.`)
-        await record({ kind: 'create', path: spot.rel, hash: hashBytes(step.data!) }, () => writeFile(spot.path, step.data!, { flag: 'wx' }))
+        await record({ kind: 'create', path: spot.rel, hash: hashBytes(step.data!) }, () => create(spot.path, step.data!))
       } else if (step.kind === 'change') {
         const spot = await resolveIn(folder.path, step.path)
         // The card showed the words before. If they've changed since, the user's edit wins.

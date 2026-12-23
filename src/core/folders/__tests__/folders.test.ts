@@ -1,4 +1,4 @@
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync, lstatSync, readdirSync } from 'node:fs'
+import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync, lstatSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -203,12 +203,31 @@ describe('changing', () => {
     expect(read('a.txt')).toBe('A')
   })
 
+  it('rewrites all or nothing, and puts a file back with its permissions', async () => {
+    put('run.sh.txt', 'one')
+    chmodSync(join(root, 'run.sh.txt'), 0o754)
+    const batchOf = async (changes: unknown) => (await plan(root, changes, none)).steps
+    // A folder nothing can be written in stands in for a full disk.
+    const steps = await batchOf([{ kind: 'write', path: 'run.sh.txt', content: 'two' }])
+    chmodSync(root, 0o555)
+    const failed = await apply(disk, { id: 'f', path: root }, steps, 'full')
+    chmodSync(root, 0o755)
+    expect(failed.done).toEqual([])
+    expect(read('run.sh.txt')).toBe('one')
+    await apply(disk, { id: 'f', path: root }, steps, 'a')
+    await apply(disk, { id: 'f', path: root }, await batchOf([{ kind: 'trash', path: 'run.sh.txt' }]), 'b')
+    await undoBatch(disk, 'b', () => root)
+    expect(read('run.sh.txt')).toBe('two')
+    expect(lstatSync(join(root, 'run.sh.txt')).mode & 0o777).toBe(0o754)
+    expect(readdirSync(root)).toEqual(['run.sh.txt'])
+  })
+
   it('keeps the copy private and works without a Trash', async () => {
     put('a.txt', 'A')
     disk.trash = undefined
     await run([{ kind: 'trash', path: 'a.txt' }])
-    const [copy] = readdirSync(disk.kept)
-    expect(lstatSync(join(disk.kept, copy)).mode & 0o777).toBe(0o600)
+    expect(readdirSync(disk.kept)).toHaveLength(1)
+    expect(lstatSync(disk.kept).mode & 0o777).toBe(0o700)
     await undo()
     expect(read('a.txt')).toBe('A')
   })
