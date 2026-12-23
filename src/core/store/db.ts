@@ -571,6 +571,8 @@ export function openDatabase(file: string, key: string | null = null): Db {
     pragma foreign_keys = on;
     pragma busy_timeout = 2000;
     pragma temp_store = memory;
+    -- A page read again isn't decrypted again (D-101).
+    pragma cache_size = -16000;
     -- Deleted chats are overwritten with zeros, not just unlinked.
     pragma secure_delete = on;
   `)
