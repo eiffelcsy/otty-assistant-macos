@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon'
 import { T, ebb, glide, swell } from '../lib/motion'
 import { Otter } from '../components/Otter'
 import { PauseButton } from '../components/PauseButton'
+import { t } from '../../../shared/i18n'
 import { columns, sameLayout, type Band, bandFor } from './bands'
 import { LIST_HIDE, LIST_MAX, LIST_MIN, NAV_FOLD, NAV_MAX, NAV_MIN, SIDES, canToggle, clamp, sideWidths, sidesOpen, toggleSides, type Sides } from './sides'
 
@@ -12,7 +13,7 @@ import { LIST_HIDE, LIST_MAX, LIST_MIN, NAV_FOLD, NAV_MAX, NAV_MIN, SIDES, canTo
 // decides where each part goes. Under 640 one screen at a time with a screen menu; from 640 a 72 px rail; from 712 a
 // list column beside the main one; from 980 a 216 px sidebar. Nothing here measures anything but its own width. The sidebar and the list can be sized by their edges, and folded by the sidebar button (Spec 09).
 
-export type Place = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'settings'
+export type Place = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'settings' | `feature:${string}`
 
 interface NavItem {
   place: Place
@@ -90,7 +91,12 @@ export interface FrameProps {
   /** The living cove (D-74, Spec 07, Spec 08): `full` behind the whole screen on Home and the empty chat, `wash` (the band behind the header) on every other screen. */
   cove?: 'full' | 'wash'
   children: ReactNode
+  /** D-55: the user's own features, under the screens. */
+  made?: { id: string; name: string; icon: string }[]
 }
+
+/** A feature's place in the nav: no key of its own. */
+const madeItem = (f: { id: string; name: string; icon: string }): NavItem => ({ place: `feature:${f.id}`, label: f.name, icon: f.icon, keys: '' })
 
 /** W6: whether what's under a header has scrolled, from any scroller inside (scroll events don't bubble, so capture). */
 function useScrolled(screen: unknown): [boolean, (e: React.UIEvent) => void] {
@@ -406,7 +412,7 @@ function ScreenMenu(p: FrameProps) {
       >
         <Icon
           className="screen-menu__icon"
-          name={NAV.find((n) => n.place === p.place)?.icon ?? (p.place === 'settings' ? 'settings' : 'home')}
+          name={NAV.find((n) => n.place === p.place)?.icon ?? p.made?.find((f) => `feature:${f.id}` === p.place)?.icon ?? (p.place === 'settings' ? 'settings' : 'home')}
         />
         <span className="screen-menu__title">{p.title}</span>
         <Icon className="screen-menu__chev" name="angle-small-down" />
@@ -437,6 +443,20 @@ function ScreenMenu(p: FrameProps) {
                 <span className="screen-menu__keys">{n.keys}</span>
               </button>
             ))}
+            {p.made?.length ? (
+              <>
+                <div className="menu__sep" role="separator" />
+                <div className="frame__nav-made" role="presentation">
+                  {t('Made for you')}
+                </div>
+                {p.made.map(madeItem).map((n) => (
+                  <button key={n.place} role="menuitem" className="menu__item screen-menu__item" aria-current={n.place === p.place || undefined} onClick={() => go(n.place)}>
+                    <Icon name={n.icon} />
+                    <span className="screen-menu__label">{n.label}</span>
+                  </button>
+                ))}
+              </>
+            ) : null}
             {/* The chat's own actions are a group of their own, under the screens. */}
             {p.menuExtras?.length ? <div className="menu__sep" role="separator" /> : null}
             {p.menuExtras?.map((x) => (
@@ -485,6 +505,14 @@ function Nav({ kind, edge, ...p }: FrameProps & { kind: 'rail' | 'sidebar'; edge
             onGo={p.onGo}
           />
         ))}
+        {p.made?.length ? (
+          <>
+            {wide ? <div className="frame__nav-made">{t('Made for you')}</div> : <div className="menu__sep" role="separator" />}
+            {p.made.map(madeItem).map((n) => (
+              <NavButton key={n.place} item={n} wide={wide} selected={n.place === p.place} count={0} onGo={p.onGo} />
+            ))}
+          </>
+        ) : null}
       </div>
       <div className="frame__nav-foot">
         {wide ? (

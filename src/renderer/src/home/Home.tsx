@@ -1,5 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
 import type { CalendarItem, DayPage, HomeNeed, HomePage, LogControl, Words } from '../../../shared/types'
+import { Kit } from '../features/Kit'
+import { useFeatures, useWidgets } from '../features/useFeatures'
 import { flipWidget, HOME_WIDGETS, WIDGET_NAMES, type HomeWidget } from '../../../shared/homeWidgets'
 import type { MyTile } from '../../../shared/tiles'
 import { MenuButton } from '../components/MenuButton'
@@ -341,6 +343,10 @@ let lastDay: DayPage | null = null
 
 export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onMakeTile, onPractise }: HomeProps) {
   const on = (w: HomeWidget) => widgets.includes(w)
+  // D-55: features with a widget of their own, and all of them for Customise.
+  const [features] = useFeatures()
+  const mine = features?.filter((f) => f.state === 'on' && f.uses.includes('home')) ?? []
+  const theirs = useWidgets(widgets.join(' '))
   const [page, setPage] = useState<HomePage | null>(lastPage)
   // Spec 09: taking over from the empty chat, what mounts with Home skips its arrival; anything that appears later arrives.
   const still = useContext(StillMove)
@@ -429,6 +435,13 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
               <AnimatePresence initial={!calm}>
                 {on('after') && page.after.total > 0 && <After key="after" page={page} onOpenEntry={onOpenEntry} onOpenComingUp={() => onOpenLogbook('next')} />}
                 {on('phrases') && <PhrasesWidget key="phrases" onPractise={onPractise} />}
+                {theirs.map((w) => (
+                  <Block key={w.id} label={w.name} glyph={w.icon} order={4}>
+                    <div className="home-feature">
+                      <Kit node={w.tree} onEvent={(event, value) => void window.otty.featureEvent(w.id, null, event, value)} />
+                    </div>
+                  </Block>
+                ))}
                 {on('tiles') && <TilesWidget key="tiles" tiles={tiles} onAsk={onAsk} onMake={onMakeTile} />}
               </AnimatePresence>
               <m.section layout="position" {...arrive(4, calm)} className="home-left" aria-label="What left your Mac">
@@ -460,10 +473,13 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
           </AnimatePresence>
           <MenuButton glyph="settings-sliders" label="Customise Home" className="home-custom">
             {() =>
-              HOME_WIDGETS.map((w) => (
+              [
+                ...HOME_WIDGETS.map((w) => ({ w: w as HomeWidget, name: w === 'phrases' ? t('Phrasebook') : w === 'due' ? t('Due') : WIDGET_NAMES[w] })),
+                ...mine.map((f) => ({ w: `feature:${f.id}` as const, name: f.name }))
+              ].map(({ w, name }) => (
                 <button key={w} className="menu__item home-custom__item" role="menuitemcheckbox" aria-checked={on(w)} onClick={() => onWidgets(flipWidget(widgets, w))}>
                   <Icon name={on(w) ? 'check' : 'minus-small'} />
-                  {w === 'phrases' ? t('Phrasebook') : w === 'due' ? t('Due') : WIDGET_NAMES[w]}
+                  {name}
                 </button>
               ))
             }

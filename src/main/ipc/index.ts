@@ -4,6 +4,7 @@ import { registerChat } from './chat'
 import { registerCalendar } from './calendar'
 import { registerPouch } from './pouch'
 import { registerDocs } from './docs'
+import { registerFeatures } from './features'
 import { registerConnections } from './connections'
 import { registerSettings } from './settings'
 import { registerWindows } from './windows'
@@ -19,6 +20,7 @@ export function registerIpc(): void {
   registerPouch()
   registerWriting()
   registerDocs()
+  registerFeatures()
   registerBackup()
   registerWindows()
 }

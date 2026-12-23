@@ -1,6 +1,6 @@
 import { suggestionsFor } from '../../../shared/suggestions'
 import { HealthBanner } from './HealthBanner'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { T, ebb, glide } from '../lib/motion'
 import type { AnswerLanguage, AppInfo, Capture, EditDraft, LogView, Memory, PanelOpenPayload, PendingFile, PermissionKind, PublicSettings, WindowGlide, WindowState } from '../../../shared/types'
@@ -37,16 +37,19 @@ import { Calendar } from '../calendar/Calendar'
 import { Pouch } from '../pouch/Pouch'
 import { DocPage } from '../docs/DocPage'
 import { DocsContext } from '../docs/context'
+import { FeatureAsk } from '../features/context'
+import { FeaturePage } from '../features/FeaturePage'
+import { useFeatures } from '../features/useFeatures'
 import { loadSides, saveSides, toggleSides, type Sides } from '../frame/sides'
 
-type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'doc'
+type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'doc' | `feature:${string}`
 const VIEWS: readonly View[] = ['home', 'chat', 'settings', 'onboarding', 'history', 'logbook', 'notebook', 'calendar', 'pouch']
 /** The screen this window showed before Refresh Otty reloaded it (sessionStorage lasts a reload, not a quit). */
 const SHOWN_KEY = 'otty.shown'
 function shownBefore(): View {
   try {
     const v = sessionStorage.getItem(SHOWN_KEY)
-    return VIEWS.includes(v as View) ? (v as View) : 'chat'
+    return VIEWS.includes(v as View) || v?.startsWith('feature:') ? (v as View) : 'chat'
   } catch {
     return 'chat'
   }
@@ -269,6 +272,14 @@ export function Panel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- push only depends on the view
     [view]
   )
+  const [features] = useFeatures()
+  const made = useMemo(() => features?.filter((f) => f.state !== 'draft' && f.state !== 'off') ?? [], [features])
+  /** D-55: words put in the message box for the user to finish and send; nothing is sent. */
+  const askFeature = (words: string) => {
+    go('chat')
+    setInput(words)
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 50)
+  }
   const openSettings = (section: SectionId | null) => {
     push('settings')
     setSettingsAt(section)
@@ -421,6 +432,7 @@ export function Panel() {
         if (p.notice === 'open-activity') return navRef.current.go('logbook')
         if (p.notice?.startsWith('open-work:')) return void window.otty.openWork(p.notice.slice('open-work:'.length)).then(() => navRef.current.go('chat'))
         if (p.notice === 'open-memory') return navRef.current.go('notebook')
+        if (p.notice?.startsWith('open-feature:')) return navRef.current.go(`feature:${p.notice.slice('open-feature:'.length)}`)
         // The words go in the chat's box.
         if (p.notice === 'talking') navRef.current.go('chat')
         if (p.files?.length) return navRef.current.feed(p.files)
@@ -727,7 +739,8 @@ export function Panel() {
   const shown = view === 'history' && chatsAsColumn ? 'chat' : view
   const place: Place = shown === 'history' ? 'chats' : shown === 'doc' ? 'pouch' : shown
   const pushed = stack.length > 0 && shown !== 'chat'
-  const title = shown === 'chat' ? (messages.length ? 'Chat' : 'New chat') : shown === 'doc' ? t('Document') : TITLES[shown]!
+  const featureId = shown.startsWith('feature:') ? shown.slice(8) : null
+  const title = shown === 'chat' ? (messages.length ? 'Chat' : 'New chat') : shown === 'doc' ? t('Document') : featureId ? (features?.find((f) => f.id === featureId)?.name ?? t('Your feature')) : TITLES[shown]!
   const onChat = shown === 'chat' && messages.length > 0
   const learnOff = onChat && settings.learn && !learn
   const toggleLearn = () => void window.otty.setChatLearn(!learn)
@@ -766,6 +779,7 @@ export function Panel() {
 
   return (
     <AskContext.Provider value={(t, action) => send(t, false, action ? ({ label: t, action } as ActionItem) : undefined)}>
+      <FeatureAsk.Provider value={(name) => askFeature(t('Change “{name}”: ', { name }))}>
       <WorkContext.Provider
         value={{
           items: workItems,
@@ -802,6 +816,7 @@ export function Panel() {
             roomy={roomy}
             onResize={() => void window.otty.setWindowState(roomy ? 'shrink' : 'expand')}
             noChats={!settings.rememberChats}
+            made={made}
             menuExtras={menuExtras}
             actions={shown === 'doc' ? <div className="doc-head" ref={setDocActions} /> : chatActions}
             titleNode={shown === 'doc' ? <div className="doc-head__title" ref={setDocTitle} /> : undefined}
@@ -957,6 +972,7 @@ export function Panel() {
                 settings={settings}
                 onSaved={setSettings}
                 section={settingsAt}
+                features={{ open: (id) => push(`feature:${id}`), ask: askFeature }}
                 onSection={setSettingsAt}
                 onOpenNotebook={() => push('notebook')}
                 onOpenLogbook={(tab) => {
@@ -980,6 +996,7 @@ export function Panel() {
                 }
               />
             )}
+            {featureId && <FeaturePage key={featureId} id={featureId} onAsk={askFeature} />}
             {shown === 'calendar' && <Calendar band={bandFor(width)} />}
             {shown === 'pouch' && <Pouch band={bandFor(width)} onOpenDoc={openDoc} onOpenChat={(chatId, answerId) => void window.otty.openChat(chatId, answerId).then(() => go('chat'))} />}
             {shown === 'doc' && (
@@ -1037,6 +1054,7 @@ export function Panel() {
       </DocsContext.Provider>
       </HomeContext.Provider>
       </WorkContext.Provider>
+      </FeatureAsk.Provider>
     </AskContext.Provider>
   )
 }

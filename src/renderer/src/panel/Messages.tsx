@@ -5,6 +5,8 @@ import { Icon } from '../components/Icon'
 import { HiddenSheet } from '../components/HiddenSheet'
 import { MenuButton } from '../components/MenuButton'
 import { StepCard } from '../components/StepCard'
+import { FeatureCard } from '../features/FeatureCard'
+import { FeatureAsk } from '../features/context'
 import { KeepList } from '../components/KeepList'
 import { pebblesOf } from '../../../shared/pebbles'
 import { checklistCode, taskList } from '../../../shared/checklist'
@@ -436,6 +438,7 @@ export function AssistantMessage({
   const [copied, setCopied] = useState(false)
   const [rewinding, setRewinding] = useState<{ mode: RewindMode; plan: RewindPlan; twist?: Twist } | null>(null)
   const ask = useContext(AskContext)
+  const changeFeature = useContext(FeatureAsk)
   const go = async (mode: RewindMode, undo: string[], twist?: Twist) => {
     setRewinding(null)
     const draft = await window.otty.rewind(m.id, undo, mode, twist)
@@ -518,6 +521,9 @@ export function AssistantMessage({
           <span>{m.mismatch}</span>
         </p>
       )}
+      {m.features?.map((f) => (
+        <FeatureCard key={f.card} card={f} onChangeIt={changeFeature ?? undefined} />
+      ))}
       {m.pictures?.map((p) => {
         const index = pebbleIndex({ text: m.text, charts: m.charts, pictures: m.pictures }, p.id)
         return <PictureCard key={p.id} answerId={m.id} picture={p} done={!m.streaming} ask={(text) => ask(text)} pebble={index >= 0 ? { answerId: m.id, index } : undefined} />

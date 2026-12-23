@@ -41,6 +41,8 @@ import { undoLink } from './connections/writes'
 import { appleMailOpen } from './connections/appleMail'
 import { runLoop } from './loop'
 import { begin, canUndo, type Ledger } from './ledger'
+import { buildForChat } from './chat/features'
+import type { FeatureStore } from './features/store'
 import { count } from './usage'
 import { happened, spent } from './runs/log'
 import { instantAnswer } from './math'
@@ -149,6 +151,8 @@ export interface SessionDeps {
   keepHidden(id: string, lines: string[]): void
   /** How this chat's tools reach the Mac: open a page, copy, add a reminder. */
   mac: MacHands
+  /** D-55: the user's own features. Left out, none can be built. */
+  features?(): FeatureStore
   /** D-73: Otty's own calendar. Always the database's, whatever "Remember my chats" says. */
   eventStore(): EventStore
   /** D-118: Otty docs. Left out, a chat has no documents. */
@@ -706,6 +710,7 @@ export class ChatSession {
       const allowed = new Set([...CHAT_TOOLS, ...ownToolNames()])
       // D-119: offered once the chat has a table.
       if (!this.chatTables(thread.id).length) allowed.delete('run_data')
+      if (!this.deps.features) allowed.delete('build_feature')
       await runLoop({
         provider: () => this.deps.provider(sent, { hard: isHard(turn) }),
         system,
@@ -747,6 +752,24 @@ export class ChatSession {
                       answer,
                       signal: abort.signal,
                       show: (picture) => this.tell(thread, { type: 'picture', id, picture })
+                    },
+                    args
+                  )
+              }
+            : {}),
+          ...(this.deps.features
+            ? {
+                buildFeature: (args: Record<string, unknown>) =>
+                  buildForChat(
+                    {
+                      store: this.deps.features!(),
+                      thread,
+                      answer,
+                      typed: turn.typed,
+                      outside: taint.outside || heard.hadOutside,
+                      provider: this.deps.provider({ kind: 'feature', chatId: thread.id, group: id, what: '' }, { hard: true }),
+                      signal: abort.signal,
+                      tell: offers.tell
                     },
                     args
                   )

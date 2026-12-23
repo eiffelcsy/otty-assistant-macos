@@ -6,7 +6,7 @@ import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
 import { nextTextSize } from '../shared/textSize'
 import * as settings from '../core/settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
-import { activityChanged, chat, door, eventStore, forgetAllChats, jobs, morning, nudge, scheduler, tidyOldChats } from './core'
+import { activityChanged, chat, door, eventStore, forgetAllChats, jobs, features, morning, nudge, scheduler, tidyOldChats } from './core'
 import { alarm } from '../core/runs/scheduler'
 import { setWorkingBeside } from './moment'
 import { updateAwake } from './awake'
@@ -346,6 +346,7 @@ export function applySettings(u: SettingsUpdate) {
   if (u.workPaused !== undefined || u.petMode !== undefined) void door.recheck()
   if (u.textSize !== undefined) applyTextSize()
   if (u.morningNote !== undefined) morning.check()
+  if (u.workPaused !== undefined) void features.recheck()
   if (u.deadlineNudge !== undefined || u.workPaused !== undefined || u.petMode !== undefined) nudge.check()
   if (HOTKEYS.some((k) => u[k] !== undefined)) registerHotkeys()
   if (u.showBubble !== undefined) {

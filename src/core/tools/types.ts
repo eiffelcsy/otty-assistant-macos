@@ -42,6 +42,8 @@ export interface ToolContext extends PolicyRun {
   makePicture?(args: Args): Promise<ToolOutcome>
   /** Who a picture would be asked of, for the card; null when nothing would be sent. Only a chat turn knows. */
   pictureService?: () => string | null
+  /** D-55: builds or changes a feature of the user's own. Only a chat turn can. */
+  buildFeature?(args: Args): Promise<ToolOutcome>
   /** Asks to start a background job. Only a chat turn can, so a job can never start another. */
   startJob?(args: Args): Promise<ToolOutcome>
   /** D-73: adds an event to Otty's own calendar, after a card. Only a chat turn can. */

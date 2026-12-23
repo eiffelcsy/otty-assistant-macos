@@ -77,7 +77,9 @@ export const SAFETY = {
   mail_draft: row('none', false, true, 'undoable', 'always'),
   // D-111: Slack, read only.
   slack_search: row('private', true, true, 'nothing', 'mixed'),
-  slack_thread: row('private', true, true, 'nothing', 'mixed')
+  slack_thread: row('private', true, true, 'nothing', 'mixed'),
+  // D-55: what the user asked for goes to the model, which writes a feature. Nothing is added until they press Add.
+  build_feature: row('none', false, true, 'undoable', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

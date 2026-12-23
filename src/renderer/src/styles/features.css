@@ -1,0 +1,427 @@
+/* Your features (D-55): the kit a feature draws with, its card in a chat, its page, Settings' rows and Home's widgets. */
+
+.kit-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.kit-stack--small {
+  gap: var(--s-2);
+}
+.kit-stack--large {
+  gap: var(--s-5);
+}
+.kit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.kit-align--center {
+  align-items: center;
+  text-align: center;
+}
+.kit-row.kit-align--center {
+  justify-content: center;
+}
+.kit-align--start {
+  align-items: flex-start;
+}
+.kit-align--stretch > * {
+  align-self: stretch;
+}
+.kit-align--stretch > .kit-ring,
+.kit-align--stretch > .kit-button,
+.kit-align--stretch > .kit-choice,
+.kit-align--stretch > .icon-btn {
+  align-self: center;
+}
+.kit-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  text-align: start;
+}
+.kit-group__label,
+.kit-field__label {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.kit-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-sm);
+  background: var(--fill);
+}
+.kit-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.kit-text--title {
+  font-weight: 600;
+  color: var(--heading);
+}
+.kit-text--small {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.kit-text--big,
+.kit-number__value,
+.kit-ring__value {
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--heading);
+}
+.kit-text--big {
+  margin: 0;
+}
+.kit-number {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.kit-number__label {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.kit-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  text-align: start;
+}
+.kit-field input[type='range'] {
+  accent-color: var(--brand);
+}
+.kit-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  text-align: start;
+}
+.kit-choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  padding: var(--s-1);
+  border-radius: var(--r-sm);
+  background: var(--fill);
+}
+.kit-choice__option {
+  border: 0;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.kit-choice__option[aria-checked='true'] {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+  font-weight: 600;
+}
+.kit-choice__option:focus-visible,
+.kit-list__row:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+.kit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+.kit-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.kit-list__item + .kit-list__item {
+  border-top: 1px solid var(--hairline);
+}
+.kit-list__row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-3) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.kit-list__row {
+  cursor: pointer;
+}
+.kit-list__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kit-list__sub,
+.kit-list__trailing {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.kit-list__trailing {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.kit-list__item--done .kit-list__title {
+  color: var(--text-2);
+  text-decoration: line-through;
+}
+.kit-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+.kit-progress__label {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.kit-progress progress {
+  width: 100%;
+  accent-color: var(--brand);
+}
+.kit-ring {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  flex: none;
+}
+.kit-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.kit-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+.kit-ring__track {
+  stroke: var(--fill-strong);
+}
+.kit-ring__fill {
+  stroke: var(--brand);
+  stroke-linecap: round;
+}
+.kit-ring__words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.kit-chart {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.kit-table {
+  overflow-x: auto;
+  text-align: start;
+}
+.kit-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.kit-table th,
+.kit-table td {
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--hairline);
+  text-align: start;
+}
+.kit-table th {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.kit-empty {
+  margin: 0;
+  padding: var(--s-4) 0;
+  text-align: center;
+  color: var(--text-2);
+}
+.kit-divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+/* The card under an answer. */
+.feature-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: 100%;
+  max-width: 360px;
+  margin-top: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+.feature-card--quiet {
+  flex-direction: row;
+  align-items: center;
+  color: var(--text-2);
+}
+.feature-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.feature-card__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+.feature-card__tag {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.feature-card__about,
+.feature-card__can p {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.feature-card__preview {
+  max-height: 420px;
+  overflow: auto;
+  padding: var(--s-4);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+.feature-card__actions,
+.feature-page__fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* A feature's page: one reading column. */
+.feature-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s-5) var(--s-4) var(--s-6);
+}
+.feature-page__column {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--s-5);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+.feature-page__column:empty {
+  display: none;
+}
+.feature-page__column--broken {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-4);
+  text-align: center;
+}
+.feature-page__fix {
+  justify-content: center;
+}
+
+/* Settings › Your features. */
+.features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.features__row + .features__row {
+  border-top: 1px solid var(--hairline);
+}
+.features__line {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+}
+.features__more {
+  position: relative;
+  padding: 0 var(--s-7) var(--s-3) var(--s-4);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.features__more ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.features__more li,
+.features__remove {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-1) 0;
+}
+.features__version {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.features__close {
+  position: absolute;
+  top: 0;
+  right: var(--s-3);
+}
+.features-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-6) var(--s-4);
+  text-align: center;
+  color: var(--text-2);
+}
+
+/* Made for you, in the sidebar, the rail and the screen menu. */
+.frame__nav-made {
+  margin: var(--s-3) var(--s-3) var(--s-1);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+
+/* A feature's widget on Home, a small drawing of its own. */
+.home-feature {
+  text-align: start;
+}
+.home-feature .kit-ring {
+  width: 120px;
+  height: 120px;
+}

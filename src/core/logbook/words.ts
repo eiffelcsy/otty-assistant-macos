@@ -75,7 +75,8 @@ export const SENT_GLYPHS: Record<SentKind, string> = {
   page: 'globe',
   connection: 'plug-connection',
   morning: 'sun',
-  picture: 'picture'
+  picture: 'picture',
+  feature: 'apps'
 }
 
 /** "Asked DeepSeek: Budget.xlsx · 3 keys hidden", and the part to show in bold. */
@@ -96,6 +97,8 @@ export function sentLine(item: SentItem): { first: string; strong?: string } {
       return { first: `Asked ${to} to plan your morning note` }
     case 'picture':
       return { first: `Sent ${to} a description for a picture` }
+    case 'feature':
+      return { first: item.what ? t('Asked {service} for your feature {name}', { service: to, name: item.what }) : t('Asked {service} to build a feature', { service: to }) }
     case 'explain':
       return { first: `Asked ${to} to explain “${item.what}”`, strong: item.what }
     case 'check':
@@ -134,6 +137,8 @@ export function sentWhy(item: SentItem, job?: Job, chat?: string): string {
       return `You asked what “${item.what}” means.`
     case 'title':
       return 'Otty named a chat, so you can find it later.'
+    case 'feature':
+      return item.what ? t('One of your features asked for help.') : t('You asked Otty to build a feature.')
     case 'morning':
       return 'You asked for a morning note: your day’s events and what Otty knows about you went to plan it.'
     case 'check':
