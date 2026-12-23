@@ -2,7 +2,7 @@
 
 What has shipped, newest first. The plan for what's next is in [DEVLOG.md](DEVLOG.md).
 
-## Unreleased
+## 0.7.0 — Otty out on the desktop, showing you where to click, and updating itself (2026-12-23)
 
 - **Refresh Otty always brings the chat back.** On a slow Mac the reloaded window could miss it and show an empty chat. The chat was never lost, only not shown.
 - **The calendar's week opens at the right hour after Month.** Going from Month to Week could open it a little too low, or hide an event earlier than 07:00. It now waits for that week's events before it scrolls.
