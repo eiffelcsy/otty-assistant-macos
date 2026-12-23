@@ -1239,3 +1239,70 @@ export interface OttyApi {
   /** The box's height, so the window fits its words. */
   sayHeight(height: number): void
 }
+
+// D-118: Otty docs (and later slides and sheets).
+
+export type DocKind = 'doc' | 'slides' | 'sheet'
+
+export interface OttyDoc {
+  id: string
+  kind: DocKind
+  title: string
+  chatId?: string
+  /** The version on show: the last one the user made or accepted. */
+  current: number
+  createdAt: number
+  updatedAt: number
+}
+
+export interface DocVersionInfo {
+  n: number
+  madeBy: 'user' | 'otty'
+  status: 'current' | 'proposed' | 'accepted' | 'rejected'
+  note: string
+  at: number
+}
+
+export interface DocVersion extends DocVersionInfo {
+  docId: string
+  base: number
+  content: string
+}
+
+export interface DocSummary extends OttyDoc {
+  /** Its first words, without Markdown marks. */
+  preview: string
+  /** How many of Otty's changes wait to be looked at. */
+  waiting: number
+}
+
+/** Changes Otty suggests, worked out against what's on show. `stale`: the document moved too far to place them. */
+export interface DocProposal {
+  n: number
+  note: string
+  changes: import('./docs/blocks').Change[]
+  stale: boolean
+}
+
+export interface DocView {
+  doc: OttyDoc
+  content: string
+  proposal?: DocProposal
+}
+
+/** An answer made a document, or suggested changes to one. */
+export interface DocRef {
+  id: string
+  title: string
+  kind: DocKind
+  /** The proposed version; absent for a document it made. */
+  proposal?: number
+}
+
+export type DocExportKind = 'docx' | 'pdf' | 'md' | 'copy'
+
+/** What only the window can make: the page as HTML for the PDF, and drawn blocks as pictures for Word. */
+export interface DocExtras {
+  html?: string
+  pictures?: (DrawingExport | null)[]
+}
