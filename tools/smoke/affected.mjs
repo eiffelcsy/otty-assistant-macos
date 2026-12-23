@@ -57,6 +57,7 @@ export const AREAS = [
   [['src/core/connections/**', 'src/main/ipc/connections.ts', 'src/renderer/src/components/ConnectForm.tsx', 'src/shared/connectionDraft.ts'], ['connections', 'calendar']],
   [['src/main/files/**', 'src/renderer/src/components/FileChips.tsx', 'src/renderer/src/lib/useAttachments.ts'], ['files', 'keys']],
   [['src/core/memory/**'], ['memory', 'rewind']],
+  [['src/core/slips.ts', 'src/core/phrases.ts', 'src/main/ipc/writing.ts', 'src/renderer/src/panel/Phrasebook.tsx', 'src/shared/reasons.ts'], ['writing', 'proofread', 'memory']],
   [['src/core/providers/**', 'src/shared/services.ts', 'src/renderer/src/components/ConnectionFields.tsx'], ['providers', 'web', 'language', 'long']],
   [['src/core/store/**', 'src/shared/match.ts'], ['history', 'privacy', 'find', 'sent']],
   [['src/main/act/**', 'src/main/macHands.ts', 'src/core/tools/mac.ts', 'src/renderer/src/components/StepCard.tsx'], ['steps', 'showMe', 'basics']],
