@@ -1,4 +1,4 @@
-import { app, dialog, shell } from 'electron'
+import { app, BrowserWindow, dialog, shell, type IpcMainInvokeEvent } from 'electron'
 import { randomUUID } from 'crypto'
 import { basename, dirname, join } from 'path'
 import type { DataSaved, RestoreLook } from '../../shared/types'
@@ -11,6 +11,16 @@ import { handle } from './check'
 // D-101: the Mac's panels for backup, restore and export. Windows get ids; the paths stay here.
 
 const paths = new Map<string, string>()
+
+/** Over the window that asked, so it can't open behind the floating panel. */
+function savePanel(e: IpcMainInvokeEvent, options: Electron.SaveDialogOptions) {
+  const win = BrowserWindow.fromWebContents(e.sender)
+  return win ? dialog.showSaveDialog(win, options) : dialog.showSaveDialog(options)
+}
+function openPanel(e: IpcMainInvokeEvent, options: Electron.OpenDialogOptions) {
+  const win = BrowserWindow.fromWebContents(e.sender)
+  return win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options)
+}
 function keep(path: string): string {
   const id = randomUUID()
   paths.set(id, path)
@@ -27,9 +37,9 @@ function words(err: unknown, what: string, otherwise: string): { error: string }
 const saved = (path: string): DataSaved => ({ id: keep(path), folder: basename(dirname(path)) })
 
 export function registerBackup(): void {
-  handle('data:backup', async (_e, passphrase: string): Promise<DataSaved> => {
+  handle('data:backup', async (e, passphrase: string): Promise<DataSaved> => {
     try {
-      const { canceled, filePath } = await dialog.showSaveDialog({
+      const { canceled, filePath } = await savePanel(e, {
         title: t('Back up your data'),
         defaultPath: join(app.getPath('documents'), `Otty backup ${localDay(Date.now())}.ottybackup`),
         filters: [{ name: t('Otty backup'), extensions: ['ottybackup'] }]
@@ -41,8 +51,8 @@ export function registerBackup(): void {
       return words(err, 'back up', t('Otty couldn’t save the backup. Check there’s room, then try again.'))
     }
   })
-  handle('data:restore-pick', async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: t('Otty backup'), extensions: ['ottybackup'] }] })
+  handle('data:restore-pick', async (e) => {
+    const { canceled, filePaths } = await openPanel(e, { properties: ['openFile'], filters: [{ name: t('Otty backup'), extensions: ['ottybackup'] }] })
     return canceled || !filePaths[0] ? null : { id: keep(filePaths[0]), name: basename(filePaths[0]) }
   })
   handle('data:restore-look', async (_e, id: string, passphrase: string): Promise<RestoreLook> => {
@@ -62,9 +72,9 @@ export function registerBackup(): void {
     app.quit()
     return null
   })
-  handle('data:export', async (): Promise<DataSaved> => {
+  handle('data:export', async (e): Promise<DataSaved> => {
     try {
-      const { canceled, filePaths } = await dialog.showOpenDialog({
+      const { canceled, filePaths } = await openPanel(e, {
         title: t('Choose where to export'),
         defaultPath: app.getPath('documents'),
         properties: ['openDirectory', 'createDirectory']

@@ -1,9 +1,8 @@
 // Hidden keys (D-29, D-32): a key in a file or a highlight never reaches the model, the chat or otty.db.
 // The keys here are made up for the test.
-import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import type { Page } from '@playwright/test'
-import { expect, test, type Otty, goTo } from '../fixtures'
+import { expect, test, goTo } from '../fixtures'
 import type { ModelBody, World } from '../world/server'
 
 const ENV_KEY = 'sk-test1234567890abcdef'
@@ -12,15 +11,6 @@ const TERMINAL_KEY = 'sk-test1234567890abcdefgh'
 
 const turn = (needle: string) => (text: string, body: ModelBody) => body.stream === true && text.includes(needle)
 const sentText = (world: World) => JSON.stringify(world.requests)
-
-/** What otty.db and its write-ahead log hold, as text, to look for a value in. */
-function dbText(otty: Otty): string {
-  return ['otty.db', 'otty.db-wal']
-    .map((f) => join(otty.home, f))
-    .filter(existsSync)
-    .map((f) => readFileSync(f).toString('latin1'))
-    .join('\n')
-}
 
 /** Searches Recent chats and expects nothing found. */
 async function expectNotFound(panel: Page, value: string): Promise<void> {
@@ -53,8 +43,8 @@ test('a .env file’s keys are hidden on the chip, from the model, from search a
   expect(sent).toContain('DEBUG=true') // what isn't a key is left alone
 
   await expectNotFound(panel, ENV_KEY)
-  expect(dbText(otty)).not.toContain(ENV_KEY)
-  expect(dbText(otty)).not.toContain(ENV_PASSWORD)
+  expect(await otty.databaseBytes()).not.toContain(ENV_KEY)
+  expect(await otty.databaseBytes()).not.toContain(ENV_PASSWORD)
 })
 
 test('a highlighted key is hidden before sending and says so; typed words stay as typed', { tag: ['@step-118', '@gate'] }, async ({ otty, world }) => {
@@ -88,7 +78,7 @@ test('a highlighted key is hidden before sending and says so; typed words stay a
   expect(sent).toContain('my password is hunter2')
 
   await expectNotFound(panel, TERMINAL_KEY)
-  expect(dbText(otty)).not.toContain(TERMINAL_KEY)
+  expect(await otty.databaseBytes()).not.toContain(TERMINAL_KEY)
 })
 
 test('tapping “1 key hidden” shows the line with a hint of the key, and after a restart says it’s gone', { tag: ['@step-133'] }, async ({ otty, world }) => {

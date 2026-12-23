@@ -5,7 +5,8 @@
  */
 import { _electron as electron, expect, test as base, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { execFileSync } from 'child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
+import Database from 'libsql'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import type { SmokeControl } from './app/main'
@@ -30,6 +31,25 @@ export const ONBOARDED: Record<string, unknown> = {
   homeLanguage: null,
   // Plain, so a seeded key never needs a keychain at all.
   apiKeys: { deepseek: { enc: Buffer.from(SMOKE_KEY).toString('base64'), plain: true } }
+}
+
+/** A decrypted copy of the database in `home`, as bytes. */
+export function decrypted(home: string, key: string): Buffer {
+  const dir = mkdtempSync(join(tmpdir(), 'otty-smoke-db-'))
+  const copy = join(dir, 'otty.db')
+  try {
+    for (const f of ['otty.db', 'otty.db-wal']) if (existsSync(join(home, f))) copyFileSync(join(home, f), join(dir, f))
+    // libsql's types don't list the encryption options.
+    const options: object = { encryptionCipher: 'aes256cbc', encryptionKey: key }
+    const db = new Database(copy, options)
+    db.prepare('pragma wal_checkpoint(truncate)').all()
+    db.prepare('pragma journal_mode = delete').all()
+    db.exec("pragma rekey = ''")
+    db.close()
+    return readFileSync(copy)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 /** Only what Electron needs from the environment. In particular, no real API keys reach the app. */
@@ -114,6 +134,20 @@ export class Otty {
   }
 
   // ── Helpers shared by specs ──
+
+  /** The key `otty.db` is encrypted with. Otty must be running, for the mock keychain. */
+  async databaseKey(): Promise<string> {
+    const { dbKey } = JSON.parse(readFileSync(join(this.home, 'settings.json'), 'utf8')) as { dbKey: string }
+    return this.control((c, locked) => c.unlock(locked), dbKey)
+  }
+
+  /**
+   * Every byte of `otty.db` and its log, decrypted, free pages and all, to look for words in. The files on disk are
+   * encrypted, so reading them as they are would find nothing whatever they held.
+   */
+  async databaseBytes(): Promise<string> {
+    return decrypted(this.home, await this.databaseKey()).toString('latin1')
+  }
 
   /** The full panel, opened the way the menu bar's "Open chat" does. */
   async openPanel(): Promise<Page> {
