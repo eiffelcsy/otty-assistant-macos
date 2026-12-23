@@ -60,7 +60,7 @@ export const AREAS = [
   [['src/core/providers/**', 'src/shared/services.ts', 'src/renderer/src/components/ConnectionFields.tsx'], ['providers', 'web', 'language', 'long']],
   [['src/core/store/**', 'src/shared/match.ts'], ['history', 'privacy', 'find', 'sent']],
   [['src/main/act/**', 'src/main/macHands.ts', 'src/core/tools/mac.ts', 'src/renderer/src/components/StepCard.tsx'], ['steps', 'showMe', 'basics']],
-  [['src/core/showMe.ts', 'src/core/hands.ts', 'src/renderer/src/point/**', 'tools/otty-hands/**'], ['showMe']],
+  [['src/core/showMe.ts', 'src/core/hands.ts', 'src/core/knowhow.ts', 'src/shared/checklist.ts', 'src/renderer/src/point/**', 'tools/otty-hands/**'], ['showMe', 'hands']],
   [['src/renderer/src/panel/Onboarding.tsx', 'src/main/captureRoute.ts', 'src/shared/practice.ts', 'src/shared/health.ts'], ['firstMinute', 'launch', 'health']],
   [['src/main/capture.ts', 'src/main/ocr.ts', 'src/renderer/src/pickup/**', 'src/renderer/src/viewer/**', 'tools/otty-ocr/**', 'src/shared/captures.ts'], ['captures', 'pickup', 'quick', 'firstMinute']],
   [['src/renderer/src/quick/**'], ['quick', 'captures', 'drafts']],

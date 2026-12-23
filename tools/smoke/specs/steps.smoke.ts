@@ -231,7 +231,7 @@ function screenPicture(page: Page): Promise<string> {
   })
 }
 
-test('I’m stuck looks at the screen and puts the card right in place; Done ticks, and Done, check it asks', { tag: ['@step-80', '@step-90'] }, async ({ otty, world }) => {
+test('I’m stuck looks at the screen and puts the card right in place; Done ticks, and the check button asks', { tag: ['@step-80', '@step-90'] }, async ({ otty, world }) => {
   world.reply(streamed('turn on dark mode'), showSteps('Turn on dark mode', [{ text: 'Open Display settings' }, { text: 'Pick Dark' }, { text: 'Close the window' }]), { say: 'Done in a moment.' })
   world.reply(streamed('and I’m stuck'), showSteps('Turn on dark mode', [{ text: 'Open Appearance settings instead' }, { text: 'Pick Dark' }, { text: 'Close the window' }], true), { say: 'It moved to Appearance.' })
   world.reply(streamed('Can you check it worked'), { say: 'Yes, dark mode is on. You’re all done.' })
@@ -256,8 +256,8 @@ test('I’m stuck looks at the screen and puts the card right in place; Done tic
   await expect(card.getByRole('checkbox', { name: 'Step 1: done' })).toBeVisible()
   await expect(card.locator('.step--current')).toContainText('Pick Dark')
 
-  // Done, check it ticks it too, and asks Otty to look.
-  await card.getByRole('button', { name: 'Done, check it' }).click()
+  // Let Otty check it ticks it too, and asks Otty to look.
+  await card.getByRole('button', { name: 'Let Otty check it' }).click()
   await expect(card.getByRole('checkbox', { name: 'Step 2: done' })).toBeVisible()
   await expect(lastAnswer(panel).getByText('Yes, dark mode is on.')).toBeVisible()
   const check = JSON.stringify(world.modelRequests().at(-1)!.messages?.at(-1))

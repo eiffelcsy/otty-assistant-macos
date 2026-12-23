@@ -74,6 +74,7 @@ export function macProcess(file: string, args: string[]): Promise<{ stdout: stri
     // Electron 45's clipboard is async: the copy lands before osascript "returns", as a real ⌘C would.
     return mac.selection !== null ? clipboard.writeText(mac.selection).then(() => ok()) : ok()
   }
+  if (text.includes('tell application "Finder"')) return ok((mac.finder ?? []).join('\n'))
   if (text.includes('first application process whose frontmost is true')) {
     const f = mac.front
     return f ? ok(`4242\n${f.name}\n${f.bundleId}\n${f.title ?? ''}\n`) : Promise.reject(new Error('no app'))

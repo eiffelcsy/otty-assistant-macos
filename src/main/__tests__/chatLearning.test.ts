@@ -433,7 +433,7 @@ describe('step cards', () => {
       expect(windowPicture).not.toHaveBeenCalled()
       answerWith()
       vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-        requests.push(JSON.parse(String(init.body)))
+        requests.push(JSON.parse(init.body as string))
         return Response.json({ choices: [{ message: { content: '{"x":0.5,"y":0.5,"w":0.1,"h":0.05,"confidence":0.9}' } }] })
       })
       expect(await chat.lookStep(id, 0, true)).toBeNull()

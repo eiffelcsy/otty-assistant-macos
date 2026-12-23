@@ -253,7 +253,8 @@ const quickShown = (otty: Otty) =>
 
 /** One question from Excel through the quick view. A typed sum is answered on the Mac, so no model is needed. */
 async function sumFromExcel(otty: Otty): Promise<Page> {
-  await otty.mac({ selection: null, front: EXCEL })
+  // Without Screen Recording there's no box to draw, so ⌥Space with nothing selected opens the question box.
+  await otty.mac({ selection: null, front: EXCEL, screen: false })
   await otty.press('Alt+Space')
   await expect.poll(() => quickShown(otty)).toBe(true)
   const quick = await otty.view('quick')

@@ -84,7 +84,7 @@ test.describe('Pick up text', () => {
     // From the panel's tray, with the Wi-Fi off: it all happens on the Mac.
     await otty.control((c) => c.offline(true))
     await otty.mac({ snip: words })
-    await panel.getByRole('button', { name: 'Snap part of my screen' }).click()
+    await panel.getByRole('button', { name: 'Snip part of my screen' }).click()
     await expect(panel.getByRole('img', { name: 'Your screen snip' })).toBeVisible()
     await panel.getByRole('button', { name: 'Pick up text' }).click()
     let pickup = await otty.view('pickup')
@@ -104,7 +104,7 @@ test.describe('Pick up text', () => {
 
     // A picture with no words says so.
     await otty.mac({ snip: blank })
-    await panel.getByRole('button', { name: 'Snap part of my screen' }).click()
+    await panel.getByRole('button', { name: 'Snip part of my screen' }).click()
     await expect(panel.getByRole('img', { name: 'Your screen snip' }).last()).toBeVisible()
     await panel.locator('footer, [role=contentinfo]').getByRole('button', { name: 'Pick up text' }).click()
     pickup = await otty.view('pickup')
