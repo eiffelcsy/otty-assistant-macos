@@ -101,7 +101,7 @@ export const AREAS = [
   [['src/renderer/src/panel/HealthBanner.tsx', 'src/shared/health.ts'], ['health']],
   [['src/renderer/src/panel/Onboarding.tsx'], ['launch', 'settings']],
   [['src/renderer/src/panel/Notebook.tsx'], ['memory']],
-  [['src/renderer/src/components/Cove.tsx', 'src/renderer/src/lib/cove.ts', 'src/renderer/src/lib/visitors.ts', 'src/renderer/src/assets/**'], ['flow', 'home', 'idle']],
+  [['src/renderer/src/components/Cove.tsx', 'src/renderer/src/lib/cove.ts', 'src/renderer/src/lib/visitors.ts', 'src/renderer/src/lib/swim.ts', 'src/renderer/src/assets/**'], ['flow', 'home', 'idle', 'swim']],
   [['src/renderer/src/styles.css', 'src/renderer/src/lib/motion.tsx', 'src/renderer/src/components/Icon.tsx', 'src/renderer/src/lib/tooltips.ts'], ['flow', 'frame', 'idle']],
   [['src/main/ipc/chat.ts', 'src/main/ipc/windows.ts', 'src/main/trayIcon.ts', 'src/renderer/src/lib/again.ts'], ['chat', 'rewind', 'window', 'captures', 'pet']],
   [['src/core/pause.ts', 'src/renderer/src/components/PauseButton.tsx'], ['schedule', 'chat']],

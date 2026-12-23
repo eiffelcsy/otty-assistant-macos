@@ -301,7 +301,7 @@ export function Frame(p: FrameProps) {
         </section>
       )}
       <main className={`frame__main${p.cove ? ` frame__main--cove frame__main--${p.cove}` : ''}`} aria-label={p.title} data-column tabIndex={-1} onScrollCapture={onMainScroll}>
-        {p.cove && <Cove mode={p.cove} />}
+        {p.cove && <Cove mode={p.cove} place={p.place} />}
         <Header {...p} compact={s.nav === 'none'} scrolled={mainScrolled} lead={toggleLeads && !s.list ? toggleButton : null} />
         {p.notices}
         <div className="frame__body" ref={bodyRef} data-still={still || undefined}>

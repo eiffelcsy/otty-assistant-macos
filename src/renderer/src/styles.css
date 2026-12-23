@@ -2134,6 +2134,54 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .cove[data-time='dawn'] .cove__ghost {
   filter: sepia(0.1) hue-rotate(-8deg);
 }
+/* The swimmer (D-103): where the still Otty floats. Motion moves it; CSS places it and kicks its feet. */
+.cove__swimmer {
+  position: absolute;
+  left: calc(50% + var(--cove-shift, 0px) / 2 - var(--otty-w) / 2);
+  top: calc(var(--horizon) + var(--waterline) - var(--otty-w) * 0.419);
+  width: var(--otty-w);
+}
+.cove__facing {
+  display: block;
+  position: relative;
+}
+.cove__facing--right {
+  transform: scaleX(-1);
+}
+.cove__facing .pool__swap {
+  display: block;
+  animation-duration: 900ms;
+}
+.cove__facing .pool__swap--kick {
+  animation-delay: -675ms;
+}
+.cove__facing .pool__swap--kick-back {
+  animation-delay: -225ms;
+}
+.cove[data-time='night'] .cove__swimmer {
+  filter: brightness(0.8) saturate(0.85);
+}
+.cove[data-time='golden'] .cove__swimmer {
+  filter: sepia(0.18) saturate(1.1);
+}
+.cove[data-time='dawn'] .cove__swimmer {
+  filter: sepia(0.1) hue-rotate(-8deg);
+}
+/* While he's swimming or gone, or swimming home, there's no still Otty. */
+.cove[data-otty='out'] .cove__ghost,
+.cove[data-otty='in'] .cove__ghost,
+.cove[data-otty='gone'] .cove__ghost,
+.frame__main--cove > .cove[data-otty='in'] ~ .frame__body .cove-otty {
+  opacity: 0;
+  transition: none;
+}
+/* A question sent: he dips under as the camera looks up, and comes up beside the answer. */
+.cove[data-otty='dip'] .cove__ghost .in-water__frames {
+  animation: otty-under var(--t-settle) var(--ebb) forwards;
+}
+@keyframes otty-under {
+  to { translate: 0 60%; }
+}
 .cove__scene,
 .cove__far,
 .cove__near,
@@ -2145,13 +2193,13 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   animation: cove-in var(--t-drift) var(--glide) both;
 }
 .cove__far {
-  translate: calc(var(--px) * -4px) calc(var(--py) * -2px);
+  translate: calc(var(--px) * -6px) calc(var(--py) * -2px);
 }
 .cove__near {
-  translate: calc(var(--px) * -10px) calc(var(--py) * -4px);
+  translate: calc(var(--px) * -8px) calc(var(--py) * -3px);
 }
 .cove__front {
-  translate: calc(var(--px) * -16px) calc(var(--py) * -6px);
+  translate: calc(var(--px) * -10px) calc(var(--py) * -4px);
 }
 /* The first cove of a window: the painting is there and the pieces rise into it; Otty follows, in the hero. */
 .cove[data-arriving] .cove__front {
@@ -2214,16 +2262,16 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   top: calc(var(--horizon) + 48px);
   width: 72px;
 }
-/* The leaf rests by the lily pad and drifts with each gust, in four steps (D-84). */
+/* The leaf rests by the lily pad and drifts with each gust (D-84). */
 .cove__leaf {
   position: absolute;
   right: calc(12% + 96px);
   top: calc(var(--horizon) + 96px);
   width: 22px;
   height: auto;
-  transition: translate 1.6s steps(4);
+  transition: translate var(--t-drift) var(--glide);
 }
-/* The visitors (D-84): one element each, placed on the cove's layers and removed when its life ends. Each is stepped. */
+/* The visitors (D-84): one element each, placed on the cove's layers and removed when its life ends. One-shot, so smooth. */
 .cove__visit {
   position: absolute;
   inset: 0;
@@ -2235,6 +2283,45 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .cove__visit--birds { animation-duration: 4.8s; }
 .cove__visit--fireflies { animation-duration: 4s; }
 .cove__visit--fish { animation-duration: 1.2s; }
+.cove__visit--leaf { animation-duration: 7s; }
+.cove__visit--light { animation-duration: 9s; }
+/* A leaf comes down on the air, rocking, and settles on the water. */
+.cove__falling {
+  position: absolute;
+  top: calc(var(--horizon) - 96px);
+  width: 18px;
+  height: auto;
+}
+.cove__falling--ltr { left: 24%; animation: cove-leaf-fall 7s ease-in-out both; }
+.cove__falling--rtl { left: 68%; animation: cove-leaf-fall 7s ease-in-out both; }
+@keyframes cove-leaf-fall {
+  0% { opacity: 0; translate: 0 0; rotate: -20deg; }
+  12% { opacity: 1; }
+  30% { translate: 22px 48px; rotate: 18deg; }
+  55% { translate: -6px 100px; rotate: -14deg; }
+  75% { translate: 14px 140px; rotate: 6deg; }
+  85% { opacity: 1; }
+  100% { opacity: 0; translate: 20px 144px; rotate: 0deg; }
+}
+/* The sun's glint sliding over the water, the painted waterline light as its shape; at night the moon's. */
+.cove__light {
+  position: absolute;
+  left: 0;
+  top: calc(var(--horizon) + 20px);
+  width: 56%;
+  height: 28px;
+  background: var(--ripple);
+  mask: url('./assets/cove/waterline.webp') center / 100% 100% no-repeat;
+  animation: cove-light 9s ease-in-out both;
+}
+.cove[data-time='night'] .cove__light {
+  background: color-mix(in srgb, var(--cv-night-ink) 45%, transparent);
+}
+@keyframes cove-light {
+  0% { opacity: 0; translate: -60% 0; }
+  35%, 65% { opacity: 1; }
+  100% { opacity: 0; translate: 180% 24px; }
+}
 @keyframes cove-visit-life {
   from { opacity: 1; }
   to { opacity: 1; }
@@ -2246,8 +2333,8 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   width: 28px;
   height: auto;
 }
-.cove__dragonfly--ltr { animation: cove-dragonfly-ltr 3.6s steps(12) both; }
-.cove__dragonfly--rtl { animation: cove-dragonfly-rtl 3.6s steps(12) both; }
+.cove__dragonfly--ltr { animation: cove-dragonfly-ltr 3.6s ease-in-out both; }
+.cove__dragonfly--rtl { animation: cove-dragonfly-rtl 3.6s ease-in-out both; }
 @keyframes cove-dragonfly-ltr {
   0% { left: -5%; }
   30% { left: 22%; }
@@ -2270,8 +2357,8 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   width: 60px;
   height: auto;
 }
-.cove__birds--ltr { animation: cove-birds-ltr 4.8s steps(16) both; }
-.cove__birds--rtl { animation: cove-birds-rtl 4.8s steps(16) both; }
+.cove__birds--ltr { animation: cove-birds-ltr 4.8s linear both; }
+.cove__birds--rtl { animation: cove-birds-rtl 4.8s linear both; }
 @keyframes cove-birds-ltr {
   0% { left: -8%; top: calc(var(--horizon) - 96px); opacity: 0; }
   15% { opacity: 1; }
@@ -2291,7 +2378,7 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   height: 4px;
   border-radius: 50%;
   background: radial-gradient(circle, var(--straw), transparent 70%);
-  animation: cove-firefly 2.8s steps(8) both;
+  animation: cove-firefly 2.8s ease-in-out both;
 }
 @keyframes cove-firefly {
   0% { opacity: 0; translate: 0 0; }
@@ -2311,10 +2398,10 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   left: 0;
   width: 90px;
 }
-/* The reeds lean 2 degrees and back, in four steps, on a wind visit. */
+/* The reeds lean 2 degrees and back on a wind visit. */
 .cove__reeds--lean {
   transform-origin: bottom center;
-  animation: cove-lean 1.6s steps(4);
+  animation: cove-lean 1.6s ease-in-out;
 }
 @keyframes cove-lean {
   50% { rotate: 2deg; }
@@ -3187,6 +3274,12 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   color: var(--text);
 }
 
+.thinking > .otter {
+  animation: otty-up var(--t-travel) var(--glide) both;
+}
+@keyframes otty-up {
+  from { opacity: 0; translate: 0 14px; }
+}
 .thinking {
   display: flex;
   align-items: center;

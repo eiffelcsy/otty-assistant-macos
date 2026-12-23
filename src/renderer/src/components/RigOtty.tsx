@@ -10,6 +10,9 @@ const FACE = { x: 0.3, y: 0.385 }
 /** How far from the face, in page pixels, the pointer must be for a full turn; beyond it only the direction changes. */
 const REACH = 120
 
+/** A window event asking Otty to look somewhere (page pixels in `detail`), as the pointer would. */
+export const LOOK_AT = 'otty:look-at'
+
 /** Pool states rendered by Bubble.tsx. */
 export type PoolPose = 'paused' | 'waiting' | 'munching' | 'feeding' | 'working' | 'carried' | 'startled' | 'asleep' | 'resting'
 
@@ -102,8 +105,6 @@ interface RigOttyProps {
   active?: boolean
   /** Pauses Rive rendering while keeping the canvas visible (used when crossfading between mounted artboards). */
   paused?: boolean
-  /** Idle frame rate cap when resting (NFR-3). Defaults to 18. */
-  idleFps?: number
   /** Numeric ViewModel inputs (e.g., energy, swimSpeed, turn). */
   numbers?: Record<string, number>
   /** Where gaze tracks the pointer from: global desktop IPC + window, window only, or none. */
@@ -136,7 +137,6 @@ export function RigOtty({
   emote = null,
   active = true,
   paused = false,
-  idleFps = 10,
   numbers,
   lookMode = 'global',
   flipX = false,
@@ -215,7 +215,7 @@ export function RigOtty({
             setReady(false)
             onReadyRef.current?.()
           },
-          { artboard, idleFps }
+          { artboard }
         )
         rig.mood(moodRef.current)
         if (numbersRef.current) {
@@ -248,11 +248,19 @@ export function RigOtty({
     // Hidden windows pause their animations (data-asleep, NFR-3), the rig too.
     const sleep = new MutationObserver(syncPause)
     sleep.observe(document.documentElement, { attributes: true, attributeFilter: ['data-asleep'] })
-    if (lookMode !== 'none') window.addEventListener('pointermove', look)
+    const glance = (e: Event) => {
+      const at = (e as CustomEvent<{ x: number; y: number }>).detail
+      lookAt(at.x, at.y)
+    }
+    if (lookMode !== 'none') {
+      window.addEventListener('pointermove', look)
+      window.addEventListener(LOOK_AT, glance)
+    }
     return () => {
       gone = true
       sleep.disconnect()
-      if (lookMode !== 'none') window.removeEventListener('pointermove', look)
+      window.removeEventListener('pointermove', look)
+      window.removeEventListener(LOOK_AT, glance)
       away?.()
       rig?.stop()
       setMountedRig(null)
@@ -261,7 +269,7 @@ export function RigOtty({
         store.canvas = null
       }
     }
-  }, [on, part, artboard, idleFps, lookMode, store])
+  }, [on, part, artboard, lookMode, store])
 
   useEffect(() => {
     if (part === 'under' || !mountedRig) return

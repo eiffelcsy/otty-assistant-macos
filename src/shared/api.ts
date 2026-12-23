@@ -303,7 +303,7 @@ export const CHANNELS = {
   'bubble:drag': { method: 'bubbleDrag', send: true, views: ['bubble'], args: [oneOf('start', 'end')] },
   'bubble:feed': { method: 'feedOtty', views: ['bubble'], args: [list(id, 5)] },
   'bubble:feed-text': { method: 'feedOttyText', views: ['bubble'], args: [text(200_000)] },
-  'pet:interact': { method: 'petInteract', send: true, views: ['bubble', 'panel'], args: [oneOf('pat', 'tickle', 'poke', 'feed-over', 'feed-leave', 'feed-drop', 'carry-start', 'carry-end')] },
+  'pet:interact': { method: 'petInteract', send: true, views: ['bubble', 'panel'], args: [oneOf('pat', 'tickle', 'poke', 'feed-over', 'feed-leave', 'feed-drop', 'carry-start', 'carry-end', 'greet', 'listen')] },
   'pet:recall': { method: 'petRecall', views: ['bubble', 'panel'], args: [] }
 } as const satisfies Record<string, ChannelSpec>
 

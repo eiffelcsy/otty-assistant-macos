@@ -25,7 +25,7 @@ const FRAMES: Record<OtterFace, string> = {
 }
 
 /**
- * Otty (D-95): runs the rigged `Tread` artboard over the painted frame (`idleFps={12}`, window gaze), while keeping
+ * Otty (D-95): runs the rigged `Tread` artboard over the painted frame (window gaze), while keeping
  * the painted frames as the fallback under reduced-motion or pre-load. Thinking bubbles stay drawn cleanly on top.
  */
 export function Otter({ state = 'idle', size = 64 }: { state?: OtterFace; size?: number }) {
@@ -37,7 +37,6 @@ export function Otter({ state = 'idle', size = 64 }: { state?: OtterFace; size?:
           part="solo"
           artboard="Tread"
           mood={state}
-          idleFps={12}
           lookMode="window"
           faceCenter={{ x: 0.54, y: 0.39 }}
           frameClassName="otter-frame"

@@ -109,7 +109,7 @@ describe('CLAUDE.md "Idle budget (NFR-3)": every infinite animation is reviewed'
     'log-step': 'the Logbook’s Now dot: two steps every 2.4 s, only while a look-up runs and the Logbook is open',
     'pool-beat': 'the pool’s kick: painted poses cut every 700 ms, only while a job works (Spec 13, Part 3)',
     'pool-rest': 'the rest beats of the same kick cycle (Spec 13, Part 3)',
-    'pool-breathe': 'the dozing breath: smooth, 4 s, a 1 px move in the 128 × 96 bubble, only while asleep; ✋ measure with OTTY_METRICS=1 and step down only if it misses the budget (Spec 13, Part 3)',
+    'pool-breathe': 'the dozing breath: smooth, 4 s, a 1 px move in the 128 × 96 bubble, only while asleep; `npm run perf` holds it to NFR-3 (Spec 13, Part 3)',
     'pool-snot': 'the snot bubble, on the breath’s own clock, so it adds no redraws of its own (Spec 13, Part 3)'
   }
 
@@ -118,7 +118,7 @@ describe('CLAUDE.md "Idle budget (NFR-3)": every infinite animation is reviewed'
     const names = [...css.matchAll(/animation:\s*([\w-]+)[^;]*\binfinite\b/g)].map((m) => m[1])
     expect(
       names.filter((n) => !(n in REVIEWED)),
-      'Step it or run it briefly, measure with OTTY_METRICS=1, then add it here with the reason it stays under budget'
+      'Measure with `npm run perf`, then add it here with the reason it stays under budget'
     ).toEqual([])
   })
 

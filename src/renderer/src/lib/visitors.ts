@@ -1,29 +1,30 @@
 import type { CoveTime } from "./cove";
 
-/** The small visitors in the cove (D-84): each is one finite, stepped CSS animation. */
-export type Visit = "dragonfly" | "birds" | "fireflies" | "fish" | "wind";
+/** What crosses the cove (D-84, D-103): each is one finite CSS animation. `light` is a band of light on the water. */
+export type Visit = "dragonfly" | "birds" | "fireflies" | "fish" | "wind" | "leaf" | "light";
 
-/** What each painting allows: birds and dragonflies by day, fireflies at golden hour and night. */
+/** What each painting allows: birds at dawn and golden hour, a dragonfly by day, a leaf later on, fireflies late. */
 export const ALLOWED: Record<CoveTime, Visit[]> = {
-  dawn: ["dragonfly", "birds", "fish", "wind"],
-  day: ["dragonfly", "birds", "fish", "wind"],
-  golden: ["birds", "fireflies", "fish", "wind"],
+  dawn: ["birds", "fish", "wind"],
+  day: ["dragonfly", "leaf", "wind"],
+  golden: ["birds", "fireflies", "leaf", "wind"],
   night: ["fireflies", "fish", "wind"],
 };
 
-/** The next visit and how long to wait before it: 25 to 70 s, never the same visit twice in a row. */
+/**
+ * The next thing and how long to wait for it. The light takes every other turn, so there's never two things at once,
+ * and it comes back every 40 to 70 s. A visitor is never the same as the one before.
+ */
 export function nextVisit(
   time: CoveTime,
   last: Visit | null,
+  light: boolean,
   rand: () => number,
 ): { visit: Visit; delay: number } {
-  const all = ALLOWED[time];
-  const pool = all.filter((v) => v !== last);
-  const choices = pool.length ? pool : all;
-  return {
-    visit: choices[Math.floor(rand() * choices.length)],
-    delay: 25_000 + rand() * 45_000,
-  };
+  const delay = () => 20_000 + rand() * 15_000;
+  if (light) return { visit: "light", delay: delay() };
+  const pool = ALLOWED[time].filter((v) => v !== last);
+  return { visit: pool[Math.floor(rand() * pool.length)], delay: delay() };
 }
 
 /** The reeds' gusts move the leaf 3 px right each time, to 12 px after four, then back to its start. */

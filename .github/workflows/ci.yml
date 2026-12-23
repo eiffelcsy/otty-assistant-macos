@@ -153,6 +153,12 @@ jobs:
       # browsers are downloaded.
       - run: npm run smoke -- --shard=${{ matrix.shard }}/3
 
+      # NFR-3 on a real window, once a night. Not required: a runner that can't draw, or a busy one, proves nothing.
+      - name: Measure Otty's CPU
+        if: github.event_name == 'schedule' && matrix.shard == 1
+        continue-on-error: true
+        run: caffeinate -i npm run perf
+
       - name: Keep the report, traces and screenshots
         if: failure()
         uses: actions/upload-artifact@v7

@@ -68,7 +68,7 @@ const control = {
   unlock: (locked: string) => safeStorage.decryptString(Buffer.from(locked, 'base64')),
   offline: (on: boolean) => void (netState.offline = on),
   shiftClock,
-  power: (event: 'suspend' | 'resume' | 'on-ac' | 'on-battery') => powerMonitor.emit(event),
+  power: (event: 'suspend' | 'resume' | 'lock-screen' | 'unlock-screen' | 'on-ac' | 'on-battery') => powerMonitor.emit(event),
   theme: (mode: 'light' | 'dark' | 'system') => void (nativeTheme.themeSource = mode),
   /** The harness's own check: each way out must be refused. Returns what was refused, and forgets it. */
   probeEscapes: async (): Promise<string[]> => {
