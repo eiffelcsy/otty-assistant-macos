@@ -131,11 +131,50 @@ export function locateMany(targets: StepTarget[], app: StepApp | null, skipPid: 
   return ask('locate-many', request, 1_500).then((out) => readMany(out, targets.length))
 }
 
+/** The window in front, or one app's (D-115). `text` only when it was read. */
+export interface WindowRead {
+  pid: number
+  app: string
+  bundleId?: string
+  title: string
+  windowId?: number
+  text?: string
+  url?: string
+  /** It holds a password field, so it's never pictured. */
+  secure?: boolean
+}
+
+export function readWindowOutput(stdout: string): WindowRead | null {
+  let d: Record<string, unknown>
+  try {
+    d = JSON.parse(stdout) as Record<string, unknown>
+  } catch {
+    return null
+  }
+  if (!Number.isInteger(d.pid) || typeof d.app !== 'string' || !d.app) return null
+  return {
+    pid: d.pid as number,
+    app: d.app.slice(0, 60),
+    title: typeof d.title === 'string' ? d.title.slice(0, 300) : '',
+    ...(typeof d.bundle === 'string' && d.bundle ? { bundleId: d.bundle } : {}),
+    ...(Number.isInteger(d.windowId) ? { windowId: d.windowId as number } : {}),
+    ...(typeof d.text === 'string' ? { text: d.text.slice(0, 60_000) } : {}),
+    ...(typeof d.url === 'string' ? { url: d.url } : {}),
+    ...(d.secure === true ? { secure: true } : {})
+  }
+}
+
+/** `pid` is the app the user asked from; left out, or gone, it's the one in front. `peek` reads no words. */
+export function readWindow(skipPid: number, pid?: number, peek = false): Promise<WindowRead | null> {
+  if (process.platform !== 'darwin' || !helper()) return Promise.resolve(null)
+  return ask('read', { skipPid, ...(pid ? { pid } : {}), ...(peek ? { peek } : {}) }, 6_000).then(readWindowOutput)
+}
+
 /** What the helper prints, or nothing when it failed or was called off. */
-function ask(command: 'locate' | 'locate-many' | 'press' | 'watch', request: object, timeout: number, signal?: AbortSignal): Promise<string> {
+function ask(command: 'locate' | 'locate-many' | 'press' | 'watch' | 'read', request: object, timeout: number, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve) => {
     // Callback style rather than `promisify`, so the smoke harness's fake `execFile` works the same.
-    execFile(helper(), [command, JSON.stringify(request)], { timeout, maxBuffer: 100_000, signal }, (err, out) => resolve(err && command !== 'locate-many' ? '' : String(out ?? '')))
+    execFile(helper(), [command, JSON.stringify(request)], { timeout, maxBuffer: 600_000, signal }, (err, out) => resolve(err && command !== 'locate-many' ? '' : String(out ?? '')))
   })
 }
 

@@ -16,7 +16,7 @@ const WAITING_MS = 10 * 60_000
 /** Coming back to a card older than this draws one slow ring around it. */
 const RING_MS = 60_000
 
-const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit', files: 'folder', folder: 'folder', recipe: 'arrows-repeat', goal: 'bullseye', 'goal-change': 'bullseye', teach: 'eye' }
+const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit', files: 'folder', folder: 'folder', recipe: 'arrows-repeat', goal: 'bullseye', 'goal-change': 'bullseye', teach: 'eye', window: 'browser' }
 
 const UNUSUAL: Record<Exclude<Unusual, 'files' | 'from-mail' | 'page'>, string> = {
   alphabet: 'This address uses letters from another alphabet.',
@@ -203,6 +203,8 @@ function Detail({ card, confirmId }: { card: Card; confirmId: string }) {
           )}
         </>
       )
+    case 'window':
+      return <div className="ask__sub">{card.item}</div>
   }
 }
 
@@ -312,7 +314,7 @@ export function ConfirmCard({
             {card.yes}
           </button>
           <button className="btn btn--soft" aria-busy={pressed === 'no'} disabled={pressed !== null && pressed !== 'no'} onClick={answer('no')}>
-            {card.no ?? 'Skip'}
+            {card.no ?? (card.kind === 'window' ? t('Not now') : 'Skip')}
           </button>
           {card.always && (
             <button className="btn btn--soft" title={`Otty won’t ask before ${card.kind === 'open' ? 'opening' : 'reading'} pages on ${card.host}. Take it back in Settings.`} aria-busy={pressed === 'always'} disabled={pressed !== null && pressed !== 'always'} onClick={answer('always')}>

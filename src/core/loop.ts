@@ -1,6 +1,6 @@
 import { compactHistory } from './compact'
 import { ConnectionError, FriendlyError } from './providers/errors'
-import type { ChatRequest, Message, Provider, ProviderReplay, ToolCall, Usage } from './providers/types'
+import type { ChatRequest, ContentPart, Message, Provider, ProviderReplay, ToolCall, Usage } from './providers/types'
 import { runTool, toolLabel, type ToolContext, type ToolOutcome } from './tools'
 import { decide } from './policy'
 import { safetyOf } from './toolSafety'
@@ -40,6 +40,13 @@ export interface LoopOptions {
   wrapUp?: string
   /** Words the user added while it ran (a job's steering note, D-63), added before the next request if not yet sent. */
   steer?: () => string | null
+  /** What the user adds while it runs (D-115). It goes in before the next request, and one more follows if need be. */
+  join?: {
+    waiting(): boolean
+    take(): (string | ContentPart[])[]
+    /** Calls `arrived` when something is added while a reply is streaming. */
+    listen(arrived: () => void): void
+  }
   /** A reply that goes quiet this long counts as a lost connection, so a dropped network can't leave it hanging. */
   idleMs?: number
   /** Picks up a history that stopped part way: tool calls with no result yet run first. */
@@ -69,6 +76,9 @@ export function unanswered(history: Message[]): ToolCall[] {
   const answered = new Set(history.slice(at).flatMap((m) => (m.role === 'tool' ? [m.tool_call_id] : [])))
   return reply.tool_calls.filter((c) => !answered.has(c.id))
 }
+
+/** A reply shorter than this is cut short for a correction; a longer one is let finish. */
+const CUT_BELOW = 400
 
 const aborted = () => Object.assign(new Error('aborted'), { name: 'AbortError' })
 
@@ -127,6 +137,7 @@ export async function runLoop(o: LoopOptions): Promise<void> {
   let wrapped = Boolean(o.wrapUp && o.history.some((m) => m.role === 'user' && m.content === o.wrapUp))
   // Making room is tried once per run (D-78); a second too-long request is the old error.
   let madeRoom = false
+  let paused = false
   for (let round = 0; round <= o.maxRounds; round++) {
     const toolsOff = Boolean(o.stopTools?.()) || round >= o.maxRounds
     if (toolsOff && o.wrapUp && !wrapped) {
@@ -135,6 +146,9 @@ export async function runLoop(o: LoopOptions): Promise<void> {
     }
     const note = o.steer?.()
     if (note) add({ role: 'user', content: note })
+    // A paused reply is resumed by sending the same chat again, so nothing may follow it.
+    if (!paused) for (const content of o.join?.take() ?? []) add({ role: 'user', content })
+    paused = false
     o.prepare?.(o.history)
     const quiet = new AbortController()
     let stalled = false
@@ -149,16 +163,21 @@ export async function runLoop(o: LoopOptions): Promise<void> {
       }
     }
     arm()
+    const cut = new AbortController()
     const replies = o.provider().stream(
       { system: o.system, messages: o.history, tools: o.tools(), toolsOff, serverSearch: serverSearch(), ...(o.reasoning ? { reasoning: o.reasoning } : {}) },
-      o.idleMs ? AbortSignal.any([o.signal, quiet.signal]) : o.signal
+      AbortSignal.any([o.signal, quiet.signal, cut.signal])
     )
 
     let content = ''
     let reasoning = ''
     const toolCalls: ToolCall[] = []
     let replay: ProviderReplay | undefined
-    let paused = false
+    let searching = false
+    // Only the reply itself is ever cut short: no tool of ours runs while it streams.
+    o.join?.listen(() => {
+      if (!searching && content.length < CUT_BELOW) cut.abort()
+    })
 
     try {
       for await (const event of replies) {
@@ -172,6 +191,7 @@ export async function runLoop(o: LoopOptions): Promise<void> {
         if (event.usage) o.onEvent({ type: 'usage', usage: event.usage })
       }
       if (event.type === 'search') {
+        searching = event.status === 'running'
         if (event.status === 'done') {
           count('searches')
           if (o.context.taint) o.context.taint.outside = true
@@ -186,19 +206,30 @@ export async function runLoop(o: LoopOptions): Promise<void> {
       }
       }
     } catch (err) {
-      if (stalled && !o.signal.aborted) throw new ConnectionError('Otty can’t reach the internet. Check your connection and try again.')
-      if (err instanceof FriendlyError && err.kind === 'too-long' && !madeRoom) {
-        madeRoom = true
-        const { history, setAside } = compactHistory(o.history)
-        if (!setAside) throw err
-        o.history.splice(0, o.history.length, ...history)
-        o.onRoom?.(setAside)
-        round-- // the same round again, with the shorter history
-        continue
+      // A reply cut for a correction isn't a failure; it's handled below.
+      if (!cut.signal.aborted || o.signal.aborted || stalled) {
+        if (stalled && !o.signal.aborted) throw new ConnectionError('Otty can’t reach the internet. Check your connection and try again.')
+        if (err instanceof FriendlyError && err.kind === 'too-long' && !madeRoom) {
+          madeRoom = true
+          const { history, setAside } = compactHistory(o.history)
+          if (!setAside) throw err
+          o.history.splice(0, o.history.length, ...history)
+          o.onRoom?.(setAside)
+          round-- // the same round again, with the shorter history
+          continue
+        }
+        throw err
       }
-      throw err
     } finally {
       clearTimeout(watchdog)
+      o.join?.listen(() => {})
+    }
+
+    if (cut.signal.aborted && !o.signal.aborted) {
+      // What was already shown stays in the history, so the model knows what it said.
+      if (content) add({ role: 'assistant', content })
+      round--
+      continue
     }
 
     add({
@@ -209,7 +240,12 @@ export async function runLoop(o: LoopOptions): Promise<void> {
       ...(replay ? { provider: replay } : {})
     })
     if (paused) continue // the same chat, sent again, resumes it
-    if (!toolCalls.length || toolsOff) return
+    if (!toolCalls.length || toolsOff) {
+      if (!o.join?.waiting()) return
+      // One more round answers what was added, even past the last one.
+      round = Math.min(round, o.maxRounds - 1)
+      continue
+    }
     await runCalls(toolCalls)
   }
 }

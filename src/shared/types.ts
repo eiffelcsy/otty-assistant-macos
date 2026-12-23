@@ -543,6 +543,8 @@ export type ChatMessage =
       action?: 'proofread'
       /** Keys or passwords in the typed words or highlighted text, hidden before anything was sent or saved (D-32). */
       hidden?: number
+      /** Sent while an answer or a guide was under way, so it joined it (D-115). */
+      joined?: true
     }
   | {
       id: string
@@ -607,7 +609,7 @@ export interface Grant {
 export interface ConfirmCard {
   /** `use`: a tool of a connection of the user's own (D-54). */
   /** `write`: a change through a connection (D-107), laid out by `rows` and `body`. */
-  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'write' | 'files' | 'folder' | 'recipe' | 'goal' | 'goal-change' | 'teach'
+  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'write' | 'files' | 'folder' | 'recipe' | 'goal' | 'goal-change' | 'teach' | 'window'
   /** write: its icon, each field with its name, any longer text, the other button, and the receipt's first words. */
   icon?: string
   rows?: { label: string; value: string }[]
@@ -622,7 +624,7 @@ export interface ConfirmCard {
   /** folder: set when the question is about allowing changes in one already picked. */
   folderId?: string
   title: string
-  /** The primary button's words; the other is always Skip. */
+  /** The primary button's words; the other is Skip, or Not now for a window. */
   yes: string
   /** read, open: the host as the tool will reach it (`xn--` form for another alphabet), and the rest of the address, cut short. */
   host?: string

@@ -74,6 +74,34 @@ export interface Turn {
    * and the cache still holds. `used` and `outside` are what the first try had.
    */
   resend?: { used: UsedMemory[]; outside: string }
+  /** One more line for this turn's note. */
+  note?: string
+}
+
+/** Told with words that joined an answer under way (D-115), so they read as a correction, not a new chat. */
+export const JOINED_NOTE = '[I added this while you were working. If it changes what I asked, follow it.]'
+
+const parts = (content: string | ContentPart[]): ContentPart[] => (typeof content === 'string' ? [{ type: 'text', text: content }] : content)
+
+/** Two sent messages as one, for Try again on a turn with things added to it. */
+export const mergeContent = (a: string | ContentPart[], b: string | ContentPart[]): string | ContentPart[] =>
+  typeof a === 'string' && typeof b === 'string' ? `${a}\n\n${b}` : [...parts(a), ...parts(b)]
+
+type UserMessage = Extract<ChatMessage, { role: 'user' }>
+
+/** A question and what joined it, read as one: the words parted by blank lines, everything else together. */
+export function asOneQuestion([first, ...rest]: UserMessage[]): UserMessage {
+  if (!rest.length) return first
+  const all = [first, ...rest]
+  const files = all.flatMap((m) => m.files ?? [])
+  const hidden = all.reduce((n, m) => n + (m.hidden ?? 0), 0)
+  return {
+    ...first,
+    text: all.map((m) => m.text).filter((t) => t.trim()).join('\n\n'),
+    captures: all.flatMap((m) => m.captures),
+    ...(files.length ? { files } : {}),
+    ...(hidden ? { hidden } : {})
+  }
 }
 
 export const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

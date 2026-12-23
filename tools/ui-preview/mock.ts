@@ -47,7 +47,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=den|den-compact|den-roomy|den-night|den-story|den-new|den-promises|chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)logbook-why|memory-why|rewind-day|rewind-done|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-123: teach-card|teach-review|routine; say&scene=teach-watching; bubble&scene=pool-watching) (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=den|den-compact|den-roomy|den-night|den-story|den-new|den-promisesjoined|card-window|steps-replanned|chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)logbook-why|memory-why|rewind-day|rewind-done|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-123: teach-card|teach-review|routine; say&scene=teach-watching; bubble&scene=pool-watching) (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -615,7 +615,8 @@ const cards: Record<string, ConfirmCard> = {
       { title: 'Take a passport photo', who: 'user', due: '2027-01-08' },
       { title: 'Book the appointment at the consulate', who: 'user' }
     ]
-  } }
+  } },
+  'card-window': { kind: 'window', title: 'Read your Safari window?', yes: 'Read it', item: 'Re: Picnic on Saturday - amy@example.com - Example Mail' }
 }
 /** D-77: the Pouch's sample stones. Two shelves, some loose ones, and one whose chat is gone. */
 const POUCH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><circle cx="160" cy="30" r="16" fill="#c7b58b"/><rect x="50" y="70" width="80" height="60" fill="#8c9b6a"/><path d="M40 72 L90 30 L140 72 Z" fill="#637c42"/></svg>'
@@ -875,6 +876,24 @@ const routineSample: ChatMessage[] = [
   }
 ]
 routineSample[1] = { ...routineSample[1], steps: { ...(routineSample[1] as Extract<ChatMessage, { role: 'assistant' }>).steps!, steps: (routineSample[1] as Extract<ChatMessage, { role: 'assistant' }>).steps!.steps.map((s, i) => (i === 0 ? { ...s, done: true } : s)) } } as ChatMessage
+
+// D-115: words that joined an answer under way, and a guide re-planned by one.
+const joinedSample: ChatMessage[] = [
+  { id: 'u1', role: 'user', text: 'Plan me a day in Rome', captures: [], app: null },
+  { id: 'u2', role: 'user', text: 'Actually make it Milan, and skip the museums', captures: [], app: null, joined: true },
+  { id: 'a1', role: 'assistant', tools: [], text: 'Here’s a gentle day in Rome.\n\nSwitching to Milan: start at the Duomo roof, then walk through the Galleria.' }
+]
+const replannedSample: ChatMessage[] = [
+  stepsSample[0],
+  {
+    ...stepsSample[1],
+    ...(stepsSample[1].role === 'assistant' && stepsSample[1].steps
+      ? { steps: { ...stepsSample[1].steps, steps: [stepsSample[1].steps.steps[0], { text: 'Switch to the second Excel window' }, { text: 'Export that sheet', action: { kind: 'menu' as const, path: ['File', 'Export To', 'PDF…'] } }] } }
+      : {})
+  },
+  { id: 'u2', role: 'user', text: 'No, the other window', captures: [], app: null, joined: true },
+  { id: 'a2', role: 'assistant', tools: [], text: 'Got it. I’ve changed the steps that are left.' }
+]
 
 const ago = (m: number) => Date.now() - m * 60_000
 const job = (id: string, title: string, over: Partial<Job>): Job => ({ id, title, brief: '', status: 'done', seedUrls: [], denied: [], language: 'en', rounds: 3, lookups: 6, workedMs: 0, partial: false, createdAt: ago(240), updatedAt: ago(120), sourceThread: '1', ...over })
@@ -1528,6 +1547,8 @@ const api: OttyApi = {
     if (scene === 'connect-card') setTimeout(() => cb({ type: 'load', messages: connectSample } as unknown as ChatEvent), 50)
     if (scene === 'routine') setTimeout(() => cb({ type: 'load', messages: routineSample }), 50)
     if (['steps', 'steps-show', 'steps-guide', 'steps-snip', 'steps-knowhow'].includes(scene)) setTimeout(() => cb({ type: 'load', messages: stepsSample, ...(scene === 'steps-guide' ? { guiding: stepsSample.at(-1)!.id } : {}) }), 50)
+    if (scene === 'joined') setTimeout(() => cb({ type: 'load', messages: joinedSample, streaming: 'a1' }), 50)
+    if (scene === 'steps-replanned') setTimeout(() => cb({ type: 'load', messages: replannedSample }), 50)
     if (scene === 'math') setTimeout(() => cb({ type: 'load', messages: mathSample }), 50)
     if (scene === 'code') setTimeout(() => cb({ type: 'load', messages: codeSample }), 50)
     if (scene.startsWith('picture-')) setTimeout(() => cb({ type: 'load', messages: pictureSample(scene === 'picture-made' ? 'ready' : scene === 'picture-making' ? 'making' : 'setup'), ...(scene === 'picture-making' ? { streaming: 'a1' } : {}) }), 50)

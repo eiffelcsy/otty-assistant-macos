@@ -17,9 +17,10 @@ import { sandbox } from './sandbox'
 import { settings } from './settings'
 import { sheets } from './sheets'
 import { slides } from './slides'
+import { steer } from './steer'
 import { teach } from './teach'
 import { why } from './why'
 import { writing } from './writing'
 
 /** Every line of the app in Traditional Chinese, by its English. One file per area; `i18n.test.ts` checks them. */
-export const ZH: Record<string, string> = { ...best, ...connect, ...data, ...day, ...den, ...engine, ...folders, ...hands, ...make, ...office, ...pictures, ...plans, ...pouch, ...recall, ...research, ...sandbox, ...settings, ...sheets, ...slides, ...teach, ...why, ...writing }
+export const ZH: Record<string, string> = { ...best, ...connect, ...data, ...day, ...den, ...engine, ...folders, ...hands, ...make, ...office, ...pictures, ...plans, ...pouch, ...recall, ...research, ...sandbox, ...settings, ...sheets, ...slides, ...steer, ...teach, ...why, ...writing }

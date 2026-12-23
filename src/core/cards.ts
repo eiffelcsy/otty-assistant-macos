@@ -64,6 +64,11 @@ export function pictureCard(service: string, description: string): ConfirmCard {
   return { kind: 'use', title: `Send this to ${service}?`, yes: 'Make it', service, item: 'A description for a picture', query: cut(description, 500), unusual: 'private' }
 }
 
+/** D-115: before the words in a window are read. No "always": each window is its own yes. */
+export function windowCard(app: string, title: string): ConfirmCard {
+  return { kind: 'window', title: t('Read your {app} window?', { app }), yes: t('Read it'), item: cut(title || app, 60) }
+}
+
 /** D-110: what a recipe will do, in lines chosen in code. `from`: what has made its words worth checking. */
 export function recipeCard(title: string, plan: RecipeCardLines, from?: 'page' | 'private'): ConfirmCard {
   return { kind: 'recipe', title: t('Set this up?'), yes: t('Start it'), item: cut(title, 60), plan, ...(from ? { unusual: from } : {}) }
@@ -77,7 +82,7 @@ export function goalChangeCard(goal: string, changes: string[]): ConfirmCard {
   return { kind: 'goal-change', title: t('Change this goal?'), yes: t('Change it'), item: goal, changes }
 }
 
-const DONE: Record<Exclude<ConfirmCard['kind'], 'files' | 'folder' | 'write'>, string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar', recipe: 'Set up', goal: 'Planned', 'goal-change': 'Changed', teach: 'Started' }
+const DONE: Record<Exclude<ConfirmCard['kind'], 'files' | 'folder' | 'write'>, string> = { window: 'Read', read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar', recipe: 'Set up', goal: 'Planned', 'goal-change': 'Changed', teach: 'Started' }
 
 /** D-123: before Otty watches the user click through something. */
 export const teachCard = (): ConfirmCard => ({ kind: 'teach', title: t('Teach Otty this?'), yes: t('Start'), item: t('Otty will watch what you click, not what you type.') })

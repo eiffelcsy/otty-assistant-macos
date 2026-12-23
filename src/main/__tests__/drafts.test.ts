@@ -63,7 +63,7 @@ describe('drafts (D-62)', () => {
 })
 
 describe('how an answer ends (D-62)', () => {
-  it('marks an answer the user stopped, and not one a new question replaced', async () => {
+  it('marks an answer the user stopped, and not one that was added to (D-115)', async () => {
     reply = (signal) => new Promise((_, reject) => signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))))
     const { session, events } = rig()
     const first = session.send('Tell me a long story', [], null)
@@ -77,7 +77,7 @@ describe('how an answer ends (D-62)', () => {
     reply = async () => say('Short.')
     await session.send('Never mind', [], null)
     await second
-    expect(events.filter((e) => e.type === 'done').map((e) => 'stopped' in e)).toEqual([true, false, false])
+    expect(events.filter((e) => e.type === 'done').map((e) => 'stopped' in e)).toEqual([true, false])
   })
 
   it('says what kind of failure it was, so the card can offer the right button', async () => {

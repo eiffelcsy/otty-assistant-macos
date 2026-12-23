@@ -22,6 +22,7 @@ import { changeGoalTool, makeRecipeTool, planGoalTool } from './plans'
 import { hostOf } from './types'
 import { useRoutineTool, watchMeTool } from './routines'
 import { routineStore } from '../routines/store'
+import { readWindowTool } from './window'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -80,14 +81,16 @@ export const TOOLS = {
   change_goal: changeGoalTool,
   // D-123: routines the user showed Otty, at the end.
   use_routine: useRoutineTool,
-  watch_me: watchMeTool
+  watch_me: watchMeTool,
+  // D-115: the window in front, at the end.
+  read_window: readWindowTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))
 
 /** What decides which tools are offered right now. Read per request, so a settings change applies at once. */
 export function currentSetup(files = false): Setup {
-  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), writes: writableKinds(), files, recall: Boolean(getStored().rememberChats), folders: foldersOffered(), routines: routineStore().list().length > 0 }
+  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), writes: writableKinds(), files, recall: Boolean(getStored().rememberChats), folders: foldersOffered(), routines: routineStore().list().length > 0, window: process.platform === 'darwin' }
 }
 
 /** The tools offered to the model: the allowed ones this setup offers. */

@@ -11,7 +11,7 @@ afterAll(() => rmSync(temp, { recursive: true, force: true }))
 describe.skipIf(process.platform !== 'darwin')('the recorder’s walker', () => {
   it('names controls, and never reads what’s typed', () => {
     const bin = join(temp, 'walk')
-    execFileSync('swiftc', [join(import.meta.dirname, '../record.swift'), join(import.meta.dirname, 'main.swift'), '-o', bin])
+    execFileSync('swiftc', [join(import.meta.dirname, '../record.swift'), join(import.meta.dirname, 'record/main.swift'), '-o', bin])
     const raw = execFileSync(bin).toString()
     const out = JSON.parse(raw) as Record<string, unknown>
     const reads = out.reads as string[]

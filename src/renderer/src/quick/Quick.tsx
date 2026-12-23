@@ -12,7 +12,7 @@ import { prettyKey } from '../lib/keys'
 import { againOffer } from '../lib/again'
 import { useChat } from '../lib/useChat'
 import { AskContext, HomeContext } from '../panel/Markdown'
-import { AppTag, AssistantMessage, CaptureList, HiddenLine, sourceFor } from '../panel/Messages'
+import { AppTag, AssistantMessage, CaptureList, Added, HiddenLine, sourceFor } from '../panel/Messages'
 
 /** Leaves room under a short answer for an explain-term card to open into. */
 const POPOVER_ROOM = 320
@@ -44,7 +44,7 @@ export function Quick() {
   const [readsPages, setReadsPages] = useState(false)
   const [pick, setPick] = useState<AnswerLanguage | undefined>()
   const [learning, setLearning] = useState(false)
-  const { messages, busy, waitingFirstToken, clear, learn, asking } = useChat()
+  const { messages, busy, waitingFirstToken, clear, learn } = useChat()
   // The follow-up's words go to main as they're typed, so ↵ "continue in chat" finds them in the panel's box (D-62).
   const keep = useDraft()
   const cardRef = useRef<HTMLDivElement>(null)
@@ -125,7 +125,7 @@ export function Quick() {
   const follow = () => {
     const text = followUp.trim()
     if (!text) return void expand()
-    if (busy || paused) return
+    if (paused) return
     setFollowUp('')
     keep.drop()
     window.otty.sendMessage(text, [])
@@ -273,6 +273,7 @@ export function Quick() {
                     m.role === 'user' ? (
                       <div key={m.id} className="quick__asked">
                         {m.text}
+                        <Added joined={m.joined} />
                         <HiddenLine id={m.id} hidden={m.hidden} />
                       </div>
                     ) : (
@@ -306,7 +307,7 @@ export function Quick() {
                 busy={busy}
                 paused={paused}
                 onStop={() => void window.otty.stop()}
-                placeholder={asking ? 'Or ask something else' : 'Ask a follow-up…'}
+                placeholder="Ask a follow-up…"
                 label="Ask a follow-up"
               />
             )}

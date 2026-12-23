@@ -5,7 +5,7 @@ import { copyFormats } from '../core/copyFormats'
 import type { MacHands } from '../core/tools'
 import { act } from './act'
 import { captureWindow, encodeImage } from './capture'
-import { findWords, locate, locateMany, press, watch } from '../core/hands'
+import { findWords, locate, locateMany, readWindow, press, watch } from '../core/hands'
 import { readText } from './ocr'
 import { hidePoint, markPoint, showPoint } from './windows'
 
@@ -85,6 +85,7 @@ export const macHands: MacHands = {
     const png = await captureWindow(id)
     return png ? encodeImage(nativeImage.createFromBuffer(png)).dataUrl : null
   },
+  window: (pid, peek) => readWindow(process.pid, pid, peek),
   press: (target, was) => press(target, was, process.pid),
   watch: (target, was, timeoutMs, signal) => watch(target, was, process.pid, timeoutMs, signal),
   point: showPoint,

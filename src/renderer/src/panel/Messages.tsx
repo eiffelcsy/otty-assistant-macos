@@ -332,6 +332,11 @@ function UsedMarker({ used }: { used: UsedMemory[] }) {
 }
 
 /** Under a question: keys Otty took out of what was typed or highlighted before sending it (D-32). */
+/** D-115: under a message that joined an answer under way. */
+export function Added({ joined }: { joined?: true }) {
+  return joined ? <span className="msg__added">{t('Added')}</span> : null
+}
+
 export function HiddenLine({ id, hidden }: { id: string; hidden?: number }) {
   const [open, setOpen] = useState(false)
   if (!hidden) return null

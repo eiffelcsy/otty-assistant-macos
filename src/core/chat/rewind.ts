@@ -98,7 +98,8 @@ export function askedAgain(user: Extract<ChatMessage, { role: 'user' }>, home: H
 /** Try again: the stored question, sent as it was, with a twist's note after it (D-58). */
 export function againTurn(user: Extract<ChatMessage, { role: 'user' }>, asked: Thread['history'][number], answers: Answer[], home: HomeLanguage | null, twist?: Twist): Turn {
   const typed = user.text
-  const outside = contentText(asked.role === 'user' ? asked.content : '').replace(typed, '')
+  // Line by line, because words added to the question are each in their own place (D-115).
+  const outside = typed.split('\n\n').reduce((all, words) => all.replace(words, ''), contentText(asked.role === 'user' ? asked.content : ''))
   if (twist && asked.role === 'user') asked.content = withNote(asked.content, TWIST[twist])
   return {
     typed,

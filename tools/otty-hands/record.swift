@@ -11,11 +11,11 @@ import ApplicationServices
 import Foundation
 
 /// An element of an app's tree: the real one, or a test's.
-protocol Node {
+protocol ClickNode {
   func text(_ name: String) -> String?
-  var parent: Node? { get }
-  var titleElement: Node? { get }
-  var kids: [Node] { get }
+  var parent: ClickNode? { get }
+  var titleElement: ClickNode? { get }
+  var kids: [ClickNode] { get }
 }
 
 private let entryRoles: Set<String> = ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"]
@@ -26,7 +26,7 @@ private let placeRoles: Set<String> = ["AXToolbar", "AXTabGroup", "AXGroup", "AX
 private let longest = 80
 
 /// A name the app gave the control: never `AXValue`, which is what's in it.
-private func given(_ el: Node) -> String? {
+private func given(_ el: ClickNode) -> String? {
   if let t = el.text("AXTitle") ?? el.text("AXDescription") { return t }
   // The words beside a control that label it, only when they're plain text.
   if let t = el.titleElement, t.text("AXRole") == "AXStaticText" { return t.text("AXValue") ?? t.text("AXTitle") }
@@ -34,7 +34,7 @@ private func given(_ el: Node) -> String? {
 }
 
 /// The words drawn inside a button, link, tab or sidebar row.
-private func inside(_ el: Node) -> String? {
+private func inside(_ el: ClickNode) -> String? {
   for c in el.kids.prefix(6) {
     if c.text("AXRole") == "AXStaticText", let v = c.text("AXValue") { return v }
     for g in c.kids.prefix(4) where g.text("AXRole") == "AXStaticText" { if let v = g.text("AXValue") { return v } }
@@ -48,8 +48,8 @@ private func short(_ s: String?) -> String? {
 }
 
 /// What a click on `hit` was a click on, or nil: nothing that counts.
-func describe(_ hit: Node) -> [String: Any]? {
-  var chain: [Node] = [hit]
+func describe(_ hit: ClickNode) -> [String: Any]? {
+  var chain: [ClickNode] = [hit]
   while let p = chain.last!.parent, chain.count < 24 { chain.append(p) }
   let roles = chain.map { $0.text("AXRole") ?? "" }
 
@@ -86,7 +86,7 @@ func describe(_ hit: Node) -> [String: Any]? {
   return out
 }
 
-struct AXNode: Node {
+struct ClickedNode: ClickNode {
   let el: AXUIElement
   private func attr(_ name: String) -> AnyObject? {
     var value: AnyObject?
@@ -96,13 +96,13 @@ struct AXNode: Node {
     guard let s = attr(name) as? String, !s.isEmpty else { return nil }
     return s
   }
-  private func node(_ name: String) -> Node? {
+  private func node(_ name: String) -> ClickNode? {
     guard let v = attr(name), CFGetTypeID(v) == AXUIElementGetTypeID() else { return nil }
-    return AXNode(el: v as! AXUIElement)
+    return ClickedNode(el: v as! AXUIElement)
   }
-  var parent: Node? { node("AXParent") }
-  var titleElement: Node? { node("AXTitleUIElement") }
-  var kids: [Node] { ((attr("AXChildren") as? [AXUIElement]) ?? []).map { AXNode(el: $0) } }
+  var parent: ClickNode? { node("AXParent") }
+  var titleElement: ClickNode? { node("AXTitleUIElement") }
+  var kids: [ClickNode] { ((attr("AXChildren") as? [AXUIElement]) ?? []).map { ClickedNode(el: $0) } }
 }
 
 private func line(_ object: [String: Any]) {
@@ -131,7 +131,7 @@ private func clicked(at p: CGPoint) {
     let root = AXUIElementCreateApplication(pid)
     AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
   }
-  guard var event = describe(AXNode(el: hit)) else { return }
+  guard var event = describe(ClickedNode(el: hit)) else { return }
   event["app"] = name
   event["bundle"] = bundle
   event["at"] = Int(Date().timeIntervalSince1970 * 1000)

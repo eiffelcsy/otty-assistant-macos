@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '../..')
-const sources = ['main.swift', 'record.swift'].map((f) => join(root, 'tools/otty-hands', f))
+const sources = ['main.swift', 'record.swift', 'walk.swift'].map((f) => join(root, 'tools/otty-hands', f))
 const output = join(root, 'build/bin/otty-hands')
 
 const upToDate = () => existsSync(output) && sources.every((source) => statSync(output).mtimeMs > statSync(source).mtimeMs)

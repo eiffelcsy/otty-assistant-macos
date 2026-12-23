@@ -55,7 +55,7 @@ import { forget as forgetMemory, observe, remember, undo, type LearnTurn, type M
 import { isKnownUrl, withoutUrls } from './knownUrls'
 import { FriendlyError, type Message, type Profile, type Provider, type SentTag } from './providers'
 import { cleanTitle, explainTerm } from './chat/background'
-import { contentText, hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
+import { asOneQuestion, contentText, JOINED_NOTE, mergeContent, hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
 import { offerJob, planEvent } from './chat/offers'
 import { answerMismatch } from './check/answer'
 import { askFolder, changeFiles, disk, undoFiles } from './chat/folders'
@@ -92,6 +92,26 @@ interface LiveTurn {
   undoable?: { at: number; kind: 'reminder' | 'job' | 'event' | 'link' | 'files' | 'recipe' | 'goal'; open?: MailApp }
   /** The user pressed Stop, as opposed to the turn giving way to a new question. */
   stopped?: boolean
+  /** What the user added since the last request (D-115), and who to tell when more arrives. */
+  joins: Join[]
+  arrived(): void
+}
+
+/** Words added to a turn under way, as they'll be sent. */
+interface Join {
+  content: Message['content'] & {}
+  typed: string
+  /** What came with them: a highlight's or a file's text. */
+  outside: string
+  /** A picture, highlight or file, which is the user's own data. */
+  brought: boolean
+  sent: string
+}
+
+/** A guide a correction interrupted: its card is re-planned in place, and the guide carries on. */
+interface Replan {
+  answerId: string
+  note: string
 }
 
 /** What a job needs from the chat that started it. */
@@ -204,6 +224,8 @@ export class ChatSession {
   /** A failed or stopped question, exactly as it was sent: it's out of the history, and Try again puts it back. */
   private dropped = new Map<string, Message>()
 
+  private replans = new Map<string, Replan>()
+
   /** D-118: the document open beside a chat, by chat. */
   private docAsk = new Map<string, DocAsk>()
   /** Chats named after their document, so no title is written over it. */
@@ -279,19 +301,34 @@ export class ChatSession {
    */
   private latestTurn(messageId: string) {
     const thread = this.thread
-    const userAt = thread.messages.map((m) => m.role).lastIndexOf('user')
-    const user = thread.messages[userAt]
-    if (user?.role !== 'user' || this.live.has(thread.id)) return null
+    const last = thread.messages.map((m) => m.role).lastIndexOf('user')
+    if (last < 0 || this.live.has(thread.id)) return null
+    // D-115: what was added to a question sits right after it, and they're taken back together.
+    let userAt = last
+    while (thread.messages[userAt - 1]?.role === 'user') userAt--
+    const asks = thread.messages.slice(userAt, last + 1).filter((m) => m.role === 'user')
+    const user = asOneQuestion(asks)
     if (!thread.messages.slice(userAt).some((m) => m.id === messageId)) return null
     // A report that arrived since (D-87) sits after this question in the history, so cutting there would lose it.
     if (thread.messages.slice(userAt + 1).some((m) => m.role === 'assistant' && m.report)) return null
     const answers = thread.messages.slice(userAt + 1).filter((m): m is Answer => m.role === 'assistant')
     // A failed, stopped or never answered question isn't in the history, whose last question is then an earlier turn's.
     const unanswered = answers.every((a) => a.error || a.stopped)
-    const historyAt = unanswered ? thread.history.length : thread.history.map((m) => m.role).lastIndexOf('user')
-    if (historyAt < 0) return null
-    const asked = unanswered ? (this.dropped.get(thread.id) ?? askedAgain(user, this.deps.settings().homeLanguage)) : thread.history[historyAt]
-    return { thread, user, userAt, historyAt, asked, answers }
+    let historyAt = thread.history.length
+    for (let left = unanswered ? 0 : asks.length; left > 0; ) {
+      if (--historyAt < 0) return null
+      if (thread.history[historyAt].role === 'user') left--
+    }
+    const dropped = unanswered ? this.dropped.get(thread.id) : undefined
+    let asked = unanswered ? (dropped ?? askedAgain(user, this.deps.settings().homeLanguage)) : thread.history[historyAt]
+    // Added words that are part of what was sent are put together with the question; a rebuilt one has them already.
+    const added = unanswered
+      ? dropped
+        ? asks.slice(1).map((m) => userContent(m.text, keptCaptures(m.captures), null))
+        : []
+      : thread.history.slice(historyAt + 1).flatMap((m) => (m.role === 'user' ? [m.content] : []))
+    if (added.length && asked.role === 'user') asked = { role: 'user', content: added.reduce(mergeContent, asked.content) }
+    return { thread, user, ids: asks.map((m) => m.id), userAt, historyAt, asked, answers }
   }
 
   /** What Try again or Edit would take back, so the user decides before the answer goes. */
@@ -310,12 +347,13 @@ export class ChatSession {
     const turn = this.latestTurn(messageId)
     if (!turn || (mode === 'retry' && turn.answers.some((a) => a.calc))) return null
     if (this.guiding) this.stopShowing()
-    const { thread, user, userAt, historyAt, asked, answers } = turn
+    const { thread, user, ids, userAt, historyAt, asked, answers } = turn
     await undoChosen({ deps: this.deps, hooks: this.hooks }, thread.id, answers, new Set(undoIds))
-    if (mode === 'edit') dropMessage(thread.id, user.id)
+    if (mode === 'edit') for (const id of ids) dropMessage(thread.id, id)
     if (mode === 'edit' && user.text.trim()) this.drafts.set(thread.id, user.text)
     const retry = mode === 'retry'
     thread.messages.length = userAt + (retry ? 1 : 0)
+    if (retry) thread.messages[userAt] = user
     thread.history.length = historyAt
     if (retry) thread.history.push(asked)
     this.dropped.delete(thread.id)
@@ -531,10 +569,13 @@ export class ChatSession {
   ): Promise<void> {
     const { typed: text, captures, hidden, lines: hiddenAt } = hideKeys(rawText, rawCaptures)
     const thread = this.thread
-    // A new question in the same chat replaces its answer: one history can't take two turns at once.
-    this.stopChat(thread.id, 'you asked something else')
+    // D-115: what's sent while an answer is under way joins it. A quick action is a new question, and replaces it.
+    const running = this.live.get(thread.id)
+    const joining = !opts.action && running && !running.abort.signal.aborted ? running : undefined
+    if (!joining) this.stopChat(thread.id, 'you asked something else')
     this.drafts.delete(thread.id)
-    this.makeRoom(thread.id)
+    if (!joining) this.makeRoom(thread.id)
+    const replan = this.interruptGuide(thread)
     const home = this.deps.settings().homeLanguage
     const prepared = takeFiles(opts.files)
     // D-121: a kept thing can hold the web's words, so the chat has read outside words from here on.
@@ -562,7 +603,8 @@ export class ChatSession {
       at: Date.now(),
       ...(opts.action === 'proofread' ? { action: opts.action } : {}),
       ...(files.length ? { files } : {}),
-      ...(hidden ? { hidden } : {})
+      ...(hidden ? { hidden } : {}),
+      ...(joining || replan ? { joined: true } : {})
     }
     // On the Mac only, for "Otty hid 1 key": never saved, never sent (D-40).
     this.deps.keepHidden(userMsg.id, hiddenAt)
@@ -571,7 +613,9 @@ export class ChatSession {
       const where = captures[0]?.app ?? app
       if (where) thread.app = where.name
     }
-    thread.messages.push(userMsg)
+    // It sits with the question, before the answer it's changing.
+    if (joining) thread.messages.splice(thread.messages.indexOf(joining.answer), 0, userMsg)
+    else thread.messages.push(userMsg)
     thread.updatedAt = Date.now()
     this.tell(thread, { type: 'user', ...userMsg })
 
@@ -596,16 +640,48 @@ export class ChatSession {
       pictures: captures.filter((c) => c.context.kind === 'image').length,
       hidden: hidden + files.reduce((n, f) => n + (f.hidden ?? 0), 0)
     })
-    const turn: Turn = { typed: text, prompt, action: opts.action, captures, app, files: fitted, language, home, hidden, sent }
-    const running = (this.queues.get(thread.id) ?? Promise.resolve()).then(() => this.answer(thread, turn))
-    this.queues.set(thread.id, running)
+    if (joining) {
+      const note = [JOINED_NOTE, hiddenNote(hidden), replan?.note].filter(Boolean).join('\n')
+      joining.joins.push({
+        content: withNote(userContent(prompt, captures, null, fitted), note),
+        typed: text,
+        outside: [capturedText(captures), ...fitted.map((f) => f.text)].join('\n').trim(),
+        brought: captures.length > 0 || files.length > 0,
+        sent
+      })
+      // A card still waiting was about what's being changed, so nothing is done for it.
+      for (const resolve of joining.confirms.values()) resolve(false, 'you added something')
+      joining.confirms.clear()
+      joining.asking = undefined
+      this.persist(thread, { messages: thread.messages.indexOf(userMsg), history: thread.history.length })
+      joining.arrived()
+      return this.queues.get(thread.id) ?? Promise.resolve()
+    }
+    const turn: Turn = { typed: text, prompt, action: opts.action, captures, app, files: fitted, language, home, hidden, sent, ...(replan ? { note: replan.note } : {}) }
+    const queued = (this.queues.get(thread.id) ?? Promise.resolve()).then(() => this.answer(thread, turn))
+    this.queues.set(thread.id, queued)
     // Save the question now, so a crash mid-answer keeps it. setImmediate runs after the request has been sent,
     // so the write is never on the way to the first token.
     const at = thread.messages.length - 1
     setImmediate(() => this.persist(thread, { messages: at, history: thread.history.length }))
-    return running.finally(() => {
-      if (this.queues.get(thread.id) === running) this.queues.delete(thread.id)
+    return queued.finally(() => {
+      if (this.queues.get(thread.id) === queued) this.queues.delete(thread.id)
     })
+  }
+
+  /** Stops a guide's pointing when the user speaks up, keeping what's ticked for the model to plan the rest from. */
+  private interruptGuide(thread: Thread): Replan | undefined {
+    const answerId = this.guiding?.answerId
+    const card = answerId ? this.card(answerId, 0)?.card : undefined
+    if (!answerId || !card) return this.replans.get(thread.id)
+    this.stopShowing()
+    const list = (done: boolean) => card.steps.filter((s) => Boolean(s.done) === done).map((s) => `“${withoutUrls(s.text)}”`).join('; ') || 'none'
+    const replan = {
+      answerId,
+      note: `[We’re part way through the steps on your card “${withoutUrls(card.title)}”. Done: ${list(true)}. Still to do: ${list(false)}. If what I say changes what’s left, call show_steps with replaces set, giving only the steps still to do.]`
+    }
+    this.replans.set(thread.id, replan)
+    return replan
   }
 
   private makeRoom(keep: string): void {
@@ -683,7 +759,7 @@ export class ChatSession {
     }
     const answerAt = thread.messages.push(answer) - 1
     const record: NonNullable<ToolContext['record']> = { because: { chatId: thread.id, messageId: id } }
-    const live: LiveTurn = { thread, answerId: id, answer, abort, confirms: new Map(), record }
+    const live: LiveTurn = { thread, answerId: id, answer, abort, confirms: new Map(), record, joins: [], arrived: () => {} }
     this.live.set(thread.id, live)
     this.hooks.onTurn?.(false)
     let finished = false
@@ -713,7 +789,7 @@ export class ChatSession {
       const slips = turn.action === 'proofread' && this.learns(thread) ? safely('', () => slipNote(this.deps.slips?.() ?? new MemorySlips(), capturedText(captures))) : ''
       const store = this.deps.settings().learn && where && HOW_TO.test(turn.typed) ? this.deps.knowhow?.() : undefined
       if (store) knows = safely([], () => bestKnowhow(store.forApp(where!), turn.typed))
-      const note = [turnNote(language, home), cite, memory.note, slips, hiddenNote(turn.hidden), ...hints, ...stepNotes, knows.length ? knowhowNote(knows, where!) : '', doc?.note].filter(Boolean).join('\n')
+      const note = [turnNote(language, home), cite, memory.note, slips, hiddenNote(turn.hidden), ...hints, ...stepNotes, knows.length ? knowhowNote(knows, where!) : '', turn.note, doc?.note].filter(Boolean).join('\n')
       history.push({ role: 'user', content: withNote(userContent(text, captures, app, files), note) })
     }
     if (used.length) record.because.memories = used.map((u) => u.memoryId)
@@ -786,6 +862,7 @@ export class ChatSession {
           ownWords: (words) => onlyOwnWords(words, thread.messages.flatMap((m) => (m.role === 'user' ? [m.text] : [])).join('\n')),
           knownUrl: (url) => isKnownUrl(url, history),
           mac: this.deps.mac,
+          app: captures[0]?.app ?? app,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app, knows),
           routines: {
             use: (name) => this.useRoutine(thread, answer, name),
@@ -861,6 +938,26 @@ export class ChatSession {
         maxRounds: MAX_TOOL_ROUNDS,
         signal: abort.signal,
         reasoning,
+        join: {
+          waiting: () => live.joins.length > 0,
+          listen: (arrived) => (live.arrived = arrived),
+          take: () =>
+            live.joins.splice(0).map((j) => {
+              // The user's typed words, like any question's, for what may be remembered.
+              heard.typed += `\n${j.typed}`
+              if (j.brought) {
+                heard.hadOutside = true
+                heard.outside += `\n${j.outside}`
+                taint.private = true
+                sent.what = `${sent.what}, ${j.sent}`
+              }
+              if (answer.text) {
+                answer.text += '\n\n'
+                this.tell(thread, { type: 'delta', id, text: '\n\n' })
+              }
+              return j.content
+            })
+        },
         onRoom: () => {
           roomed = true
           const chip = { callId: `room-${Date.now()}`, label: 'Made room in this chat', icon: 'compress', status: 'done' as const }
@@ -940,6 +1037,10 @@ export class ChatSession {
       this.persist(thread, { messages: answerAt, history: roomed ? 0 : turnStart })
       void this.deps.pruneChats().catch((err) => console.error('Could not forget old chats', err))
       if (finished) this.afterAnswer(thread, answer, answerAt === 1)
+      const replan = this.replans.get(thread.id)
+      this.replans.delete(thread.id)
+      // The guide carries on with what's left, if the user is still looking at this chat.
+      if (replan && finished && thread.id === this.thread.id) void this.guideMe(replan.answerId)
     }
   }
 
@@ -1165,7 +1266,12 @@ export class ChatSession {
     const page = used ? null : pageRead(thread, answer)
     if (used) card.from = { kind: 'knowhow', app: used.app, version: used.version, ...(where?.version && where.version !== used.version ? { now: where.version } : {}) }
     else if (page) card.from = { kind: 'page', url: page }
-    const target = args.replaces && earlier ? earlier : answer
+    const replan = this.replans.get(thread.id)
+    const guided = replan && thread.messages.find((m): m is Answer => m.id === replan.answerId && m.role === 'assistant')
+    const target = guided || (args.replaces && earlier ? earlier : answer)
+    // Steps already ticked stay; the new ones are what's left (D-115).
+    const done = target.steps && (guided || args.replaces) ? target.steps.steps.filter((s) => s.done) : []
+    card.steps = [...done, ...card.steps.filter((s) => !done.some((d) => d.text === s.text))]
     target.steps = card
     this.tell(thread, { type: 'steps', id: target.id, card })
     if (target !== answer) this.persist(thread, { messages: thread.messages.indexOf(target), history: thread.history.length })

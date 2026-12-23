@@ -90,7 +90,10 @@ export const SAFETY = {
   change_goal: row('none', false, false, 'undoable', 'always'),
   // D-123: a routine's step card, and asking to watch the user. Neither changes or sends anything.
   use_routine: row('none', false, false, 'nothing'),
-  watch_me: row('none', false, false, 'nothing', 'always')
+  watch_me: row('none', false, false, 'nothing', 'always'),
+  // D-115: the words in the window in front, read on the Mac. The user's own data and someone else's words at once;
+  // nothing is changed, and it always asks.
+  read_window: row('private', true, false, 'nothing', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

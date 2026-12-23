@@ -4,11 +4,11 @@ import Foundation
 
 var reads: [String] = []
 
-final class Fake: Node {
+final class Fake: ClickNode {
   let attrs: [String: String]
-  var kids: [Node] = []
-  var parent: Node?
-  var titleElement: Node?
+  var kids: [ClickNode] = []
+  var parent: ClickNode?
+  var titleElement: ClickNode?
   init(_ attrs: [String: String], _ children: [Fake] = [], title: Fake? = nil) {
     self.attrs = attrs
     titleElement = title
@@ -28,7 +28,7 @@ func el(_ role: String, _ more: [String: String] = [:], _ children: [Fake] = [],
 let typed = "my secret words"
 let fieldText = el("AXStaticText", ["id": "typed", "AXValue": typed])
 let field = el("AXTextArea", ["id": "f", "AXValue": typed, "AXHelp": typed], [fieldText], title: el("AXStaticText", ["AXValue": "Subject"]))
-let secure = el("AXTextField", ["id": "p", "AXSubrole": "AXSecureTextField", "AXValue": typed, "AXTitle": "Password for eiffel"])
+let secure = el("AXTextField", ["id": "p", "AXSubrole": "AXSecureTextField", "AXValue": typed, "AXTitle": "Password for sam"])
 let export = el("AXMenuItem", ["AXTitle": "Export…"])
 let bar = el("AXMenuBar", [:], [el("AXMenuBarItem", ["AXTitle": "File"], [el("AXMenu", [:], [export])])])
 let lookUp = el("AXMenuItem", ["AXTitle": "Look Up “\(typed)”"])
@@ -42,7 +42,7 @@ let popup = el("AXPopUpButton", ["id": "pop", "AXValue": typed, "AXDescription":
 let sidebar = el("AXOutline", [:], [el("AXRow", [:], [el("AXCell", [:], [el("AXStaticText", ["id": "side", "AXValue": "Downloads"])])])])
 let window = el("AXWindow", ["AXTitle": "Untitled"], [field, secure, context, table, nothing, sheet, popup, sidebar])
 
-let cases: [(String, Node)] = [
+let cases: [(String, ClickNode)] = [
   ("field", field), ("fieldText", fieldText), ("secure", secure), ("menu", export), ("context", lookUp), ("cell", cell), ("nothing", nothing),
   ("button", button.kids[0]), ("popup", popup), ("sidebar", sidebar.kids[0].kids[0].kids[0]), ("window", window)
 ]

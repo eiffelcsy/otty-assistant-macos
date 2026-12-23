@@ -25,7 +25,7 @@ import { Logbook } from './logbook/Logbook'
 import { WorkStrip } from './WorkCard'
 import { liveWork, useWork, WorkContext } from '../lib/useWork'
 import { History } from './History'
-import { AppTag, AssistantMessage, CaptureList, HiddenLine, sourceFor, UserText } from './Messages'
+import { AppTag, AssistantMessage, CaptureList, Added, HiddenLine, sourceFor, UserText } from './Messages'
 import { FindBar } from './FindBar'
 import { Onboarding } from './Onboarding'
 import { Settings, type SectionId } from './settings/Settings'
@@ -207,7 +207,7 @@ export function Panel() {
   const findingRef = useRef(finding)
   findingRef.current = finding
   /** Bumped to scroll Settings to what Otty knows. */
-  const { messages, busy, setBusy, waitingFirstToken, focusId, learn, asking, draft } = useChat(() => {
+  const { messages, busy, setBusy, waitingFirstToken, focusId, learn, draft } = useChat(() => {
     setCaptures([])
     setApp(null)
     setNotice(null)
@@ -627,12 +627,15 @@ export function Panel() {
       ? withMyTiles(actionsForTray(captures, att.ready, settings.homeLanguage, { app, readsPages: settings.readsPages }), settings.myTiles, captures, att.ready, app)
       : []
 
+  /** In a browser with nothing selected, the page in front can be read from its window (D-115). */
+  const pageText = Boolean(app?.url) && !captures.length && !att.chips.length
   /** An empty box with captures or attached files runs the first quick action. `tray` false sends the text alone. */
   const send = useCallback(
     (raw: string, tray = true, picked?: ActionItem, own?: Capture[]) => {
       const item = picked ?? (!raw.trim() && tray ? actions[0] : undefined)
       const text = item ? (item.prompt ?? item.label) : raw.trim()
-      if (!text || busy || att.reading) return
+      // While an answer runs, typed words join it (D-115); a quick action waits.
+      if (!text || (busy && item) || att.reading) return
       const files = tray ? att.take().map((f) => f.id) : []
       const sent = own ?? (tray ? captures : [])
       if (tray) setCaptures([])
@@ -856,6 +859,7 @@ export function Panel() {
                     {m.captures.length > 0 && <CaptureList captures={m.captures} />}
                     {m.files && <FileList files={m.files} />}
                     <UserText text={m.text} />
+                    <Added joined={m.joined} />
                     <HiddenLine id={m.id} hidden={m.hidden} />
                   </div>
                 ) : (
@@ -898,7 +902,7 @@ export function Panel() {
               {app && <AppTag app={app} onRemove={() => setApp(null)} />}
               <MessageBox
                 tray={
-                  (captures.length > 0 || att.chips.length > 0 || actions.length > 0) && (
+                  (captures.length > 0 || att.chips.length > 0 || actions.length > 0 || pageText) && (
                     <div className="context-card">
                       {captures.length > 0 && (
                         <CaptureList
@@ -926,6 +930,11 @@ export function Panel() {
                         </div>
                       )}
                       {actions.length > 0 && <QuickActions items={actions} disabled={busy} onPick={(a) => send('', true, a)} />}
+                      {pageText && (
+                        <button className="icon-btn tray-window" title={t('This window’s text')} aria-label={t('This window’s text')} disabled={busy} onClick={() => send(t('Tell me about this page, from this window’s text.'))}>
+                          <Icon name="browser" />
+                        </button>
+                      )}
                     </div>
                   )
                 }
@@ -945,9 +954,7 @@ export function Panel() {
                   onAttach: () => void att.pick()
                 }}
                 placeholder={
-                  asking
-                    ? 'Or ask something else'
-                    : captures.length > 1
+                  captures.length > 1
                       ? 'Ask about these…'
                       : captures.length
                         ? 'Ask about this…'
