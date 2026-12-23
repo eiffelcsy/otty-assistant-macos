@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
-import type { CalendarItem, HomeNeed, HomePage, LogControl, Words } from '../../../shared/types'
+import type { CalendarItem, DayPage, HomeNeed, HomePage, LogControl, Words } from '../../../shared/types'
 import { flipWidget, HOME_WIDGETS, WIDGET_NAMES, type HomeWidget } from '../../../shared/homeWidgets'
 import type { MyTile } from '../../../shared/tiles'
 import { MenuButton } from '../components/MenuButton'
@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon'
 import { T, surface } from '../lib/motion'
 import { CoveOtty } from '../components/Cove'
 import { StillMove } from '../frame/Frame'
+import { t } from '../../../shared/i18n'
 
 // Home (D-66, Spec 06): the otter, how things stand in one sentence, then only the blocks with something in them.
 // Every word comes from main (`core/home/`); deciding an item sends its Logbook id through the same channels as the
@@ -107,10 +108,64 @@ function Needs({ page, fresh, onOpenChat, onOpenEntry, onOpenLogbook }: { page: 
   )
 }
 
-function Today({ page, onOpenEntry }: { page: HomePage; onOpenEntry: (id: string) => void }) {
+/** D-105: the next thing on the calendar, with how long there is. Ticks once a minute, only while Home is on show. */
+function Next({ next }: { next: NonNullable<DayPage['next']> }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(tick)
+  }, [])
+  const mins = Math.ceil((next.at - now) / 60_000)
+  if (mins <= 0) return null
+  const soon = mins < 60 ? t('in {n} min', { n: mins }) : mins < 240 ? t('in {h} h {m} min', { h: Math.floor(mins / 60), m: mins % 60 }) : null
+  return (
+    <p className="home-next">
+      <span className="home-next__title">{t('Next: {title}', { title: next.title })}</span>
+      <span className="home-next__when">
+        {next.time}
+        {soon && `, ${soon}`}
+      </span>
+    </p>
+  )
+}
+
+const DUE_MARKS = { reminders: ['brand-apple', 'Reminders'], canvas: ['brand-canvas', 'Canvas'], otty: ['paw', 'Otty'] } as const
+
+/** D-105: what's due, from the connections. A source that couldn't be read says so and can be tried again. */
+function Due({ day, onRetry }: { day: DayPage; onRetry: () => void }) {
+  return (
+    <Block label={t('Due')} glyph="list-check" order={2}>
+      <ul className="home-after home-due">
+        {day.due.map((d, i) => (
+          <li key={i} className="home-due__row">
+            <span className="home-due__title" title={d.title}>
+              {d.title}
+            </span>
+            <span className="home-after__when">{d.when}</span>
+            <span className="home-due__mark" role="img" aria-label={DUE_MARKS[d.source][1]} title={DUE_MARKS[d.source][1]}>
+              <Icon name={DUE_MARKS[d.source][0]} />
+            </span>
+          </li>
+        ))}
+        {day.more > 0 && <li className="home-cal__clear">{t('and {n} more', { n: day.more })}</li>}
+        {day.failed.map((line) => (
+          <li key={line} className="home-cal__clear home-due__failed">
+            <span>{line}</span>
+            <button className="icon-btn icon-btn--sm" title={t('Try again')} aria-label={t('Try again')} onClick={onRetry}>
+              <Icon name="rotate-right" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  )
+}
+
+function Today({ page, next, onOpenEntry }: { page: HomePage; next?: DayPage['next']; onOpenEntry: (id: string) => void }) {
   const [unfolded, setUnfolded] = useState(false)
   return (
     <Block label="Today" glyph="clock" value={page.today.date} order={2}>
+      {next && <Next next={next} />}
       <ol className="home-river">
         {page.today.folded > 0 && !unfolded && (
           <li className="home-tick home-tick--folded">
@@ -260,6 +315,7 @@ export interface HomeProps {
 
 /** The last page shown, so Home opens on it instead of an empty frame while the next one loads (Spec 09). */
 let lastPage: HomePage | null = null
+let lastDay: DayPage | null = null
 
 export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onMakeTile }: HomeProps) {
   const on = (w: HomeWidget) => widgets.includes(w)
@@ -269,6 +325,23 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
   const [calm] = useState(still)
   // The cached page is shown at once, but nothing on it can be decided until the fresh one is in.
   const [fresh, setFresh] = useState(false)
+  // D-105: connections are slower, so Home draws without them and fills them in.
+  const [day, setDay] = useState<DayPage | null>(lastDay)
+  const loadDay = useCallback(
+    (again = false) =>
+      void window.otty.homeDay(again).then(
+        (d) => {
+          lastDay = d
+          setDay(d)
+        },
+        () => {}
+      ),
+    []
+  )
+  useEffect(() => {
+    loadDay()
+    return window.otty.onLogbook(() => loadDay())
+  }, [loadDay])
   const load = useCallback(
     () =>
       void window.otty.home().then((p) => {
@@ -326,7 +399,8 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
             <div className="home__side">
               <AnimatePresence initial={!calm}>
                 {on('calendar') && <CalendarWidget key="calendar" onOpen={onOpenCalendar} />}
-                {on('today') && page.today.ticks.length + page.today.folded > 0 && <Today key="today" page={page} onOpenEntry={onOpenEntry} />}
+                {on('due') && day && day.due.length + day.failed.length > 0 && <Due key="due" day={day} onRetry={() => loadDay(true)} />}
+                {on('today') && (page.today.ticks.length + page.today.folded > 0 || day?.next) && <Today key="today" page={page} next={day?.next} onOpenEntry={onOpenEntry} />}
               </AnimatePresence>
             </div>
             <div className="home__side">
@@ -366,7 +440,7 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
               HOME_WIDGETS.map((w) => (
                 <button key={w} className="menu__item home-custom__item" role="menuitemcheckbox" aria-checked={on(w)} onClick={() => onWidgets(flipWidget(widgets, w))}>
                   <Icon name={on(w) ? 'check' : 'minus-small'} />
-                  {WIDGET_NAMES[w]}
+                  {w === 'due' ? t('Due') : WIDGET_NAMES[w]}
                 </button>
               ))
             }

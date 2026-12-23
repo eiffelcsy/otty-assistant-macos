@@ -15,6 +15,8 @@ export interface PolicyRun {
   denied?(url: string): boolean
   /** The user pressed "Always for this site" for this tool. */
   granted?(tool: Grant['tool'], host: string): boolean
+  /** D-106: true when these words are all ones the user typed in this chat. */
+  ownWords?(words: string): boolean
 }
 
 const met = (taint?: RunTaint) => Boolean(taint?.private && taint.outside)
@@ -34,19 +36,19 @@ export function grantFor(tool: string, url: string | undefined, taint?: RunTaint
   }
 }
 
-export function decide(tool: string, run: PolicyRun, url?: string): 'allow' | 'ask' | 'refuse' {
+export function decide(tool: string, run: PolicyRun, url?: string, words?: string): 'allow' | 'ask' | 'refuse' {
   const safety = safetyOf(tool)
   if (!safety || !run.allowed.has(tool)) return 'refuse'
   if (url && run.denied?.(url)) return 'refuse'
   if (safety.asks === 'never') return 'allow'
-  if (safety.asks === 'mixed') return met(run.taint) ? 'ask' : 'allow'
+  if (safety.asks === 'mixed') return !met(run.taint) || (words !== undefined && run.ownWords?.(words)) ? 'allow' : 'ask'
   if (safety.asks === 'address' && url && run.knownUrl(url)) return 'allow'
   const grant = grantFor(tool, url, run.taint)
   return grant && run.granted?.(grant.tool, grant.host) ? 'allow' : 'ask'
 }
 
 /** Whether a call may go ahead, asking with its card when the decision is to ask. */
-export async function permit(tool: string, ctx: PolicyRun & { confirm(card: ConfirmCard, url?: string): Promise<boolean> }, card: () => ConfirmCard, url?: string): Promise<boolean> {
-  const verdict = decide(tool, ctx, url)
+export async function permit(tool: string, ctx: PolicyRun & { confirm(card: ConfirmCard, url?: string): Promise<boolean> }, card: () => ConfirmCard, url?: string, words?: string): Promise<boolean> {
+  const verdict = decide(tool, ctx, url, words)
   return verdict === 'allow' || (verdict === 'ask' && ctx.confirm(card(), url))
 }

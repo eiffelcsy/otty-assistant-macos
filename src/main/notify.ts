@@ -1,9 +1,11 @@
-import { BrowserWindow, Notification } from 'electron'
+import { BrowserWindow, Menu, Notification } from 'electron'
 import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings, SayPage } from '../shared/types'
 import { onOttyMoodChange, signalOtty } from './mood'
 import { getStored } from '../core/settings'
 import { getBubble, getPanel, getQuick, openPanel, sayAsk, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
 import { sayKey, sayQueue } from '../core/say'
+import { OFF_AT } from '../core/attention'
+import { t } from '../shared/i18n'
 
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
 // macOS notifications.
@@ -131,7 +133,8 @@ export function setQuiet(on: boolean): void {
 
 type Question = NonNullable<SayPage['ask']>
 /** The question the pool is asking, and whoever waits on it. */
-let pick: { question: Question; answer: (index: number | null) => void } | null = null
+type Offered = { why: string[]; less: () => number }
+let pick: { question: Question; answer: (index: number | null) => void; offered?: Offered } | null = null
 export const askedNow = (): Question | null => pick?.question ?? null
 /** The menu bar shows the question too. */
 let tellAsking = (): void => {}
@@ -146,10 +149,10 @@ export const busyAsking = (): boolean => quiet || pick !== null
  * The pool asks something with a few answers to pick from (D-96, D-97). `answer` hears the pick's place, or null for
  * Not now. With the pool hidden, macOS says `otherwise` instead, and there's nothing to answer.
  */
-export function askFromPool(question: Question, otherwise: string, answer: (index: number | null) => void): void {
+export function askFromPool(question: Question, otherwise: string, answer: (index: number | null) => void, offered?: Offered): void {
   if (getBubble()?.isVisible()) {
-    pick = { question, answer }
-    sayAsk(question)
+    pick = { question, answer, offered }
+    sayAsk(offered ? { ...question, offered: true } : question)
     tellAsking()
   } else if (Notification.isSupported()) new Notification({ title: 'Otty', body: otherwise }).show()
 }
@@ -166,6 +169,26 @@ export function answerPool(index: number | null): void {
   const asked = pick
   dropQuestion()
   asked?.answer(index)
+}
+
+/** D-105: the menu on something Otty brought up by itself. */
+export function sayMenu(): void {
+  const asked = pick
+  const offered = asked?.offered
+  if (!offered) return
+  const still = () => pick === asked
+  Menu.buildFromTemplate([
+    { label: t('Why this?'), click: () => still() && sayAsk({ ...asked.question, offered: true, why: offered.why }) },
+    {
+      label: t('Less of this'),
+      click: () => {
+        if (!still()) return
+        dropQuestion()
+        if (offered.less() >= OFF_AT) sayLineNow(t('Otty won’t bring these up. You can turn them back on in Settings.'))
+      }
+    },
+    { label: t('Not now'), click: () => still() && answerPool(null) }
+  ]).popup()
 }
 
 /** What the box was last shown, by look-up: an answer counts only for the question the user saw. */

@@ -2,6 +2,7 @@ import type { DatabaseSync, StatementSync } from 'node:sqlite'
 import { fold } from '../../shared/match'
 import type { Memory, MemoryKind, MemoryOrigin } from '../../shared/types'
 import { compact, transaction } from '../store/db'
+import { inferredKey } from './guard'
 
 // What Otty knows about the user (D-10). The list is small, so matching happens here rather than in `memories_fts`,
 // which can't do words under three characters. That's what lets Chinese and short app names match.
@@ -97,7 +98,7 @@ export class MemoryStore {
         `insert into memories(text, kind, origin, confidence, source_chat_id, source_message_id, created_at, updated_at, expires_at, habit)
          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning *`
       ),
-      remove: p('delete from memories where id = ? returning habit'),
+      remove: p('delete from memories where id = ? returning habit, origin, text'),
       expire: p('delete from memories where expires_at is not null and expires_at <= ?'),
       used: p('update memories set use_count = use_count + 1, last_used_at = ? where id = ?'),
       chatExists: p('select 1 from chats where id = ?'),
@@ -155,8 +156,10 @@ export class MemoryStore {
 
   /** Forgets one. A habit stays forgotten: without this, the same counts would write it back. */
   remove(id: number, now = Date.now()): void {
-    const gone = this.q.remove.get(id) as { habit: string | null } | undefined
+    const gone = this.q.remove.get(id) as { habit: string | null; origin: MemoryOrigin; text: string } | undefined
     if (gone?.habit) this.q.optOut.run(gone.habit, now)
+    // D-105: what Otty worked out and the user took back isn't worked out again.
+    else if (gone?.origin === 'inferred') this.q.optOut.run(inferredKey(gone.text), now)
     compact(this.db)
   }
 
@@ -164,6 +167,11 @@ export class MemoryStore {
   clear(): void {
     transaction(this.db, () => this.db.exec("delete from memories; delete from counters where kind <> 'usage'; delete from memory_optouts;"))
     compact(this.db)
+  }
+
+  /** True for something Otty once inferred and the user took back. */
+  optedOut(key: string): boolean {
+    return Boolean(this.q.optedOut.get(key))
   }
 
   /** Short-lived facts, once their time has passed. */

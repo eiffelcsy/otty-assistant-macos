@@ -23,6 +23,7 @@ import { actionPrompt, systemPrompt, titlePrompt } from './prompts'
 import { termsToWarm } from './explainCache'
 import { toolDefs, type MacHands, type ToolOutcome } from './tools'
 import { CHAT_TOOLS, isLasting, isOutside, type RunTaint } from './toolSafety'
+import { onlyOwnWords } from './ownWords'
 import { ownToolNames } from './connections/tools'
 import { runLoop } from './loop'
 import { begin, canUndo, type Ledger } from './ledger'
@@ -96,6 +97,8 @@ export interface SessionHooks {
   onHomeUsed?(): void
   /** A short line for the pool to say about this chat (D-91). Whoever plugs it in decides whether it's said. */
   onSpoken?(chatId: string, line: string): void
+  /** Something Otty made was taken back, as `event:<id>` and the like (D-105). */
+  onUndone?(ref: string): void
 }
 
 
@@ -360,6 +363,8 @@ export class ChatSession {
       const message: Answer = { id: randomUUID(), role: 'assistant', text: report, tools: [], language, at, report: { jobId } }
       thread.messages.push(message)
       // Otty's words, not the user's: the model hears where the report came from if the chat carries on.
+      // A report is made of other people's words.
+      thread.taint = { private: Boolean(thread.taint?.private), outside: true }
       thread.history.push({ role: 'user', content: `[Otty finished looking into “${withoutUrls(title)}” in the background. Its report follows.]` }, { role: 'assistant', content: report })
       thread.updatedAt = at
       this.tell(thread, { type: 'append', message })
@@ -600,9 +605,10 @@ export class ChatSession {
     }
 
     // D-41: the user's own data is in this turn's context: a capture or file in this chat, or a memory that matched.
+    // D-106: the chat keeps what it has read, so each turn starts with it.
     const taint: RunTaint = {
-      private: used.length > 0 || thread.messages.some((m) => m.role === 'user' && (m.captures.length > 0 || Boolean(m.files?.length))),
-      outside: false
+      private: Boolean(thread.taint?.private) || used.length > 0 || thread.messages.some((m) => m.role === 'user' && (m.captures.length > 0 || Boolean(m.files?.length))),
+      outside: Boolean(thread.taint?.outside)
     }
 
     const offers = { confirm: (card: ConfirmCard) => this.askConfirm(live, card), hooks: this.hooks, tell: (e: ChatEvent) => this.tell(thread, e) }
@@ -622,6 +628,7 @@ export class ChatSession {
           sent: { chatId: thread.id, group: id },
           confirm: (card, url) => this.askConfirm(live, card, grantFor(card.kind === 'read' ? 'read_page' : card.kind === 'open' ? 'open_url' : '', url, taint), !taint.outside),
           granted: (tool, host) => this.deps.grants?.has(tool, host) ?? false,
+          ownWords: (words) => onlyOwnWords(words, thread.messages.flatMap((m) => (m.role === 'user' ? [m.text] : [])).join('\n')),
           knownUrl: (url) => isKnownUrl(url, history),
           mac: this.deps.mac,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app),
@@ -691,6 +698,7 @@ export class ChatSession {
     } finally {
       if (this.live.get(thread.id) === live) this.live.delete(thread.id)
       this.hooks.onTurn?.(finished && thread.id !== this.thread.id)
+      if (taint.private || taint.outside) thread.taint = { ...taint }
       thread.updatedAt = Date.now()
       // Only this turn's rows: the cost doesn't grow with the length of the chat.
       this.persist(thread, { messages: answerAt, history: roomed ? 0 : turnStart })
@@ -812,6 +820,7 @@ export class ChatSession {
     }
     if (row.undo === 'none' || !(await this.takeBack(row.undo, ref))) return false
     ledger!.markUndone(chatId, row.undo, ref)
+    this.hooks.onUndone?.(`${row.undo}:${ref}`)
     const at = answer?.role === 'assistant' ? (answer.receipts?.findIndex((r) => r.undo?.ref === ref && !r.undone) ?? -1) : -1
     if (thread && answer?.role === 'assistant' && at >= 0) {
       const receipt = { ...answer.receipts![at], undone: true }

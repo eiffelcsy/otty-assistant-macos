@@ -60,6 +60,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'speaks', section: 'you', title: 'Let Otty say short things', words: 'speech bubble talk copied' },
   { id: 'notifyDone', section: 'you', title: 'Tell me when something is ready', words: 'notification alert' },
   { id: 'openAtLogin', section: 'you', title: 'Open Otty when I log in', words: 'startup launch restart' },
+  { id: 'keepAwake', section: 'you', title: 'Keep my Mac awake while Otty works', words: 'sleep plugged power awake' },
   { id: 'homeLanguage', section: 'you', title: 'Help in my own language', words: 'chinese 中文 language' },
   { id: 'languageSwitch', section: 'you', title: 'Show the language switch', words: 'chinese 中文 language toggle button en' },
   { id: 'tiles', section: 'tiles', title: 'Add a tile', words: 'button action prompt my own' },
@@ -311,6 +312,13 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               options={NUDGE_OPTIONS}
               onChange={(v) => void save('deadlineNudge', v === 'off' ? null : Number(v))}
             />
+            {Boolean(shown.quieted.deadline) && (
+              <CustomRow title={t('You asked for less of these')}>
+                <button className="btn btn--quiet btn--small" onClick={() => void save('quieted', {})}>
+                  {t('Reset')}
+                </button>
+              </CustomRow>
+            )}
             <SwitchRow
               {...row('openAtLogin')}
               title="Open Otty when I log in"
@@ -318,6 +326,13 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               disabled={!settings.canOpenAtLogin}
               on={shown.openAtLogin}
               onChange={(v) => void save('openAtLogin', v)}
+            />
+            <SwitchRow
+              {...row('keepAwake')}
+              title={t('Keep my Mac awake while Otty works')}
+              description={t('Only when it’s plugged in, and only until the work is done. The screen can still turn off.')}
+              on={shown.keepAwake}
+              onChange={(v) => void save('keepAwake', v)}
             />
           </Group>
           <Group label="Reading">

@@ -94,7 +94,7 @@ export const searchWebTool: Tool = {
     const query = text(args, 'query')
     // D-41: once private data and outside words meet, the model's own query is shown before it leaves. The other
     // tools that send words out always ask (open_url, jobs), or only go to addresses Otty already knows (read_page).
-    if (!(await permit('search_web', ctx, () => searchCard(query, webConfig() ? DEEPSEEK : LOOKUP_PLACES.lookup)))) return declined
+    if (!(await permit('search_web', ctx, () => searchCard(query, webConfig() ? DEEPSEEK : LOOKUP_PLACES.lookup), undefined, query))) return declined
     return { result: await searchWeb(query, noter(ctx, 'search', query)), status: 'done' }
   }
 }

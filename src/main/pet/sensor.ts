@@ -6,6 +6,8 @@ import type { Readable, Writable } from 'stream'
 
 export type WindowRect = { x: number; y: number; w: number; h: number; owner: string; layer: number }
 export type CaretRect = { x: number; y: number; h: number }
+/** D-105: the microphone, camera and full screen, and how long since a key. Never what was typed. */
+export type MomentLine = { mic: boolean; camera: boolean; full: boolean; shared: boolean | null; typedMs: number }
 
 export type SensorEvent =
   | { t: 'ptr'; x: number; y: number; buttons: number; ts: number }
@@ -14,6 +16,7 @@ export type SensorEvent =
   | { t: 'windows'; rects: WindowRect[] }
   | { t: 'caret'; ok: boolean; x: number; y: number; h: number }
   | { t: 'typing'; active: boolean; ts: number }
+  | ({ t: 'moment' } & MomentLine)
 
 export type PointerEvent = { x: number; y: number; buttons: number; ts: number }
 export type ClickEvent = { x: number; y: number; ts: number }
@@ -27,6 +30,9 @@ export interface PetSensor {
   onTyping(fn: (ev: TypingEvent) => void): () => void
   queryWindows(): Promise<WindowRect[]>
   queryCaret(): Promise<CaretRect | null>
+  queryMoment(): Promise<MomentLine | null>
+  /** The microphone, camera or full screen changed. */
+  onMoment(fn: () => void): () => void
   setTypingEnabled(enabled: boolean): void
   usingHelper(): boolean
   stop(): void
@@ -131,6 +137,11 @@ export function parseSensorLine(line: string): SensorEvent | null {
     case 'typing':
       if (typeof parsed.active !== 'boolean' || !isFiniteNum(parsed.ts)) return null
       return { t: 'typing', active: parsed.active, ts: parsed.ts }
+    case 'moment': {
+      const { mic, camera, full, shared, typedMs } = parsed
+      if (typeof mic !== 'boolean' || typeof camera !== 'boolean' || typeof full !== 'boolean') return null
+      return { t: 'moment', mic, camera, full, shared: typeof shared === 'boolean' ? shared : null, typedMs: isFiniteNum(typedMs) ? typedMs : Number.MAX_SAFE_INTEGER }
+    }
     default:
       return null
   }
@@ -162,6 +173,9 @@ export function createPetSensor(opts?: PetSensorOptions): PetSensor {
 
   const windowsQueue: PendingQuery<WindowRect[]>[] = []
   const caretQueue: PendingQuery<CaretRect | null>[] = []
+  const momentQueue: PendingQuery<MomentLine | null>[] = []
+  const momentListeners = new Set<() => void>()
+  let lastMoment = 'false,false,false,null'
 
   let activeChild: HelperChild | null = null
   let stopped = false
@@ -188,6 +202,11 @@ export function createPetSensor(opts?: PetSensorOptions): PetSensor {
     }
     while (caretQueue.length > 0) {
       const pending = caretQueue.shift()!
+      clearTimeout(pending.timer)
+      pending.resolve(null)
+    }
+    while (momentQueue.length > 0) {
+      const pending = momentQueue.shift()!
       clearTimeout(pending.timer)
       pending.resolve(null)
     }
@@ -244,6 +263,20 @@ export function createPetSensor(opts?: PetSensorOptions): PetSensor {
       case 'typing': {
         const payload: TypingEvent = { active: ev.active, ts: ev.ts }
         for (const fn of Array.from(typingListeners)) fn(payload)
+        break
+      }
+      case 'moment': {
+        const { t: _t, ...line } = ev
+        const pending = momentQueue.shift()
+        if (pending) {
+          clearTimeout(pending.timer)
+          pending.resolve(line)
+        }
+        const seen = `${line.mic},${line.camera},${line.full},${line.shared}`
+        if (seen !== lastMoment) {
+          lastMoment = seen
+          for (const fn of Array.from(momentListeners)) fn()
+        }
         break
       }
       case 'windows': {
@@ -323,7 +356,7 @@ export function createPetSensor(opts?: PetSensorOptions): PetSensor {
   }
 
   const enqueueQuery = <T>(
-    cmd: 'windows' | 'caret',
+    cmd: 'windows' | 'caret' | 'moment',
     queue: PendingQuery<T>[],
     fallbackValue: T
   ): Promise<T> => {
@@ -381,6 +414,12 @@ export function createPetSensor(opts?: PetSensorOptions): PetSensor {
     queryCaret() {
       return enqueueQuery('caret', caretQueue, null)
     },
+    queryMoment() {
+      return enqueueQuery('moment', momentQueue, null)
+    },
+    onMoment(fn) {
+      return subscribe(momentListeners, fn)
+    },
     setTypingEnabled(enabled) {
       typingEnabled = enabled
       if (!stopped && activeChild) writeCmd(activeChild, { cmd: 'typing', enabled })
@@ -400,6 +439,7 @@ export function createPetSensor(opts?: PetSensorOptions): PetSensor {
       clickListeners.clear()
       dragListeners.clear()
       typingListeners.clear()
+      momentListeners.clear()
       flushPendingQueries()
 
       const child = activeChild

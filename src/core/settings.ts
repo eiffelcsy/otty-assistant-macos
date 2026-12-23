@@ -72,6 +72,8 @@ export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'need
   connections?: SavedConnection[]
   /** D-93: the day the morning note was last made, and its chat. Main's alone. */
   morningMade?: { day: string; chatId: string | null }
+  /** Home's Due widget was added once to the lists nobody had changed (D-105). */
+  dueWidgetAdded?: boolean
   /** D-97: what the deadline nudge brought up, and the attention budget. Main's alone. */
   nudge?: NudgeState
 }
@@ -107,6 +109,8 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   speaks: true,
   morningNote: null,
   deadlineNudge: null,
+  quieted: {},
+  keepAwake: false,
   languageSwitch: null,
   myTiles: [],
   homeWidgets: [...HOME_WIDGETS]
@@ -139,6 +143,11 @@ function load(): StoredSettings {
   // Missing means "never chosen", so follow the Mac's languages. A saved null means the user picked "None".
   const homeLanguage = saved.homeLanguage !== undefined ? saved.homeLanguage : defaultHomeLanguage(using().systemLanguages())
   cache = { ...DEFAULTS, ...saved, homeLanguage }
+  // D-105: a new widget appears once for everyone who never changed theirs.
+  if (!cache.dueWidgetAdded) {
+    if (cache.homeWidgets.join() === 'calendar,today,after,tiles') cache.homeWidgets = [...HOME_WIDGETS]
+    cache.dueWidgetAdded = true
+  }
   setUiLanguage(uiLanguageFor(cache.uiLanguage, using().systemLanguages()))
   moveOldKey(cache)
   lockPlainKeys(cache)
@@ -179,7 +188,7 @@ export function getStored(): StoredSettings {
 
 export function getPublic(): PublicSettings {
   const s = load()
-  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, ...rest } = s
+  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, dueWidgetAdded: _d, ...rest } = s
   return {
     ...rest,
     hasApiKey: Boolean(apiKeys?.[serviceAt(s.baseUrl)]) || Boolean(envKey(s)),

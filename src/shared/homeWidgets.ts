@@ -1,11 +1,12 @@
 // Home's widgets (D-86): which ones show, in this order. Needs you and the What left your Mac line aren't here: they
 // are the safety surface and always show when they have something. A feature's own widget (D-55) would widen `valid`.
 
-export const HOME_WIDGETS = ['calendar', 'today', 'after', 'tiles'] as const
+export const HOME_WIDGETS = ['calendar', 'due', 'today', 'after', 'tiles'] as const
 export type HomeWidget = (typeof HOME_WIDGETS)[number]
 
 export const WIDGET_NAMES: Record<HomeWidget, string> = {
   calendar: 'Calendar',
+  due: 'Due',
   today: 'Today',
   after: 'Looking after',
   tiles: 'My tiles'
