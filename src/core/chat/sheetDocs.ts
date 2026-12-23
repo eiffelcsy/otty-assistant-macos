@@ -81,6 +81,17 @@ export function proposeSheet(
   const doc = id ? store.doc(id) : undefined
   if (id && (!doc || doc.chatId !== chatId || doc.kind !== 'sheet')) return bad('That sheet isn’t open in this chat.')
   const before = id ? parseSheet(seen?.id === id ? seen.content : (store.get(id)?.body ?? '')) : null
+  // CSV is one sheet with no name, formats or bold: it stands for the first sheet, and the others stay.
+  if (before && !text(args, 'content').trim().replace(/^```\w*\n/, '').startsWith('{')) {
+    const [first, ...rest] = before.sheets
+    const cells = next.sheets[0].cells
+    for (const [ref, cell] of Object.entries(cells)) {
+      const was = first.cells[ref]
+      if (was?.fmt) cell.fmt ??= was.fmt
+      if (was?.b) cell.b = true
+    }
+    next.sheets = [{ ...first, cells }, ...rest]
+  }
   // What the model didn't say about columns and the frozen row stays as it was.
   for (const s of next.sheets) {
     const old = before?.sheets.find((o) => o.name === s.name)
