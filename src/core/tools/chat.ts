@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { calculate } from '../math'
 import { webOff } from './web'
 import { text, type Tool, type ToolOutcome } from './types'
@@ -106,6 +107,29 @@ export const makeChartTool: Tool = {
   }),
   label: () => ({ icon: 'chart-histogram', label: 'Worked out the chart', show: 'after' }),
   run: (args, ctx) => (ctx.makeChart ? ctx.makeChart(args) : unavailable('There’s no data to chart here.'))
+}
+
+/** Left out of the chat's allowed tools until it has a table (`llm.ts`). */
+export const runDataTool: Tool = {
+  offer: () => ({
+    type: 'function',
+    function: {
+      name: 'run_data',
+      description:
+        'Run a short piece of JavaScript over tables the user attached or highlighted in this chat, for questions that need more than calculate: filtering, grouping, joining, ranking. The code gets input.tables[name] = {columns, rows}, each row an object keyed by column name; a column of numbers holds numbers (null when empty), everything else is text. Helpers: sum, mean, median, min, max, count (rows, column), groupBy(rows, column) → {value: rows}, sortBy(rows, column, "desc"), pivot(rows, rowColumn, colColumn, valueColumn), join(left, right, column), round(n, places), dateOf(text) → "2026-01-31", monthOf(text) → "2026-01". It must end by calling answer(value) with a small result. Nothing else is available: no files, no network, no modules.',
+      parameters: {
+        type: 'object',
+        properties: {
+          code: { type: 'string' },
+          tables: { type: 'array', items: { type: 'string' }, description: 'The tables it reads, by name, e.g. ["sales.csv"]' },
+          explain: { type: 'string', description: 'One plain sentence the user can read, saying how this works it out, in their language' }
+        },
+        required: ['code', 'tables', 'explain']
+      }
+    }
+  }),
+  label: () => ({ icon: 'calculator', label: t('Working it out'), show: 'after' }),
+  run: async (args, ctx) => (ctx.runData ? ctx.runData(args) : unavailable('There’s no table to work from here.'))
 }
 
 /** `remember` and `forget` are only offered with "Let Otty learn about me" on, and shown as a Noted line. */

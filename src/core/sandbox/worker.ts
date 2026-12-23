@@ -7,7 +7,10 @@ import type { HostFns, Sealed } from './types'
 // leaves in one. The parent kills it if it runs past its time.
 
 const electron = process.parentPort
-const post = (m: FromWorker): void => void (electron ? electron.postMessage(m) : process.send!(m))
+const post = (m: FromWorker): void => {
+  if (electron) electron.postMessage(m)
+  else process.send!(m)
+}
 
 const replies = new Map<number, { resolve: (v: string) => void; reject: (e: Error) => void }>()
 let nextCall = 1

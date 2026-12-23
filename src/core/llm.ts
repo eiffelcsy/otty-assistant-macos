@@ -11,6 +11,7 @@ import { cleanFields } from './calendar/fields'
 import type { EventStore } from './calendar/store'
 import { tablesIn, type Table } from '../shared/table'
 import { buildChart } from './chart'
+import { dataRunner } from './sandbox/data'
 import { mathTier } from '../shared/math'
 import { turnHints } from './hints'
 import type { Repeat } from '../shared/repeat'
@@ -610,6 +611,8 @@ export class ChatSession {
       const sent = { kind: 'question' as const, chatId: thread.id, group: id, what: turn.sent }
       // D-54: the user's own tools that are on, fixed for this turn.
       const allowed = new Set([...CHAT_TOOLS, ...ownToolNames()])
+      // D-119: offered once the chat has a table.
+      if (!this.tables.has(thread.id)) allowed.delete('run_data')
       await runLoop({
         provider: () => this.deps.provider(sent),
         system,
@@ -626,6 +629,13 @@ export class ChatSession {
           mac: this.deps.mac,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app),
           makeChart: (args) => this.makeChart(thread, answer, args),
+          runData: dataRunner(
+            () => this.tables.get(thread.id) ?? [],
+            (worked) => {
+              answer.worked = [...(answer.worked ?? []), worked].slice(-3)
+              this.tell(thread, { type: 'worked', id, worked })
+            }
+          ),
           startJob: (args) => offerJob(offers, thread, answer, args, language),
           scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),

@@ -50,7 +50,10 @@ export const SAFETY = {
   notion_search: row('private', true, true, 'nothing', 'mixed'),
   notion_page: row('private', true, true, 'nothing', 'mixed'),
   // D-73: adds an event to Otty's own calendar, behind a card. Nothing leaves; Undo removes it.
-  plan_event: row('none', false, false, 'undoable', 'always')
+  plan_event: row('none', false, false, 'undoable', 'always'),
+  // D-119: runs the model's code, sealed off, over tables already in this chat, like make_chart. The sandbox has no way
+  // out, so nothing is read or sent beyond what the turn holds.
+  run_data: row('none', false, false, 'nothing')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

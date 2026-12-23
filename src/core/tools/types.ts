@@ -31,6 +31,8 @@ export interface ToolContext extends PolicyRun {
   showSteps?(args: Args): ToolOutcome
   /** Charts a table the user attached or highlighted in this chat. Only a chat turn has one. */
   makeChart?(args: Args): ToolOutcome
+  /** Runs code over this chat's tables, sealed off (D-119). Only a chat turn has them. */
+  runData?(args: Args): Promise<ToolOutcome>
   /** Asks to start a background job. Only a chat turn can, so a job can never start another. */
   startJob?(args: Args): Promise<ToolOutcome>
   /** D-73: adds an event to Otty's own calendar, after a card. Only a chat turn can. */

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ConfirmCard, ErrorKind, FileAttachment, MemoryNote, Receipt, StepCard, ToolChipInfo, UsedMemory, ChartCard } from '../../../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ConfirmCard, ErrorKind, FileAttachment, MemoryNote, Receipt, StepCard, ToolChipInfo, UsedMemory, ChartCard, Worked } from '../../../shared/types'
 
 export type ToolChip = ToolChipInfo
 
@@ -36,6 +36,8 @@ export type UiMessage =
       /** Guide me is following its step card. */
       guiding?: boolean
       charts?: ChartCard[]
+      /** Code run over the user's tables (D-119). */
+      worked?: Worked[]
       /** Look-ups it started, drawn as work cards (D-87). */
       jobs?: { id: string; title: string }[]
       /** A look-up's report (D-87). */
@@ -122,6 +124,9 @@ export function useChat(onReset?: () => void) {
             break
           case 'chart':
             patch((m) => ({ ...m, charts: [...(m.charts ?? []), e.chart] }))
+            break
+          case 'worked':
+            patch((m) => ({ ...m, worked: [...(m.worked ?? []), e.worked].slice(-3) }))
             break
           case 'memory-used':
             patch((m) => ({ ...m, used: e.used }))

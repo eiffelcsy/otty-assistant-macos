@@ -48,7 +48,7 @@ describe('nothing from outside is there', () => {
   it('repeats a run exactly', async () => {
     const code = '[Date.now(), new Date().getTime(), new Date().constructor.now(), Math.random(), Math.random()]'
     expect(await value(code)).toEqual(await value(code))
-    expect((await value(code)) as number[]).toEqual(expect.arrayContaining([0]))
+    expect(await value(code)).toEqual(expect.arrayContaining([0]))
   })
 
   it('leaves nothing behind for the next run', async () => {
@@ -123,7 +123,7 @@ describe('what comes out is checked', () => {
 
 describe('an instance, with host functions as the only way out', () => {
   const host = {
-    add: (args: Json) => (args as number[]).reduce((n: number, v) => n + (v as number), 0),
+    add: (args: Json) => (args as number[]).reduce((n, v) => n + v, 0),
     slow: async (args: Json) => new Promise<Json>((r) => setTimeout(() => r(args), 10)),
     never: () => new Promise<Json>(() => {}),
     fail: () => {
