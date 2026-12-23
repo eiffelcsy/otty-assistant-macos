@@ -32,7 +32,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -675,7 +675,11 @@ const mockFiles: Record<string, AttachResult> = {
   f2: { ok: true, file: { id: 'f2', name: 'IMG_0042.HEIC', kind: 'image', thumb } },
   f3: { ok: false, message: 'Otty can’t read this kind of file yet. Try a PDF, a Word document, a picture, a text file or code.' },
   f4: { ok: true, file: { id: 'f4', name: 'average.py', kind: 'code', lang: 'Python', lines: 13 } },
-  f5: { ok: true, file: { id: 'f5', name: '.env', kind: 'code', lang: 'Settings', lines: 4, hidden: 2 } }
+  f5: { ok: true, file: { id: 'f5', name: '.env', kind: 'code', lang: 'Settings', lines: 4, hidden: 2 } },
+  // D-117, the `files` scene: a workbook, a deck, a scan still being read (g3 never finishes) and a locked file.
+  g1: { ok: true, file: { id: 'g1', name: 'Club budget 2026.xlsx', kind: 'xlsx', sheets: 3 } },
+  g2: { ok: true, file: { id: 'g2', name: 'Sea otters, a very long talk title for the spring term.pptx', kind: 'pptx', slides: 24 } },
+  g4: { ok: false, message: 'This workbook has a password, so Otty can’t open it.' }
 }
 const names: Record<string, string> = { f1: 'Tenancy agreement 2026.pdf', f2: 'IMG_0042.HEIC', f3: 'Budget.numbers', f4: 'average.py', f5: '.env' }
 
@@ -904,9 +908,12 @@ const api: OttyApi = {
     ),
   pickFiles: async () => Object.entries(names).map(([id, name]) => ({ id, name })),
   dropFiles: async () => [],
-  readFile: (id) => new Promise((r) => setTimeout(() => r(mockFiles[id]), id === 'f1' ? 1200 : 400)),
+  readFile: (id) => new Promise((r) => (id === 'g3' ? undefined : setTimeout(() => r(mockFiles[id]), id === 'f1' ? 1200 : 400))),
   discardFile: noop,
-  onFileProgress: () => () => {},
+  onFileProgress: (cb) => {
+    const timer = scene === 'files' ? setTimeout(() => cb({ id: 'g3', page: 12, total: 40 }), 300) : undefined
+    return () => clearTimeout(timer)
+  },
   captureSelection: async () => ({ context: highlighted, app }),
   captureScreenshot: async () => ({ context: snip, app: terminal }),
   closePanel: noop,
@@ -1001,6 +1008,9 @@ const api: OttyApi = {
   onPanelOpen: (cb) => {
     openCb = cb
     if (scene === 'page') setTimeout(() => cb({ context: null, app }), 80)
+    const scan = { id: 'g3', name: 'Signed lease scan.pdf' }
+    const officeFiles = ['g1', 'g2', 'g4'].map((id) => ({ id, name: mockFiles[id].ok ? mockFiles[id].file.name : 'Payroll.xlsx' }))
+    if (scene === 'files' && !trayed.panel) setTimeout(() => cb({ context: null, files: [...officeFiles, scan] }), 80)
     if (scene === 'compose' || scene === 'empty-compose' || scene === 'tray') setTimeout(() => cb({ context: highlighted, app }), 80)
     // Once only: StrictMode subscribes twice, and a second snip would land in the tray.
     if (scene === 'tray' && !trayed.panel) setTimeout(() => cb({ context: snip, app: terminal, add: true }), 160)

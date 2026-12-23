@@ -45,6 +45,8 @@ export interface SmokeMac {
    * call each, in order (a menu path is one call per level); the last answer repeats.
    */
   hands: string[]
+  /** The words the text reader finds in any picture, one line each. Null runs the real helper. */
+  ocr: string[] | null
   /** D-98: what the listening helper answers, as its JSON: the words it heard, or why there are none. */
   voice: string
 }
