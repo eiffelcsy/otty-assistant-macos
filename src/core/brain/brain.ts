@@ -950,8 +950,6 @@ export async function tidyOldChats(): Promise<void> {
   for (const id of pictureShelf.chats()) if (!(await chatStore().get(id))) pictureShelf.forgetChat(id)
 }
 
-let pace: 'fast' | 'slow' = 'slow'
-
 /** Opens the database (and imports any chats.json) off the first click's path, then tidies and carries on. */
 export function startServices(): void {
   chatStore()
@@ -976,12 +974,9 @@ export function startServices(): void {
   recipes.check()
   goals.check()
   void features.start()
-  const askPace = () => void shell().pace().then((p) => (pace = p))
-  askPace()
-  setInterval(askPace, 60_000).unref()
   startIndexing(
     scheduler,
     () => settings.getStored().rememberChats,
-    () => (settings.getStored().workPaused ? 'stop' : pace)
+    async () => (settings.getStored().workPaused ? 'stop' : shell().pace())
   )
 }

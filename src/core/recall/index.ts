@@ -251,7 +251,7 @@ let poke = (): void => {}
 export const recallSoon = (): void => poke()
 
 /** Started once after launch. `on` is "Remember my chats". */
-export function startIndexing(scheduler: Scheduler, on: () => boolean, pace: () => Pace): void {
+export function startIndexing(scheduler: Scheduler, on: () => boolean, pace: () => Pace | Promise<Pace>): void {
   let checked = false
   let waiting = false
   const set = alarm(scheduler, 'recall', () => void tick())
@@ -261,12 +261,12 @@ export function startIndexing(scheduler: Scheduler, on: () => boolean, pace: () 
     let wait = WAIT.stop
     waiting = false
     try {
-      if (on() && getMeaning() && pace() !== 'stop') {
+      if (on() && getMeaning() && (await pace()) !== 'stop') {
         if (!checked) await recallIndex().checkModels()
         checked = true
         const more = await recallIndex().step()
         waiting = !more
-        wait = more ? WAIT[pace()] : WAIT.nothing
+        wait = more ? WAIT[await pace()] : WAIT.nothing
       }
     } catch (err) {
       console.error('Could not index chats for recall', err)
