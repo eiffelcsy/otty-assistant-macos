@@ -578,7 +578,7 @@ export type ChatMessage =
 export type ErrorKind = 'network' | 'key' | 'too-long' | 'other'
 
 /** Why a card looks different, decided in main from the tool's arguments, never by the model (D-60). */
-export type Unusual = 'alphabet' | 'http' | 'private' | 'cap' | 'from-mail'
+export type Unusual = 'alphabet' | 'http' | 'private' | 'cap' | 'from-mail' | 'files'
 
 /**
  * A confirm card, already split into its parts by main, so the renderer never parses an address and the host shown
@@ -594,7 +594,7 @@ export interface Grant {
 export interface ConfirmCard {
   /** `use`: a tool of a connection of the user's own (D-54). */
   /** `write`: a change through a connection (D-107), laid out by `rows` and `body`. */
-  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'write'
+  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'write' | 'files' | 'folder'
   /** write: its icon, each field with its name, any longer text, the other button, and the receipt's first words. */
   icon?: string
   rows?: { label: string; value: string }[]
@@ -603,6 +603,11 @@ export interface ConfirmCard {
   verb?: string
   /** write: where "Open Mail" goes once it's done. */
   mail?: MailApp
+  /** files (D-109): the changes counted by kind, and each one. */
+  summary?: string
+  files?: FileLine[]
+  /** folder: set when the question is about allowing changes in one already picked. */
+  folderId?: string
   title: string
   /** The primary button's words; the other is always Skip. */
   yes: string
@@ -626,6 +631,27 @@ export interface ConfirmCard {
   always?: true
 }
 
+/** One change on a files card. `diff` is for a file whose words are replaced. */
+export interface FileLine {
+  text: string
+  warn?: boolean
+  diff?: { kind: 'same' | 'removed' | 'added'; text: string }[]
+}
+
+/** D-109: a folder the user picked, as a window sees it. `where` is its parent, with the home folder as `~`. */
+export interface FolderView {
+  id: string
+  name: string
+  where: string
+  change: boolean
+}
+
+/** What picking a folder came to. No `folder` and no `message`: the panel was closed. */
+export interface FolderPicked {
+  folder?: FolderView
+  message?: string
+}
+
 /** A confirm card once answered: one line that stays in the chat (D-60). The words come from main. */
 export interface Receipt {
   allowed: boolean
@@ -636,7 +662,7 @@ export interface Receipt {
   /** Why it was skipped, when it wasn't the user's Skip ("you asked something else"), or "always from now on". */
   why?: string
   /** How to take it back, when Otty can (a reminder, a look). The renderer only sends the receipt's place. */
-  undo?: { kind: 'reminder' | 'job' | 'event' | 'link'; ref: string; label: string }
+  undo?: { kind: 'reminder' | 'job' | 'event' | 'link' | 'files'; ref: string; label: string }
   undone?: boolean
   /** A draft was saved: the receipt offers to open where it is. */
   open?: MailApp
@@ -1303,6 +1329,11 @@ export interface OttyApi {
   logbookEntry(id: string): Promise<LogDetails | null>
   /** Undo a change from the Logbook, by its entry id. False when it can't be undone. */
   undoChange(id: string): Promise<boolean>
+  /** D-109: the picked folders. Picking opens the Mac's panel; windows name a folder by id. */
+  folders(): Promise<FolderView[]>
+  pickFolder(): Promise<FolderPicked>
+  setFolderChange(id: string, change: boolean): Promise<FolderView[]>
+  removeFolder(id: string): Promise<FolderView[]>
   /** A steering note on a look-up that hasn't finished (D-63). */
   noteJob(id: string, text: string): Promise<boolean>
   /** Home's page, every word from main (D-66). */

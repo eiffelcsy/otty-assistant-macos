@@ -4,7 +4,9 @@
  */
 import type { ChildProcess } from 'child_process'
 import { EventEmitter } from 'events'
-import { writeFileSync } from 'fs'
+import { mkdtempSync, renameSync, writeFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { basename, join } from 'path'
 import { PassThrough, Writable } from 'stream'
 import { clipboard, nativeImage, screen, type Menu, type MenuItem, type Notification } from 'electron'
 import type * as ElectronModule from 'electron'
@@ -298,7 +300,12 @@ export function installMac(appRoot: string): void {
         record('open-path', [path])
         return ''
       },
-      showItemInFolder: (path: string) => record('show-in-folder', [path])
+      showItemInFolder: (path: string) => record('show-in-folder', [path]),
+      // D-109: never the person's real Trash.
+      trashItem: async (path: string) => {
+        record('trash', [path])
+        renameSync(path, join(mkdtempSync(join(tmpdir(), 'otty-smoke-trash-')), basename(path)))
+      }
     }),
     dialog: overlay(electron.dialog, {
       showOpenDialog: async () => {

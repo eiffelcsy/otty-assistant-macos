@@ -1,6 +1,8 @@
 import { t } from '../shared/i18n'
 import { domainToUnicode } from 'node:url'
-import type { ConfirmCard, Receipt } from '../shared/types'
+import { wordDiff, type DiffPart } from '../shared/diff'
+import type { ConfirmCard, FileLine, Receipt } from '../shared/types'
+import type { Plan, Step } from './folders/changes'
 import { describeWhen } from '../shared/when'
 
 // Confirm cards and their receipts (D-60). Main splits what a tool will do into the card's parts, so the host shown is
@@ -61,7 +63,7 @@ export function pictureCard(service: string, description: string): ConfirmCard {
   return { kind: 'use', title: `Send this to ${service}?`, yes: 'Make it', service, item: 'A description for a picture', query: cut(description, 500), unusual: 'private' }
 }
 
-const DONE: Record<Exclude<ConfirmCard['kind'], 'write'>, string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar' }
+const DONE: Record<Exclude<ConfirmCard['kind'], 'files' | 'folder' | 'write'>, string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar' }
 
 /** A tool of a connection of the user's own, or a built-in that sends words out (D-54). `reads`: a read, not a change. */
 export function connectionCard(service: string, item: string, args: string, reads = false): ConfirmCard {
@@ -86,7 +88,7 @@ export function writeCard(card: Omit<ConfirmCard, 'kind'> & { verb: string }): C
 /** The line a card leaves behind. `why`: how it ended without the user's Skip, or that it's allowed from now on. */
 export function receiptFor(card: ConfirmCard, allowed: boolean, why?: string): Receipt {
   const what = card.kind === 'use' ? `${card.service}: ${card.item}` : card.host ?? (card.query !== undefined ? `“${cut(card.query, 60)}”` : `“${card.item ?? ''}”`)
-  const verb = !allowed ? 'Skipped' : card.kind === 'write' ? card.verb! : card.kind === 'job' && card.yes === 'Schedule it' ? 'Scheduled' : DONE[card.kind]
+  const verb = !allowed ? 'Skipped' : card.kind === 'write' ? card.verb! : card.kind === 'files' ? t('Changed') : card.kind === 'folder' ? (card.folderId ? t('Allowed changes in') : t('Picked a folder')) : card.kind === 'job' && card.yes === 'Schedule it' ? 'Scheduled' : DONE[card.kind]
   return { allowed, verb, what, ...(why ? { why } : {}) }
 }
 
@@ -97,5 +99,59 @@ export function windowPictureCard(app: string, label: string, service: string): 
     title: t('Look at your {app} window to find “{label}”?', { app, label: cut(label, 60) }),
     yes: t('Send one picture'),
     item: t('One picture goes to {service}.', { service })
+  }
+}
+
+/** D-109: Otty needs a folder. The button opens the panel, and picking there is what hands it over. */
+export function folderCard(name: string): ConfirmCard {
+  return { kind: 'folder', title: t('Which folder?'), yes: t('Choose a folder…'), ...(name ? { item: cut(name, 80) } : {}) }
+}
+
+export function allowChangesCard(folderId: string, name: string): ConfirmCard {
+  return { kind: 'folder', title: t('Let Otty change files in {name}?', { name: cut(name, 80) }), yes: t('Allow changes'), folderId }
+}
+
+const MAX_DIFF = 6000
+
+/** Word by word when it's short, else the lines that differ. */
+function changedParts(before: string, after: string): DiffPart[] {
+  const words = wordDiff(before, after)
+  if (words) return words
+  const a = before.split('\n')
+  const b = after.split('\n')
+  let start = 0
+  while (start < a.length && start < b.length && a[start] === b[start]) start++
+  let end = 0
+  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++
+  const part = (kind: DiffPart['kind'], lines: string[]): DiffPart[] => (lines.length ? [{ kind, text: cut(lines.join('\n'), MAX_DIFF / 2) }] : [])
+  return [...part('same', a.slice(Math.max(0, start - 2), start)), ...part('removed', a.slice(start, a.length - end)), ...part('added', b.slice(start, b.length - end))]
+}
+
+function fileLine(s: Step): FileLine {
+  const path = cut(s.path, 120)
+  if (s.kind === 'move') return { text: t('Move {from} to {to}', { from: cut(s.from!, 120), to: path }) }
+  if (s.kind === 'trash') return { text: t('Trash {path}', { path }), warn: true }
+  if (s.kind === 'create') return { text: t('New file {path}', { path }) }
+  return { text: t('Replace {path}', { path }), warn: true, diff: changedParts(s.diff!.before, s.diff!.after) }
+}
+
+/** D-109: every change in the batch, counted by kind, with trashed and replaced files marked. */
+export function filesCard(folder: string, note: string, plan: Plan): ConfirmCard {
+  const n = (kind: Step['kind']) => plan.steps.filter((s) => s.kind === kind).length
+  const summary = [
+    n('move') && t('Move {n}', { n: n('move') }),
+    n('create') && t('New files {n}', { n: n('create') }),
+    plan.folders.length && t('New folders {n}', { n: plan.folders.length }),
+    n('change') && t('Replace {n}', { n: n('change') }),
+    n('trash') && t('Trash {n}', { n: n('trash') })
+  ]
+  return {
+    kind: 'files',
+    title: t('Change files in {folder}?', { folder: cut(folder, 80) }),
+    yes: t('Change them'),
+    item: cut(note, 200),
+    summary: summary.filter(Boolean).join(' · '),
+    files: [...plan.steps.map(fileLine), ...plan.folders.map((f) => ({ text: t('New folder {path}', { path: cut(f, 120) }) }))],
+    ...(n('trash') || n('change') ? { unusual: 'files' as const } : {})
   }
 }

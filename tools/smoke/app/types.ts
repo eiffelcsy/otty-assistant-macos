@@ -59,7 +59,7 @@ export interface SmokeMac {
 
 /** Something Otty did to the Mac, recorded instead of done. */
 export interface SmokeCall {
-  kind: 'osascript' | 'open-external' | 'open-path' | 'show-in-folder' | 'notify' | 'login-item' | 'dialog' | 'dock' | 'hands' | 'voice' | 'relaunch' | 'awake'
+  kind: 'osascript' | 'open-external' | 'open-path' | 'show-in-folder' | 'notify' | 'login-item' | 'dialog' | 'dock' | 'hands' | 'voice' | 'relaunch' | 'awake' | 'trash'
   detail: string[]
   at: number
 }

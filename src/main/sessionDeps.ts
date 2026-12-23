@@ -1,6 +1,7 @@
 import { actions } from '../core/ledger'
 import { keepHidden } from '../core/hiddenLines'
 import { macHands } from './macHands'
+import { fileChanges } from './fileChanges'
 import { activeProfile, activeProvider } from '../core/providers'
 import { memoryStore } from '../core/memory'
 import { recallIndex } from '../core/recall'
@@ -28,6 +29,7 @@ export const liveDeps: SessionDeps = {
   keepHidden,
   recall: (question, q) => recallIndex().search(question, q),
   mac: macHands,
+  fileChanges,
   eventStore,
   docs: docStore,
   knowhow: knowhowStore,

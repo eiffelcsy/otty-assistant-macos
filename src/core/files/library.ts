@@ -60,7 +60,7 @@ function pageNumbers(spec: string, count: number): number[] {
 
 const label = (n: number, page: string) => `--- page ${n} ---\n${page}`
 
-function pagesOf(file: LongFile, spec: string): string {
+export function pagesOf(file: LongFile, spec: string): string {
   const wanted = pageNumbers(spec, file.pages.length)
   if (!wanted.length) return `There are no such pages. ${file.name} has pages 1-${file.pages.length}.`
   let out = ''

@@ -64,6 +64,7 @@ export const macHands: MacHands = {
   open: (url) => shell.openExternal(url),
   copy: copyText,
   remind: createReminder,
+  trash: (path) => shell.trashItem(path),
   unremind: removeReminder,
   act,
   // Otty's own windows are skipped, so a step asked about in Otty finds the app behind it.

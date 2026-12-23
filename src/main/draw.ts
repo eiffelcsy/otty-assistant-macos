@@ -93,6 +93,9 @@ async function render<T>(html: string, w: number, h: number, work: (win: Browser
   }
 }
 
+/** D-109: a document's HTML as A4 pages, for a PDF saved into a folder. */
+export const pdfOf = (html: string): Promise<Buffer> => render(docPage(html), 794, 1123, (win) => win.webContents.printToPDF({ pageSize: 'A4', printBackground: true, preferCSSPageSize: true }))
+
 /** A sharp picture: drawn at twice its size. */
 export async function png(d: Extract<DrawingExport, { kind: 'picture' }>): Promise<Buffer> {
   const { w, h } = size(d)

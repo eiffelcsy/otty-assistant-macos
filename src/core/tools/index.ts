@@ -15,6 +15,8 @@ import { delegateTool } from './delegate'
 import { editDocumentTool } from './docs'
 import { recallChatsTool } from './recall'
 import { makePictureTool } from './picture'
+import { changeFilesTool, findFilesTool, listFolderTool, readFolderFileTool } from './folders'
+import { foldersOffered } from '../folders'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -61,14 +63,19 @@ export const TOOLS = {
   // D-107, D-108, D-111: connections that change things, mail and Slack, at the end.
   ...WRITE_TOOLS,
   ...MAIL_TOOLS,
-  ...SLACK_TOOLS
+  ...SLACK_TOOLS,
+  // D-109: the folders the user picked, at the end.
+  find_files: findFilesTool,
+  list_folder: listFolderTool,
+  read_folder_file: readFolderFileTool,
+  change_files: changeFilesTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))
 
 /** What decides which tools are offered right now. Read per request, so a settings change applies at once. */
 export function currentSetup(files = false): Setup {
-  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), writes: writableKinds(), files, recall: Boolean(getStored().rememberChats) }
+  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), writes: writableKinds(), files, recall: Boolean(getStored().rememberChats), folders: foldersOffered() }
 }
 
 /** The tools offered to the model: the allowed ones this setup offers. */

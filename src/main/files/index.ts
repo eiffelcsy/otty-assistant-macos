@@ -161,7 +161,7 @@ export function describe(doc: Extracted): Pick<FileAttachment, 'pages' | 'slides
   }
 }
 
-function readInWorker(path: string, name: string, kind: ReadRequest['kind']): Promise<ReadReply> {
+export function readInWorker(path: string, name: string, kind: ReadRequest['kind']): Promise<ReadReply> {
   return new Promise((resolve) => {
     const reqId = nextReq++
     const timer = setTimeout(() => {

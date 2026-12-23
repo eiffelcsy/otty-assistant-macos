@@ -77,7 +77,13 @@ export const SAFETY = {
   mail_draft: row('none', false, true, 'undoable', 'always'),
   // D-111: Slack, read only.
   slack_search: row('private', true, true, 'nothing', 'mixed'),
-  slack_thread: row('private', true, true, 'nothing', 'mixed')
+  slack_thread: row('private', true, true, 'nothing', 'mixed'),
+  // D-109: folders the user picked. Their files are the user's own data and whoever wrote them; nothing leaves.
+  find_files: row('private', true, false, 'nothing'),
+  list_folder: row('private', true, false, 'nothing'),
+  read_folder_file: row('private', true, false, 'nothing'),
+  // One card for the whole batch, and Undo puts it back. Never deletes: the Trash, with a copy kept.
+  change_files: row('none', false, false, 'undoable', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

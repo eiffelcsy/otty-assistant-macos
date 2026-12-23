@@ -14,18 +14,18 @@ const WAITING_MS = 10 * 60_000
 /** Coming back to a card older than this draws one slow ring around it. */
 const RING_MS = 60_000
 
-const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit' }
+const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit', files: 'folder', folder: 'folder' }
 
-const UNUSUAL: Record<Unusual, string> = {
+const UNUSUAL: Record<Exclude<Unusual, 'files' | 'from-mail'>, string> = {
   alphabet: 'This address uses letters from another alphabet.',
   http: 'This page isn’t private: anyone on your network could see it.',
   private: 'These words leave your Mac. Check they don’t include anything private.',
-  cap: 'You’re past this month’s limit.',
-  'from-mail': ''
+  cap: 'You’re past this month’s limit.'
 }
 
 /** Said when the card is drawn, so it's in the app's language. */
-const unusualWords = (why: Unusual): string => (why === 'from-mail' ? t('This address came from an email, not from you.') : UNUSUAL[why])
+const unusualWords = (why: Unusual): string =>
+  why === 'from-mail' ? t('This address came from an email, not from you.') : why === 'files' ? t('Some files are replaced or go to the Trash. You can undo it.') : UNUSUAL[why]
 
 /** True once the element has been at least half visible for ARM_MS. Without an observer (tests), it counts from now. */
 function useArmed(el: React.RefObject<HTMLElement | null>): boolean {
@@ -69,8 +69,53 @@ function Query({ text }: { text: string }) {
   )
 }
 
+/** How many changes show before "Show all". */
+const FIRST = 6
+
+/** D-109: every change on the card. A replaced file folds open to its words, old and new. */
+function Files({ card }: { card: Card }) {
+  const [all, setAll] = useState(false)
+  const files = card.files ?? []
+  return (
+    <>
+      {card.item && <div className="ask__host">{card.item}</div>}
+      <div className="ask__meta">{card.summary}</div>
+      <ul className={`ask-files${all ? ' ask-files--all' : ''}`}>
+        {(all ? files : files.slice(0, FIRST)).map((f, i) => (
+          <li key={i} className={`ask-files__line${f.warn ? ' ask-files__line--warn' : ''}`}>
+            {f.diff ? (
+              <details open={files.length === 1}>
+                <summary>{f.text}</summary>
+                <div className="ask-files__diff" tabIndex={0}>
+                  {f.diff.map((p, n) => (p.kind === 'same' ? <span key={n}>{p.text}</span> : p.kind === 'added' ? <ins key={n}>{p.text}</ins> : <del key={n}>{p.text}</del>))}
+                </div>
+              </details>
+            ) : (
+              f.text
+            )}
+          </li>
+        ))}
+      </ul>
+      {!all && files.length > FIRST && (
+        <button className="ask__more" onClick={() => setAll(true)}>
+          {t('Show all {n}', { n: files.length })}
+        </button>
+      )}
+    </>
+  )
+}
+
 function Detail({ card }: { card: Card }) {
   switch (card.kind) {
+    case 'files':
+      return <Files card={card} />
+    case 'folder':
+      return (
+        <>
+          {card.item && !card.folderId && <div className="ask__host">{card.item}</div>}
+          <div className="ask__meta">{card.folderId ? t('It’s set to Look only now. You can change that back in Settings.') : t('Otty can only look in folders you pick.')}</div>
+        </>
+      )
     case 'read':
     case 'open':
       return (
@@ -163,6 +208,8 @@ export function ConfirmCard({
   const armed = useArmed(el)
   const [pressed, setPressed] = useState<'yes' | 'no' | 'always' | null>(null)
   const [failed, setFailed] = useState(false)
+  /** Why a picked folder was turned away. */
+  const [refused, setRefused] = useState('')
   const [said, setSaid] = useState('')
   const [ring, setRing] = useState(false)
   const [late, setLate] = useState(false)
@@ -189,8 +236,20 @@ export function ConfirmCard({
     setPressed(how)
     setFailed(false)
     const allow = how !== 'no'
+    setRefused('')
+    // D-109: the folder is handed over here, by this press, before the card is answered.
+    const hand = async (): Promise<boolean> => {
+      if (card.kind !== 'folder' || !allow) return true
+      if (card.folderId) return (await window.otty.setFolderChange(card.folderId, true), true)
+      const picked = await window.otty.pickFolder()
+      if (picked.folder) return true
+      setRefused(picked.message ?? '')
+      setPressed(null)
+      return false
+    }
     // A look-up's question (D-87) goes back by the look-up's id, through the same channel as the Logbook's.
-    ;(onAnswer ? onAnswer(allow) : how === 'always' ? window.otty.respondConfirm(confirmId, true, true) : window.otty.respondConfirm(confirmId, allow)).catch(() => {
+    const send = () => (onAnswer ? onAnswer(allow) : how === 'always' ? window.otty.respondConfirm(confirmId, true, true) : window.otty.respondConfirm(confirmId, allow))
+    ;(card.kind === 'folder' && allow ? hand().then((ok) => (ok ? send() : undefined)) : send()).catch(() => {
       setPressed(null)
       setFailed(true)
     })
@@ -239,6 +298,7 @@ export function ConfirmCard({
           {late && <span className="ask__since">waiting since {clock(since)}</span>}
           {rowAfter}
         </div>
+        {refused && <div className="ask__failed" role="alert">{refused}</div>}
         {failed && <div className="ask__failed">Couldn’t send that. Try again.</div>}
       </div>
     </div>
