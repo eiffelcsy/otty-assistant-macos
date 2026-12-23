@@ -1,5 +1,5 @@
 import type { Db } from './store/sqlite'
-import type { KeptPebble, PebbleKind, PebbleSource } from '../shared/pebbles'
+import type { KeptPebble, Look, PebbleKind, PebbleSource } from '../shared/pebbles'
 import type { PouchItem } from '../shared/types'
 import { parseChecklist } from '../shared/checklist'
 
@@ -17,6 +17,8 @@ export interface PebbleStore {
   /** null takes it off its shelf. */
   setShelf(answerId: string, index: number, shelf: string | null): void
   setState(answerId: string, index: number, state: boolean[] | null): void
+  /** D-121: its question, and a new version being fetched or waiting. */
+  setLook(answerId: string, index: number, look: Look): void
   /** The chat was deleted: its Pebbles stay, named after it. */
   chatGone(chatId: string): void
   clear(): void
@@ -52,15 +54,18 @@ const fromRow = (r: Row): KeptPebble => ({
   chatAt: r.chat_at ?? undefined,
   shelf: r.shelf ?? undefined,
   chatGone: r.chat_gone === 1,
-  ...(r.state ? { state: ticks(r.state) } : {})
+  ...extra(r.state)
 })
 
-function ticks(json: string): boolean[] {
+/** The `state` column: a checklist's ticks (a list), or for other kinds the question to ask again (D-121). */
+function extra(json: string | null): Pick<KeptPebble, 'state' | 'look'> {
+  if (!json) return {}
   try {
-    const list: unknown = JSON.parse(json)
-    return Array.isArray(list) ? list.map((v) => v === true) : []
+    const v: unknown = JSON.parse(json)
+    if (Array.isArray(v)) return { state: v.map((x) => x === true) }
+    return v && typeof v === 'object' && typeof (v as Look).ask === 'string' ? { look: v as Look } : {}
   } catch {
-    return []
+    return {}
   }
 }
 
@@ -74,7 +79,7 @@ export class SqlitePebbles implements PebbleStore {
         `insert into pebbles(chat_id, answer_id, idx, kind, title, drawing, code, kept, chat_title, chat_at, shelf, chat_gone, state) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict(answer_id, idx) do update set kind = excluded.kind, title = excluded.title, drawing = excluded.drawing, code = excluded.code, kept = excluded.kept`
       )
-      .run(p.chatId, p.answerId, p.index, p.kind, p.title, p.drawing, p.code, p.kept, p.chatTitle ?? null, p.chatAt ?? null, p.shelf ?? null, p.chatGone ? 1 : 0, p.state ? JSON.stringify(p.state) : null)
+      .run(p.chatId, p.answerId, p.index, p.kind, p.title, p.drawing, p.code, p.kept, p.chatTitle ?? null, p.chatAt ?? null, p.shelf ?? null, p.chatGone ? 1 : 0, p.state || p.look ? JSON.stringify(p.state ?? p.look) : null)
   }
 
   drop(answerId: string, index: number): void {
@@ -102,6 +107,10 @@ export class SqlitePebbles implements PebbleStore {
     this.db.prepare('update pebbles set state = ? where answer_id = ? and idx = ?').run(state ? JSON.stringify(state) : null, answerId, index)
   }
 
+  setLook(answerId: string, index: number, look: Look): void {
+    this.db.prepare('update pebbles set state = ? where answer_id = ? and idx = ?').run(JSON.stringify(look), answerId, index)
+  }
+
   chatGone(chatId: string): void {
     this.db.prepare('update pebbles set chat_gone = 1 where chat_id = ?').run(chatId)
   }
@@ -122,7 +131,7 @@ export class MemoryPebbles implements PebbleStore {
   keep(p: KeptPebble): void {
     const old = this.get(p.answerId, p.index)
     this.drop(p.answerId, p.index)
-    this.rows.push({ ...p, shelf: old?.shelf ?? p.shelf, state: old ? old.state : p.state })
+    this.rows.push({ ...p, shelf: old?.shelf ?? p.shelf, state: old ? old.state : p.state, look: old ? old.look : p.look })
   }
 
   drop(answerId: string, index: number): void {
@@ -151,6 +160,11 @@ export class MemoryPebbles implements PebbleStore {
     if (row) row.state = state ?? undefined
   }
 
+  setLook(answerId: string, index: number, look: Look): void {
+    const row = this.get(answerId, index)
+    if (row) row.look = look
+  }
+
   chatGone(chatId: string): void {
     for (const r of this.rows) if (r.chatId === chatId) r.chatGone = true
   }
@@ -176,6 +190,7 @@ export function pouchItems(store: PebbleStore): PouchItem[] {
     ...(p.shelf !== undefined ? { shelf: p.shelf } : {}),
     ...(p.chatGone ? {} : { chatId: p.chatId }),
     ...(p.state ? { state: p.state } : {}),
+    ...(p.look ? { refresh: { ...(p.look.job ? { checking: true as const } : {}), ...(p.look.fresh ? { fresh: p.look.fresh } : {}) } } : {}),
     chatTitle: p.chatTitle || 'A chat',
     chatAt: p.chatAt ?? p.kept,
     kept: p.kept

@@ -20,7 +20,7 @@ describe('a kept checklist (D-113)', () => {
   it('comes from a task list outside code, and is a Pebble after the others', () => {
     expect(parseChecklist(taskList('# Trip\n- [ ] Passport\n- [x] **Tickets**')!)).toEqual({ title: 'Trip', steps: [{ text: 'Passport' }, { text: 'Tickets' }] })
     expect(taskList('```\n- [ ] not mine\n```')).toBeNull()
-    expect(pebblesOf({ text: '- [ ] a', steps: card }).map((p) => [p.kind, p.title])).toEqual([['checklist', 'Freeze the row'], ['checklist', 'Checklist']])
+    expect(pebblesOf({ text: '- [ ] a', steps: card }).map((p) => [p.kind, p.title])).toEqual([['checklist', 'Freeze the row'], ['checklist', 'Checklist'], ['note', '- [ ] a']])
   })
   it.each<[string, () => PebbleStore]>([
     ['memory', () => new MemoryPebbles()],

@@ -1,3 +1,7 @@
+import { againBrief, canRefresh, searchPouch, settleFresh } from '../core/pouch'
+import { resolveLanguage } from '../core/language'
+import type { PouchItem } from '../shared/types'
+import { t } from '../shared/i18n'
 import { app, powerMonitor, screen, shell } from 'electron'
 import { randomUUID } from 'crypto'
 import { join } from 'path'
@@ -158,7 +162,8 @@ export function keepPebble(answerId: string, index: number, keep: boolean): bool
     // What's kept must stand on its own: a picture, and any a page names, go in with it.
     const pebble = selfContained(found.pebble, answerId)
     if (!pebble) return false
-    pebbles().keep({ ...pebble, chatId: found.chatId, answerId, index, kept: Date.now(), chatTitle: found.title, chatAt: found.updatedAt })
+    const look = found.ask && canRefresh(pebble.kind) ? { look: { ask: found.ask } } : {}
+    pebbles().keep({ ...pebble, ...look, chatId: found.chatId, answerId, index, kept: Date.now(), chatTitle: found.title, chatAt: found.updatedAt })
     signalOtty({ kind: 'pebble-kept' })
   } else pebbles().drop(answerId, index)
   return true
@@ -187,6 +192,35 @@ export function doKept(answerId: string, index: number): { chatId: string; answe
 
 export function pouch() {
   return pouchItems(pebbles())
+}
+
+/** D-121: the Pouch as it opens, with any finished look-up's new version on its stone. */
+export async function pouchNow() {
+  try {
+    await settleFresh(pebbles(), () => jobs.all(), async (threadId) => {
+      const thread = jobs.report(threadId) ?? (await chatStore().get(threadId))
+      const answer = thread?.messages.filter((m) => m.role === 'assistant').at(-1)
+      return answer?.role === 'assistant' ? answer.text : ''
+    })
+  } catch (err) {
+    console.error('Could not check a new version', err)
+  }
+  return pouch()
+}
+
+export async function refreshKept(answerId: string, index: number): Promise<{ items: PouchItem[]; problem?: string }> {
+  const row = pebbles().get(answerId, index)
+  if (!row?.look || row.look.job) return { items: pouch() }
+  if (activeProfile().web === 'off') return { items: pouch(), problem: t('Otty can’t look things up while it stays on this Mac.') }
+  const id = randomUUID()
+  const refused = await jobs.start({ id, title: row.title, brief: againBrief(row, row.look.ask), seedUrls: [], language: resolveLanguage({ typed: row.look.ask, home: settings.getStored().homeLanguage }) })
+  if (refused) return { items: pouch(), problem: t('Otty has plenty to look up already. Try again in a while.') }
+  pebbles().setLook(answerId, index, { ask: row.look.ask, job: id })
+  return { items: pouch() }
+}
+
+export function searchKept(query: string): string[] {
+  return searchPouch(pebbles(), docStore(), query)
 }
 export function putBack(answerId: string, index: number): boolean {
   return putBackPebble(pebbles(), answerId, index)

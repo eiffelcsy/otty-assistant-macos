@@ -981,7 +981,7 @@ export function Panel() {
               />
             )}
             {shown === 'calendar' && <Calendar band={bandFor(width)} />}
-            {shown === 'pouch' && <Pouch band={bandFor(width)} onOpenDoc={openDoc} onOpenChat={(chatId, answerId) => void window.otty.openChat(chatId, answerId).then(() => go('chat'))} />}
+            {shown === 'pouch' && <Pouch band={bandFor(width)} onAsk={(file) => navRef.current.feed([file])} onOpenDoc={openDoc} onOpenChat={(chatId, answerId) => void window.otty.openChat(chatId, answerId).then(() => go('chat'))} />}
             {shown === 'doc' && (
               <DocPage key={docId} id={docId} width={width} beside={width >= 980} titleSlot={docTitle} actionsSlot={docActions} messages={messages} busy={busy} paused={settings.workPaused} />
             )}

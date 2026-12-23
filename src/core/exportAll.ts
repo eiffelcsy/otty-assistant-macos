@@ -89,7 +89,7 @@ export function icsFile(events: StoredEvent[]): string {
 
 const checklistFile = (code: string) => `${parseChecklist(code)?.steps.map((s) => `- [ ] ${s.text}`).join('\n') ?? ''}\n`
 
-const PEBBLE_EXT = { mermaid: 'mmd', svg: 'svg', slides: 'md', doc: 'md', checklist: 'md', page: 'txt', image: 'png' } as const
+const PEBBLE_EXT = { mermaid: 'mmd', svg: 'svg', slides: 'md', doc: 'md', checklist: 'md', page: 'txt', image: 'png', table: 'csv', note: 'md' } as const
 
 /** Writes everything into a new folder inside `parent`, and returns it. */
 export async function exportAll(parent: string, now = Date.now()): Promise<string> {

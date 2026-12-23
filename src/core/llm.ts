@@ -34,7 +34,7 @@ import { termsToWarm } from './explainCache'
 import { MemorySlips, pairsFrom, slipLang, slipNote, type SlipStore } from './slips'
 import type { RecallHit, RecallQuery } from './recall'
 import { currentSetup, text as textArg, toolDefs, type MacHands, type ToolOutcome } from './tools'
-import { CHAT_TOOLS, isLasting, isOutside, type RunTaint } from './toolSafety'
+import { CHAT_TOOLS, isLasting, isOutside, type RunTaint, safetyOf } from './toolSafety'
 import { onlyOwnWords } from './ownWords'
 import { ownToolNames } from './connections/tools'
 import { undoLink } from './connections/writes'
@@ -495,6 +495,8 @@ export class ChatSession {
     this.makeRoom(thread.id)
     const home = this.deps.settings().homeLanguage
     const prepared = takeFiles(opts.files)
+    // D-121: a kept thing can hold the web's words, so the chat has read outside words from here on.
+    if (prepared.some((p) => p.kept)) thread.taint = { private: true, outside: true }
     const language = resolveLanguage({
       typed: opts.action ? '' : text,
       picked: opts.language,
@@ -793,6 +795,11 @@ export class ChatSession {
           }
           if (e.type === 'tool-result' && isLasting(e.name) && e.outcome.status === 'done') answer.lasting = [...(answer.lasting ?? []), e.outcome.result.slice(0, 160)]
           if (e.type === 'tool-result' && e.name === 'read_page' && e.outcome.status === 'done') readPages = true
+          if (e.type === 'tool-result' && e.outcome.status === 'done') {
+            // D-121: whether this answer could be looked up again by a background look-up.
+            if (safetyOf(e.name)?.reads === 'private') answer.looked = 'private'
+            else if (safetyOf(e.name)?.reads === 'public') answer.looked ??= 'web'
+          }
           if (e.type === 'tool-result' && live.undoable) this.receiptUndo(live, e.outcome)
           if (e.type === 'tool-result' && isOutside(e.name)) {
             readOutside = true
@@ -800,6 +807,7 @@ export class ChatSession {
             heard.outside += `\n${e.outcome.result}`
           }
           if (e.type === 'search') {
+            answer.looked ??= 'web'
             readOutside = true
             heard.hadOutside = true
             const chip = { callId: `${id}-search-${e.round}`, label: 'Searching the web', icon: 'search' }
@@ -1117,10 +1125,14 @@ export class ChatSession {
   }
 
   /** A Pebble in an answer of the chat on show (charts, then drawings), for Keep. */
-  pebbleAt(answerId: string, index: number): { chatId: string; title: string; updatedAt: number; pebble: Pebble } | null {
+  pebbleAt(answerId: string, index: number): { chatId: string; title: string; updatedAt: number; pebble: Pebble; ask?: string } | null {
     const answer = this.thread.messages.find((m) => m.id === answerId)
     const pebble = answer?.role === 'assistant' ? pebblesOf(answer)[index] : undefined
-    return pebble ? { chatId: this.thread.id, title: this.thread.title, updatedAt: this.thread.updatedAt, pebble } : null
+    if (!pebble || answer?.role !== 'assistant') return null
+    // D-121: only a question asked of the web alone, with nothing of the user's attached, can be asked again.
+    const question = this.thread.messages[this.thread.messages.indexOf(answer) - 1]
+    const ask = answer.looked === 'web' && question?.role === 'user' && !question.captures.length && !question.files?.length ? question.text : ''
+    return { chatId: this.thread.id, title: this.thread.title, updatedAt: this.thread.updatedAt, pebble, ...(ask ? { ask } : {}) }
   }
 
   private card(answerId: string, index: number): { at: number; card: StepCard } | null {

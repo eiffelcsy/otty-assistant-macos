@@ -7497,10 +7497,9 @@ button.cal-mday {
   padding-top: var(--s-2);
   padding-bottom: var(--s-2);
 }
-.pouch--list .pouch-bar__title {
-  flex-basis: 100%;
-}
+/* The menus stay beside the title, and Find gets a row of its own. */
 .pouch--list .pouch-find {
+  order: 1;
   width: 100%;
 }
 .pouch-ok {

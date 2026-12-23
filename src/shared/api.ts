@@ -195,6 +195,13 @@ export const CHANNELS = {
   'pouch:check': { method: 'checkKept', views: PANEL, args: [id, int(0, 100), int(-1, 100), bool] },
   'pouch:do': { method: 'doKept', views: PANEL, args: [id, int(0, 100)] },
   'pouch:forget': { method: 'forgetPouch', views: PANEL, args: [] },
+  'pouch:search': { method: 'searchPouch', views: PANEL, args: [text(200)] },
+  'pouch:prepare': { method: 'prepareKept', views: PANEL, args: [id, int(-1, 100), record] },
+  'pouch:drag': { method: 'dragKept', send: true, views: PANEL, args: [id, int(-1, 100)] },
+  'pouch:save': { method: 'saveKept', views: PANEL, args: [id, int(-1, 100), record] },
+  'pouch:ask': { method: 'askKept', views: PANEL, args: [id, int(0, 100)] },
+  'pouch:refresh': { method: 'refreshKept', views: PANEL, args: [id, int(0, 100)] },
+  'pouch:take': { method: 'takeFresh', views: PANEL, args: [id, int(0, 100), bool] },
   // D-118: documents (`ipc/docs.ts`). A window sends ids and its own typing; main looks everything else up.
   'docs:list': { method: 'listDocs', views: PANEL, args: [] },
   'docs:get': { method: 'getDoc', views: PANEL, args: [id] },

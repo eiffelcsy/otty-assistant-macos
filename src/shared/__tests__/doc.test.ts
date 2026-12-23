@@ -28,7 +28,8 @@ describe('docs', () => {
     const answer = { text: `Short answer.\n\n\`\`\`doc\n${DOC}\n\`\`\`\n\nA diagram:\n\n\`\`\`mermaid\ngraph TD; A-->B\n\`\`\``, charts: [] }
     expect(pebblesOf(answer).map((p) => [p.kind, p.drawing, p.title])).toEqual([
       ['diagram', 'mermaid', 'A diagram'],
-      ['doc', 'doc', 'Train times to Sendai']
+      ['doc', 'doc', 'Train times to Sendai'],
+      ['note', 'note', 'Short answer.']
     ])
     expect(pebbleIndex(answer, DOC)).toBe(1)
   })

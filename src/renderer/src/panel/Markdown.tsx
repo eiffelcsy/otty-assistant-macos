@@ -4,11 +4,13 @@ import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
-import type { AnswerLanguage, ChartCard, ConnectionKind, ConnectionView, HomeLanguage, QuickAction } from '../../../shared/types'
+import type { AnswerLanguage, ChartCard, StepCard, ConnectionKind, ConnectionView, HomeLanguage, QuickAction } from '../../../shared/types'
 import type { MadePicture } from '../../../shared/pictures'
 import { connectionDraft } from '../../../shared/connectionDraft'
 import { ConnectForm } from '../components/ConnectForm'
-import { pebbleIndex } from '../../../shared/pebbles'
+import { pebbleIndex, pebblesOf } from '../../../shared/pebbles'
+import { tablesOf } from '../../../shared/pouchText'
+import { KeepList } from '../components/KeepList'
 import { stripLineNumbers } from '../../../shared/code'
 import { drawingKind, type DrawingKind } from '../../../shared/drawing'
 import { DrawingCard } from '../draw/DrawingCard'
@@ -255,11 +257,28 @@ export function NoRemoteImage({ alt }: { alt?: string }) {
 const Heading = ({ children }: { children?: ReactNode }) => <h3>{children}</h3>
 
 /** Tables scroll sideways inside their own box, never the column. */
-const Table = ({ children }: { children?: ReactNode }) => (
-  <div className="md-table">
-    <table>{children}</table>
-  </div>
-)
+function Table({ children, node }: { children?: ReactNode; node?: { position?: { start: { line: number } } } }) {
+  return (
+    <div className="md-table">
+      <KeepTable line={node?.position?.start.line} />
+      <table>{children}</table>
+    </div>
+  )
+}
+
+/** What the Markdown below was given, so a table can find itself in it. */
+const SourceContext = createContext('')
+
+/** Keep, on a table in a finished answer (D-121): the same number main counts to. */
+function KeepTable({ line }: { line?: number }) {
+  const { done, answer } = useContext(ProofreadContext)
+  const { text } = useContext(AnswerContext)
+  const source = useContext(SourceContext)
+  if (!done || !answer || !line) return null
+  const here = tablesOf(source).find((x) => x.from === line - 1)
+  const index = here ? pebblesOf({ text, charts: answer.charts, pictures: answer.pictures, steps: answer.steps }).findIndex((p) => p.drawing === 'table' && p.code === here.csv) : -1
+  return index >= 0 ? <KeepList answerId={answer.id} index={index} /> : null
+}
 
 /** A number reads right-aligned in tabular figures. */
 const NUMBER = /^[\s$€£¥+\-−]*[\d.,]+\s*[%kKmM]?$/
@@ -267,7 +286,7 @@ const Cell = ({ children }: { children?: ReactNode }) => <td className={NUMBER.t
 
 /** What the proofread card compares against: the text the user highlighted, and whether the answer has finished (drawings wait for that too). */
 /** The answer around the text: whether it's finished, the highlight a proofread compares against, and which answer it is (for Pebbles). */
-export const ProofreadContext = createContext<{ source: string; done: boolean; answer?: { id: string; charts?: ChartCard[]; pictures?: MadePicture[] } }>({ source: '', done: true })
+export const ProofreadContext = createContext<{ source: string; done: boolean; answer?: { id: string; charts?: ChartCard[]; pictures?: MadePicture[]; steps?: StepCard } }>({ source: '', done: true })
 
 /** One change in a rewrite: press it to keep your own words, or to use Otty's again. */
 function Change({ hunk, why, kept, onKeep }: { hunk: { was: string; now: string }; why?: string; kept: boolean; onKeep: (keep: boolean) => void }) {
@@ -520,13 +539,16 @@ export function Markdown({ text, language = 'en' }: { text: string; language?: A
   const { source, done, answer } = useContext(ProofreadContext)
   // A looked-up word ("What does it mean?") can go in the phrasebook.
   const word = done && answer && text.startsWith('**Meaning:**') ? source.trim() : ''
+  // Tips arrive as `> 💡 **Good to know:** …` (prompts.ts); the card draws its own label, so drop both.
+  const shownSource = (math ? closedMath(tidy) : tidy).replace(/^(\s*>\s*)💡\s*(\*\*Good to know:?\*\*:?\s*)?/gm, '$1')
   return (
     <div className="md">
       <AnswerContext.Provider value={{ text, language }}>
-        <ReactMarkdown remarkPlugins={math ? mathRemarkPlugins : remarkPlugins} rehypePlugins={math ? mathRehypePlugins : undefined} components={components}>
-          {/* Tips arrive as `> 💡 **Good to know:** …` (prompts.ts); the card draws its own label, so drop both. */}
-          {(math ? closedMath(tidy) : tidy).replace(/^(\s*>\s*)💡\s*(\*\*Good to know:?\*\*:?\s*)?/gm, '$1')}
-        </ReactMarkdown>
+        <SourceContext.Provider value={shownSource}>
+          <ReactMarkdown remarkPlugins={math ? mathRemarkPlugins : remarkPlugins} rehypePlugins={math ? mathRehypePlugins : undefined} components={components}>
+            {shownSource}
+          </ReactMarkdown>
+        </SourceContext.Provider>
       </AnswerContext.Provider>
       {word && word.length <= 60 && <SavePhrase term={word} lang={language} />}
     </div>

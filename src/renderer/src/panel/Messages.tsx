@@ -348,6 +348,31 @@ function CalcCard({ calc }: { calc: NonNullable<Assistant['calc']> }) {
 
 type RewindMode = 'retry' | 'edit'
 
+/** More for one answer: keeping the whole of it in the Pouch (D-121). */
+function KeepAnswer({ answerId, index }: { answerId: string; index: number }) {
+  const [kept, setKept] = useState<boolean | null>(null)
+  if (index < 0) return null
+  return (
+    <span onClick={() => kept === null && void window.otty.keptPebbles(answerId).then((list) => setKept(list.includes(index)), () => {})}>
+      <MenuButton glyph="menu-dots" label={t('More')}>
+        {(close) => (
+          <button
+            className="menu__item"
+            role="menuitem"
+            onClick={() => {
+              close()
+              void window.otty.keepPebble(answerId, index, !kept).then((ok) => ok && setKept(!kept))
+            }}
+          >
+            <Icon name="pouch" solid={Boolean(kept)} />
+            {kept ? t('Kept in your Pouch. Take it out') : t('Keep this answer')}
+          </button>
+        )}
+      </MenuButton>
+    </span>
+  )
+}
+
 /** Try again with a twist (D-58): the same question, asked for another shape. */
 const TWISTS: [Twist, string][] = [
   ['shorter', 'Shorter'],
@@ -504,7 +529,7 @@ export function AssistantMessage({
       {m.calc && <CalcCard calc={m.calc} />}
       {m.text && !m.calc && (
         <div className="msg__bubble">
-          <ProofreadContext.Provider value={{ source, done: !m.streaming, answer: { id: m.id, charts: m.charts, pictures: m.pictures } }}>
+          <ProofreadContext.Provider value={{ source, done: !m.streaming, answer: { id: m.id, charts: m.charts, pictures: m.pictures, steps: m.steps } }}>
             <Markdown text={m.text} language={m.language} />
           </ProofreadContext.Provider>
         </div>
@@ -600,6 +625,7 @@ export function AssistantMessage({
               <Icon name="language" />
             </button>
           )}
+          {m.text && !m.calc && !m.error && <KeepAnswer answerId={m.id} index={pebblesOf(m).findIndex((p) => p.drawing === 'note')} />}
           {m.used?.length ? <UsedMarker used={m.used} /> : null}
         </div>
       )}
