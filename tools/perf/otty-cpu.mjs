@@ -21,6 +21,11 @@ if (process.platform !== 'darwin') {
   console.log('Skipped: Otty’s CPU is only measured on a Mac.')
   process.exit(0)
 }
+// A locked or dark screen composites nothing, so every state would pass for the wrong reason.
+if (/CGSSessionScreenIsLocked<\/key>\s*<true/.test(execFileSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8' }))) {
+  console.log('Skipped: the screen is locked. Unlock it and run again.')
+  process.exit(0)
+}
 if (!existsSync(entry)) throw new Error('No smoke build. Run `npm run build:smoke` first.')
 
 const world = createServer((_req, res) => res.writeHead(404).end())
