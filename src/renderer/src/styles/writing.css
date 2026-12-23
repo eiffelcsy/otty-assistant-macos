@@ -185,6 +185,8 @@
   width: 100%;
 }
 .practice__answer {
+  padding: var(--s-2);
+  height: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -192,4 +194,9 @@
 .practice__when {
   font-size: var(--fs-small);
   color: var(--text-2);
+}
+
+.quick-actions .tone-menu > .menu {
+  left: auto;
+  right: 0;
 }

@@ -5,7 +5,6 @@ export const writing: Record<string, string> = {
   Firmer: '堅定一點',
   'More formal': '正式一點',
   Plainer: '淺白一點',
-  'change tone': '改語氣',
   'Keep mine': '保留原本的',
   'Use this': '用這個',
   'Why these changes': '為甚麼這樣改',

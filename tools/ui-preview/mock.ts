@@ -16,6 +16,8 @@ import type {
   FileAttachment,
   Memory,
   OttyApi,
+  Phrase,
+  Slip,
   PanelOpenPayload,
   PouchItem,
   PublicSettings,
@@ -32,7 +34,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -85,7 +87,8 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   'pouch-list': [420, 720],
   'pouch-empty': [900, 720],
   'pouch-card': [900, 720],
-  'pouch-search': [900, 720]
+  'pouch-search': [900, 720],
+  'phrasebook-compact': [360, 600]
 }
 const size: [number, number] | undefined = FRAME_SIZES[scene]
 if (root && (q.get('w') || size)) root.style.width = `${Number(q.get('w') ?? size?.[0])}px`
@@ -172,7 +175,7 @@ const settings: PublicSettings = {
   morningNote: null,
   deadlineNudge: null,
   languageSwitch: null,
-  homeWidgets: ['calendar', 'today', 'after', 'tiles']
+  homeWidgets: q.has('phrases') ? ['phrases'] : ['calendar', 'today', 'after', 'tiles']
 }
 
 const app = { name: 'Safari', title: 'Pricing — Acme Cloud', url: 'https://acme.cloud/pricing' }
@@ -196,6 +199,29 @@ const proofreadSample: ChatMessage[] = [
     text: '```fixed\nI have two cats and they are very friendly. Yesterday we went to the park.\n```\n\n- **has → have:** “I” takes “have”.\n- **cat → cats:** two of them, so it’s plural.\n- **is → are:** “they” takes “are”.\n- **goes → went:** “yesterday” needs the past tense.'
   }
 ]
+
+// ROADMAP 4.11: a rewrite with its reasons.
+const toneDraft = 'Hi Sam, I was wondering if maybe you could possibly send me the report when you get a chance. No worries if not!'
+const toneSample: ChatMessage[] = [
+  { id: 'u1', role: 'user', text: 'Firmer', captures: [{ id: 'c1', context: { kind: 'text', text: toneDraft }, app: null }], app: null },
+  {
+    id: 'a1',
+    role: 'assistant',
+    language: 'en',
+    tools: [],
+    text: '```fixed\nHi Sam, please send me the report by Friday. Thank you!\n```\n\n```why\n“I was wondering if maybe you could possibly send” → “please send”: asks straight, still politely\n“when you get a chance” → “by Friday”: a date gets it done\n“No worries if not” → “Thank you”: doesn’t offer a way out\n```'
+  }
+]
+
+// ROADMAP 5.6: the phrasebook and the fixes that keep coming back.
+let phrases: Phrase[] = scene.startsWith('phrasebook') || scene === 'notebook-writing' || q.has('phrases')
+  ? [
+      ['ubiquitous', 'Found everywhere you look.', 'Phones are ubiquitous these days.'],
+      ['rate limiting', 'A cap on how often you may ask a service for something.', 'Requests beyond your plan are subject to rate limiting.'],
+      ['thermoregulation through dense underfur', 'Keeping warm with very thick fur under the outer coat, which traps a layer of air.', 'Sea otters rely on thermoregulation through dense underfur rather than blubber.']
+    ].map(([term, meaning, example], i) => ({ id: `p${i}`, term, lang: 'en' as const, meaning, example, source: 'Safari', dueAt: i === 2 ? Date.now() + 3e8 : Date.now() - 1000 + i, days: i * 2, ease: 2.5, seen: i, knew: i, createdAt: Date.now() - i }))
+  : []
+let slips: Slip[] = scene === 'notebook-writing' ? [['informations', 'information', 5], ['has went', 'went', 3], ['在', '再', 2]].map(([was, now, count], id) => ({ id, lang: 'en', was: String(was), now: String(now), kind: '', count: Number(count) })) : []
 
 const FLOW = `flowchart LR
   A["Idea"] --> B["Bill drafted"]
@@ -700,6 +726,8 @@ function fakeAnswer(text: string, captures: Capture[], language: AnswerLanguage 
 
 const noop = async () => {}
 const trayed = { panel: false, quick: false }
+// A scene's clicks happen once, however often a view subscribes (React's strict mode subscribes twice).
+const once = { tone: false, menu: false }
 // Main tells every window when settings change (`tellSettings`); the mock does the same so Pause shows its new state.
 const settingsSeen = new Set<(s: typeof settings) => void>()
 const api: OttyApi = {
@@ -940,9 +968,26 @@ const api: OttyApi = {
   feedOttyText: async () => {},
   keepPebble: async () => true,
   keptPebbles: async () => [],
+  learnSlips: async () => {},
+  listSlips: async () => slips,
+  removeSlip: async (id) => (slips = slips.filter((s) => s.id !== id)),
+  listPhrases: async () => phrases,
+  savePhrase: async (term, lang) => (phrases = [{ id: term, term, lang, meaning: 'A meaning.', example: '', source: '', dueAt: Date.now(), days: 0, ease: 2.5, seen: 0, knew: 0, createdAt: Date.now() }, ...phrases]),
+  removePhrase: async (id) => (phrases = phrases.filter((p) => p.id !== id)),
+  answerPhrase: async (id) => (phrases = phrases.map((p) => (p.id === id ? { ...p, dueAt: Date.now() + 8.64e7 } : p))),
   onChatEvent: (cb) => {
     chatCbs.add(cb)
     if (scene === 'proofread') setTimeout(() => cb({ type: 'load', messages: proofreadSample }), 50)
+    if (scene === 'tone' && !once.tone) {
+      once.tone = true
+      setTimeout(() => cb({ type: 'load', messages: toneSample }), 50)
+      setTimeout(() => clickWhenThere('.fixed-card__why summary'), 200)
+      setTimeout(() => clickWhenThere('.change__mark'), 400)
+    }
+    if (scene === 'tone-menu' && !once.menu) {
+      once.menu = true
+      setTimeout(() => clickWhenThere('.quick-actions .tone-menu button'), 500)
+    }
     if (scene === 'connect-card') setTimeout(() => cb({ type: 'load', messages: connectSample } as unknown as ChatEvent), 50)
     if (scene === 'steps' || scene === 'steps-show' || scene === 'steps-guide') setTimeout(() => cb({ type: 'load', messages: stepsSample, ...(scene === 'steps-guide' ? { guiding: stepsSample.at(-1)!.id } : {}) }), 50)
     if (scene === 'math') setTimeout(() => cb({ type: 'load', messages: mathSample }), 50)
@@ -1044,7 +1089,16 @@ const api: OttyApi = {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'shortcut')
         box.dispatchEvent(new Event('input', { bubbles: true }))
       }, 160)
-    if (scene === 'memories') setTimeout(() => cb({ context: null, notice: 'open-memory' }), 80)
+    if (scene === 'memories' || scene === 'notebook-writing') setTimeout(() => cb({ context: null, notice: 'open-memory' }), 80)
+    if (scene.startsWith('phrasebook')) {
+      setTimeout(() => cb({ context: null, notice: 'open-memory' }), 80)
+      setTimeout(() => clickWhenThere('.notebook__tabs button:last-child'), 200)
+      if (scene === 'phrasebook') setTimeout(() => clickWhenThere('.phrase__row'), 400)
+      if (scene === 'phrasebook-practice' || scene === 'phrasebook-done') setTimeout(() => clickWhenThere('.phrasebook__top .btn'), 400)
+      if (scene === 'phrasebook-practice') setTimeout(() => clickWhenThere('.practice .btn--primary'), 600)
+      if (scene === 'phrasebook-done') for (const at of [600, 900]) setTimeout(() => (clickWhenThere('.practice .btn--primary'), setTimeout(() => clickWhenThere('.practice__answer:nth-child(2)'), 100)), at)
+    }
+    if (scene === 'tone-menu') setTimeout(() => cb({ context: { kind: 'text', text: toneDraft }, app }), 80)
     // D-63: the Logbook, on a view (`logbook-wait`…), with an entry open, or searched.
     if (scene.startsWith('logbook')) {
       setTimeout(() => cb({ context: null, notice: 'open-activity' }), 80)

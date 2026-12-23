@@ -6,7 +6,6 @@ import { Otter } from '../components/Otter'
 import { LanguagePill } from '../components/LanguagePill'
 import { MessageBox } from '../components/MessageBox'
 import { ownWriting, ToneMenu } from '../components/ToneMenu'
-import { t } from '../../../shared/i18n'
 import { useDraft } from '../lib/useDraft'
 import { actionsForTray, type ActionItem } from '../components/QuickActions'
 import { prettyKey } from '../lib/keys'
@@ -343,7 +342,7 @@ export function Quick() {
                   )}
                   {(proofread || (!captures.length && ownWriting(input))) && !paused && (
                     <ToneMenu
-                      trigger={{ className: 'quick__key', content: <><Icon name="text-check" /> {t('change tone')}</> }}
+                      trigger={{ className: 'quick__key', content: <Icon name="text-check" /> }}
                       onPick={(action, label) => ask({ action, label, icon: 'text-check' }, captures.length ? undefined : ownWriting(input)!)}
                     />
                   )}

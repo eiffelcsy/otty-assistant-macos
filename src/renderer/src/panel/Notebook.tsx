@@ -3,6 +3,8 @@ import { t } from '../../../shared/i18n'
 import type { Memory, MemoryKind, Phrase, Slip } from '../../../shared/types'
 import { Icon } from '../components/Icon'
 import { Phrasebook } from './Phrasebook'
+import { m } from 'motion/react'
+import { glide, T } from '../lib/motion'
 
 const GROUPS: { kind: MemoryKind; label: string }[] = [
   { kind: 'about', label: 'About you' },
@@ -167,6 +169,7 @@ export function Notebook({ onOpenChat, onBack, practise = false, onPractised }: 
         <div className="lang-pill notebook__tabs" role="group" aria-label={t('Notebook section')}>
           {(['notes', 'phrases'] as const).map((id) => (
             <button key={id} type="button" className="lang-pill__opt" aria-pressed={shownTab === id} onClick={() => setTab(id)}>
+              {shownTab === id && <m.span layoutId="notebook-tab" className="lang-pill__mark" transition={{ duration: T.quick, ease: glide }} />}
               {id === 'notes' ? t('Notes') : t('Phrasebook')}
             </button>
           ))}
