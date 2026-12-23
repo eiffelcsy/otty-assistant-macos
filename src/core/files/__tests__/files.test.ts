@@ -28,8 +28,8 @@ describe('extract', () => {
     })
   })
 
-  it('turns away a scanned PDF kindly', async () => {
-    await expect(extract(fixture('scan.pdf'), 'pdf')).rejects.toThrow(/scan/)
+  it('turns away a PDF with no words and no pictures kindly', async () => {
+    await expect(extract(fixture('scan.pdf'), 'pdf')).rejects.toThrow(/couldn’t find words/)
   })
 
   it('turns away a damaged PDF kindly', async () => {
@@ -83,7 +83,7 @@ describe('budget', () => {
   it('keeps whole pages and says how many were read', () => {
     const pages = Array.from({ length: 120 }, (_, i) => `Page ${i + 1} `.repeat(40))
     const fitted = fitDocument(1, 'report.pdf', { kind: 'pdf', pages }, 4000)
-    expect(fitted.note).toMatch(/^Otty read the first \d+ of 120 pages\.$/)
+    expect(fitted.note).toMatch(/^Otty read the first \d+ of 120 pages, and can look up the rest\.$/)
     const read = Number(fitted.note!.match(/first (\d+)/)![1])
     expect(fitted.block).toContain(`--- page ${read} ---`)
     expect(fitted.block).not.toContain(`--- page ${read + 1} ---`)

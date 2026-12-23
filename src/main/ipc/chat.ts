@@ -1,4 +1,4 @@
-import type { AnswerLanguage, Capture, PanelOpenPayload, SendOptions, Twist } from '../../shared/types'
+import type { AnswerLanguage, Capture, FileProgress, PanelOpenPayload, SendOptions, Twist } from '../../shared/types'
 import { chatStore } from '../../core/store'
 import { discardFile, pickFiles, readFile, registerFiles } from '../files'
 import { explainTerm } from '../../core/chat/background'
@@ -75,7 +75,7 @@ export function registerChat(): void {
 
   handle('files:pick', (e) => pickFiles(BrowserWindow.fromWebContents(e.sender)))
   handle('files:register', (_e, paths: unknown) => registerFiles(paths))
-  handle('files:read', (_e, id: string) => readFile(id))
+  handle('files:read', (e, id: string) => readFile(id, (page, total) => e.sender.send('files:progress', { id, page, total } satisfies FileProgress)))
   handle('files:discard', (_e, id: string) => discardFile(id))
   handle('hidden:show', (_e, id: string) => hiddenLines(id))
 }

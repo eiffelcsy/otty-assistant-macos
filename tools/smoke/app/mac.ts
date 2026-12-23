@@ -2,7 +2,10 @@
  * The Mac in a smoke run (D-47). What Otty reads (selection, app in front, snips, permissions) comes from `mac`;
  * what Otty does (scripts, opening things, notifications, the login item) is recorded in `calls`, never done.
  */
+import type { ChildProcess } from 'child_process'
+import { EventEmitter } from 'events'
 import { writeFileSync } from 'fs'
+import { PassThrough } from 'stream'
 import { clipboard, nativeImage, screen, type Menu, type MenuItem, type Notification } from 'electron'
 import type * as ElectronModule from 'electron'
 import type { SmokeCall, SmokeMac } from './types'
@@ -28,7 +31,8 @@ export const mac: SmokeMac = {
   script: { stdout: '' },
   cursor: null,
   hands: ['{"found":null,"why":"not-found"}'],
-  voice: '{"why":"nothing"}'
+  voice: '{"why":"nothing"}',
+  ocr: null
 }
 
 export const calls: SmokeCall[] = []
@@ -45,6 +49,19 @@ const ok = (stdout = '') => Promise.resolve({ stdout, stderr: '' })
 
 function bytes(dataUrl: string): Buffer {
   return Buffer.from(dataUrl.replace(/^data:[^,]*,/, ''), 'base64')
+}
+
+/** The fake text reader, for `spawn`: it takes the picture on stdin and prints the scripted lines. */
+export function macSpawn(file: string): ChildProcess | null {
+  if (!file.endsWith('/otty-ocr') || !mac.ocr) return null
+  const stdin = new PassThrough()
+  const stdout = new PassThrough()
+  const child = Object.assign(new EventEmitter(), { stdin, stdout })
+  const lines = mac.ocr.map((text, i) => ({ text, box: { x: 0.1, y: 0.1 * i, w: 0.8, h: 0.05 } }))
+  stdin.resume()
+  stdin.on('end', () => stdout.end(JSON.stringify({ lines })))
+  stdout.on('end', () => child.emit('close', 0))
+  return child as unknown as ChildProcess
 }
 
 /** The fake Mac's answer to `execFile`, or null to let the guard decide. */

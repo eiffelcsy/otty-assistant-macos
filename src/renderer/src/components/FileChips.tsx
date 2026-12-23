@@ -3,6 +3,7 @@ import type { FileAttachment, FileKind } from '../../../shared/types'
 import type { Chip } from '../lib/useAttachments'
 import { HiddenSheet } from './HiddenSheet'
 import { Icon } from './Icon'
+import { t } from '../../../shared/i18n'
 
 const ICON: Record<FileKind, string> = {
   pdf: 'file-pdf',
@@ -11,17 +12,27 @@ const ICON: Record<FileKind, string> = {
   image: 'picture',
   text: 'document',
   code: 'file-code',
-  notebook: 'notebook'
+  notebook: 'notebook',
+  xlsx: 'file-excel',
+  pptx: 'file-powerpoint',
+  pages: 'document',
+  numbers: 'file-spreadsheet',
+  keynote: 'presentation'
 }
-const KIND: Record<FileKind, string> = {
+const kindName = (kind: FileKind): string => ({
   pdf: 'PDF',
   docx: 'Word document',
   doc: 'Document',
   image: 'Picture',
   text: 'Text',
   code: 'Code',
-  notebook: 'Notebook'
-}
+  notebook: 'Notebook',
+  xlsx: t('Excel workbook'),
+  pptx: t('PowerPoint'),
+  pages: t('Pages document'),
+  numbers: t('Numbers spreadsheet'),
+  keynote: t('Keynote')
+})[kind]
 
 const count = (n: number, word: string) => `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`
 
@@ -29,9 +40,11 @@ const count = (n: number, word: string) => `${n.toLocaleString('en')} ${word}${n
 export function detail(f: FileAttachment): string {
   const what =
     f.pages ? count(f.pages, 'page')
+    : f.slides ? (f.slides === 1 ? t('1 slide') : t('{count} slides', { count: f.slides }))
+    : f.sheets ? (f.sheets === 1 ? t('1 sheet') : t('{count} sheets', { count: f.sheets }))
     : f.kind === 'code' && f.lines ? `${f.lang ?? 'Code'} · ${count(f.lines, 'line')}`
     : f.kind === 'notebook' && f.cells ? `Notebook · ${count(f.cells, 'cell')}`
-    : KIND[f.kind]
+    : kindName(f.kind)
   return f.hidden ? `${what} · ${f.hidden === 1 ? '1 key' : `${f.hidden} keys`} hidden` : what
 }
 
@@ -71,7 +84,7 @@ export function FileTray({ chips, onRemove }: { chips: Chip[]; onRemove: (id: st
           <span className="file-chip__text">
             <span className="file-chip__name">{c.name}</span>
             <span className="file-chip__detail">
-              {c.state === 'reading' ? <span className="dots">Reading</span> : c.state === 'error' ? c.message : detail(c.file!)}
+              {c.state === 'reading' ? <span className="dots">{c.progress ? t('Reading page {page} of {total}', c.progress) : 'Reading'}</span> : c.state === 'error' ? c.message : detail(c.file!)}
             </span>
           </span>
           <button className="file-chip__x" title="Remove" onClick={() => onRemove(c.id)}>

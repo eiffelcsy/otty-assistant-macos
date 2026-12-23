@@ -1,5 +1,6 @@
 import type { FileKind } from '../../shared/types'
 import { extract, FileError } from './extract'
+import { setUiLanguage, type UiLanguage } from '../../shared/i18n'
 
 // The file-reader utility process: reads one document per request and posts back its text.
 // It makes no network requests and touches only the file it's asked to read.
@@ -10,6 +11,8 @@ export interface ReadRequest {
   /** The file's own name, for its code language. */
   name: string
   kind: Exclude<FileKind, 'image'>
+  /** The app's language, for the friendly lines. */
+  ui: UiLanguage
 }
 
 export type ReadReply =
@@ -18,6 +21,7 @@ export type ReadReply =
 
 process.parentPort.on('message', async ({ data }: { data: ReadRequest }) => {
   let reply: ReadReply
+  setUiLanguage(data.ui)
   try {
     reply = { reqId: data.reqId, ok: true, result: await extract(data.path, data.kind, data.name) }
   } catch (err) {

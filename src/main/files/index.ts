@@ -7,7 +7,11 @@ import { join } from 'path'
 import { promisify } from 'util'
 import type { AttachResult, FileAttachment, PendingFile } from '../../shared/types'
 import { encodeImage } from '../capture'
-import { kindOf, type Extracted } from '../../core/files/extract'
+import { exportLine, isIwork, kindOf, type Extracted } from '../../core/files/extract'
+import { readScans } from '../../core/files/scan'
+import { FileError } from '../../core/files/errors'
+import { readText } from '../ocr'
+import { t, uiLanguage } from '../../shared/i18n'
 import { keepHidden } from '../../core/hiddenLines'
 import type { ReadReply, ReadRequest } from '../../core/files/worker'
 import { entries, remember } from '../../core/files/registry'
@@ -43,7 +47,8 @@ export async function pickFiles(win: BrowserWindow | null): Promise<PendingFile[
 
 const fail = (message: string): AttachResult => ({ ok: false, message })
 
-export async function readFile(id: string): Promise<AttachResult> {
+/** `onPage` hears how far a slow read of scanned pages has got. */
+export async function readFile(id: string, onPage: (page: number, total: number) => void = () => {}): Promise<AttachResult> {
   const e = entries.get(id)
   if (!e) return fail('Otty lost track of this file. Please add it again.')
   if (e.meta) return { ok: true, file: e.meta }
@@ -53,6 +58,7 @@ export async function readFile(id: string): Promise<AttachResult> {
   let size: number
   try {
     const s = await stat(e.path)
+    if (!s.isFile() && isIwork(kind)) return fail(exportLine(kind))
     if (!s.isFile()) return fail('That’s a folder. Please pick the files inside it instead.')
     size = s.size
   } catch {
@@ -73,9 +79,27 @@ export async function readFile(id: string): Promise<AttachResult> {
   const reply = await readInWorker(e.path, e.name, kind)
   if (!reply.ok) return fail(reply.message ?? 'Otty couldn’t read this file. It may be damaged.')
   if (!entries.has(id)) return fail('Removed.') // ✕ was pressed while it was being read
-  e.doc = reply.result
-  if ('hiddenLines' in reply.result) keepHidden(id, reply.result.hiddenLines)
-  e.meta = { id, name: e.name, kind, ...describe(reply.result) }
+  let doc = reply.result
+  if (doc.kind === 'pdf' && doc.ocr) {
+    const from = Date.now()
+    try {
+      doc = await readScans(
+        doc,
+        process.platform === 'darwin' ? readText : null,
+        (done, total) => {
+          if (Date.now() - from > 1000) onPage(Math.min(total, done + 1), total)
+        },
+        () => entries.has(id)
+      )
+    } catch (err) {
+      if (!(err instanceof FileError)) console.error('Could not read scanned pages', err)
+      return fail(err instanceof FileError ? err.message : t('Otty couldn’t find words in these pages.'))
+    }
+    if (!entries.has(id)) return fail('Removed.')
+  }
+  e.doc = doc
+  if ('hiddenLines' in doc) keepHidden(id, doc.hiddenLines)
+  e.meta = { id, name: e.name, kind, ...describe(doc) }
   return { ok: true, file: e.meta }
 }
 
@@ -118,18 +142,22 @@ function reader(): UtilityProcess {
 }
 
 /** What the chip says about a document: its pages, its language and lines, or its cells. */
-export function describe(doc: Extracted): Pick<FileAttachment, 'pages' | 'lang' | 'lines' | 'cells' | 'hidden'> {
+export function describe(doc: Extracted): Pick<FileAttachment, 'pages' | 'slides' | 'sheets' | 'lang' | 'lines' | 'cells' | 'hidden'> {
   switch (doc.kind) {
     case 'pdf':
-      return { pages: doc.pages.length }
+      return { pages: doc.pages.length, ...(doc.hidden ? { hidden: doc.hidden } : {}) }
+    case 'pptx':
+      return { slides: doc.pages.length, ...(doc.hidden ? { hidden: doc.hidden } : {}) }
+    case 'xlsx':
+      return { sheets: doc.sheets, ...(doc.hidden ? { hidden: doc.hidden } : {}) }
     case 'code':
       return { lang: doc.lang, lines: doc.text.split('\n').length, ...(doc.hidden ? { hidden: doc.hidden } : {}) }
     case 'notebook':
       return { lang: doc.lang, cells: doc.cells.length, ...(doc.hidden ? { hidden: doc.hidden } : {}) }
     case 'text':
+    case 'docx':
+    case 'doc':
       return doc.hidden ? { hidden: doc.hidden } : {}
-    default:
-      return {}
   }
 }
 
@@ -145,6 +173,6 @@ function readInWorker(path: string, name: string, kind: ReadRequest['kind']): Pr
       clearTimeout(timer)
       resolve(r)
     })
-    reader().postMessage({ reqId, path, name, kind } satisfies ReadRequest)
+    reader().postMessage({ reqId, path, name, kind, ui: uiLanguage() } satisfies ReadRequest)
   })
 }

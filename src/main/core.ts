@@ -17,6 +17,7 @@ import { setLocalOnly } from '../core/net'
 import { activeProfile, activeProvider } from '../core/providers'
 import { MemoryLedger, setLedger, SqliteLedger } from '../core/ledger'
 import { forgetHidden } from '../core/hiddenLines'
+import { forgetFiles } from '../core/files/library'
 import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from '../core/pebbles'
 import { eventStore } from '../core/calendar/hub'
 import { calendarRange } from '../core/calendar/range'
@@ -308,6 +309,7 @@ export async function forgetAllChats(): Promise<void> {
   ledger().clear()
   unsavedLedger.clear()
   forgetHidden()
+  forgetFiles()
 }
 
 /** One chat deleted: its jobs, its rows in what left the Mac, and the chat itself. */

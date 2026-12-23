@@ -31,6 +31,8 @@ vi.mock('../../core/store', () => ({
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 vi.mock('../../core/files/budget', () => ({ fileBudget: () => 0, fitFiles: () => [], sampleText: () => '' }))
 vi.mock('../../core/tools', () => ({webOff: () => false, 
+  currentSetup: () => ({}),
+  text: () => '',
   toolDefs: () => [{ type: 'function', function: { name: 'search_web' } }],
   toolLabel: () => ({ label: 'Looking up', icon: 'search' }),
   runTool: async () => ({ result: bigResult ?? 'A result.', status: 'done' })

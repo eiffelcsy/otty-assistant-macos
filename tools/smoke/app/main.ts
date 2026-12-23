@@ -9,7 +9,7 @@ import { join } from 'path'
 import { app, nativeTheme, powerMonitor } from 'electron'
 import { blocked, guardProcesses, guardRenderers, guardSockets } from './hermetic'
 import { installNet, netState } from './net'
-import { calls, clickTray, dialogs, installMac, mac, macProcess, notifications, press, shortcuts, trayItems } from './mac'
+import { calls, clickTray, dialogs, installMac, mac, macProcess, macSpawn, notifications, press, shortcuts, trayItems } from './mac'
 import { clock, installClock, shiftClock } from './clock'
 import type { SmokeMac, SmokeSnapshot } from './types'
 
@@ -29,7 +29,7 @@ app.commandLine.appendSwitch('use-mock-keychain') // safeStorage never touches t
 /** Processes that may really run: local converters and the helpers this repo builds. */
 const REAL = new Set(['/usr/bin/textutil', 'sips'])
 guardSockets(Number(new URL(world).port))
-guardProcesses(macProcess, (file) => REAL.has(file) || file.endsWith('/build/bin/otty-ocr') || file.endsWith('/build/bin/otty-pet-sensor'))
+guardProcesses(macProcess, (file) => REAL.has(file) || file.endsWith('/build/bin/otty-ocr') || file.endsWith('/build/bin/otty-pet-sensor'), macSpawn)
 guardRenderers()
 installNet(world)
 installMac(join(__dirname, '..'))

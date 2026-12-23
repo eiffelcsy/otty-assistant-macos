@@ -21,7 +21,7 @@ export interface Capture {
 }
 
 /** `doc` is `.doc`, `.rtf` and `.odt` (read by macOS `textutil`); `code` has a language and line numbers. */
-export type FileKind = 'pdf' | 'docx' | 'doc' | 'image' | 'text' | 'code' | 'notebook'
+export type FileKind = 'pdf' | 'docx' | 'doc' | 'image' | 'text' | 'code' | 'notebook' | 'xlsx' | 'pptx' | 'pages' | 'numbers' | 'keynote'
 
 /** A drawing on its way out of the chat (D-30): an SVG picture, or a deck's whole HTML. */
 export type DrawingExport =
@@ -64,6 +64,15 @@ export interface FileAttachment {
   note?: string
   /** A small preview for pictures. Never saved. */
   thumb?: string
+  slides?: number
+  sheets?: number
+}
+
+/** How far reading a file's scanned pages has got. */
+export interface FileProgress {
+  id: string
+  page: number
+  total: number
 }
 
 export type AttachResult = { ok: true; file: FileAttachment } | { ok: false; message: string }
@@ -1145,6 +1154,7 @@ export interface OttyApi {
   readFile(id: string): Promise<AttachResult>
   /** Forgets a file that won't be sent. */
   discardFile(id: string): Promise<void>
+  onFileProgress(cb: (p: FileProgress) => void): () => void
   /** The lines where Otty hid something in a message or file, each value cut to a hint; null once Otty restarted (D-40). */
   hiddenLines(id: string): Promise<string[] | null>
 
