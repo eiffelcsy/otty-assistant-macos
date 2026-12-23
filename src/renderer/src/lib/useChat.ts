@@ -14,6 +14,7 @@ export type UiMessage =
       language?: AnswerLanguage
       files?: FileAttachment[]
       hidden?: number
+      joined?: true
     }
   | {
       id: string
@@ -95,7 +96,17 @@ export function useChat(onReset?: () => void) {
         }
         if (e.type === 'user') {
           const { type: _type, ...user } = e
-          setMessages((ms) => [...ms, { ...user, role: 'user' }])
+          const message: UiMessage = { ...user, role: 'user' }
+          const answering = currentId.current
+          // D-115: added to an answer under way, it sits above that answer, which carries on.
+          if (user.joined && answering) {
+            setMessages((ms) => {
+              const at = ms.findIndex((m) => m.id === answering)
+              return at < 0 ? [...ms, message] : [...ms.slice(0, at), message, ...ms.slice(at)]
+            })
+            return
+          }
+          setMessages((ms) => [...ms, message])
           setFocusId(null)
           setBusy(true)
           currentId.current = null
@@ -173,11 +184,17 @@ export function useChat(onReset?: () => void) {
             break
           case 'done':
             patch((m) => ({ ...m, streaming: false, confirm: undefined, ...(e.stopped ? { stopped: true } : {}) }))
-            if (e.id === currentId.current) setBusy(false)
+            if (e.id === currentId.current) {
+              setBusy(false)
+              currentId.current = null
+            }
             break
           case 'error':
             patch((m) => ({ ...m, streaming: false, confirm: undefined, error: e.message, ...(e.kind && e.kind !== 'other' ? { errorKind: e.kind } : {}) }))
-            if (e.id === currentId.current) setBusy(false)
+            if (e.id === currentId.current) {
+              setBusy(false)
+              currentId.current = null
+            }
             break
         }
       }),
@@ -196,8 +213,5 @@ export function useChat(onReset?: () => void) {
     setBusy(false)
   }
 
-  /** A card is waiting: the box stays usable, and says so. */
-  const asking = messages.some((m) => m.role === 'assistant' && Boolean(m.confirm))
-
-  return { messages, busy, setBusy, waitingFirstToken, clear, focusId, learn, asking, draft }
+  return { messages, busy, setBusy, waitingFirstToken, clear, focusId, learn, draft }
 }

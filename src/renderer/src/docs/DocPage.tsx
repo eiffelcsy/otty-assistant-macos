@@ -11,7 +11,7 @@ import { MessageBox } from '../components/MessageBox'
 import { Otter } from '../components/Otter'
 import { T, ebb } from '../lib/motion'
 import type { UiMessage } from '../lib/useChat'
-import { AssistantMessage, UserText } from '../panel/Messages'
+import { Added, AssistantMessage, UserText } from '../panel/Messages'
 import { parseDeck } from '../../../shared/docs/deck'
 import { DeckEditor } from './deck/DeckEditor'
 import { drawingOf, pageHtml, slidePages } from './deck/parts'
@@ -214,7 +214,7 @@ export function DocPage({ id, width, beside, titleSlot, actionsSlot, messages, b
 
   const send = async () => {
     const text = input.trim()
-    if (!text || busy) return
+    if (!text) return
     setInput('')
     await flush()
     const chat = await window.otty.docChat(id, true, focus.current)
@@ -451,6 +451,7 @@ export function DocPage({ id, width, beside, titleSlot, actionsSlot, messages, b
               x.role === 'user' ? (
                 <div key={x.id} className="msg msg--user">
                   <UserText text={x.text} />
+                  <Added joined={x.joined} />
                 </div>
               ) : (
                 <AssistantMessage key={x.id} m={x} latest={x.id === last?.id} />

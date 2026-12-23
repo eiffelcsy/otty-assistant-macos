@@ -532,6 +532,8 @@ export type ChatMessage =
       action?: 'proofread'
       /** Keys or passwords in the typed words or highlighted text, hidden before anything was sent or saved (D-32). */
       hidden?: number
+      /** Sent while an answer or a guide was under way, so it joined it (D-115). */
+      joined?: true
     }
   | {
       id: string

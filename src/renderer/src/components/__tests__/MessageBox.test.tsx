@@ -10,7 +10,7 @@ function box(props: Partial<Parameters<typeof MessageBox>[0]> = {}) {
   const onSend = vi.fn()
   const onStop = vi.fn()
   render(<MessageBox value="Hello" onChange={() => {}} onSend={onSend} onStop={onStop} placeholder="Ask Otty anything…" canSend {...props} />)
-  return { onSend, onStop, input: screen.getByPlaceholderText(props.placeholder ?? 'Ask Otty anything…') }
+  return { onSend, onStop, input: screen.getByPlaceholderText(props.busy ? 'Add something, or change course…' : (props.placeholder ?? 'Ask Otty anything…')) }
 }
 
 describe('the message box', () => {
@@ -28,13 +28,20 @@ describe('the message box', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Send' }).disabled).toBe(true)
   })
 
-  it('shows Stop while answering, and dims the tools until after the answer', () => {
-    const { onStop } = box({ busy: true, tools: { onSnip: () => {}, onAttach: () => {} } })
+  it('while answering, Stop stays beside a button that adds the words (D-115)', () => {
+    const { onStop, onSend } = box({ busy: true, tools: { onSnip: () => {}, onAttach: () => {} } })
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add this' }))
+    expect(onSend).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(onStop).toHaveBeenCalled()
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Attach files' }).disabled).toBe(true)
-    expect(screen.getByRole('button', { name: 'Attach files' }).title).toBe('After this answer')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Attach files' }).disabled).toBe(false)
+  })
+
+  it('offers only Stop while answering with no words', () => {
+    render(<MessageBox value=" " onChange={() => {}} onSend={() => {}} onStop={() => {}} placeholder="p" canSend={false} busy />)
+    expect(screen.queryByRole('button', { name: 'Add this' })).toBeNull()
+    expect(screen.getByPlaceholderText('Add something, or change course…')).toBeTruthy()
   })
 
   it('leaves Send out where the sending lives elsewhere', () => {

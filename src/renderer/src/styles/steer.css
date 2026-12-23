@@ -1,0 +1,7 @@
+/* Under a message that joined an answer under way (D-115). */
+.msg__added {
+  align-self: flex-end;
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}

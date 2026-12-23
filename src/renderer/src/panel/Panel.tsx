@@ -25,7 +25,7 @@ import { Logbook } from './logbook/Logbook'
 import { WorkStrip } from './WorkCard'
 import { liveWork, useWork, WorkContext } from '../lib/useWork'
 import { History } from './History'
-import { AppTag, AssistantMessage, CaptureList, HiddenLine, sourceFor, UserText } from './Messages'
+import { AppTag, AssistantMessage, CaptureList, Added, HiddenLine, sourceFor, UserText } from './Messages'
 import { FindBar } from './FindBar'
 import { Onboarding } from './Onboarding'
 import { Settings, type SectionId } from './settings/Settings'
@@ -201,7 +201,7 @@ export function Panel() {
   const findingRef = useRef(finding)
   findingRef.current = finding
   /** Bumped to scroll Settings to what Otty knows. */
-  const { messages, busy, setBusy, waitingFirstToken, focusId, learn, asking, draft } = useChat(() => {
+  const { messages, busy, setBusy, waitingFirstToken, focusId, learn, draft } = useChat(() => {
     setCaptures([])
     setApp(null)
     setNotice(null)
@@ -611,7 +611,8 @@ export function Panel() {
     (raw: string, tray = true, picked?: ActionItem, own?: Capture[]) => {
       const item = picked ?? (!raw.trim() && tray ? actions[0] : undefined)
       const text = item ? (item.prompt ?? item.label) : raw.trim()
-      if (!text || busy || att.reading) return
+      // While an answer runs, typed words join it (D-115); a quick action waits.
+      if (!text || (busy && item) || att.reading) return
       const files = tray ? att.take().map((f) => f.id) : []
       const sent = own ?? (tray ? captures : [])
       if (tray) setCaptures([])
@@ -834,6 +835,7 @@ export function Panel() {
                     {m.captures.length > 0 && <CaptureList captures={m.captures} />}
                     {m.files && <FileList files={m.files} />}
                     <UserText text={m.text} />
+                    <Added joined={m.joined} />
                     <HiddenLine id={m.id} hidden={m.hidden} />
                   </div>
                 ) : (
@@ -923,9 +925,7 @@ export function Panel() {
                   onAttach: () => void att.pick()
                 }}
                 placeholder={
-                  asking
-                    ? 'Or ask something else'
-                    : captures.length > 1
+                  captures.length > 1
                       ? 'Ask about these…'
                       : captures.length
                         ? 'Ask about this…'

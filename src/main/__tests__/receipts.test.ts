@@ -113,7 +113,7 @@ describe('receipts (D-60)', () => {
     expect(receipts()).toEqual([{ allowed: false, verb: 'Skipped', what: 'example.com' }])
   })
 
-  it('records the skip when a new question stops a card that was waiting', async () => {
+  it('records the skip when something added sets aside a card that was waiting', async () => {
     const { session, events, receipts } = rig()
     replies = [call('c1', 'open_url', { url: 'https://example.com/a' })]
     const first = session.send('Open example.com', [], null)
@@ -121,7 +121,7 @@ describe('receipts (D-60)', () => {
     replies = [say('Sure.')]
     await session.send('Never mind, what’s 2+2 in words?', [], null)
     await first
-    expect(receipts()).toEqual([{ allowed: false, verb: 'Skipped', what: 'example.com', why: 'you asked something else' }])
+    expect(receipts()).toEqual([{ allowed: false, verb: 'Skipped', what: 'example.com', why: 'you added something' }])
   })
 })
 
