@@ -4,13 +4,18 @@ import type { ConnectionKind, ConnectionOffer, ConnectionsState, ConnectionToolV
 import { getStored } from '../settings'
 import { webOff } from '../tools'
 import { clearCalendarCache } from '../calendar/range'
+import { t } from '../../shared/i18n'
 import { appleAccess } from './apple'
+import { appleMailCheck } from './appleMail'
 import { canvasOrigin, checkCanvas } from './canvas'
-import { googleClient, revokeGoogle, signInGoogle } from './google'
+import { GOOGLE_SCOPES, googleClient, revokeGoogle, signInGoogle } from './google'
+import { MICROSOFT_SCOPES, microsoftClient, signInMicrosoft } from './microsoft'
+import { revokeSlack, signInSlack, slackClient } from './slack'
+import { authFor } from './tools'
 import { checkAddress, forgetClient, listTools, reconcile, signInMcp, turnOn, type ListedTool } from './mcp'
 import { checkNotion } from './notion'
 import { dropConnection, lockSecret, markExpired, newOwnId, putConnection, savedConnection, savedConnections, unlockSecret } from './store'
-import { ConnectionError, KIND_LABEL, type SavedConnection } from './types'
+import { ConnectionError, KIND_LABEL, type SavedConnection, type Secret } from './types'
 
 let pending: AbortController | null = null
 
@@ -27,7 +32,23 @@ function end(): void {
 
 const providerLabel = (): string => serviceById(serviceAt(getStored().baseUrl)).label
 
-const ONLINE: ConnectionKind[] = ['google', 'canvas', 'notion', 'mcp']
+const ONLINE: ConnectionKind[] = ['google', 'gmail', 'microsoft', 'slack', 'canvas', 'notion', 'mcp']
+/** The ones with a "Let Otty add things" switch (D-107). */
+const SWITCHED = new Set<ConnectionKind>(['apple', 'google', 'microsoft', 'notion'])
+/** The permission a sign-in must have come back with for the switch to be on. */
+const WRITE_SCOPE: Partial<Record<ConnectionKind, string>> = { google: 'calendar.events', microsoft: 'Calendars.ReadWrite' }
+
+/** A sign-in for one of the built-ins, with or without the permission to change things. */
+function signIn(kind: ConnectionKind, writes: boolean): Promise<Secret> {
+  if (kind === 'google') return signInGoogle(begin(), writes ? GOOGLE_SCOPES.calendarWrite : GOOGLE_SCOPES.calendar)
+  if (kind === 'gmail') return signInGoogle(begin(), GOOGLE_SCOPES.mail)
+  if (kind === 'microsoft') return signInMicrosoft(begin(), writes ? MICROSOFT_SCOPES.write : MICROSOFT_SCOPES.read)
+  return signInSlack(begin())
+}
+
+/** Whether this build has the service's app id. */
+const built = (kind: ConnectionKind): boolean =>
+  kind === 'google' || kind === 'gmail' ? Boolean(googleClient()) : kind === 'microsoft' ? Boolean(microsoftClient()) : kind === 'slack' ? Boolean(slackClient()) : true
 const OFF_WORDS = 'Off while Otty uses a model on this Mac.'
 
 /** What a window sees of one connection. Never a token. */
@@ -41,29 +62,34 @@ export function viewOf(c: SavedConnection): ConnectionView {
         ? 'off'
         : 'on'
   // Only Canvas and the user's own have an address of their own.
-  const host = c.kind === 'google' ? 'www.googleapis.com' : c.kind === 'notion' ? 'api.notion.com' : c.url ? new URL(c.url).host : ''
+  const hosts: Partial<Record<ConnectionKind, string>> = { google: 'www.googleapis.com', gmail: 'gmail.googleapis.com', microsoft: 'graph.microsoft.com', slack: 'slack.com', notion: 'api.notion.com' }
+  const host = hosts[c.kind] ?? (c.url ? new URL(c.url).host : '')
   const reads: Record<ConnectionKind, string> = {
     apple: 'Reads your calendars and reminders on this Mac',
     google: 'Reads your Google calendars',
+    gmail: t('Reads your mail and writes drafts. It never sends.'),
+    applemail: t('Reads Mail’s inboxes on this Mac and writes drafts. It never sends.'),
+    microsoft: t('Reads your Outlook calendar and mail. It never sends.'),
+    slack: t('Reads and searches your Slack messages'),
     canvas: `Reads what’s due and announcements at ${host}`,
     notion: 'Reads pages you’ve shared with Otty',
     mcp: `${tools.filter((t) => t.on).length} of ${tools.length} tools on · ${host}`
   }
-  const privacy = c.kind === 'apple' && webOff() ? 'Stays on this Mac.' : `What Otty reads goes to ${providerLabel()} with your question, and shows in What left your Mac.`
+  const privacy = (c.kind === 'apple' || c.kind === 'applemail') && webOff() ? 'Stays on this Mac.' : `What Otty reads goes to ${providerLabel()} with your question, and shows in What left your Mac.`
   const toolViews: ConnectionToolView[] = c.kind === 'mcp'
     ? tools.map((t) => ({ name: t.name, title: t.title, description: t.description, on: t.on, readOnly: t.readOnly, changed: Boolean(t.changed) }))
     : []
-  return { id: c.id, kind: c.kind, label: c.label, host, status, reads: reads[c.kind], privacy, tools: toolViews }
+  return { id: c.id, kind: c.kind, label: c.label, host, status, reads: reads[c.kind], privacy, tools: toolViews, ...(SWITCHED.has(c.kind) ? { writes: Boolean(c.writes) } : {}) }
 }
 
 export function connectionsState(): ConnectionsState {
   const saved = savedConnections()
   const have = new Set(saved.map((c) => c.kind))
-  const offers: ConnectionOffer[] = (['apple', 'google', 'canvas', 'notion'] as const)
+  const offers: ConnectionOffer[] = (['apple', 'google', 'gmail', 'applemail', 'microsoft', 'slack', 'canvas', 'notion'] as const)
     .filter((kind) => !have.has(kind))
     .map((kind) => {
-      if (kind === 'google' && !googleClient()) return { kind, available: false, why: 'Not set up in this build.' }
-      if (kind !== 'apple' && webOff()) return { kind, available: false, why: OFF_WORDS }
+      if (!built(kind)) return { kind, available: false, why: 'Not set up in this build.' }
+      if (ONLINE.includes(kind) && webOff()) return { kind, available: false, why: OFF_WORDS }
       return { kind, available: true }
     })
   return { connected: saved.map(viewOf), offers, online: !webOff() }
@@ -100,10 +126,24 @@ async function connectNow(req: ConnectRequest): Promise<ConnectResult> {
       putConnection({ id: 'apple', kind: 'apple', label: KIND_LABEL.apple, auth: 'none', added })
       return done('apple', 'Connected. Ask “what’s on tomorrow?” to try it.')
     }
-    case 'google': {
-      const secret = await signInGoogle(begin())
-      putConnection({ id: 'google', kind: 'google', label: KIND_LABEL.google, auth: 'oauth', secret: lockSecret(secret), added })
-      return done('google', 'Connected. Ask “what’s on tomorrow?” to try it.')
+    case 'google':
+    case 'gmail':
+    case 'microsoft':
+    case 'slack': {
+      const secret = await signIn(req.kind, false)
+      putConnection({ id: req.kind, kind: req.kind, label: KIND_LABEL[req.kind], auth: 'oauth', secret: lockSecret(secret), added })
+      const tries = {
+        google: 'Connected. Ask “what’s on tomorrow?” to try it.',
+        gmail: t('Connected. Ask “any new mail today?” to try it.'),
+        microsoft: t('Connected. Ask “any new mail today?” to try it.'),
+        slack: t('Connected. Ask “what did I miss in Slack?” to try it.')
+      }
+      return done(req.kind, tries[req.kind])
+    }
+    case 'applemail': {
+      await appleMailCheck()
+      putConnection({ id: 'applemail', kind: 'applemail', label: KIND_LABEL.applemail, auth: 'none', added })
+      return done('applemail', t('Connected. Ask “any new mail today?” to try it.'))
     }
     case 'canvas': {
       const origin = canvasOrigin(req.url)
@@ -186,8 +226,8 @@ export function recheck(id: string): Promise<ConnectResult> {
 
 async function signInAgainNow(id: string): Promise<ConnectResult> {
   const c = savedConnection(id)
-  if (c?.kind === 'google') {
-    const secret = await signInGoogle(begin())
+  if (c && (c.kind === 'google' || c.kind === 'gmail' || c.kind === 'microsoft' || c.kind === 'slack')) {
+    const secret = await signIn(c.kind, Boolean(c.writes))
     putConnection({ ...unexpired(c), secret: lockSecret(secret) })
     return { ok: true, message: 'Signed in again.', view: viewOf(savedConnection(id)!) }
   }
@@ -199,19 +239,38 @@ async function signInAgainNow(id: string): Promise<ConnectResult> {
   return { ok: false, message: 'Disconnect it, then connect it again with a new key.' }
 }
 
+/** "Let Otty add things". Google and Microsoft only give the permission in a new sign-in, asked for only now. */
+export function setWrites(id: string, on: boolean): Promise<ConnectResult> {
+  return guarded(async () => {
+    const c = savedConnection(id)
+    if (!c || !SWITCHED.has(c.kind)) return { ok: false, message: t('That connection is gone.') }
+    const scope = WRITE_SCOPE[c.kind]
+    if (on && scope) {
+      if (webOff()) return { ok: false, message: OFF_WORDS }
+      const secret = await signIn(c.kind, true)
+      if (!secret.scope?.includes(scope)) return { ok: false, message: t('The permission to add things wasn’t given, so Otty can still only read.') }
+      putConnection({ ...unexpired(c), secret: lockSecret(secret), writes: true })
+    } else putConnection({ ...c, writes: on })
+    return { ok: true, message: '', view: viewOf(savedConnection(id)!) }
+  })
+}
+
 export function signInAgain(id: string): Promise<ConnectResult> {
   return guarded(() => signInAgainNow(id))
 }
 
 export async function removeConnection(id: string): Promise<ConnectionsState> {
   const c = savedConnection(id)
-  if (c?.kind === 'google') {
+  // Google takes back Otty's whole grant at once, so it's only asked when no other Google connection is left.
+  const shared = savedConnections().some((x) => x.id !== id && (x.kind === 'google' || x.kind === 'gmail'))
+  if ((c?.kind === 'google' || c?.kind === 'gmail') && !shared) {
     try {
       await revokeGoogle(unlockSecret(c))
     } catch (err) {
       console.warn('Could not revoke the Google sign-in', (err as Error).name)
     }
   }
+  if (c?.kind === 'slack') await revokeSlack(authFor('slack'))
   if (c?.kind === 'mcp') forgetClient(id)
   dropConnection(id)
   clearCalendarCache()

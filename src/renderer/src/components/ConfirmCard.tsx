@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import type { ConfirmCard as Card, Receipt, Unusual } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
 import { Icon } from './Icon'
 
 // Confirm cards and the receipts they leave (D-60, docs/design/specs/01-decisions.md). Main sends each card already
@@ -13,14 +14,18 @@ const WAITING_MS = 10 * 60_000
 /** Coming back to a card older than this draws one slow ring around it. */
 const RING_MS = 60_000
 
-const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus' }
+const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit' }
 
 const UNUSUAL: Record<Unusual, string> = {
   alphabet: 'This address uses letters from another alphabet.',
   http: 'This page isn’t private: anyone on your network could see it.',
   private: 'These words leave your Mac. Check they don’t include anything private.',
-  cap: 'You’re past this month’s limit.'
+  cap: 'You’re past this month’s limit.',
+  'from-mail': ''
 }
+
+/** Said when the card is drawn, so it's in the app's language. */
+const unusualWords = (why: Unusual): string => (why === 'from-mail' ? t('This address came from an email, not from you.') : UNUSUAL[why])
 
 /** True once the element has been at least half visible for ARM_MS. Without an observer (tests), it counts from now. */
 function useArmed(el: React.RefObject<HTMLElement | null>): boolean {
@@ -110,6 +115,25 @@ function Detail({ card }: { card: Card }) {
       )
     case 'job':
       return <div className="ask__long">{card.detail}</div>
+    case 'write':
+      return (
+        <>
+          <dl className="ask-write">
+            {card.rows?.map((r) => (
+              <div key={r.label} className="ask-write__row">
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+          {/* Focusable, so a long text can be scrolled with the keyboard. */}
+          {card.body && (
+            <div className="ask-write__body" tabIndex={0} role="region" aria-label={t('What will be written')}>
+              {card.body}
+            </div>
+          )}
+        </>
+      )
   }
 }
 
@@ -184,7 +208,7 @@ export function ConfirmCard({
       <span className="sr-only" role="status">
         {said}
       </span>
-      <Icon name={GLYPH[card.kind]} className="ask__glyph" />
+      <Icon name={card.icon ?? GLYPH[card.kind]} className="ask__glyph" />
       <div className="ask__body">
         <div className="ask__title" id={`ask-${confirmId}`}>
           {card.title}
@@ -197,7 +221,7 @@ export function ConfirmCard({
         {card.unusual && (
           <div className="ask__unusual">
             <Icon name="triangle-warning" />
-            {UNUSUAL[card.unusual]}
+            {unusualWords(card.unusual)}
           </div>
         )}
         <div className="confirm-card__row">
@@ -205,7 +229,7 @@ export function ConfirmCard({
             {card.yes}
           </button>
           <button className="btn btn--soft" aria-busy={pressed === 'no'} disabled={pressed !== null && pressed !== 'no'} onClick={answer('no')}>
-            Skip
+            {card.no ?? 'Skip'}
           </button>
           {card.always && (
             <button className="btn btn--soft" title={`Otty won’t ask before ${card.kind === 'open' ? 'opening' : 'reading'} pages on ${card.host}. Take it back in Settings.`} aria-busy={pressed === 'always'} disabled={pressed !== null && pressed !== 'always'} onClick={answer('always')}>
@@ -224,7 +248,9 @@ export function ConfirmCard({
 /** What a card was answered with, kept in the chat. Undo shows only when main recorded how to take it back. */
 export function ReceiptLine({ answerId, at, receipt, fresh = false }: { answerId: string; at: number; receipt: Receipt; fresh?: boolean }) {
   const [failed, setFailed] = useState(false)
+  const [unopened, setUnopened] = useState(false)
   const undo = async () => setFailed(!(await window.otty.undoReceipt(answerId, at).catch(() => false)))
+  const open = async () => setUnopened(!(await window.otty.openReceipt(answerId, at).catch(() => false)))
   return (
     <div className={`receipt${receipt.allowed ? '' : ' receipt--skipped'}${fresh ? ' receipt--fresh' : ''}`}>
       <Icon name={receipt.allowed ? 'check' : 'minus-small'} />
@@ -240,7 +266,16 @@ export function ReceiptLine({ answerId, at, receipt, fresh = false }: { answerId
             </button>
           </>
         )}
+        {receipt.open && !receipt.undone && (
+          <>
+            {' · '}
+            <button className="receipt__undo" onClick={() => void open()}>
+              {t('Open Mail')}
+            </button>
+          </>
+        )}
         {failed && ' · Couldn’t undo that.'}
+        {unopened && ` · ${t('Couldn’t open Mail.')}`}
       </span>
     </div>
   )

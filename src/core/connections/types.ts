@@ -33,6 +33,8 @@ export interface SavedConnection {
   secret?: string
   /** Your own only. */
   tools?: SavedTool[]
+  /** "Let Otty add things" (D-107): off until the user turns it on. */
+  writes?: boolean
   /** A sign-in ran out and refreshing failed: Settings says "Needs you" and its tools aren't offered. */
   expired?: boolean
   added: number
@@ -45,6 +47,8 @@ export interface Secret {
   refresh?: string
   /** Epoch ms when `token` stops working. */
   expiresAt?: number
+  /** What an OAuth sign-in was granted. */
+  scope?: string
   /** MCP OAuth: the client the server registered for Otty, the PKCE verifier mid-sign-in, and the SDK's tokens. */
   client?: Record<string, unknown>
   verifier?: string
@@ -61,10 +65,40 @@ export interface CalendarEvent {
   location?: string
   /** The calendar's name, and where it came from. */
   calendar: string
-  source: 'Otty' | 'Apple Calendar' | 'Google Calendar'
+  source: 'Otty' | 'Apple Calendar' | 'Google Calendar' | 'Outlook Calendar'
+  /** How `calendar_move` names it: `google:`, `apple:` or `microsoft:` and its place there. */
+  ref?: string
+}
+
+/** An event Otty is asked to add. No guests, ever. */
+export interface NewEvent {
+  title: string
+  start: number
+  end: number
+  allDay: boolean
+  place?: string
+  notes?: string
+}
+
+/** One event as it is now: `etag` tells whether it has changed since, `guests` whether others are in it. */
+export interface OneEvent {
+  title: string
+  start: number
+  end: number
+  allDay: boolean
+  etag: string
+  guests: boolean
+}
+
+/** The local day, YYYY-MM-DD. */
+export const ymd = (ms: number): string => {
+  const d = new Date(ms)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 export interface Reminder {
+  /** How `reminder_done` names it. */
+  id?: string
   title: string
   /** Epoch ms, when it has a due date. */
   due?: number
@@ -115,6 +149,10 @@ export class ConnectionError extends Error {
 export const KIND_LABEL: Record<Exclude<ConnectionKind, 'mcp'>, string> = {
   apple: 'Apple Calendar and Reminders',
   google: 'Google Calendar',
+  gmail: 'Gmail',
+  applemail: 'Apple Mail',
+  microsoft: 'Microsoft 365',
+  slack: 'Slack',
   canvas: 'Canvas',
   notion: 'Notion'
 }
@@ -132,5 +170,10 @@ export const LIMITS = {
   mcpChars: 20_000,
   connectMs: 20_000,
   callMs: 30_000,
-  signInMs: 5 * 60_000
+  signInMs: 5 * 60_000,
+  mailHits: 25,
+  mailScanned: 200,
+  mailChars: 6000,
+  slackHits: 20,
+  slackReplies: 15
 } as const

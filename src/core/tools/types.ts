@@ -136,6 +136,8 @@ export interface Setup {
   learn: boolean
   /** The connections that are on and working (D-54). */
   connections: ReadonlySet<ConnectionKind>
+  /** The ones whose "Let Otty add things" switch is on (D-107). */
+  writes?: ReadonlySet<ConnectionKind>
   /** The chat has a long file kept for `read_file`. */
   files: boolean
   /** This work may split into parts (D-100). */

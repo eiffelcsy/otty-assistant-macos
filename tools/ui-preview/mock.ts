@@ -7,6 +7,7 @@ import type {
   ChatEvent,
   ChatMessage,
   ConfirmCard,
+  ConnectionKind,
   ConnectionOffer,
   ConnectionToolView,
   ConnectionView,
@@ -23,7 +24,7 @@ import type {
   PublicSettings,
   SentItem
 } from '../../src/shared/types'
-import { setUiLanguage } from '../../src/shared/i18n'
+import { setUiLanguage, t } from '../../src/shared/i18n'
 import { DocStore, MemoryDocs } from '../../src/core/docs/store'
 import { PAGE_SIZES, pageDocument } from '../../src/shared/page'
 import { emptyDeck, parseDeck } from '../../src/shared/docs/deck'
@@ -38,7 +39,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -457,6 +458,21 @@ const memorySample: ChatMessage[] = [
 ]
 
 /** D-60: a card waiting under an answer, one per kind, and one unusual. */
+function draftCard(to: string, unusual?: 'from-mail'): ConfirmCard {
+  return {
+    kind: 'write',
+    icon: 'envelope-plus',
+    title: t('Save this draft in {mail}?', { mail: 'Gmail' }),
+    yes: t('Save the draft'),
+    no: t('Not now'),
+    verb: t('It’s in your Drafts'),
+    item: 'Re: Invoice 1042',
+    rows: [{ label: t('To'), value: to }, { label: t('Subject'), value: 'Re: Invoice 1042' }],
+    body: 'Hi Mei,\n\nThanks for sending this over. I’ve checked the amounts against our order and they match.\n\nI’ll pay it on Friday, and send you the receipt once it has gone through.\n\nCould you also send the statement for November when you have a moment? We’re closing the books next week.\n\nThank you,\nSam',
+    mail: 'gmail',
+    ...(unusual ? { unusual } : {})
+  }
+}
 const cards: Record<string, ConfirmCard> = {
   'confirm-read': { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'jreast.co.jp', rest: '/en/timetable/tokyo-sendai?day=sat' },
   'confirm-always': { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'jreast.co.jp', rest: '/en/timetable/tokyo-sendai?day=sat', always: true },
@@ -464,7 +480,29 @@ const cards: Record<string, ConfirmCard> = {
   'confirm-search': { kind: 'search', title: 'Search the web for this?', yes: 'Search', query: 'Mei Ling Tan flat 4B Tai Hang Road rent increase notice', service: 'DeepSeek', unusual: 'private' },
   'confirm-reminder': { kind: 'reminder', title: 'Add this reminder?', yes: 'Add it', item: 'Essay deadline', when: 'Thu 20 Nov at 6:00 PM', list: 'In Reminders' },
   'confirm-unusual': { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'xn--pple-43d.com', readable: 'аpple.com', rest: '/account/verify', unusual: 'alphabet' },
-  'confirm-event': { kind: 'event', title: 'Add this to your calendar?', yes: 'Add it', item: 'Essay', when: 'Thu 4 Dec, 14:00–16:00' }
+  'confirm-event': { kind: 'event', title: 'Add this to your calendar?', yes: 'Add it', item: 'Essay', when: 'Thu 4 Dec, 14:00–16:00' },
+  // D-107, D-108: changes through a connection.
+  'card-event': {
+    kind: 'write',
+    icon: 'calendar-plus',
+    title: t('Add this to {calendar}?', { calendar: 'Google Calendar' }),
+    yes: t('Add it'),
+    verb: t('Added to {calendar}', { calendar: 'Google Calendar' }),
+    item: 'Dentist',
+    rows: [{ label: t('Title'), value: 'Dentist' }, { label: t('When'), value: 'Tue 9 Dec, 10:00–11:00' }, { label: t('Place'), value: 'Room 402, Melbourne Plaza, 33 Queen’s Road Central' }],
+    body: 'Bring the insurance card and last year’s X-rays.'
+  },
+  'card-move': {
+    kind: 'write',
+    icon: 'calendar-clock',
+    title: t('Move this event?'),
+    yes: t('Move it'),
+    verb: t('Moved'),
+    item: 'Essay writing',
+    rows: [{ label: t('Event'), value: 'Essay writing' }, { label: t('Was'), value: 'Thu 4 Dec, 14:00–16:00' }, { label: t('Becomes'), value: 'Fri 5 Dec, 09:00–11:00' }, { label: t('Calendar'), value: 'Apple Calendar' }]
+  },
+  'card-draft': draftCard('mei.wong@studio.example'),
+  'card-draft-unusual': draftCard('accounts@pay-studio.example', 'from-mail')
 }
 /** D-77: the Pouch's sample stones. Two shelves, some loose ones, and one whose chat is gone. */
 const POUCH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><circle cx="160" cy="30" r="16" fill="#c7b58b"/><rect x="50" y="70" width="80" height="60" fill="#8c9b6a"/><path d="M40 72 L90 30 L140 72 Z" fill="#637c42"/></svg>'
@@ -562,7 +600,11 @@ function playCard(cb: (e: ChatEvent) => void, card: ConfirmCard) {
 
 // D-54: Settings › Connections and the chat's connection card, in memory.
 const PRIVACY = 'What Otty reads goes to DeepSeek with your question, and shows in What left your Mac.'
-const BUILT: Record<'apple' | 'google' | 'canvas' | 'notion', { label: string; reads: string }> = {
+const BUILT: Record<Exclude<ConnectionKind, 'mcp'>, { label: string; reads: string }> = {
+  gmail: { label: 'Gmail', reads: 'Reads your mail and writes drafts. It never sends.' },
+  applemail: { label: 'Apple Mail', reads: 'Reads Mail’s inboxes on this Mac and writes drafts. It never sends.' },
+  microsoft: { label: 'Microsoft 365', reads: 'Reads your Outlook calendar and mail. It never sends.' },
+  slack: { label: 'Slack', reads: 'Reads and searches your Slack messages' },
   apple: { label: 'Apple Calendar', reads: 'Reads your calendars and reminders on this Mac' },
   google: { label: 'Google Calendar', reads: 'Reads your Google calendars' },
   canvas: { label: 'Canvas', reads: 'Reads what’s due and announcements at canvas.nus.edu.sg' },
@@ -584,10 +626,15 @@ const LINEAR_VIEW: ConnectionView = {
   privacy: PRIVACY,
   tools: LINEAR_TOOLS
 }
-const offer = (kind: 'apple' | 'google' | 'canvas' | 'notion', available = true): ConnectionOffer => ({ kind, available, ...(available ? {} : { why: 'Off while Otty uses a model on this Mac.' }) })
+const offer = (kind: Exclude<ConnectionKind, 'mcp'>, available = true): ConnectionOffer => ({ kind, available, ...(available ? {} : { why: 'Off while Otty uses a model on this Mac.' }) })
 function initialLinks(): ConnectionsState {
   if (scene === 'connections-off') return { connected: [], offers: [offer('apple'), offer('google', false), offer('canvas', false), offer('notion', false)], online: false }
-  return { connected: [CANVAS_VIEW, LINEAR_VIEW], offers: [offer('apple'), offer('google'), offer('notion')], online: true }
+  // D-107: Google Calendar and Apple connected, with their "add things" switches.
+  if (scene === 'connection-writes') {
+    const made = (kind: 'google' | 'applemail' | 'apple', writes?: boolean): ConnectionView => ({ id: kind, kind, label: BUILT[kind].label, host: kind === 'google' ? 'www.googleapis.com' : '', status: 'on', reads: BUILT[kind].reads, privacy: PRIVACY, tools: [], ...(writes === undefined ? {} : { writes }) })
+    return { connected: [made('google', true), made('apple', false), made('applemail')], offers: [offer('gmail'), offer('microsoft'), offer('slack')], online: true }
+  }
+  return { connected: [CANVAS_VIEW, LINEAR_VIEW], offers: [offer('apple'), offer('google'), offer('gmail'), offer('applemail'), offer('microsoft'), offer('slack'), offer('notion')], online: true }
 }
 let links: ConnectionsState = initialLinks()
 
@@ -989,6 +1036,11 @@ const api: OttyApi = {
   },
   recheckConnection: async () => ({ ok: true, message: 'Still connected.' }),
   signInAgain: async () => ({ ok: true, message: 'Signed in again.' }),
+  setConnectionWrites: async (id, on) => {
+    links = { ...links, connected: links.connected.map((c) => (c.id !== id ? c : { ...c, writes: on })) }
+    return { ok: true, message: '' }
+  },
+  openReceipt: async () => true,
   removeConnection: async (id) => {
     const gone = links.connected.find((c) => c.id === id)
     const back = gone && gone.kind !== 'mcp' && !links.offers.some((o) => o.kind === gone.kind) ? [...links.offers, offer(gone.kind)] : links.offers
@@ -1341,10 +1393,10 @@ const api: OttyApi = {
     // Once only: StrictMode subscribes twice, and a second snip would land in the tray.
     if (scene === 'tray' && !trayed.panel) setTimeout(() => cb({ context: snip, app: terminal, add: true }), 160)
     trayed.panel = true
-    if (scene.startsWith('settings') || scene === 'provider' || scene.startsWith('connections')) setTimeout(() => cb({ context: null, notice: 'open-settings' }), 80)
+    if (scene.startsWith('settings') || scene === 'provider' || scene.startsWith('connection')) setTimeout(() => cb({ context: null, notice: 'open-settings' }), 80)
     // D-61: `&section=you|keys|privacy|usage|conn|help` opens a section; the other settings scenes set one up.
     const titles: Record<string, string> = { you: 'You & Otty', tiles: 'My tiles', keys: 'Shortcuts', privacy: 'Privacy', usage: 'Usage & limit', links: 'Connections', conn: 'Connection', help: 'Help' }
-    const setUp: Record<string, string> = { 'settings-feedback': 'help', 'settings-retention': 'privacy', 'settings-backup': 'privacy', 'settings-restore': 'privacy', 'settings-recording': 'keys', 'settings-broken': 'conn', 'settings-pictures': 'conn', 'settings-best': 'conn', 'settings-best-local': 'conn', provider: 'conn', connections: 'links', 'connections-add': 'links', 'connections-mcp': 'links', 'connections-off': 'links' }
+    const setUp: Record<string, string> = { 'settings-feedback': 'help', 'settings-retention': 'privacy', 'settings-backup': 'privacy', 'settings-restore': 'privacy', 'settings-recording': 'keys', 'settings-broken': 'conn', 'settings-pictures': 'conn', 'settings-best': 'conn', 'settings-best-local': 'conn', provider: 'conn', connections: 'links', 'connection-writes': 'links', 'connections-add': 'links', 'connections-mcp': 'links', 'connections-off': 'links' }
     const section = setUp[scene] ?? (titles[scene.replace('settings-', '')] ? scene.replace('settings-', '') : null)
     // React runs this twice in development, so each press happens once.
     // `exact` matches a section by its whole title: "Connection" is also the start of "Connections" (D-54).
@@ -1366,6 +1418,7 @@ const api: OttyApi = {
     // D-54: the own connection's form with "A key or token" chosen, or Linear's detail open.
     if (scene === 'connections-add') setTimeout(() => (press('.set-row', 'Your own connection'), setTimeout(() => (() => { const s = document.querySelector<HTMLSelectElement>('select[aria-label="How it signs in"]'); if (s) { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(s, 'token'); s.dispatchEvent(new Event('change', { bubbles: true })) } })(), 80)), 240)
     if (scene === 'connections-mcp') setTimeout(() => press('.set-row', 'Linear'), 240)
+    if (scene === 'connection-writes') setTimeout(() => press('.set-row', 'Google Calendar'), 240)
     // D-79: the feedback sheet open, with the log ticked, so the preview shows.
     if (scene === 'settings-feedback') setTimeout(() => (press('.set-row', 'Send feedback'), setTimeout(() => document.querySelector<HTMLInputElement>('.set-conn input[type="checkbox"]')?.click(), 240)), 240)
     if (scene === 'settings-backup') setTimeout(() => press('.set-row .btn', 'Back up…'), 240)

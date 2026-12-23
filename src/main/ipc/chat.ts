@@ -29,6 +29,7 @@ export function registerChat(): void {
   on('chat:ready', (e) => chatReady(e.sender.id))
   handle('chat:confirm', (_e, id: string, allow: boolean, always?: boolean) => chat.respondConfirm(id, allow, always))
   handle('chat:undo-receipt', (_e, answerId: string, at: number) => chat.undoReceipt(answerId, at))
+  handle('chat:open-receipt', (_e, answerId: string, at: number) => chat.openReceipt(answerId, at))
   handle('chat:rewind-plan', (_e, id: string) => chat.rewindPlan(id))
   handle('chat:rewind', (_e, id: string, undo: string[], mode: 'retry' | 'edit', twist?: Twist | null) => chat.rewind(id, undo, mode, twist ?? undefined))
   handle('chat:learn', (_e, on: boolean) => chat.setLearn(on))

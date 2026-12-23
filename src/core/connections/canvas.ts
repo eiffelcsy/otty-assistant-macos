@@ -1,26 +1,11 @@
 // D-54: Canvas, read with the school's own token. Only what the model may see: titles, courses, due dates, cut short.
-import { send } from '../net'
+import { json } from './http'
 import { maskSecrets } from '../../shared/secrets'
 import { ConnectionError, LIMITS, type CanvasAnnouncement, type CanvasItem } from './types'
 
 const AUTH = 'Canvas didn’t accept that token. Check you copied all of it.'
 
-async function getJson(url: string, token: string): Promise<any> {
-  let res: Response
-  try {
-    res = await send(url, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(LIMITS.connectMs)
-    })
-  } catch {
-    throw new ConnectionError(`Otty can’t reach ${new URL(url).hostname}. Check the address and your connection.`, 'network')
-  }
-  if (res.status === 401 || res.status === 403) throw new ConnectionError(AUTH, 'auth')
-  if (!res.ok) throw new ConnectionError(`Canvas didn’t answer as expected (error ${res.status}). Try again later.`, 'bad')
-  return res.json().catch(() => {
-    throw new ConnectionError('Canvas didn’t answer as expected (error 200). Try again later.', 'bad')
-  })
-}
+const getJson = (url: string, auth: string): Promise<any> => json('Canvas', url, { auth, authWords: AUTH })
 
 /** Masked and cut, so nothing from the school reaches a return value raw. */
 const clean = (value: unknown, max: number): string =>

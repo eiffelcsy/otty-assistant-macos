@@ -13,6 +13,7 @@ export function registerConnections(): void {
   })
   handle('connections:tool', (_e, id: string, tool: string, on: boolean) => links.setTool(id, tool, on))
   handle('connections:recheck', (_e, id: string) => links.recheck(id))
+  handle('connections:writes', (_e, id: string, on: boolean) => links.setWrites(id, on))
   handle('connections:sign-in', (_e, id: string) => links.signInAgain(id))
   handle('connections:remove', (_e, id: string) => links.removeConnection(id).finally(day.forget))
 }

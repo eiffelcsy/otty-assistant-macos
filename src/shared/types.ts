@@ -490,7 +490,7 @@ export interface Permissions {
   screen: boolean
 }
 
-export type PermissionKind = 'accessibility' | 'screen' | 'calendars' | 'microphone' | 'speech' | 'dictation'
+export type PermissionKind = 'accessibility' | 'screen' | 'calendars' | 'automation' | 'microphone' | 'speech' | 'dictation'
 
 /** Main's say in the otter's face: `happy` when an answer lands, `oops` (a head tilt) when one fails (D-38). */
 export type BubbleState = 'idle' | 'thinking' | 'happy' | 'oops'
@@ -578,7 +578,7 @@ export type ChatMessage =
 export type ErrorKind = 'network' | 'key' | 'too-long' | 'other'
 
 /** Why a card looks different, decided in main from the tool's arguments, never by the model (D-60). */
-export type Unusual = 'alphabet' | 'http' | 'private' | 'cap'
+export type Unusual = 'alphabet' | 'http' | 'private' | 'cap' | 'from-mail'
 
 /**
  * A confirm card, already split into its parts by main, so the renderer never parses an address and the host shown
@@ -593,7 +593,16 @@ export interface Grant {
 
 export interface ConfirmCard {
   /** `use`: a tool of a connection of the user's own (D-54). */
-  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event'
+  /** `write`: a change through a connection (D-107), laid out by `rows` and `body`. */
+  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'write'
+  /** write: its icon, each field with its name, any longer text, the other button, and the receipt's first words. */
+  icon?: string
+  rows?: { label: string; value: string }[]
+  body?: string
+  no?: string
+  verb?: string
+  /** write: where "Open Mail" goes once it's done. */
+  mail?: MailApp
   title: string
   /** The primary button's words; the other is always Skip. */
   yes: string
@@ -627,9 +636,13 @@ export interface Receipt {
   /** Why it was skipped, when it wasn't the user's Skip ("you asked something else"), or "always from now on". */
   why?: string
   /** How to take it back, when Otty can (a reminder, a look). The renderer only sends the receipt's place. */
-  undo?: { kind: 'reminder' | 'job' | 'event'; ref: string; label: string }
+  undo?: { kind: 'reminder' | 'job' | 'event' | 'link'; ref: string; label: string }
   undone?: boolean
+  /** A draft was saved: the receipt offers to open where it is. */
+  open?: MailApp
 }
+
+export type MailApp = 'gmail' | 'outlook' | 'applemail'
 
 /** Try again with a twist (D-58). */
 export type Twist = 'shorter' | 'simpler' | 'detail'
@@ -1023,7 +1036,7 @@ export interface PickupPicture {
 }
 
 /** D-54: the kinds of connection. `mcp` is one of the user's own, by its MCP address. */
-export type ConnectionKind = 'apple' | 'google' | 'canvas' | 'notion' | 'mcp'
+export type ConnectionKind = 'apple' | 'google' | 'gmail' | 'applemail' | 'microsoft' | 'slack' | 'canvas' | 'notion' | 'mcp'
 
 /** How one of the user's own connections signs in. */
 export type McpAuth = 'none' | 'token' | 'oauth'
@@ -1054,6 +1067,8 @@ export interface ConnectionView {
   /** One line on where what it reads goes. */
   privacy: string
   tools: ConnectionToolView[]
+  /** "Let Otty add things" (D-107). Absent where there's no such switch. */
+  writes?: boolean
 }
 
 /** A built-in connection that can be added, and whether this build and setup allow it. */
@@ -1067,7 +1082,7 @@ export interface ConnectionOffer {
 
 export interface ConnectionsState {
   connected: ConnectionView[]
-  /** Built-ins not yet connected, in Settings' order (apple, google, canvas, notion). */
+  /** Built-ins not yet connected, in Settings' order. */
   offers: ConnectionOffer[]
   /** False while a model on this Mac keeps everything on it: no own connection can be added. */
   online: boolean
@@ -1076,7 +1091,7 @@ export interface ConnectionsState {
 /** What a form sends to connect. Checked by `connections:connect`'s guard and again in main. */
 export type ConnectRequest =
   | { kind: 'apple' }
-  | { kind: 'google' }
+  | { kind: 'google' | 'gmail' | 'applemail' | 'microsoft' | 'slack' }
   | { kind: 'canvas'; url: string; token: string }
   | { kind: 'notion'; token: string }
   | { kind: 'mcp'; name: string; url: string; auth: McpAuth; token?: string }
@@ -1103,7 +1118,7 @@ export interface CalendarItem {
   /** Otty's own events only: who added it. */
   madeBy?: 'you' | 'otty'
   /** 'Otty' for Otty's own; otherwise the connection, such as 'Apple Calendar'. */
-  source: 'Otty' | 'Apple Calendar' | 'Google Calendar'
+  source: 'Otty' | 'Apple Calendar' | 'Google Calendar' | 'Outlook Calendar'
   /** The connected calendar's own name, such as "Home". */
   calendar?: string
   /** True for anything not Otty's own: it can't be changed here. */
@@ -1207,6 +1222,10 @@ export interface OttyApi {
   setConnectionTool(id: string, tool: string, on: boolean): Promise<ConnectResult>
   recheckConnection(id: string): Promise<ConnectResult>
   signInAgain(id: string): Promise<ConnectResult>
+  /** "Let Otty add things" for one connection (D-107). Google and Microsoft sign in again to turn it on. */
+  setConnectionWrites(id: string, on: boolean): Promise<ConnectResult>
+  /** Open Mail on a draft's receipt. */
+  openReceipt(answerId: string, at: number): Promise<boolean>
   removeConnection(id: string): Promise<ConnectionsState>
   /** D-73: the Calendar screen. `from` and `to` are epoch ms, at most 42 days apart. */
   calendarRange(from: number, to: number): Promise<CalendarRange>

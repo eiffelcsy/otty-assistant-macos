@@ -27,7 +27,7 @@ vi.mock('../../settings', () => ({
   })
 }))
 vi.mock('../apple', () => ({ appleAccess: vi.fn(async () => true), setCalendarHelper: vi.fn() }))
-vi.mock('../google', () => ({ googleClient: mocks.googleClient, signInGoogle: vi.fn(), revokeGoogle: mocks.revokeGoogle }))
+vi.mock('../google', () => ({ googleClient: mocks.googleClient, signInGoogle: vi.fn(), googleToken: vi.fn(), GOOGLE_SCOPES: {}, revokeGoogle: mocks.revokeGoogle }))
 vi.mock('../canvas', () => ({ canvasOrigin: (s: string) => `https://${s}`, checkCanvas: mocks.checkCanvas }))
 vi.mock('../notion', () => ({ checkNotion: vi.fn(async () => 'Ada’s space') }))
 vi.mock('../mcp', async (original) => ({ ...(await original<object>()), listTools: mocks.listTools, signInMcp: mocks.signInMcp }))
