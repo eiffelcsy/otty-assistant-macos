@@ -147,7 +147,7 @@ export function useChat(onReset?: () => void) {
             patch((m) => {
               const others = m.tools.filter((t) => t.callId !== e.callId)
               const confirm = e.status === 'running' ? m.confirm : undefined
-              return { ...m, confirm, tools: [...others, { callId: e.callId, label: e.label, icon: e.icon, status: e.status, copy: e.copy }] }
+              return { ...m, confirm, tools: [...others, { callId: e.callId, label: e.label, icon: e.icon, status: e.status, copy: e.copy, open: e.open }] }
             })
             break
           case 'confirm':

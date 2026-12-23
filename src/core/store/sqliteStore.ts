@@ -30,6 +30,7 @@ interface ChatRow {
 export class SqliteChatStore implements ChatStore {
   private q: Record<
     | 'upsertChat'
+    | 'clearPassagesFrom'
     | 'clearMessagesFrom'
     | 'insertMessage'
     | 'clearHistoryFrom'
@@ -53,6 +54,8 @@ export class SqliteChatStore implements ChatStore {
          on conflict(id) do update set title = excluded.title, app = excluded.app, updated_at = excluded.updated_at, learn = excluded.learn
          returning num`
       ),
+      // D-112: a rewritten message is indexed again.
+      clearPassagesFrom: p('delete from passages where chat_id = ? and message_id in (select id from messages where chat_id = ? and seq >= ?)'),
       clearMessagesFrom: p('delete from messages where chat_id = ? and seq >= ?'),
       insertMessage: p('insert into messages(chat_id, seq, id, role, json, created_at) values (?, ?, ?, ?, ?, ?)'),
       clearHistoryFrom: p('delete from llm_history where chat_id = ? and seq >= ?'),
@@ -162,6 +165,7 @@ export class SqliteChatStore implements ChatStore {
 
   private writeRows(t: Thread, from: WriteFrom): void {
     const { num } = this.q.upsertChat.get(t.id, t.title, t.app ?? null, t.createdAt, t.updatedAt, t.learn === false ? 0 : 1) as { num: number }
+    this.q.clearPassagesFrom.run(t.id, t.id, from.messages)
     this.q.clearMessagesFrom.run(t.id, from.messages)
     for (let i = from.messages; i < t.messages.length; i++) {
       const m = stripMessage(t.messages[i])

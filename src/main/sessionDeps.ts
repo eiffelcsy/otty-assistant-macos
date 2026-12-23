@@ -3,6 +3,7 @@ import { keepHidden } from '../core/hiddenLines'
 import { macHands } from './macHands'
 import { activeProfile, activeProvider } from '../core/providers'
 import { memoryStore } from '../core/memory'
+import { recallIndex } from '../core/recall'
 import { slipStore } from '../core/slips'
 import { getStored } from '../core/settings'
 import { chatStore, pruneOldChats } from '../core/store'
@@ -22,6 +23,7 @@ export const liveDeps: SessionDeps = {
   provider: activeProvider,
   ledger: actions,
   keepHidden,
+  recall: (question, q) => recallIndex().search(question, q),
   mac: macHands,
   eventStore,
   docs: docStore

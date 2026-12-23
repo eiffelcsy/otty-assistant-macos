@@ -1,4 +1,6 @@
 import type { AnswerLanguage, Capture, FileProgress, PanelOpenPayload, SendOptions, Twist } from '../../shared/types'
+import { recallIndex } from '../../core/recall'
+import { getStored } from '../../core/settings'
 import { chatStore } from '../../core/store'
 import { discardFile, pickFiles, readFile, registerFiles } from '../files'
 import { explainTerm } from '../../core/chat/background'
@@ -35,6 +37,7 @@ export function registerChat(): void {
   on('chat:draft', (_e, text: string, from: string) => chat.setDraft(text, from))
   handle('chats:open', (_e, id: string, focusMessageId?: string) => chat.open(id, focusMessageId ?? undefined))
   handle('chats:search', (_e, q: string) => chatStore().search(q.slice(0, 200)))
+  handle('chats:meaning', (_e, q: string) => (getStored().rememberChats ? recallIndex().closeInMeaning(q.slice(0, 200)) : []))
   handle('chats:delete', (_e, id: string) => deleteChat(id))
   handle('chats:clear', () => forgetAllChats())
 

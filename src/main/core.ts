@@ -1,4 +1,4 @@
-import { app, screen, shell } from 'electron'
+import { app, powerMonitor, screen, shell } from 'electron'
 import { randomUUID } from 'crypto'
 import { join } from 'path'
 import type { ActivityItem, Capture, Grant } from '../shared/types'
@@ -11,6 +11,9 @@ import { liveDeps } from './sessionDeps'
 import { loadMath } from '../core/math'
 import { memoryStore } from '../core/memory'
 import { createRunner, jobCost } from '../core/jobs'
+import { recallSoon, startIndexing } from '../core/recall'
+import { setMeaning } from '../core/recall/meaning'
+import { macMeaning } from './meaning'
 import { setUsageSink, UsageMeter } from '../core/usage'
 import { MemorySentLog, setSentLog, SqliteSentLog } from '../core/sent'
 import { setLocalOnly } from '../core/net'
@@ -256,7 +259,10 @@ export function setGrant(tool: Grant['tool'], host: string, on: boolean): void {
 }
 
 export const chat = new ChatSession(forward, {
-  onTurn: (unseen) => void activityChanged(unseen),
+  onTurn: (unseen) => {
+    recallSoon()
+    void activityChanged(unseen)
+  },
   startJob: (job) => (job.dueAt ? jobs.schedule({ ...job, dueAt: job.dueAt }) : jobs.start(job)),
   jobCost: () => jobCost(jobs, () => meter?.summary() ?? null),
   overCap: () => overCap() !== null,
@@ -381,6 +387,8 @@ setCalendarHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-cale
 setHandsHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-hands') : join(app.getAppPath(), 'build/bin/otty-hands')))
 setVoiceHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-voice') : join(app.getAppPath(), 'build/bin/otty-voice')))
 setOpener((url) => shell.openExternal(url))
+// D-112: meaning is the Mac's here. Without it, recall searches words only.
+if (process.platform === 'darwin') setMeaning(macMeaning(() => activeProfile().web !== 'off'))
 plugSandbox()
 
 /** Chats past the "Keep chats" setting, and the finished jobs from the same time. */
@@ -413,4 +421,8 @@ export function startServices(): void {
   void refreshAll().catch((err) => console.error('Could not check connections', err))
   morning.check()
   nudge.check()
+  startIndexing(
+    () => settings.getStored().rememberChats,
+    () => (settings.getStored().workPaused ? 'stop' : powerMonitor.getSystemIdleTime() >= 60 && !powerMonitor.isOnBatteryPower() ? 'fast' : 'slow')
+  )
 }

@@ -59,7 +59,9 @@ export const SAFETY = {
   // D-100: a background job splits its work into parts. The briefs go to the model, as the job's own words.
   delegate: row('none', false, true, 'nothing'),
   // D-118: a document in Otty. A new one can be removed; a change waits until the user takes it. Nothing leaves.
-  edit_document: row('none', false, false, 'undoable')
+  edit_document: row('none', false, false, 'undoable'),
+  // D-112: earlier chats. The user's own words, and whatever outside words were quoted in them; nothing leaves.
+  recall_chats: row('private', true, false, 'nothing')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

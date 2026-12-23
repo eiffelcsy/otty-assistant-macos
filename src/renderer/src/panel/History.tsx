@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../../../shared/i18n'
 import type { ChatSearchHit, ChatSummary, KeepChats } from '../../../shared/types'
 import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
@@ -25,6 +26,21 @@ function Snippet({ snippet }: { snippet: ChatSearchHit['snippet'] }) {
   })
   parts.push(snippet.text.slice(at))
   return <span className="history__snippet">{parts}</span>
+}
+
+function Hit({ hit: h, onOpen }: { hit: ChatSearchHit; onOpen: (id: string, messageId?: string) => Promise<void> }) {
+  return (
+    <div className="history__item">
+      <button className="history__open" onClick={() => void onOpen(h.chatId, h.messageId)}>
+        <span className="history__title">{h.title}</span>
+        {h.snippet.text && <Snippet snippet={h.snippet} />}
+        <span className="history__meta">
+          {h.app && <>{h.app} · </>}
+          {ago(h.updatedAt)}
+        </span>
+      </button>
+    </div>
+  )
 }
 
 /** Asks before forgetting one or more chats. Esc and Cancel close it without forgetting. */
@@ -81,6 +97,7 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
   const [chats, setChats] = useState<ChatSummary[] | null>(null)
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<ChatSearchHit[] | null>(null)
+  const [meant, setMeant] = useState<ChatSearchHit[]>([])
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [pending, setPending] = useState<ChatSummary[] | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -105,10 +122,15 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
   // Search as you type; an answer to an older keystroke is dropped.
   useEffect(() => {
     const id = ++latest.current
+    setMeant([])
     if (!query.trim()) return setHits(null)
     const timer = setTimeout(async () => {
       const found = await window.otty.searchChats(query)
-      if (id === latest.current) setHits(found)
+      if (id !== latest.current) return
+      setHits(found)
+      // Meaning takes longer, so the words show first and these fade in under them.
+      const near = await window.otty.searchMeaning(query)
+      if (id === latest.current) setMeant(near.filter((n) => !found.some((f) => f.chatId === n.chatId)).slice(0, 5))
     }, 150)
     return () => clearTimeout(timer)
   }, [query])
@@ -184,22 +206,22 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
       </label>
 
       {searching ? (
-        hits?.length === 0 ? (
-          <p className="hint history__none">No chats mention “{query.trim()}”</p>
-        ) : (
-          hits?.map((h) => (
-            <div key={h.chatId} className="history__item">
-              <button className="history__open" onClick={() => void open(h.chatId, h.messageId)}>
-                <span className="history__title">{h.title}</span>
-                {h.snippet.text && <Snippet snippet={h.snippet} />}
-                <span className="history__meta">
-                  {h.app && <>{h.app} · </>}
-                  {ago(h.updatedAt)}
-                </span>
-              </button>
-            </div>
-          ))
-        )
+        <>
+          {hits?.length === 0 && <p className="hint history__none">No chats mention “{query.trim()}”</p>}
+          {hits?.map((h) => (
+            <Hit key={h.chatId} hit={h} onOpen={open} />
+          ))}
+          {meant.length > 0 && (
+            <section className="history__meant" aria-labelledby="history-meant">
+              <h3 id="history-meant" className="history__label">
+                {t('Close in meaning')}
+              </h3>
+              {meant.map((h) => (
+                <Hit key={h.chatId} hit={h} onOpen={open} />
+              ))}
+            </section>
+          )}
+        </>
       ) : (
         <>
           {picked.size > 0 && (

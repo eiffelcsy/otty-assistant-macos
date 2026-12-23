@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { AppInfo, Capture, EditDraft, MemoryNote, RewindPlan, ScreenContext, ToolChipInfo, Twist, UsedMemory, Worked } from '../../../shared/types'
-import { t } from '../../../shared/i18n'
+import { t, t as tr } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
 import { HiddenSheet } from '../components/HiddenSheet'
 import { MenuButton } from '../components/MenuButton'
@@ -232,6 +232,12 @@ function ToolChip({ tool: t }: { tool: ToolChipInfo }) {
       {t.status === 'error' && ' (didn’t work)'}
     </>
   )
+  if (t.open)
+    return (
+      <button className="tool-chip tool-chip--tap tool-chip--source" title={tr('Open that chat')} onClick={() => void window.otty.openChat(t.open!.chatId, t.open!.messageId)}>
+        {words}
+      </button>
+    )
   if (!t.copy) return <span className={`tool-chip tool-chip--${t.status}`}>{words}</span>
   return (
     <button
