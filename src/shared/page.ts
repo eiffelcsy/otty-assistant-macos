@@ -13,6 +13,8 @@ export const PAGE_SIZES: Record<PageSize, { w: number; h: number }> = {
 }
 
 export const MAX_PAGE_CHARS = 60_000
+/** Once the pictures it names are put in, a page can be this big. */
+export const MAX_PAGE_HTML = 20 * 1024 * 1024
 
 const asSize = (x: string | undefined): PageSize => (x && Object.hasOwn(PAGE_SIZES, x) ? (x as PageSize) : 'a4')
 

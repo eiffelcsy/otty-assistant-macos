@@ -1,8 +1,10 @@
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, screen, session } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, nativeImage, screen, session } from 'electron'
 import { writeFile } from 'fs/promises'
 import { join } from 'path'
 import type { DrawingExport, DrawingResult, DrawingView } from '../shared/types'
 import { SLIDE_H, SLIDE_W } from '../shared/slides'
+import { fitPage, MAX_PAGE_HTML, PAGE_SIZES, pageDocument, type PageSize } from '../shared/page'
+import { isPng, withPngText } from '../core/images/png'
 
 // Drawings leave the chat in three ways: a bigger view, Copy as picture, and Save as PNG or PDF (D-30).
 // Pictures and PDFs are made here, in a hidden window that can't run scripts or reach the network, so the same
@@ -12,6 +14,7 @@ import { SLIDE_H, SLIDE_W } from '../shared/slides'
 const MAX_SIDE = 4000
 /** A deck's HTML, all slides with their diagrams as pictures. */
 const MAX_HTML = 20 * 1024 * 1024
+const RASTER = /^data:image\/(png|jpeg|webp);base64,/
 
 /** A session of its own, where every request that isn't a `data:` address is cancelled. */
 function exportSession(): Electron.Session {
@@ -53,6 +56,14 @@ export function validExport(d: unknown): DrawingExport | null {
     if (!(width > 0 && height > 0)) return null
     return { kind: 'picture', svg: x.svg, width, height, background: typeof x.background === 'string' ? x.background : '#ffffff', name }
   }
+  if (x.kind === 'page') {
+    if (typeof x.html !== 'string' || x.html.length > MAX_PAGE_HTML || typeof x.size !== 'string' || !Object.hasOwn(PAGE_SIZES, x.size)) return null
+    return { kind: 'page', html: x.html, size: x.size as PageSize, name }
+  }
+  if (x.kind === 'image') {
+    if (typeof x.src !== 'string' || x.src.length > MAX_HTML || !RASTER.test(x.src)) return null
+    return { kind: 'image', src: x.src, by: typeof x.by === 'string' ? x.by.slice(0, 120) : '', name }
+  }
   if (x.kind === 'slides' || x.kind === 'doc') {
     if (typeof x.html !== 'string' || x.html.length > MAX_HTML) return null
     return { kind: x.kind, html: x.html, name }
@@ -91,7 +102,54 @@ async function png(d: Extract<DrawingExport, { kind: 'picture' }>): Promise<Buff
   })
 }
 
-async function pdf(d: DrawingExport): Promise<Buffer> {
+/**
+ * A page (D-120), laid out at its own size and, if it runs long, shrunk or let grow (`fitPage`). The page's HTML goes
+ * in through the DevTools protocol, because a `data:` address stops at 2 MB and a page can carry pictures.
+ */
+async function layOutPage<T>(d: { html: string; size: PageSize }, work: (win: BrowserWindow, height: number, cdp: Electron.Debugger) => Promise<T>): Promise<T> {
+  const { w, h } = PAGE_SIZES[d.size]
+  return render('<!doctype html>', w, h, async (win) => {
+    const cdp = win.webContents.debugger
+    cdp.attach('1.3')
+    await cdp.sendCommand('Page.enable')
+    await cdp.sendCommand('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: false })
+    const { frameTree } = await cdp.sendCommand('Page.getFrameTree')
+    const set = (zoom: number) => cdp.sendCommand('Page.setDocumentContent', { frameId: frameTree.frame.id, html: pageDocument(d.html, d.size, zoom) })
+    await set(1)
+    const fit = fitPage((await cdp.sendCommand('Page.getLayoutMetrics')).cssContentSize.height, d.size)
+    if (fit.zoom !== 1) await set(fit.zoom)
+    return work(win, fit.height, cdp)
+  })
+}
+
+async function pagePng(d: { html: string; size: PageSize }): Promise<{ bytes: Buffer; width: number; height: number }> {
+  const { w } = PAGE_SIZES[d.size]
+  return layOutPage(d, async (_win, height, cdp) => {
+    const shot = await cdp.sendCommand('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height, scale: 1 } })
+    return { bytes: Buffer.from(shot.data, 'base64'), width: w, height }
+  })
+}
+
+/** The card's picture of a page. Null when it couldn't be drawn. */
+export async function drawPage(html: string, size: PageSize): Promise<{ dataUrl: string; width: number; height: number } | null> {
+  try {
+    const { bytes, width, height } = await pagePng({ html, size })
+    return { dataUrl: `data:image/png;base64,${bytes.toString('base64')}`, width, height }
+  } catch (err) {
+    console.error('Could not draw a page', err)
+    return null
+  }
+}
+
+/** A made picture as a PNG that says where it came from. */
+function stamped(d: { src: string; by: string }): Buffer {
+  const raw = Buffer.from(d.src.slice(d.src.indexOf(',') + 1), 'base64')
+  const bytes = isPng(raw) ? raw : nativeImage.createFromBuffer(raw).toPNG()
+  return withPngText(bytes, { Software: 'Otty', Source: d.by })
+}
+
+async function pdf(d: Exclude<DrawingExport, { kind: 'image' }>): Promise<Buffer> {
+  if (d.kind === 'page') return layOutPage(d, (win) => win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } }))
   if (d.kind === 'picture') {
     const { w, h } = size(d)
     return render(pictureHtml(d, w, h), w, h, (win) => win.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } }))
@@ -104,14 +162,16 @@ async function pdf(d: DrawingExport): Promise<Buffer> {
 export async function exportDrawing(raw: unknown, how: 'copy' | 'png' | 'pdf', parent: BrowserWindow | null): Promise<DrawingResult> {
   const d = validExport(raw)
   if (!d) return 'failed'
+  const picture = async (): Promise<Buffer> => (d.kind === 'picture' ? png(d) : d.kind === 'page' ? (await pagePng(d)).bytes : stamped(d as Extract<DrawingExport, { kind: 'image' }>))
+  const hasPicture = d.kind === 'picture' || d.kind === 'page' || d.kind === 'image'
   try {
     if (how === 'copy') {
-      if (d.kind !== 'picture') return 'failed'
-      const bytes = await png(d)
+      if (!hasPicture) return 'failed'
+      const bytes = await picture()
       await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(bytes)], { type: 'image/png' }) })])
       return 'copied'
     }
-    if (how === 'png' && d.kind !== 'picture') return 'failed'
+    if (how === 'png' ? !hasPicture : d.kind === 'image') return 'failed'
     const ext = how === 'png' ? 'png' : 'pdf'
     const options: Electron.SaveDialogOptions = {
       title: how === 'png' ? 'Save picture' : 'Save as PDF',
@@ -120,7 +180,7 @@ export async function exportDrawing(raw: unknown, how: 'copy' | 'png' | 'pdf', p
     }
     const { canceled, filePath } = parent ? await dialog.showSaveDialog(parent, options) : await dialog.showSaveDialog(options)
     if (canceled || !filePath) return 'cancelled'
-    const bytes = how === 'png' ? await png(d as Extract<DrawingExport, { kind: 'picture' }>) : await pdf(d)
+    const bytes = how === 'png' ? await picture() : await pdf(d as Exclude<DrawingExport, { kind: 'image' }>)
     await writeFile(filePath, bytes)
     return 'saved'
   } catch (err) {
@@ -141,7 +201,7 @@ export function validView(v: unknown): DrawingView | null {
     return { kind: 'picture', dataUrl: x.dataUrl, width: Number(x.width) || 800, height: Number(x.height) || 600 }
   }
   if (x.kind === 'picture' && typeof x.dataUrl === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(x.dataUrl)) {
-    return { kind: 'picture', dataUrl: x.dataUrl, width: Number(x.width) || 800, height: Number(x.height) || 600, screenshot: true }
+    return { kind: 'picture', dataUrl: x.dataUrl, width: Number(x.width) || 800, height: Number(x.height) || 600, ...(x.made === true ? { made: true } : { screenshot: true }) }
   }
   if (x.kind === 'slides' && Array.isArray(x.pages) && x.pages.every((p) => typeof p === 'string')) {
     const notes = Array.isArray(x.notes) ? x.notes.map((n) => (Array.isArray(n) ? n.filter((s): s is string => typeof s === 'string') : [])) : []
@@ -165,7 +225,7 @@ export function showDrawing(raw: unknown, load: (win: BrowserWindow) => void, we
     ...(present
       ? { x: display.bounds.x, y: display.bounds.y, width: display.bounds.width, height: display.bounds.height, simpleFullscreen: true }
       : { width: Math.round(wa.width * 0.8), height: Math.round(wa.height * 0.8), center: true }),
-    title: v.kind === 'slides' ? 'Otty slides' : v.kind === 'doc' ? v.title : v.screenshot ? 'Otty screenshot' : 'Otty drawing',
+    title: v.kind === 'slides' ? 'Otty slides' : v.kind === 'doc' ? v.title : v.screenshot ? 'Otty screenshot' : v.made ? 'Otty picture' : 'Otty drawing',
     backgroundColor: '#1f1c1d',
     show: false,
     webPreferences

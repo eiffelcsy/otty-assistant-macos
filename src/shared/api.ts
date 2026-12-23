@@ -1,4 +1,5 @@
 import type { OttyApi, SettableKey, SettingsUpdate } from './types'
+import { MAX_PAGE_HTML, PAGE_SIZES } from './page'
 import { validTiles } from './tiles'
 import { validWidgets } from './homeWidgets'
 import { cleanShelf } from './pebbles'
@@ -242,6 +243,7 @@ export const CHANNELS = {
   'pickup:close': { method: 'closePickup', views: ['pickup'], args: [] },
   'drawing:export': { method: 'exportDrawing', views: CHAT, args: [checkedLater, oneOf('copy', 'png', 'pdf')] },
   'drawing:show': { method: 'showDrawing', views: CHAT, args: [checkedLater] },
+  'drawing:page': { method: 'drawPage', views: CHAT, args: [text(MAX_PAGE_HTML), oneOf(...Object.keys(PAGE_SIZES))] },
   'viewer:content': { method: 'viewerContent', views: ['viewer'], args: [] },
   'viewer:close': { method: 'closeViewer', views: ['viewer'], args: [] },
   // D-87: the pool's speech box sends back only a look-up's id and the answer; main finds the question it was shown.

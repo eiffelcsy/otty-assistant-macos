@@ -1,11 +1,12 @@
 import { BrowserWindow, Menu, shell } from 'electron'
+import type { PageSize } from '../../shared/page'
 import type { PanelOpenPayload, QuickState } from '../../shared/types'
 import { captureScreenshot, captureSelection, frontmostApp, MAX_TEXT } from '../capture'
 import { askAboutSelection, practiceAsk, setPracticing } from '../captureRoute'
 import { signalOtty } from '../mood'
 import { answerPool, dismissSay, poolOpens, sayFits } from '../notify'
 import { menuTemplate, recallPet } from '../controls'
-import { closeViewer, exportDrawing, showDrawing, viewerContent } from '../draw'
+import { closeViewer, drawPage, exportDrawing, showDrawing, viewerContent } from '../draw'
 import { pendingFiles } from '../files'
 import { copyText } from '../macHands'
 import {
@@ -79,6 +80,7 @@ export function registerWindows(): void {
   handle('pickup:close', () => getPickup()?.close())
 
   handle('drawing:export', (e, d: unknown, how: 'copy' | 'png' | 'pdf') => exportDrawing(d, how, BrowserWindow.fromWebContents(e.sender)))
+  handle('drawing:page', (_e, html: string, size: PageSize) => drawPage(html, size))
   handle('drawing:show', (_e, v: unknown) => showDrawing(v, (win) => load(win, 'viewer'), webPreferences))
   handle('viewer:content', () => viewerContent())
   handle('viewer:close', () => closeViewer())

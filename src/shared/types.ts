@@ -1,3 +1,4 @@
+import type { PageSize } from './page'
 import type { UiLanguage, UiLanguageSetting } from './i18n'
 import type { ServiceId } from './services'
 import type { HotkeySetting } from './hotkeys'
@@ -29,12 +30,16 @@ export type DrawingExport =
   | { kind: 'slides'; html: string; name: string }
   /** A look-up's report (D-87): HTML React made from its Markdown, printed by main with no scripts. */
   | { kind: 'doc'; html: string; name: string }
+  /** A poster or one-pager (D-120): the cleaned HTML, drawn by the hidden window at its page's size. */
+  | { kind: 'page'; html: string; size: PageSize; name: string }
+  /** A picture a service made (D-120): the bytes as a data address, and who made it, written into the file. */
+  | { kind: 'image'; src: string; by: string; name: string }
 
 export type DrawingResult = 'copied' | 'saved' | 'cancelled' | 'failed'
 
 /** What the bigger view shows: a picture, or one HTML page per slide with its speaker notes. */
 export type DrawingView =
-  | { kind: 'picture'; dataUrl: string; width: number; height: number; screenshot?: boolean }
+  | { kind: 'picture'; dataUrl: string; width: number; height: number; screenshot?: boolean; made?: boolean }
   | { kind: 'slides'; pages: string[]; notes: string[][]; present?: boolean }
   /** A doc (D-87), shown as Markdown in a reading column. */
   | { kind: 'doc'; title: string; text: string }
@@ -1042,10 +1047,10 @@ export interface CalendarRange {
 export interface PouchItem {
   answerId: string
   index: number
-  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc'
+  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'page'
   title: string
   /** The fence language and source, drawn by Otty's own renderer. */
-  drawing: 'mermaid' | 'svg' | 'slides' | 'doc'
+  drawing: 'mermaid' | 'svg' | 'slides' | 'doc' | 'page' | 'image'
   code: string
   /** Absent when no shelf. */
   shelf?: string
@@ -1221,6 +1226,8 @@ export interface OttyApi {
 
   /** Copy a drawing as a picture, or save it as PNG or PDF (through the Mac's save dialog). */
   exportDrawing(d: DrawingExport, how: 'copy' | 'png' | 'pdf'): Promise<DrawingResult>
+  /** A page drawn in the hidden window, as a PNG, or null when it couldn't be (D-120). */
+  drawPage(html: string, size: PageSize): Promise<{ dataUrl: string; width: number; height: number } | null>
   /** Opens the bigger view: a picture, or slides (full screen when `present`). */
   showDrawing(v: DrawingView): Promise<void>
   /** Keep (or put back) a chart or drawing from an answer in the chat on show, by its place (Pebbles, step 1). */

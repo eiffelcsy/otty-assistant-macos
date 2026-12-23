@@ -5,7 +5,7 @@ import type { ChartCard } from './types'
 // Pebbles, step 1 (BRAINSTORM, "Pebbles and the Pouch"): what Otty made in an answer, as a thing you can keep. Today
 // that's its charts and drawings, wrapped, not rewritten. A Pebble is data Otty draws, never code that runs.
 
-export type PebbleKind = 'chart' | 'deck' | 'diagram' | 'picture' | 'doc'
+export type PebbleKind = 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'page'
 
 /** A drawing's fence language, or `doc` for a report (D-87), which is shown as text rather than drawn. */
 export type PebbleSource = DrawingKind | 'doc'
@@ -33,13 +33,14 @@ export interface KeptPebble extends Pebble {
   chatGone?: boolean
 }
 
-export const KIND_LABELS: Record<PebbleKind, string> = { chart: 'Chart', deck: 'Slides', diagram: 'Diagram', picture: 'Picture', doc: 'Doc' }
+export const KIND_LABELS: Record<PebbleKind, string> = { chart: 'Chart', deck: 'Slides', diagram: 'Diagram', picture: 'Picture', doc: 'Doc', page: 'Page' }
 
 const TITLE_MAX = 80
 
 function kindOf(drawing: DrawingKind, code: string): PebbleKind {
   if (drawing === 'slides') return 'deck'
   if (drawing === 'svg') return 'picture'
+  if (drawing === 'page') return 'page'
   return /^\s*(pie|xychart|xychart-beta|quadrantChart)\b/m.test(code) ? 'chart' : 'diagram'
 }
 

@@ -2,12 +2,12 @@
 // The model writes text; the renderer draws it locally. A drawing is always shown as a `data:` picture,
 // never put into the page, so nothing in it can run, follow a link or load from the internet.
 
-export type DrawingKind = 'mermaid' | 'svg' | 'slides'
+export type DrawingKind = 'mermaid' | 'svg' | 'slides' | 'page'
 
 /** The fence languages that become drawing cards. */
 export function drawingKind(lang: string | null | undefined): DrawingKind | null {
   const l = (lang ?? '').toLowerCase()
-  return l === 'mermaid' || l === 'svg' || l === 'slides' ? l : null
+  return l === 'mermaid' || l === 'svg' || l === 'slides' || l === 'page' ? l : null
 }
 
 /** Long enough for any reasonable diagram; past this it's not worth drawing. */
@@ -41,6 +41,6 @@ export function shortError(err: unknown): string {
 
 /** The follow-up that "Try again" sends: an ordinary turn, so history and the cache rules are untouched. */
 export function retryPrompt(kind: DrawingKind, error: string): string {
-  const what = kind === 'slides' ? 'slides' : 'drawing'
+  const what = kind === 'slides' ? 'slides' : kind === 'page' ? 'page' : 'drawing'
   return `The ${what} didn't come out right (${error}). Please send it again, fixed, and keep everything else the same.`
 }
