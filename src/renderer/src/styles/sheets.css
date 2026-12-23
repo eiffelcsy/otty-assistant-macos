@@ -248,6 +248,15 @@
   border-radius: var(--r-sm);
   background: var(--surface);
   box-shadow: var(--glass-lift-float);
+  /* Over the cells beside it, so only for the area in hand. */
+  opacity: 0;
+  pointer-events: none;
+}
+.sheet__change-actions--on,
+.sheet__change-actions:hover,
+.sheet__change-actions:focus-within {
+  opacity: 1;
+  pointer-events: auto;
 }
 /* The one box every key goes through. Out of sight until something is typed, but never `display: none`: an input
    method has to have somewhere to compose. */
@@ -354,7 +363,7 @@
   color: var(--straw-ink);
 }
 .stone__doc--sheet {
-  white-space: pre-line;
+  white-space: pre;
 }
 .file-chip__error {
   flex-basis: 100%;

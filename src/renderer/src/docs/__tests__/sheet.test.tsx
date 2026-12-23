@@ -10,7 +10,7 @@ import { SheetView } from '../SheetView'
 let body = ''
 function Host() {
   const [value, set] = useState(body)
-  return <SheetView body={value} onChange={(next) => set((body = next))} />
+  return <SheetView body={value} onChange={(next) => set((body = next))} onTab={(i) => i} />
 }
 
 let root: ReturnType<typeof createRoot>

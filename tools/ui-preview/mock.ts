@@ -1378,7 +1378,7 @@ const api: OttyApi = {
   onFrameCommand: (cb) => {
     if (scene.startsWith('home')) setTimeout(() => cb('home'), 120)
     if (scene.startsWith('calendar')) setTimeout(() => cb('calendar'), 120)
-    if (scene.startsWith('pouch') || (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') || scene === 'steps-kept') setTimeout(() => cb('pouch'), 120)
+    if (scene.startsWith('pouch') || scene.startsWith('sheet') || (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') || scene === 'steps-kept') setTimeout(() => cb('pouch'), 120)
     return () => {}
   },
   setWindowState: noop

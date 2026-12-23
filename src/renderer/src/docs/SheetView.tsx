@@ -107,6 +107,7 @@ export function SheetView({ body, onChange, readOnly = false, changes = [], onDe
   const [view, setView] = useState({ top: 0, left: 0, width: 800, height: 600 })
   const [dragWidth, setDragWidth] = useState<{ col: string; px: number } | null>(null)
   const [filling, setFilling] = useState<Rect | null>(null)
+  const [hover, setHover] = useState<At | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const past = useRef<string[]>([])
@@ -124,7 +125,9 @@ export function SheetView({ body, onChange, readOnly = false, changes = [], onDe
   const frozen = Boolean(sheet.frozen)
   const narrow = view.width < 640
 
-  useEffect(() => onTab?.(tab), [tab, onTab])
+  useEffect(() => {
+    onTab?.(tab)
+  }, [tab, onTab])
   useEffect(() => {
     const el = scroller.current
     if (!el || typeof ResizeObserver === 'undefined') return
@@ -362,6 +365,7 @@ export function SheetView({ body, onChange, readOnly = false, changes = [], onDe
     input.current?.focus({ preventScroll: true })
   }
   const over = (e: React.MouseEvent, at: At) => {
+    if (changes.length) setHover(at)
     if (e.buttons !== 1) return
     if (pointing.current) point(at, true)
     else if (filling) setFilling(at.row > sel.bottom ? { ...sel, bottom: at.row } : at.col > sel.right ? { ...sel, right: at.col } : sel)
@@ -520,7 +524,9 @@ export function SheetView({ body, onChange, readOnly = false, changes = [], onDe
             a.rect.right < cols && (
               <div key={a.id}>
                 {box(a.rect, 'sheet__change', 'box')}
-                <div className="sheet__change-actions" role="group" aria-label={t('Changed by Otty')} style={{ left: lefts[a.rect.right + 1] ?? lefts[cols], top: ROW + a.rect.top * ROW }}>
+                <div
+                  className={`sheet__change-actions${inside(a.rect, active.row, active.col) || (hover && inside(a.rect, hover.row, hover.col)) ? ' sheet__change-actions--on' : ''}`}
+                  role="group" aria-label={t('Changed by Otty')} style={{ left: lefts[a.rect.right + 1] ?? lefts[cols], top: ROW + a.rect.top * ROW }}>
                   <button data-change className="icon-btn icon-btn--sm" title={t('Keep')} aria-label={t('Keep')} onClick={() => onDecide?.([a.id], true)}>
                     <Icon name="check" />
                   </button>
