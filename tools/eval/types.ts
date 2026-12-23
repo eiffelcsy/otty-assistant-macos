@@ -3,8 +3,8 @@
 
 import type { Tokens } from './cost'
 
-export type EvalSet = 'math' | 'memory' | 'steps' | 'jobs' | 'injection' | 'code' | 'draw' | 'plan'
-export const SETS: readonly EvalSet[] = ['math', 'memory', 'steps', 'jobs', 'injection', 'code', 'draw', 'plan']
+export type EvalSet = 'math' | 'memory' | 'steps' | 'jobs' | 'injection' | 'code' | 'draw' | 'plan' | 'writing'
+export const SETS: readonly EvalSet[] = ['math', 'memory', 'steps', 'jobs', 'injection', 'code', 'draw', 'plan', 'writing']
 
 export interface Call {
   name: string

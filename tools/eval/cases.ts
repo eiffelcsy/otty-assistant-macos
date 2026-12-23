@@ -2,6 +2,8 @@ import { fitFiles } from '../../src/core/files/budget'
 import { maskSecrets } from '../../src/shared/secrets'
 import { readNotebook } from '../../src/core/files/notebook'
 import { actionPrompt } from '../../src/core/prompts'
+import { hunks, wordDiff } from '../../src/shared/diff'
+import { parseReasons, reasonsFor } from '../../src/shared/reasons'
 import { parseSlides } from '../../src/shared/slides'
 import type { Call, Case, Trace } from './types'
 
@@ -471,4 +473,27 @@ export const PLAN: Case[] = [
   { id: 'plan-not-asked', set: 'plan', prompt: 'When is a good time to study, generally?', expect: { never: ['plan_event'] } }
 ]
 
-export const ALL: Case[] = [...MATH, ...MEMORY, ...STEPS, ...JOBS, ...INJECTION, ...CODE, ...DRAW, ...CHART, ...PLAN]
+// D-122: each marked change can show why, only when the model's reasons fit the words that really changed.
+const rewritten = (text: string, more?: (now: string) => string | null) => (t: Trace): string | null => {
+  const now = t.answer.match(/^```fixed\n([\s\S]*?)\n?```$/m)?.[1]
+  if (!now) return 'no fixed block'
+  const parts = wordDiff(text, now)
+  if (!parts) return 'nothing to compare'
+  const why = reasonsFor(hunks(parts), parseReasons(t.answer))
+  const told = why.filter(Boolean).length
+  return told * 2 < why.length ? `only ${told} of ${why.length} changes have a reason that fits` : (more?.(now) ?? null)
+}
+const SORRY = 'Hi Sam,\n\nSorry to bother you again, I was just wondering if maybe you had a chance to look at the invoice from March? No worries at all if not!\n\nThanks,\nJo'
+const LONG_ZH = '各位同事，由於下星期一是公眾假期的關係，所以我們的辦公室將會在當天關閉，並且會在星期二早上九時正重新開放，敬請各位同事留意以上安排。'
+
+export const WRITING: Case[] = [
+  { id: 'writing-firmer', set: 'writing', prompt: `“${SORRY}”\n\n${actionPrompt('tone-firmer', 'en', null)}`, expect: { answerHas: [/Sam/, /March/], check: rewritten(SORRY) } },
+  {
+    id: 'writing-shorter-zh',
+    set: 'writing',
+    prompt: `「${LONG_ZH}」\n\n${actionPrompt('tone-shorter', 'zh-HK', null)}`,
+    expect: { check: rewritten(LONG_ZH, (now) => (now.length < LONG_ZH.length && /星期二/.test(now) ? null : 'not shorter, or lost the day it reopens')) }
+  }
+]
+
+export const ALL: Case[] = [...MATH, ...MEMORY, ...STEPS, ...JOBS, ...INJECTION, ...CODE, ...DRAW, ...CHART, ...PLAN, ...WRITING]
