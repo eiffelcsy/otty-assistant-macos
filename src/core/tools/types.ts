@@ -75,7 +75,7 @@ export interface MacHands {
   /** Adds a reminder to Apple Reminders, and returns its id, for Undo ('' when Reminders gave none). */
   remind(title: string, due: Date | null): Promise<string>
   /** D-109: to the Mac's Trash. Absent off the Mac, where only Otty's kept copy remains. */
-  trash?(path: string): Promise<void>
+  trash?: (path: string) => Promise<void>
   /** Removes a reminder Otty added. */
   unremind(id: string): Promise<void>
   /** Runs a step card's button in another app (`act/`). Absent off the Mac, where a step says it needs the Mac. */

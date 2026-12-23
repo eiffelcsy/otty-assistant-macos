@@ -11,11 +11,11 @@ import { fold, grantable } from './guard'
 
 export interface FolderShell {
   /** The open panel. Null when closed without choosing. Absent off the Mac, where folders come from the settings. */
-  pick?(): Promise<string | null>
+  pick?: () => Promise<string | null>
   /** Reads a document's text away from the main thread. */
-  read(path: string, name: string, kind: Parameters<typeof extract>[1]): Promise<Extracted>
+  read: (path: string, name: string, kind: Parameters<typeof extract>[1]) => Promise<Extracted>
   /** A document's HTML as a PDF. Absent off the Mac. */
-  pdf?(html: string): Promise<Uint8Array>
+  pdf?: (html: string) => Promise<Uint8Array>
 }
 
 let shell: FolderShell = { read: (path, name, kind) => extract(path, kind, name) }

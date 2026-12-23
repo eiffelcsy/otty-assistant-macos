@@ -36,8 +36,8 @@ async function slides(title: string, body: string): Promise<Buffer> {
   for (const part of body.split(/^(?=#{1,3} )/m).filter((p) => p.trim())) {
     const [head, ...rest] = part.trim().split('\n')
     const slide = deck.addSlide()
-    slide.addText(/^#/.test(head) ? head.replace(/^#+\s*/, '') : title, { x: 0.5, y: 0.3, w: 9, h: 0.9, fontSize: 28, bold: true })
-    const lines = (/^#/.test(head) ? rest : [head, ...rest]).map((l) => l.replace(/^\s*[-*]\s+|\*\*/g, '')).filter((l) => l.trim())
+    slide.addText(head.startsWith('#') ? head.replace(/^#+\s*/, '') : title, { x: 0.5, y: 0.3, w: 9, h: 0.9, fontSize: 28, bold: true })
+    const lines = (head.startsWith('#') ? rest : [head, ...rest]).map((l) => l.replace(/^\s*[-*]\s+|\*\*/g, '')).filter((l) => l.trim())
     if (lines.length) slide.addText(lines.join('\n'), { x: 0.5, y: 1.4, w: 9, h: 3.8, fontSize: 16, valign: 'top' })
   }
   return (await deck.write({ outputType: 'nodebuffer' })) as Buffer

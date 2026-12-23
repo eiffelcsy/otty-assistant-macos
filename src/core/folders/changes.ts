@@ -417,8 +417,10 @@ export async function prune(disk: Disk, now = Date.now(), limit = KEEP_BYTES): P
   const used = new Set<string>()
   const batches = new Map<string, ChangeRow[]>()
   for (const r of rows) batches.set(batchOf(r.id), [...(batches.get(batchOf(r.id)) ?? []), r])
+  const newest = [...batches.values()].at(-1)
   for (const batch of batches.values()) {
-    if (batch[0].at >= now - KEEP_MS && total <= limit) {
+    // The one just made stays whatever its size, so its Undo never vanishes as it's offered.
+    if (batch[0].at >= now - KEEP_MS && (total <= limit || batch === newest)) {
       for (const r of batch) if (r.kept) used.add(r.kept)
       continue
     }
