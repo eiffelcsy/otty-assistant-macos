@@ -26,7 +26,7 @@ function store(): JobStore {
 const jobService = () => getStored().bestModel ?? getStored()
 const jobProfile = () => profileFor(jobService().baseUrl, jobService().apiFormat)
 
-export function createRunner(onChange: (news: boolean) => void, overCap: () => MonthlyCap | null, deliver?: RunnerDeps['deliver'], scheduler?: Scheduler): JobRunner {
+export function createRunner(onChange: (news: boolean) => void, overCap: () => MonthlyCap | null, deliver?: RunnerDeps['deliver'], scheduler?: Scheduler, plan?: RunnerDeps['plan']): JobRunner {
   return new JobRunner({
     store,
     provider: activeProvider,
@@ -44,6 +44,7 @@ export function createRunner(onChange: (news: boolean) => void, overCap: () => M
       if (getStored().rememberChats) await chatStore().write(thread)
     },
     deliver,
+    plan,
     onChange
   })
 }

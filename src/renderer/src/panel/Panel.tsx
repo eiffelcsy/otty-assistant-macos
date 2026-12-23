@@ -31,6 +31,7 @@ import { Onboarding } from './Onboarding'
 import { Settings, type SectionId } from './settings/Settings'
 import { Notebook } from './Notebook'
 import { Home } from '../home/Home'
+import { Plans } from '../plans/Plans'
 import { Frame, useWidth, type Place } from '../frame/Frame'
 import { bandFor, columns } from '../frame/bands'
 import { Calendar } from '../calendar/Calendar'
@@ -39,8 +40,8 @@ import { DocPage } from '../docs/DocPage'
 import { DocsContext } from '../docs/context'
 import { loadSides, saveSides, toggleSides, type Sides } from '../frame/sides'
 
-type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'doc'
-const VIEWS: readonly View[] = ['home', 'chat', 'settings', 'onboarding', 'history', 'logbook', 'notebook', 'calendar', 'pouch']
+type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'plans' | 'pouch' | 'doc'
+const VIEWS: readonly View[] = ['home', 'chat', 'settings', 'onboarding', 'history', 'logbook', 'notebook', 'calendar', 'plans', 'pouch']
 /** The screen this window showed before Refresh Otty reloaded it (sessionStorage lasts a reload, not a quit). */
 const SHOWN_KEY = 'otty.shown'
 function shownBefore(): View {
@@ -118,6 +119,7 @@ const TITLES: Partial<Record<string, string>> = {
   settings: 'Settings',
   notebook: 'Notebook',
   calendar: 'Calendar',
+  plans: 'Plans',
   pouch: 'Pouch'
 }
 
@@ -240,12 +242,15 @@ export function Panel() {
     setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 0)
   }
   const scrollRef = useRef<HTMLDivElement>(null)
+  /** The goal open in Plans (D-110). */
+  const [goalId, setGoalId] = useState<string | null>(null)
 
   /** A root screen, from the screen menu, the nav or ⌘1–⌘4: nothing to go back to. */
   const go = (to: Place) => {
     const v: View = to === 'chats' ? 'history' : to
     if (v === 'settings') setSettingsAt(null)
     if (v === 'logbook') setLogView('all')
+    if (v === 'plans') setGoalId(null)
     // Chats is a page over the chat, so Back returns to the chat.
     setStack(v === 'history' ? ['chat'] : [])
     setView(v)
@@ -258,6 +263,7 @@ export function Panel() {
   }
   const back = () => {
     if (view === 'settings' && settingsAt) return setSettingsAt(null)
+    if (view === 'plans' && goalId) return setGoalId(null)
     setView(stack.at(-1) ?? 'chat')
     setStack(stack.slice(0, -1))
   }
@@ -419,6 +425,10 @@ export function Panel() {
       window.otty.onPanelOpen((p: PanelOpenPayload) => {
         if (p.notice === 'open-settings') return navRef.current.go('settings')
         if (p.notice === 'open-activity') return navRef.current.go('logbook')
+        if (p.notice?.startsWith('open-plans:')) {
+          navRef.current.go('plans')
+          return setGoalId(p.notice.slice('open-plans:'.length) || null)
+        }
         if (p.notice?.startsWith('open-work:')) return void window.otty.openWork(p.notice.slice('open-work:'.length)).then(() => navRef.current.go('chat'))
         if (p.notice === 'open-memory') return navRef.current.go('notebook')
         // The words go in the chat's box.
@@ -446,7 +456,7 @@ export function Panel() {
       // The frame's keys (Spec 05): ⌘1–⌘4 screens, ⌘, Settings, ⌘N new chat, ⌘[ back, ⌃⌘S the sidebar, F6 the columns.
       const nav = navRef.current
       if (e.metaKey && !e.shiftKey && !e.altKey && settingsRef.current?.onboarded) {
-        const to = ({ '1': 'home', '2': 'chat', '3': 'logbook', '4': 'notebook', '5': 'calendar', '6': 'pouch', ',': 'settings' } as const)[e.key as '1']
+        const to = ({ '1': 'home', '2': 'chat', '3': 'logbook', '4': 'notebook', '5': 'calendar', '6': 'pouch', '7': 'plans', ',': 'settings' } as const)[e.key as '1']
         if (to && !e.ctrlKey) {
           e.preventDefault()
           return nav.go(to)
@@ -726,8 +736,8 @@ export function Panel() {
   // Chats is a column beside the chat when there's room, and a page over it when there isn't.
   const shown = view === 'history' && chatsAsColumn ? 'chat' : view
   const place: Place = shown === 'history' ? 'chats' : shown === 'doc' ? 'pouch' : shown
-  const pushed = stack.length > 0 && shown !== 'chat'
-  const title = shown === 'chat' ? (messages.length ? 'Chat' : 'New chat') : shown === 'doc' ? t('Document') : TITLES[shown]!
+  const pushed = (stack.length > 0 && shown !== 'chat') || (shown === 'plans' && goalId !== null)
+  const title = shown === 'chat' ? (messages.length ? 'Chat' : 'New chat') : shown === 'doc' ? t('Document') : shown === 'plans' ? t('Plans') : TITLES[shown]!
   const onChat = shown === 'chat' && messages.length > 0
   const learnOff = onChat && settings.learn && !learn
   const toggleLearn = () => void window.otty.setChatLearn(!learn)
@@ -988,6 +998,9 @@ export function Panel() {
             {shown === 'logbook' && (
               <Logbook key={`${logView}:${logEntry ?? ''}`} startView={logView} startEntry={logEntry} onOpenChat={(id) => void (id ? window.otty.openChat(id) : Promise.resolve()).then(() => go('chat'))} />
             )}
+            {shown === 'plans' && (
+              <Plans goalId={goalId} onGoal={setGoalId} onOpenChat={(id) => void window.otty.openChat(id).then(() => go('chat'))} />
+            )}
             {shown === 'history' && <History onOpen={() => go('chat')} focusSearch={searchFocus} keep={settings.keepChats} />}
             {shown === 'home' && (
               <div className="frame__screen">
@@ -1010,6 +1023,10 @@ export function Panel() {
                   onWidgets={(w) => void window.otty.setSetting('homeWidgets', w).then((s) => s && setSettings(s))}
                   onAsk={(text) => void askFromHome(text)}
                   onOpenCalendar={() => go('calendar')}
+                  onOpenPlans={(id) => {
+                    go('plans')
+                    setGoalId(id ?? null)
+                  }}
                   onPractise={() => {
                     setPractise(true)
                     push('notebook')

@@ -76,6 +76,8 @@ export interface RunnerDeps {
   onChange(news: boolean): void
   /** True while the user has paused everything. Saved, so a restart doesn't quietly undo it. */
   held?(): boolean
+  /** D-110: a run of a recipe or of a goal's step (`seriesId`) hands its report over. Null: it isn't one. */
+  plan?: { finished(job: Job, report: string): Promise<{ thread?: string } | null>; failed(job: Job): void }
   /** The user pressed "Always for this site" (`policy.ts`). */
   granted?: PolicyRun['granted']
   /** The month's limit, when it has been reached (D-33). Work Otty starts by itself then waits for a yes. */
@@ -99,6 +101,8 @@ export interface NewJob {
   cause?: number
   /** A deep look (ROADMAP 4.6). */
   deep?: boolean
+  /** The recipe or goal step this is a run of (D-110). */
+  seriesId?: string
 }
 
 /** Started this long after it was due, it counts as late. */
@@ -249,6 +253,7 @@ export class JobRunner {
       id,
       ...(cause !== undefined ? { cause } : {}),
       ...(req.scope ? { scope: req.scope } : req.deep ? { scope: { ...PUBLIC_SCOPE, limits: DEEP } } : {}),
+      ...(req.seriesId ? { seriesId: req.seriesId } : {}),
       title: req.title,
       brief: req.brief,
       status: 'queued',
@@ -833,9 +838,10 @@ export class JobRunner {
     // Stopped, paused or asleep while it was being checked: the report is in the steps, so it's checked again later.
     if (run.abort.signal.aborted) return this.afterInterrupt(job, run)
     // A run of a series has no card in a chat, so its report stays a chat of its own, as does one whose chat is gone.
-    const inChat = Boolean(job.sourceThread && !job.seriesId && (await this.deliverTo(job, report)))
-    const resultThread = inChat ? job.sourceThread! : await this.saveReport(job, report)
-    await this.change(job, { status: 'done', resultThread, partial: supervisor.reached !== null, waitUrl: null })
+    const mine = job.seriesId ? await this.deps.plan?.finished(job, report) : null
+    const inChat = Boolean(!mine && job.sourceThread && !job.seriesId && (await this.deliverTo(job, report)))
+    const resultThread = mine ? mine.thread : inChat ? job.sourceThread! : await this.saveReport(job, report)
+    await this.change(job, { status: 'done', ...(resultThread ? { resultThread } : {}), partial: supervisor.reached !== null, waitUrl: null })
     count('jobs')
     await this.store.clearSteps(job.id)
     for (const part of await this.partsOf(job.id)) await this.store.clearSteps(part.id)
@@ -860,6 +866,7 @@ export class JobRunner {
     // The steps stay, so "Try again" carries on from the last one instead of paying for them twice.
     await this.change(job, { status: 'failed', error, waitUrl: null, ...(resultThread ? { resultThread, partial: true } : {}) })
     if (!job.parentId) await this.stopParts(job.id)
+    if (job.seriesId && error !== STOPPED) this.deps.plan?.failed(job)
     this.deps.onChange(!job.parentId)
   }
 

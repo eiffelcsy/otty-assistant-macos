@@ -55,6 +55,7 @@ export const AREAS = [
   [['src/core/home/**', 'src/renderer/src/home/**', 'src/shared/homeWidgets.ts'], ['home', 'flow', 'quiet']],
   [['src/core/jobs/**', 'src/core/check/**', 'src/core/runs/**', 'src/core/tools/delegate.ts', 'src/shared/repeat.ts', 'src/shared/cap.ts'], ['engine', 'jobs', 'schedule', 'logbook', 'activity', 'long', 'home', 'work', 'research']],
   [['src/core/attention/**', 'src/core/day.ts', 'src/core/nudge.ts', 'src/core/ownWords.ts', 'src/shared/moment.ts', 'src/shared/awake.ts', 'src/main/awake.ts', 'src/main/moment.ts'], ['day', 'nudge', 'home', 'ruleOfTwo']],
+  [['src/core/recipes/**', 'src/core/goals/**', 'src/core/plans/**', 'src/core/chat/plans.ts', 'src/core/tools/plans.ts', 'src/renderer/src/plans/**', 'src/renderer/src/components/PlanCards.tsx', 'src/main/ipc/plans.ts'], ['plans', 'home', 'logbook']],
   [['src/core/connections/**', 'src/main/ipc/connections.ts', 'src/renderer/src/components/ConnectForm.tsx', 'src/shared/connectionDraft.ts', 'tools/otty-calendar/**'], ['connections', 'calendar', 'connect']],
   [['src/main/files/**', 'src/core/files/**', 'src/main/ocr.ts', 'src/renderer/src/components/FileChips.tsx', 'src/renderer/src/lib/useAttachments.ts'], ['files', 'office', 'keys']],
   [['src/core/folders/**', 'src/core/chat/folders.ts', 'src/core/tools/folders.ts', 'src/main/folders.ts', 'src/main/ipc/folders.ts', 'src/main/fileChanges.ts', 'src/renderer/src/panel/settings/Folders.tsx'], ['folders']],

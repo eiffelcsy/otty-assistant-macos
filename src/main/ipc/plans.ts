@@ -1,0 +1,39 @@
+import { cleanGoal, dayAt } from '../../core/goals/clean'
+import { ready } from '../../core/recipes/ready'
+import { validTime } from '../../shared/plans'
+import { chat, goals, plans, recipes } from '../core'
+import { handle } from './check'
+
+// D-110: the Plans screen. Windows send ids and form fields; recipes and goals check them.
+export function registerPlans(): void {
+  handle('plans:get', () => plans())
+  handle('plans:new-recipe', (_e, form: unknown) => {
+    const draft = ready(form)
+    return Boolean(draft && recipes.add(draft))
+  })
+  handle('plans:recipe', async (_e, id: string, action: 'on' | 'off' | 'run' | 'remove' | 'time', time?: string) => {
+    if (action === 'on' || action === 'off') recipes.turn(id, action === 'on')
+    else if (action === 'run') await recipes.runNow(id)
+    else if (action === 'remove') recipes.remove(id)
+    else if (validTime(time)) recipes.setTime(id, time)
+    return plans()
+  })
+  handle('plans:new-goal', (_e, form: unknown) => {
+    const draft = cleanGoal(form)
+    return draft ? goals.add(draft).id : null
+  })
+  handle('plans:goal', (_e, id: string, action: 'pause' | 'resume' | 'done' | 'drop' | 'add', step?: { title?: unknown; due?: unknown }) => {
+    if (action === 'add') {
+      if (typeof step?.title === 'string') goals.addStep(id, step.title, typeof step.due === 'string' ? step.due : undefined)
+    } else goals.setState(id, ({ pause: 'paused', resume: 'active', done: 'done', drop: 'dropped' } as const)[action])
+    return plans()
+  })
+  handle('plans:step', async (_e, id: string, action: 'tick' | 'untick' | 'remove' | 'date' | 'otty', date?: string) => {
+    if (action === 'tick' || action === 'untick') goals.tickStep(id, action === 'tick')
+    else if (action === 'remove') goals.removeStep(id)
+    else if (action === 'otty') await goals.startStep(id)
+    else goals.dateStep(id, dayAt(date))
+    return plans()
+  })
+  handle('chat:edit-card', (_e, confirmId: string, edit: { time?: unknown; goal?: unknown }) => chat.editCard(confirmId, edit))
+}

@@ -37,6 +37,7 @@ export const folders: Record<string, string> = {
   'Folders': '資料夾',
   'Something went wrong. Try again.': '出了點問題，請再試一次。',
   'in {place}': '位於 {place}',
+  'in your home folder': '位於個人專屬檔案夾',
   'What Otty may do in {name}': 'Otty 在「{name}」可以做甚麼',
   'Look only': '只可查看',
   'Look and change': '可查看及更改',

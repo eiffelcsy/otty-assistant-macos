@@ -37,6 +37,7 @@ async function connectedFor(from: number, to: number): Promise<Connected> {
       allDay: e.allDay,
       source: e.source,
       calendar: e.calendar,
+      ...(e.others ? { others: e.others } : {}),
       readOnly: true
     }))
     const got: Connected = { items, ...(r.failures.length ? { note: r.failures.join(' ') } : {}), expires: Date.now() + TTL }

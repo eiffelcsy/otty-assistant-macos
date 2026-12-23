@@ -56,6 +56,9 @@ import { offerJob, planEvent } from './chat/offers'
 import { answerMismatch } from './check/answer'
 import { askFolder, changeFiles, disk, undoFiles } from './chat/folders'
 import type { FileChanges } from './folders/changes'
+import { planTools, undoPlan, type PlanEngines } from './chat/plans'
+import { cleanGoal } from './goals/clean'
+import { validTime } from '../shared/plans'
 import { docTurn, editDocument, undoDocument, type DocAsk } from './chat/docs'
 import { sheetTables } from './chat/sheetDocs'
 import { numbersIn } from '../shared/docs/sheet'
@@ -81,7 +84,7 @@ interface LiveTurn {
   /** The confirm card on show, so coming back to the chat shows it again. */
   asking?: { confirmId: string; card: ConfirmCard }
   /** The receipt of a card just allowed, which gets its Undo once the tool says how (D-60). */
-  undoable?: { at: number; kind: 'reminder' | 'job' | 'event' | 'link' | 'files'; open?: MailApp }
+  undoable?: { at: number; kind: 'reminder' | 'job' | 'event' | 'link' | 'files' | 'recipe' | 'goal'; open?: MailApp }
   /** The user pressed Stop, as opposed to the turn giving way to a new question. */
   stopped?: boolean
 }
@@ -107,6 +110,10 @@ export interface JobRequest {
 }
 
 export interface SessionHooks {
+  /** D-110: recipes and goals. Left out, the chat can't make them. */
+  plans?: PlanEngines
+  /** A question typed or a quick action, for "Otty could do this for you". */
+  onAsked?(typed: string, action?: string): void
   /** An answer started or ended. `unseen` means it finished in a chat that isn't on show. */
   onTurn?(unseen: boolean): void
   /** Starts a job. The user has already agreed. Resolves to words for the model, if it couldn't start. */
@@ -480,6 +487,19 @@ export class ChatSession {
     }
   }
 
+  /** D-110: the time or the steps as the user left them on a waiting card. The tool reads them from the same card. */
+  editCard(confirmId: string, edit: { time?: unknown; goal?: unknown }): boolean {
+    for (const turn of this.live.values()) {
+      const card = turn.asking?.confirmId === confirmId ? turn.asking.card : null
+      if (!card) continue
+      if (card.plan?.time !== undefined && validTime(edit.time)) card.plan.time = edit.time
+      const goal = card.goal && cleanGoal(edit.goal)
+      if (goal) card.goal = goal
+      return true
+    }
+    return false
+  }
+
   /** `text` is what the user sees; a quick action swaps in its own prompt for the model. */
   send(
     rawText: string,
@@ -677,6 +697,7 @@ export class ChatSession {
     }
     // Habits were counted the first time.
     if (!resend) this.noticeHabits(thread, turn, answer)
+    if (!resend && this.learns(thread)) this.hooks.onAsked?.(turn.typed, turn.action)
 
     // What came in from outside this turn, so that nothing in it can become a memory.
     const outside = resend ? resend.outside : [capturedText(captures), ...files.map((f) => f.text), doc?.content ?? ''].join('\n')
@@ -768,6 +789,21 @@ export class ChatSession {
               }
             : {}),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),
+          ...(this.hooks.plans
+            ? {
+                plans: planTools({
+                  plans: this.hooks.plans,
+                  confirm: offers.confirm,
+                  taint,
+                  chatId: thread.id,
+                  history: thread.history,
+                  receipt: (receipt) => {
+                    const at = (answer.receipts = [...(answer.receipts ?? []), receipt]).length - 1
+                    this.tell(thread, { type: 'receipt', id, at, receipt })
+                  }
+                })
+              }
+            : {}),
           ...(docs ? { editDocument: (args: Record<string, unknown>) => editDocument({ store: docs, thread, answer, tell: offers.tell, seen: doc, tables: this.chatTables(thread.id), known: () => this.knownNumbers(thread) }, args) } : {}),
           learn: {
             remember: (args) => learning(() => remember(this.deps.memory(), args, heard, place)),
@@ -898,7 +934,7 @@ export class ChatSession {
         if (site && allowed && !this.sites.has(site)) this.sites.set(site, 'yes')
         const receipt = receiptFor(card, allowed, keep ? 'always from now on' : why)
         const at = (turn.answer.receipts = [...(turn.answer.receipts ?? []), receipt]).length - 1
-        const kind = card.kind === 'write' ? 'link' : card.kind === 'reminder' || card.kind === 'job' || card.kind === 'event' || card.kind === 'files' ? card.kind : null
+        const kind = card.kind === 'write' ? 'link' : card.kind === 'reminder' || card.kind === 'job' || card.kind === 'event' || card.kind === 'files' || card.kind === 'recipe' ? card.kind : card.kind === 'goal' || card.kind === 'goal-change' ? 'goal' : null
         turn.undoable = allowed && kind ? { at, kind, open: card.mail } : undefined
         this.tell(turn.thread, { type: 'receipt', id: turn.answerId, at, receipt })
         resolve(allowed)
@@ -920,10 +956,10 @@ export class ChatSession {
   }
 
   /**
-   * Takes back a reminder, look-up, event, document, change through a connection or file changes. False when it
+   * Takes back a reminder, look-up, event, document, change through a connection, file changes, recipe or goal. False when it
    * couldn't; `say` gets the words for what was left alone, such as something changed since.
    */
-  private async takeBack(kind: 'reminder' | 'job' | 'event' | 'doc' | 'link' | 'files', ref: string, say: (line: string) => void = () => {}): Promise<boolean> {
+  private async takeBack(kind: 'reminder' | 'job' | 'event' | 'doc' | 'link' | 'files' | 'recipe' | 'goal', ref: string, say: (line: string) => void = () => {}): Promise<boolean> {
     if (kind === 'link') {
       try {
         const back = await undoLink(ref)
@@ -940,6 +976,7 @@ export class ChatSession {
       if (said) say(said)
       return ok
     }
+    if (kind === 'recipe' || kind === 'goal') return this.hooks.plans ? undoPlan(this.hooks.plans, kind, ref) : false
     if (kind === 'doc') {
       const docs = this.deps.docs?.()
       return docs ? undoDocument(docs, ref) : false

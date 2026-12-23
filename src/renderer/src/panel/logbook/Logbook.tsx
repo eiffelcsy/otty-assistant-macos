@@ -13,6 +13,11 @@ const jobId = (id: string) => id.slice(id.indexOf(':') + 1)
 /** Runs one press, by kind, with the entry it belongs to. */
 async function press(kind: LogControl['kind'], id: string, onOpenChat: (chatId: string) => void, chatId?: string): Promise<void> {
   const job = jobId(id)
+  // D-110: a recipe Otty stopped.
+  if (id.startsWith('recipe:')) {
+    await window.otty.recipeAction(job, kind === 'remove' ? 'remove' : 'on')
+    return
+  }
   switch (kind) {
     case 'allow':
     case 'deny':
@@ -36,6 +41,7 @@ async function press(kind: LogControl['kind'], id: string, onOpenChat: (chatId: 
       if (chatId) return onOpenChat(chatId)
       return
     case 'decide':
+    case 'remove':
       return
   }
 }

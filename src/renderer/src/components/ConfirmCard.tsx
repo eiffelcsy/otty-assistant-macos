@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'r
 import type { ConfirmCard as Card, Receipt, Unusual } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { Icon } from './Icon'
+import { GoalEdit, RecipeLines } from './PlanCards'
 
 // Confirm cards and the receipts they leave (D-60, docs/design/specs/01-decisions.md). Main sends each card already
 // split into its parts; this only lays them out. A card can't be approved by a stray click: its buttons ignore the
@@ -14,9 +15,9 @@ const WAITING_MS = 10 * 60_000
 /** Coming back to a card older than this draws one slow ring around it. */
 const RING_MS = 60_000
 
-const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit', files: 'folder', folder: 'folder' }
+const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit', files: 'folder', folder: 'folder', recipe: 'arrows-repeat', goal: 'bullseye', 'goal-change': 'bullseye' }
 
-const UNUSUAL: Record<Exclude<Unusual, 'files' | 'from-mail'>, string> = {
+const UNUSUAL: Record<Exclude<Unusual, 'files' | 'from-mail' | 'page'>, string> = {
   alphabet: 'This address uses letters from another alphabet.',
   http: 'This page isn’t private: anyone on your network could see it.',
   private: 'These words leave your Mac. Check they don’t include anything private.',
@@ -25,7 +26,7 @@ const UNUSUAL: Record<Exclude<Unusual, 'files' | 'from-mail'>, string> = {
 
 /** Said when the card is drawn, so it's in the app's language. */
 const unusualWords = (why: Unusual): string =>
-  why === 'from-mail' ? t('This address came from an email, not from you.') : why === 'files' ? t('Some files are replaced or go to the Trash. You can undo it.') : UNUSUAL[why]
+  why === 'from-mail' ? t('This address came from an email, not from you.') : why === 'files' ? t('Some files are replaced or go to the Trash. You can undo it.') : why === 'page' ? t('This came from a page, not from you.') : UNUSUAL[why]
 
 /** True once the element has been at least half visible for ARM_MS. Without an observer (tests), it counts from now. */
 function useArmed(el: React.RefObject<HTMLElement | null>): boolean {
@@ -105,7 +106,7 @@ function Files({ card }: { card: Card }) {
   )
 }
 
-function Detail({ card }: { card: Card }) {
+function Detail({ card, confirmId }: { card: Card; confirmId: string }) {
   switch (card.kind) {
     case 'files':
       return <Files card={card} />
@@ -156,6 +157,26 @@ function Detail({ card }: { card: Card }) {
         <>
           <div className="ask__host">{card.item}</div>
           {card.when && <div className="ask__meta">{card.when}</div>}
+        </>
+      )
+    case 'recipe':
+      return (
+        <>
+          <div className="ask__host">{card.item}</div>
+          {card.plan && <RecipeLines confirmId={confirmId} plan={card.plan} />}
+        </>
+      )
+    case 'goal':
+      return card.goal ? <GoalEdit confirmId={confirmId} goal={card.goal} /> : null
+    case 'goal-change':
+      return (
+        <>
+          <div className="ask__host">{card.item}</div>
+          {card.changes?.map((c, i) => (
+            <div key={i} className="ask__sub">
+              {c}
+            </div>
+          ))}
         </>
       )
     case 'job':
@@ -274,7 +295,7 @@ export function ConfirmCard({
           {titleAfter}
         </div>
         <div className="ask__detail">
-          <Detail card={card} />
+          <Detail card={card} confirmId={confirmId} />
           {detailAfter}
         </div>
         {card.unusual && (

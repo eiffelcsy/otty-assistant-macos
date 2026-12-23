@@ -42,7 +42,7 @@ export const connect: Record<string, string> = {
   'Remove the reminder “{title}”': '移除提醒「{title}」',
   'Tick off this reminder?': '把這個提醒標記為完成？',
   'Tick it off': '標記完成',
-  'Ticked off': '已完成',
+  'Ticked off': '已剔除',
   'Untick “{title}”': '把「{title}」改回未完成',
   'Add a page to Notion?': '在 Notion 新增頁面？',
   'Add this to your Notion page?': '加到你的 Notion 頁面？',

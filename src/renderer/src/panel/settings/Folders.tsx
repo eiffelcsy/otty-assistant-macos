@@ -31,7 +31,7 @@ export function Folders() {
             <Icon name="folder" className="set-row__glyph" />
             <span className="set-row__text">
               <span className="set-row__title">{f.name}</span>
-              <span className="set-row__desc">{t('in {place}', { place: f.where })}</span>
+              <span className="set-row__desc">{f.where === '~' ? t('in your home folder') : t('in {place}', { place: f.where.replace(/^~\//, '').replace(/\//g, ' › ') })}</span>
             </span>
             <span className="popup folder-row__mode">
               <select aria-label={t('What Otty may do in {name}', { name: f.name })} value={f.change ? 'change' : 'look'} onChange={(e) => void window.otty.setFolderChange(f.id, e.target.value === 'change').then(setFolders, failed)}>

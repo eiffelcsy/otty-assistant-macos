@@ -4,6 +4,7 @@ import { wordDiff, type DiffPart } from '../shared/diff'
 import type { ConfirmCard, FileLine, Receipt } from '../shared/types'
 import type { Plan, Step } from './folders/changes'
 import { describeWhen } from '../shared/when'
+import type { GoalDraft, RecipeCardLines } from '../shared/plans'
 
 // Confirm cards and their receipts (D-60). Main splits what a tool will do into the card's parts, so the host shown is
 // the host the tool then reaches, and decides what makes a card unusual. The model never chooses either.
@@ -63,7 +64,20 @@ export function pictureCard(service: string, description: string): ConfirmCard {
   return { kind: 'use', title: `Send this to ${service}?`, yes: 'Make it', service, item: 'A description for a picture', query: cut(description, 500), unusual: 'private' }
 }
 
-const DONE: Record<Exclude<ConfirmCard['kind'], 'files' | 'folder' | 'write'>, string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar' }
+/** D-110: what a recipe will do, in lines chosen in code. `from`: what has made its words worth checking. */
+export function recipeCard(title: string, plan: RecipeCardLines, from?: 'page' | 'private'): ConfirmCard {
+  return { kind: 'recipe', title: t('Set this up?'), yes: t('Start it'), item: cut(title, 60), plan, ...(from ? { unusual: from } : {}) }
+}
+
+export function goalCard(goal: GoalDraft, from?: 'page'): ConfirmCard {
+  return { kind: 'goal', title: t('Plan this?'), yes: t('Start'), item: goal.title, goal, ...(from ? { unusual: from } : {}) }
+}
+
+export function goalChangeCard(goal: string, changes: string[]): ConfirmCard {
+  return { kind: 'goal-change', title: t('Change this goal?'), yes: t('Change it'), item: goal, changes }
+}
+
+const DONE: Record<Exclude<ConfirmCard['kind'], 'files' | 'folder' | 'write'>, string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar', recipe: 'Set up', goal: 'Planned', 'goal-change': 'Changed' }
 
 /** A tool of a connection of the user's own, or a built-in that sends words out (D-54). `reads`: a read, not a change. */
 export function connectionCard(service: string, item: string, args: string, reads = false): ConfirmCard {

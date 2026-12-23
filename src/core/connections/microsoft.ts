@@ -35,14 +35,17 @@ const at = (when: any, allDay: boolean): number => {
 }
 
 export async function microsoftEvents(auth: Auth, from: number, to: number): Promise<CalendarEvent[]> {
-  const q = new URLSearchParams({ startDateTime: new Date(from).toISOString(), endDateTime: new Date(to).toISOString(), $top: '100', $select: 'id,subject,start,end,isAllDay,location,isCancelled' })
+  const q = new URLSearchParams({ startDateTime: new Date(from).toISOString(), endDateTime: new Date(to).toISOString(), $top: '100', $select: 'id,subject,start,end,isAllDay,location,isCancelled,attendees,isOrganizer' })
   const data = await json('Microsoft', `${API}/calendarView?${q}`, { auth, headers: UTC })
   return (Array.isArray(data?.value) ? data.value : []).flatMap((e: any) => {
     const start = at(e?.start, Boolean(e?.isAllDay))
     const end = at(e?.end, Boolean(e?.isAllDay))
     if (e?.isCancelled || Number.isNaN(start) || Number.isNaN(end)) return []
     const location = clean(e.location?.displayName, 200)
-    return [{ title: clean(e.subject, 200) || '(No title)', start, end, allDay: Boolean(e.isAllDay), ...(location ? { location } : {}), calendar: 'Outlook', source: 'Outlook Calendar' as const, ref: `microsoft:${e.id}` }]
+    // Only how many others: never who. The user is listed among them when someone else set it up.
+    const listed = (Array.isArray(e.attendees) ? e.attendees : []).filter((a: any) => a?.type !== 'resource').length
+    const others = e.isOrganizer === false ? Math.max(listed, 1) : listed
+    return [{ title: clean(e.subject, 200) || '(No title)', start, end, allDay: Boolean(e.isAllDay), ...(location ? { location } : {}), ...(others ? { others } : {}), calendar: 'Outlook', source: 'Outlook Calendar' as const, ref: `microsoft:${e.id}` }]
   })
 }
 

@@ -218,6 +218,7 @@ export function jobSecond(job: Job, now: number): string {
 export function jobWhy(job: Job, chat: string | undefined, now: number): string {
   if (job.status === 'waiting') return `Your look-up “${job.title}” found this page and needs your OK to read it.`
   if (job.status === 'paused' && job.error) return job.error
+  if (job.scope) return 'Something you asked Otty to do for you. It changes nothing.'
   if (job.seriesId || job.repeat) return 'A regular check you set up on a card. It reads public pages and changes nothing.'
   if (job.dueAt && job.status === 'scheduled') return `You asked for this on a card${chat ? ` in “${chat}”` : ''}. It looks ${describeWhen(job.dueAt, now)}.`
   return `You asked for this on a card${chat ? ` in “${chat}”` : ''}. It reads public pages and changes nothing.`

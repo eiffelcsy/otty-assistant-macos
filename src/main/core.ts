@@ -1,11 +1,10 @@
 import { againBrief, canRefresh, searchPouch, settleFresh } from '../core/pouch'
 import { resolveLanguage } from '../core/language'
 import type { PouchItem } from '../shared/types'
-import { t } from '../shared/i18n'
 import { app, powerMonitor, screen, shell } from 'electron'
 import { randomUUID } from 'crypto'
 import { join } from 'path'
-import type { ActivityItem, Capture, Grant } from '../shared/types'
+import type { ActivityItem, AnswerLanguage, Capture, Grant } from '../shared/types'
 import * as settings from '../core/settings'
 import { macSettings } from './settingsOnMac'
 import { captureWholeScreen, withWindowsHidden } from './capture'
@@ -45,6 +44,18 @@ import { canvasDeadlines, connected, setOttyCalendar } from '../core/connections
 import { capStatus } from '../shared/cap'
 import { retentionCutoff } from '../core/store/retention'
 import { signalOtty } from './mood'
+import { createGoals } from '../core/goals/review'
+import { SqliteGoals, MemoryGoals } from '../core/goals/store'
+import { createRecipes } from '../core/recipes/run'
+import { MemoryRecipes, SqliteRecipes, type RecipeStore } from '../core/recipes/store'
+import { askKey, countAsk, suggestion } from '../core/recipes/suggest'
+import { plansPage } from '../core/plans/page'
+import { readPageFromMac } from '../core/pageReader'
+import { onSites } from '../core/runs/scope'
+import { maskSecrets } from '../shared/secrets'
+import { LOOKUP_PLACES } from '../shared/services'
+import { t, uiLanguage } from '../shared/i18n'
+import type { Thread } from '../core/store'
 import { askFromPool, busyAsking, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
 import { morningLine, reportLine } from '../core/say'
 import { createDoor } from '../core/attention'
@@ -62,7 +73,7 @@ import type { HomeSources } from '../core/home'
 import type { HomeWidget } from '../shared/homeWidgets'
 import type { CalendarItem } from '../shared/types'
 import { serviceAt, serviceById } from '../shared/services'
-import { getPanel, sayLineNow, shownWindows } from './windows'
+import { getPanel, openPanel, sayLineNow, shownWindows } from './windows'
 import { refreshAll } from '../core/connections'
 import { setCalendarHelper } from '../core/connections/apple'
 import { setOpener } from '../core/connections/oauth'
@@ -261,6 +272,8 @@ export async function homeSources(): Promise<HomeSources> {
   return {
     ...base,
     events: await todaysEvents(base.now),
+    goals: goals.list(),
+    briefs: recipes.briefs().map((b) => ({ id: b.id, heading: b.heading, lines: b.lines, ...(b.chatId ? { chatId: b.chatId } : {}) })),
     remembered: s.rememberChats,
     webOff: activeProfile().web === 'off',
     service: serviceById(serviceAt(s.baseUrl)).label,
@@ -311,7 +324,10 @@ export async function logbookSources(): Promise<LogSources> {
     changes: ledger().list(),
     tooOld: (batch) => !fileChanges().list(batch).length,
     chats,
-    cards: chat.asking()
+    cards: chat.asking(),
+    stopped: recipeStore()
+      .list()
+      .flatMap((r) => (r.state === 'paused' && r.pausedWhy ? [{ id: r.id, title: r.title, why: t('It didn’t work three times, so Otty stopped it.'), at: r.updatedAt }] : []))
   }
 }
 
@@ -367,6 +383,11 @@ export function setGrant(tool: Grant['tool'], host: string, on: boolean): void {
 }
 
 export const chat = new ChatSession(forward, {
+  // Read on use: both are made just below.
+  get plans() {
+    return { recipes, goals }
+  },
+  onAsked: (typed, action) => offerRecipe(typed, action),
   onTurn: (unseen) => {
     recallSoon()
     void activityChanged(unseen)
@@ -387,7 +408,129 @@ export const jobs = createRunner((news) => void activityChanged(news), overCap, 
   const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
   if (delivered) speakWhenGood(job.sourceThread!, reportLine(job.title))
   return delivered
-}, scheduler)
+}, scheduler, {
+  finished: async (job, report) => (await recipes.finished(job, report)) ?? goals.finished(job, report),
+  failed: (job) => recipes.failed(job)
+})
+
+// D-110: recipes and goals. In `otty.db` whatever "Remember my chats" says; memory only if it fails.
+let savedPlans: { recipes: SqliteRecipes; goals: SqliteGoals } | null = null
+const unsavedPlans = { recipes: new MemoryRecipes(), goals: new MemoryGoals() }
+function planStores() {
+  try {
+    return (savedPlans ??= { recipes: new SqliteRecipes(database()), goals: new SqliteGoals(database()) })
+  } catch (err) {
+    console.error('Could not open plans', err)
+    return unsavedPlans
+  }
+}
+const recipeStore = (): RecipeStore => planStores().recipes
+
+function plansChanged(): void {
+  getPanel()?.webContents.send('plans:changed')
+  logged()
+}
+
+/** Adds to a chat, or makes one. What it holds came from elsewhere, so the chat is marked for both. */
+async function deliverTo(chatId: string | undefined, title: string, text: string): Promise<string | undefined> {
+  if (chatId && (await chat.deliverReport(chatId, randomUUID(), title, text, inLanguage()))) return chatId
+  if (!settings.getStored().rememberChats) return undefined
+  const at = Date.now()
+  const thread: Thread = {
+    id: randomUUID(),
+    title,
+    createdAt: at,
+    updatedAt: at,
+    messages: [
+      { id: randomUUID(), role: 'user', text: title, captures: [], app: null, language: inLanguage(), at },
+      { id: randomUUID(), role: 'assistant', text, tools: [], language: inLanguage(), at }
+    ],
+    history: [
+      { role: 'user', content: title },
+      { role: 'assistant', content: text }
+    ],
+    taint: { private: true, outside: true }
+  }
+  await chatStore().write(thread)
+  return thread.id
+}
+
+const paused = () => settings.getStored().workPaused
+const inLanguage = (): AnswerLanguage => (uiLanguage() === 'zh-Hant' ? 'zh-HK' : 'en')
+const webOff = () => activeProfile().web === 'off'
+
+export const recipes = createRecipes({
+  store: recipeStore,
+  jobs,
+  scheduler,
+  paused,
+  webOff,
+  overCap: () => overCap() !== null,
+  language: inLanguage,
+  readPage: async (url) => {
+    const { hostname, host } = new URL(url)
+    record({ kind: 'page', service: LOOKUP_PLACES.page, host, local: false, what: url })
+    const site = hostname.replace(/^www\./, '')
+    return maskSecrets(await readPageFromMac(url, undefined, undefined, (next) => onSites(next, [site]))).text
+  },
+  ask: async (prompt, title) => (await activeProvider({ kind: 'job', what: title }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens: 700 })).text,
+  events: async (from, to) => (await calendarRange(eventStore(), from, to)).items,
+  deliver: deliverTo,
+  propose: (docId, title, text) => {
+    const doc = docStore().get(docId)
+    return Boolean(doc && docStore().propose(docId, `${doc.body}\n\n## ${title}\n\n${text}`, title) !== undefined)
+  },
+  told: (chatId, title) => {
+    if (chatId) speakWhenGood(chatId, reportLine(title))
+  },
+  onChange: plansChanged
+})
+
+export const goals = createGoals({
+  store: () => planStores().goals,
+  jobs,
+  scheduler,
+  morning: () => settings.getStored().morningNote ?? '09:00',
+  paused,
+  language: inLanguage,
+  offer: (offering) => door.offer(offering),
+  ask: (question, answer, offered) => askFromPool(question, `${question.title}: ${question.detail}`, answer, offered),
+  open: (id) => openPanel({ context: null, notice: `open-plans:${id}` }, 'bubble'),
+  deliver: deliverTo,
+  onGoalDone: (goal) => sayLineNow(t('“{title}” is done. Nice one!', { title: goal.title })),
+  onChange: plansChanged
+})
+
+/** "Otty could do this for you", after the third time in a month. The words go in the message box, never sent. */
+function offerRecipe(typed: string, action?: string): void {
+  const key = askKey(typed, action)
+  if (!key || !typed) return
+  try {
+    if (countAsk(database(), key) < 3) return
+    const offering = suggestion(key, offers().ofKind('recipe'), Date.now(), (react) => {
+      askFromPool(
+        { title: t('Do this for you regularly?'), detail: t('You’ve asked this a few times lately'), answers: [t('Set it up')] },
+        t('Do this for you regularly?'),
+        (index) => {
+          if (index === null) return void react('later')
+          react('taken')
+          resetChat()
+          chat.setDraft(t('Do this for me regularly: {words}', { words: typed.slice(0, 300) }))
+          openPanel({ context: null }, 'bubble')
+        },
+        { why: [t('You’ve asked this a few times lately')], less: () => react('less') }
+      )
+      return true
+    })
+    if (offering) void door.offer(offering)
+  } catch (err) {
+    console.error('Could not count a question', err)
+  }
+}
+
+export async function plans() {
+  return plansPage({ now: Date.now(), goals: goals.list(), recipes: recipeStore().list(), jobs: await jobs.all(), runs: (id) => runs().log.forRun(id) })
+}
 
 /** D-105: the day from the connections, for Home and the morning note. */
 export const day = createDay({
@@ -496,6 +639,7 @@ export async function forgetAllChats(): Promise<void> {
     r.log.clear()
     r.costs.clear()
   }
+  recipes.forgetChats()
   forgetHidden()
   forgetFiles()
   forgetReplaced()
@@ -572,6 +716,8 @@ export function startServices(): void {
   void pruneFiles(disk(fileChanges())).catch((err) => console.error('Could not tidy kept copies', err))
   morning.check()
   nudge.check()
+  recipes.check()
+  goals.check()
   startIndexing(
     scheduler,
     () => settings.getStored().rememberChats,

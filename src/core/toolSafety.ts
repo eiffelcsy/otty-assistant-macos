@@ -83,7 +83,11 @@ export const SAFETY = {
   list_folder: row('private', true, false, 'nothing'),
   read_folder_file: row('private', true, false, 'nothing'),
   // One card for the whole batch, and Undo puts it back. Never deletes: the Trash, with a copy kept.
-  change_files: row('none', false, false, 'undoable', 'always')
+  change_files: row('none', false, false, 'undoable', 'always'),
+  // D-110: recipes and goals. Each is made or changed from a card; ticking a step the user says is done shows a line with Undo.
+  make_recipe: row('none', false, true, 'undoable', 'always'),
+  plan_goal: row('none', false, false, 'undoable', 'always'),
+  change_goal: row('none', false, false, 'undoable', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

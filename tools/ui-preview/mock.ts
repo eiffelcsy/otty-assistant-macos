@@ -1,3 +1,9 @@
+import { cardLines } from '../../src/core/plans/words'
+import { plansPage } from '../../src/core/plans/page'
+import { cleanDraft, stepsFor } from '../../src/core/recipes/clean'
+import { ready } from '../../src/core/recipes/ready'
+import type { Recipe } from '../../src/core/recipes/store'
+import type { Goal } from '../../src/core/goals/store'
 import type {
   ActivityItem,
   AnswerLanguage,
@@ -39,7 +45,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refresh|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -113,7 +119,14 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   'pouch-kinds': [900, 720],
   'pouch-filter': [900, 720],
   'pouch-refresh': [900, 720],
-  'phrasebook-compact': [360, 600]
+  'phrasebook-compact': [360, 600],
+  plans: [900, 720],
+  'plans-compact': [420, 720],
+  'plans-empty': [900, 720],
+  goal: [900, 720],
+  'goal-behind': [420, 720],
+  recipe: [900, 720],
+  'recipe-paused': [420, 720]
 }
 const size: [number, number] | undefined = FRAME_SIZES[scene]
 if (root && (q.get('w') || size)) root.style.width = `${Number(q.get('w') ?? size?.[0])}px`
@@ -210,7 +223,7 @@ const settings: PublicSettings = {
   quieted: scene === 'settings-you' ? { deadline: 1 } : {},
   keepAwake: false,
   languageSwitch: null,
-  homeWidgets: q.has('phrases') ? ['phrases'] : ['calendar', 'due', 'today', 'after', 'tiles']
+  homeWidgets: q.has('phrases') ? ['phrases'] : ['calendar', 'due', 'today', 'goals', 'after', 'tiles']
 }
 
 const app = { name: 'Safari', title: 'Pricing — Acme Cloud', url: 'https://acme.cloud/pricing' }
@@ -460,6 +473,30 @@ const memorySample: ChatMessage[] = [
   }
 ]
 
+// D-110: Plans, drawn by the real words in `core/plans`.
+const SAMPLE_WEEK = cleanDraft({ title: 'Monday prep', brief: 'Get me ready for the week, and check what nus.edu.sg says.', trigger: { kind: 'time', repeat: { every: 'week', day: 1 }, time: '08:00' }, needs: ['calendar', 'reminders', 'canvas'], sites: ['nus.edu.sg'], place: { kind: 'chat' } })!
+function plansSample() {
+  const now = Date.now()
+  const day = 86_400_000
+  const behind = scene === 'goal-behind'
+  const goals: Goal[] = scene === 'plans-empty' ? [] : [
+    { id: 'go1', title: 'Get my visa sorted', why: 'So the exchange term can happen.', state: 'active', dueAt: now + 40 * day, chatId: 'c1', createdAt: now - 9 * day, updatedAt: now - day, steps: [
+      { id: 's1', title: 'Find out what documents you need', who: 'otty', dueAt: now - 6 * day, doneAt: now - 5 * day, note: '' },
+      { id: 's2', title: 'Take a passport photo', who: 'user', dueAt: now + (behind ? -3 : 2) * day, note: '' },
+      { id: 's3', title: 'Book the appointment at the consulate, and print the confirmation to bring along', who: 'user', dueAt: now + 9 * day, note: '' }
+    ] },
+    { id: 'go2', title: 'Run 5 km', why: '', state: 'paused', createdAt: now - 30 * day, updatedAt: now - 20 * day, steps: [{ id: 's4', title: 'Jog twice this week', who: 'user', note: '' }] }
+  ]
+  const recipe = (id: string, d: NonNullable<ReturnType<typeof cleanDraft>>, over: Partial<Recipe> = {}): Recipe => ({ id, title: d.title, brief: d.brief, trigger: d.trigger, steps: stepsFor(d)!, place: d.place, state: 'on', pausedWhy: '', misses: 0, memory: '{"chatId":"c1"}', lastAt: now, createdAt: now, updatedAt: now, ...over })
+  const paused = scene === 'recipe-paused'
+  const recipes = scene === 'plans-empty' ? [] : [
+    recipe('r1', SAMPLE_WEEK, paused ? { state: 'paused', pausedWhy: 'It didn’t work three times, so Otty stopped it.' } : {}),
+    recipe('r2', ready({ kind: 'watch', url: 'shop.example.com/tent', about: 'The price', time: '09:00' })!, { memory: '' })
+  ]
+  const runs = (id: string) => (id === 'r1' ? ['quiet', 'told', paused ? 'failed' : 'told'].map((detail, i) => ({ id: i, at: now - (3 - i) * 7 * day, kind: 'finished' as const, detail })) : [])
+  return { now, goals, recipes, jobs: [], runs }
+}
+
 /** D-60: a card waiting under an answer, one per kind, and one unusual. */
 function draftCard(to: string, unusual?: 'from-mail'): ConfirmCard {
   return {
@@ -529,7 +566,17 @@ const cards: Record<string, ConfirmCard> = {
     files: [{ text: 'Replace week-1.md', warn: true, diff: [{ kind: 'same', text: '# Week 1\nRead chapter ' }, { kind: 'removed', text: 'two' }, { kind: 'added', text: '2 and 3' }, { kind: 'same', text: ' before Friday.\n' }, { kind: 'added', text: 'Bring questions.\n' }] }],
     unusual: 'files'
   },
-  'card-folder-pick': { kind: 'folder', title: 'Which folder?', yes: 'Choose a folder…', item: 'Downloads' }
+  'card-folder-pick': { kind: 'folder', title: 'Which folder?', yes: 'Choose a folder…', item: 'Downloads' },
+  'card-recipe': { kind: 'recipe', title: 'Set this up?', yes: 'Start it', item: 'Monday prep', plan: cardLines(SAMPLE_WEEK.trigger, stepsFor(SAMPLE_WEEK)!, SAMPLE_WEEK.place, SAMPLE_WEEK.brief), unusual: 'page' },
+  'card-goal': { kind: 'goal', title: 'Plan this?', yes: 'Start', goal: {
+    title: 'Get my visa sorted',
+    why: '',
+    steps: [
+      { title: 'Find out what documents you need', who: 'otty', due: '2027-01-05' },
+      { title: 'Take a passport photo', who: 'user', due: '2027-01-08' },
+      { title: 'Book the appointment at the consulate', who: 'user' }
+    ]
+  } }
 }
 /** D-77: the Pouch's sample stones. Two shelves, some loose ones, and one whose chat is gone. */
 const POUCH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><circle cx="160" cy="30" r="16" fill="#c7b58b"/><rect x="50" y="70" width="80" height="60" fill="#8c9b6a"/><path d="M40 72 L90 30 L140 72 Z" fill="#637c42"/></svg>'
@@ -1210,8 +1257,16 @@ const api: OttyApi = {
           failed: scene === 'home-due-failed' ? ['Couldn’t read Canvas just now'] : []
         }
       : { due: [], more: 0, failed: [] },
+  plans: async () => plansPage(plansSample()),
+  newRecipe: async () => true,
+  recipeAction: async () => plansPage(plansSample()),
+  newGoal: async () => 'go1',
+  goalAction: async () => plansPage(plansSample()),
+  stepAction: async () => plansPage(plansSample()),
+  editCard: async () => true,
+  onPlans: () => () => {},
   // D-66: main's own Home words, from the same samples as the Logbook.
-  home: async () => home({ ...logSources(), events: [], remembered: true, webOff: false, service: 'DeepSeek', asked: scene !== 'home-first', ...(scene === 'home-morning' ? { morning: { chatId: 'c1', title: 'Morning note · Thu 3 Dec' } } : {}) }),
+  home: async () => home({ ...logSources(), ...(scene === 'home-goals' ? { goals: plansSample().goals } : {}), ...(scene === 'home-brief' ? { briefs: [{ id: 'r3', heading: 'Before your 10:30', lines: ['Stand-up with the reading group, in Room 2.', 'You said you’d bring the chapter 3 notes.', 'Lunch is at 12:00 straight after.'], chatId: 'c1' }] } : {}), events: [], remembered: true, webOff: false, service: 'DeepSeek', asked: scene !== 'home-first', ...(scene === 'home-morning' ? { morning: { chatId: 'c1', title: 'Morning note · Thu 3 Dec' } } : {}) }),
   undoChange: async () => true,
   noteJob: async () => true,
   hiddenLines: async () => ['OPENAI_API_KEY=sk-…3456', 'DB_PASSWORD="…"'],
@@ -1441,6 +1496,8 @@ const api: OttyApi = {
   onPanelOpen: (cb) => {
     openCb = cb
     if (scene === 'page') setTimeout(() => cb({ context: null, app }), 80)
+    if (/^(plans|goal|recipe)/.test(scene)) setTimeout(() => cb({ context: null, notice: `open-plans:${scene.startsWith('goal') ? 'go1' : ''}` }), 80)
+    if (scene.startsWith('recipe')) setTimeout(() => clickWhenThere('.plan-recipe__main'), 200)
     const scan = { id: 'g3', name: 'Signed lease scan.pdf' }
     const officeFiles = ['g1', 'g2', 'g4'].map((id) => ({ id, name: mockFiles[id].ok ? mockFiles[id].file.name : 'Payroll.xlsx' }))
     if (scene === 'files' && !trayed.panel) setTimeout(() => cb({ context: null, files: [...officeFiles, scan] }), 80)
