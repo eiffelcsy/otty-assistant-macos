@@ -21,7 +21,7 @@ describe('CLAUDE.md "Attachments": documents are read in the worker, and secrets
   it('loads pdfjs-dist and mammoth only with import(), and ships them as runtime dependencies', () => {
     const found = sourceFiles('src').flatMap((f) => findIn(f, /^\s*import\b[^(]*from\s+'(pdfjs-dist|mammoth)[^']*'/gm))
     expect(found).toEqual([])
-    expect(Object.keys(pkg.dependencies ?? {}).sort((a, b) => a.localeCompare(b))).toEqual(['mammoth', 'pdfjs-dist'])
+    expect(Object.keys(pkg.dependencies ?? {}).sort((a, b) => a.localeCompare(b))).toEqual(['libsql', 'mammoth', 'pdfjs-dist'])
   })
 
   it('masks every text the worker reads', () => {

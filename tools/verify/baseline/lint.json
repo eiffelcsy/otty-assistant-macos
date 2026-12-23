@@ -13,7 +13,7 @@
   "src/core/files/worker.ts::typescript(no-misused-promises)": 1,
   "src/core/jobs/__tests__/jobs.test.ts::typescript(no-base-to-string)": 1,
   "src/core/jobs/__tests__/jobs.test.ts::typescript(no-unnecessary-type-assertion)": 1,
-  "src/core/jobs/runner.ts::typescript(unbound-method)": 2,
+  "src/core/jobs/runner.ts::typescript(unbound-method)": 1,
   "src/core/language.ts::typescript(no-misused-spread)": 1,
   "src/core/llm.ts::unicorn(no-useless-spread)": 1,
   "src/core/math.ts::typescript(consistent-type-imports)": 1,

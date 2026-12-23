@@ -1,6 +1,6 @@
 // D-44 / LAUNCH_READINESS 10.5: main checks everything a window sends. Every handler goes through `handle` or `on` in
 // src/main/ipc/check.ts, and the preload uses only channels its table lists.
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
 import { findIn, mainFiles, read } from './source'
 
@@ -80,9 +80,9 @@ describe('a checked handler', () => {
   }
   const send = (c: Channel, sender: object, senderFrame: object | null, args: unknown[]) => registered.get(c)!({ sender, senderFrame }, ...args)
 
-  it('never throws on wrong input, and runs only with arguments that fit', () => {
+  it('never throws on wrong input, and runs only with arguments that fit', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...channels), fc.array(fc.anything(), { maxLength: 4 }), (c, args) => {
         calls.delete(c)
         const view = CHANNELS[c].views[0]
