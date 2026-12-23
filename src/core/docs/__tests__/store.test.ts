@@ -14,7 +14,7 @@ describe.each(backends)('documents (%s)', (_, rows) => {
     const doc = store.create({ kind: 'doc', title: 'Brief', content: 'one\n\ntwo\n\nthree', madeBy: 'user', chatId: 'c1' })!
     return { store, id: doc.id }
   }
-  const text = (s: DocStore, id: string) => s.get(id)!.content
+  const text = (s: DocStore, id: string) => s.get(id)!.body
 
   it('makes a version at most every two minutes of typing, and on coming back', () => {
     const { store, id } = make()

@@ -64,7 +64,7 @@ export class DocStore {
     const doc = this.rows.get(id)
     if (!doc) return undefined
     const proposal = this.proposal(id)
-    return { doc, content: this.content(doc), ...(proposal ? { proposal } : {}) }
+    return { doc, body: this.content(doc), ...(proposal ? { proposal } : {}) }
   }
 
   version(id: string, n: number): DocVersion | undefined {
@@ -85,7 +85,7 @@ export class DocStore {
     const at = this.now()
     const doc: OttyDoc = { id: randomUUID(), kind, title: cleanTitle(title), ...(chatId ? { chatId } : {}), current: 1, createdAt: at, updatedAt: at }
     this.rows.put(doc)
-    this.rows.putVersion({ docId: doc.id, n: 1, base: 0, content, madeBy, status: 'current', note: '', at })
+    this.rows.putVersion({ docId: doc.id, n: 1, base: 0, body: content, madeBy, status: 'current', note: '', at })
     this.changed(doc.id)
     return doc
   }
@@ -96,12 +96,12 @@ export class DocStore {
     if (!doc || content.length > MAX_CONTENT) return undefined
     const open = this.typing.get(id)
     const current = this.version(id, doc.current)
-    if (current?.content !== content) {
+    if (current?.body !== content) {
       const at = this.now()
       const held = this.rows.versions(id).some((v) => v.status === 'proposed' && v.base === doc.current)
-      if (current && open?.n === doc.current && base === doc.current && at - open.since < WINDOW_MS && !held) this.rows.putVersion({ ...current, content, at })
+      if (current && open?.n === doc.current && base === doc.current && at - open.since < WINDOW_MS && !held) this.rows.putVersion({ ...current, body: content, at })
       else {
-        const n = this.add(id, { base: doc.current, content, madeBy: 'user', status: 'current', note: '' })
+        const n = this.add(id, { base: doc.current, body: content, madeBy: 'user', status: 'current', note: '' })
         this.typing.set(id, { n, since: at })
         doc.current = n
       }
@@ -116,7 +116,7 @@ export class DocStore {
     if (!doc || content.length > MAX_CONTENT || content === this.content(doc)) return undefined
     this.close(id)
     this.typing.delete(id)
-    const n = this.add(id, { base: base ?? doc.current, content, madeBy: 'otty', status: 'proposed', note: note.replace(/\s+/g, ' ').trim().slice(0, 160) })
+    const n = this.add(id, { base: base ?? doc.current, body: content, madeBy: 'otty', status: 'proposed', note: note.replace(/\s+/g, ' ').trim().slice(0, 160) })
     this.touch(doc)
     return n
   }
@@ -126,7 +126,7 @@ export class DocStore {
     const p = doc && this.rows.versions(id).find((v) => v.status === 'proposed')
     if (!doc || !p) return undefined
     const current = this.content(doc)
-    const placed = p.base === doc.current ? p.content : rebase(this.version(id, p.base)?.content ?? '', current, p.content)
+    const placed = p.base === doc.current ? p.body : rebase(this.version(id, p.base)?.body ?? '', current, p.body)
     if (placed === null) return { n: p.n, note: p.note, changes: [], stale: true }
     const changes = diffBlocks(current, placed)
     return changes.length ? { n: p.n, note: p.note, changes, stale: false } : undefined
@@ -162,21 +162,21 @@ export class DocStore {
     const part = this.kept.get(id)?.proposal === n ? this.kept.get(id)!.n : undefined
     if (!keep) {
       if (!rest.size) return this.reject(id, n)
-      this.rows.putVersion({ ...p, base: doc.current, content: applyChanges(current, open.changes, rest) })
+      this.rows.putVersion({ ...p, base: doc.current, body: applyChanges(current, open.changes, rest) })
     } else {
       const now = content ?? applyChanges(current, open.changes, chosen)
       const holds = part !== undefined && part === doc.current ? this.version(id, part) : undefined
-      if (holds) this.rows.putVersion({ ...holds, content: now, at: this.now() })
+      if (holds) this.rows.putVersion({ ...holds, body: now, at: this.now() })
       else if (rest.size) {
-        const made = this.add(id, { base: doc.current, content: now, madeBy: 'otty', status: 'accepted', note: p.note })
+        const made = this.add(id, { base: doc.current, body: now, madeBy: 'otty', status: 'accepted', note: p.note })
         this.kept.set(id, { proposal: n, n: made })
         doc.current = made
       } else {
-        this.rows.putVersion({ ...p, base: doc.current, content: now, status: 'accepted', at: this.now() })
+        this.rows.putVersion({ ...p, base: doc.current, body: now, status: 'accepted', at: this.now() })
         doc.current = n
       }
       // What's left is Otty's whole version, now measured from what was just kept.
-      if (rest.size) this.rows.putVersion({ ...p, base: doc.current, content: applyChanges(current, open.changes, new Set(open.changes.map((c) => c.id))) })
+      if (rest.size) this.rows.putVersion({ ...p, base: doc.current, body: applyChanges(current, open.changes, new Set(open.changes.map((c) => c.id))) })
       else if (holds) this.rows.putVersion({ ...p, status: 'rejected' })
       if (!rest.size) this.kept.delete(id)
     }
@@ -188,7 +188,7 @@ export class DocStore {
     const doc = this.rows.get(id)
     const v = this.version(id, n)
     if (!doc || !v) return false
-    doc.current = this.add(id, { base: doc.current, content: v.content, madeBy: 'user', status: 'current', note: '' })
+    doc.current = this.add(id, { base: doc.current, body: v.body, madeBy: 'user', status: 'current', note: '' })
     this.typing.delete(id)
     this.touch(doc)
     return true
@@ -246,7 +246,7 @@ export class DocStore {
   }
 
   private content(doc: OttyDoc): string {
-    return this.version(doc.id, doc.current)?.content ?? ''
+    return this.version(doc.id, doc.current)?.body ?? ''
   }
 
   /** At most one proposal is open: the one before is left. */
@@ -333,7 +333,7 @@ export class SqliteDocs implements DocRows {
 
   versions(id: string): DocVersion[] {
     const rows = this.db.prepare('select doc_id, n, base, content, made_by, status, note, at from doc_versions where doc_id = ? order by n').all(id) as unknown as VersionRow[]
-    return rows.map((r) => ({ docId: r.doc_id, n: r.n, base: r.base, content: r.content, madeBy: r.made_by, status: r.status, note: r.note, at: r.at }))
+    return rows.map((r) => ({ docId: r.doc_id, n: r.n, base: r.base, body: r.content, madeBy: r.made_by, status: r.status, note: r.note, at: r.at }))
   }
 
   putVersion(v: DocVersion): void {
@@ -342,7 +342,7 @@ export class SqliteDocs implements DocRows {
         `insert into doc_versions(doc_id, n, base, content, made_by, status, note, at) values (?, ?, ?, ?, ?, ?, ?, ?)
          on conflict(doc_id, n) do update set base = excluded.base, content = excluded.content, status = excluded.status, note = excluded.note, at = excluded.at`
       )
-      .run(v.docId, v.n, v.base, v.content, v.madeBy, v.status, v.note, v.at)
+      .run(v.docId, v.n, v.base, v.body, v.madeBy, v.status, v.note, v.at)
   }
 
   dropVersion(id: string, n: number): void {

@@ -457,6 +457,8 @@ export type ChatMessage =
       charts?: ChartCard[]
       /** Looks this answer started or scheduled, so Try again can offer to stop them (D-36). */
       jobs?: { id: string; title: string }[]
+      /** Documents it made or suggested changes to (D-118), drawn as cards. */
+      docs?: DocRef[]
       /** A look-up's report, added by Otty at the end of the chat that asked for it (D-87). It has no question to try again. */
       report?: { jobId: string }
       /** What it did that can't be taken back, in words: a reminder added, a link opened (D-36). */
@@ -847,6 +849,8 @@ export type ChatEvent =
   | { type: 'guide'; id: string; on: boolean }
   /** The answer started a look-up, now drawn as its work card (D-87). */
   | { type: 'job'; id: string; job: { id: string; title: string } }
+  /** The answer made a document, or suggested changes to one (D-118). */
+  | { type: 'doc'; id: string; doc: DocRef }
   /** A chart of the user's data, worked out by Otty (D-35). */
   | { type: 'chart'; id: string; chart: ChartCard }
   /** "Don't learn from this chat" changed. */
@@ -1266,7 +1270,8 @@ export interface DocVersionInfo {
 export interface DocVersion extends DocVersionInfo {
   docId: string
   base: number
-  content: string
+  /** The document's text. */
+  body: string
 }
 
 export interface DocSummary extends OttyDoc {
@@ -1286,7 +1291,8 @@ export interface DocProposal {
 
 export interface DocView {
   doc: OttyDoc
-  content: string
+  /** The text on show. */
+  body: string
   proposal?: DocProposal
 }
 

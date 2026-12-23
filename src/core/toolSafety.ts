@@ -50,7 +50,9 @@ export const SAFETY = {
   notion_search: row('private', true, true, 'nothing', 'mixed'),
   notion_page: row('private', true, true, 'nothing', 'mixed'),
   // D-73: adds an event to Otty's own calendar, behind a card. Nothing leaves; Undo removes it.
-  plan_event: row('none', false, false, 'undoable', 'always')
+  plan_event: row('none', false, false, 'undoable', 'always'),
+  // D-118: a document in Otty. A new one can be removed; a change waits until the user takes it. Nothing leaves.
+  edit_document: row('none', false, false, 'undoable')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY
