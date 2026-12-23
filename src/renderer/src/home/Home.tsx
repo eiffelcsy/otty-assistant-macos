@@ -28,6 +28,10 @@ function Said({ words }: { words: Words }) {
 
 async function decide(item: HomeNeed, c: LogControl, onOpenChat: (id: string) => void, onOpenEntry: (id: string) => void): Promise<void> {
   const id = jobId(item.id)
+  if (item.id.startsWith('recipe:')) {
+    await window.otty.recipeAction(id, c.kind === 'remove' ? 'remove' : 'on')
+    return
+  }
   if (c.kind === 'allow' || c.kind === 'deny') return window.otty.answerActivity(id, c.kind === 'allow')
   if (c.kind === 'resume') return window.otty.resumeActivity(id)
   if (c.kind === 'retry') return window.otty.retryActivity(id)
@@ -161,7 +165,7 @@ function Due({ day, onRetry }: { day: DayPage; onRetry: () => void }) {
   )
 }
 
-function Today({ page, next, onOpenEntry }: { page: HomePage; next?: DayPage['next']; onOpenEntry: (id: string) => void }) {
+function Today({ page, next, onOpenEntry, onOpenPlans }: { page: HomePage; next?: DayPage['next']; onOpenEntry: (id: string) => void; onOpenPlans: (goalId?: string) => void }) {
   const [unfolded, setUnfolded] = useState(false)
   return (
     <Block label="Today" glyph="clock" value={page.today.date} order={2}>
@@ -180,7 +184,7 @@ function Today({ page, next, onOpenEntry }: { page: HomePage; next?: DayPage['ne
           <li key={t.id} className={`home-tick home-tick--${t.state}`}>
             <span className="home-tick__time">{t.time}</span>
             <span className="home-tick__dot" aria-hidden="true" />
-            <button className="home-tick__text" aria-label={`${t.time}, ${t.state === 'done' ? 'done' : t.state === 'failed' ? 'couldn’t finish' : t.state === 'now' ? 'now' : 'later'}, ${t.title}`} onClick={() => onOpenEntry(t.id)}>
+            <button className="home-tick__text" aria-label={`${t.time}, ${t.state === 'done' ? 'done' : t.state === 'failed' ? 'couldn’t finish' : t.state === 'now' ? 'now' : 'later'}, ${t.title}`} onClick={() => (t.id.startsWith('goal:') ? onOpenPlans(t.id.slice(5)) : onOpenEntry(t.id))}>
               <span className="home-tick__line">
                 <Said words={t.text} />
               </span>
@@ -270,6 +274,44 @@ function CalendarWidget({ onOpen }: { onOpen: () => void }) {
   )
 }
 
+/** D-110: up to three goals under way, and the briefs recipes left for today. */
+function GoalsWidget({ goals, onOpen }: { goals: NonNullable<HomePage['goals']>; onOpen: (id?: string) => void }) {
+  return (
+    <Block label={t('Goals')} glyph="bullseye" order={3}>
+      <ul className="home-after">
+        {goals.map((g) => (
+          <li key={g.id}>
+            <button className="home-after__row" onClick={() => onOpen(g.id)}>
+              <span className="home-goal__title">
+                <span>{g.title}</span>
+                {g.next && <span className="home-after__when">{g.next}</span>}
+              </span>
+              <span className="home-after__when">{g.behind ? t('Behind') : t('{done} of {total}', { done: g.done, total: g.total })}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  )
+}
+
+function Brief({ brief, onOpenChat }: { brief: NonNullable<HomePage['briefs']>[number]; onOpenChat: (id: string) => void }) {
+  return (
+    <Block label={brief.heading} glyph="users-alt" order={1}>
+      {brief.lines.map((l, i) => (
+        <p key={i} className="home-brief__line">
+          {l}
+        </p>
+      ))}
+      {brief.chatId && (
+        <button className="home-more" onClick={() => onOpenChat(brief.chatId!)}>
+          {t('Open')}
+        </button>
+      )}
+    </Block>
+  )
+}
+
 /** Words due to practise (ROADMAP 5.6): one line, and nothing at all when none are. */
 function PhrasesWidget({ onPractise }: { onPractise: () => void }) {
   const [due, setDue] = useState(0)
@@ -331,6 +373,7 @@ export interface HomeProps {
   /** Starts a new chat with these words, as typed (a tile). */
   onAsk: (text: string) => void
   onOpenCalendar: () => void
+  onOpenPlans: (goalId?: string) => void
   onMakeTile: () => void
   onPractise: () => void
 }
@@ -339,7 +382,7 @@ export interface HomeProps {
 let lastPage: HomePage | null = null
 let lastDay: DayPage | null = null
 
-export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onMakeTile, onPractise }: HomeProps) {
+export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onOpenPlans, onMakeTile, onPractise }: HomeProps) {
   const on = (w: HomeWidget) => widgets.includes(w)
   const [page, setPage] = useState<HomePage | null>(lastPage)
   // Spec 09: taking over from the empty chat, what mounts with Home skips its arrival; anything that appears later arrives.
@@ -414,6 +457,9 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
               <span className="home-morning__open">Open</span>
             </m.button>
           )}
+          {page.briefs?.map((b) => (
+            <Brief key={b.id} brief={b} onOpenChat={onOpenChat} />
+          ))}
           <AnimatePresence initial={!calm}>
             {page.needs.total > 0 && <Needs key="needs" page={page} fresh={fresh} onOpenChat={onOpenChat} onOpenEntry={onOpenEntry} onOpenLogbook={() => onOpenLogbook('wait')} />}
           </AnimatePresence>
@@ -422,11 +468,12 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
               <AnimatePresence initial={!calm}>
                 {on('calendar') && <CalendarWidget key="calendar" onOpen={onOpenCalendar} />}
                 {on('due') && day && day.due.length + day.failed.length > 0 && <Due key="due" day={day} onRetry={() => loadDay(true)} />}
-                {on('today') && (page.today.ticks.length + page.today.folded > 0 || day?.next) && <Today key="today" page={page} next={day?.next} onOpenEntry={onOpenEntry} />}
+                {on('today') && (page.today.ticks.length + page.today.folded > 0 || day?.next) && <Today key="today" page={page} next={day?.next} onOpenEntry={onOpenEntry} onOpenPlans={onOpenPlans} />}
               </AnimatePresence>
             </div>
             <div className="home__side">
               <AnimatePresence initial={!calm}>
+                {on('goals') && page.goals && <GoalsWidget key="goals" goals={page.goals} onOpen={onOpenPlans} />}
                 {on('after') && page.after.total > 0 && <After key="after" page={page} onOpenEntry={onOpenEntry} onOpenComingUp={() => onOpenLogbook('next')} />}
                 {on('phrases') && <PhrasesWidget key="phrases" onPractise={onPractise} />}
                 {on('tiles') && <TilesWidget key="tiles" tiles={tiles} onAsk={onAsk} onMake={onMakeTile} />}
@@ -463,7 +510,7 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
               HOME_WIDGETS.map((w) => (
                 <button key={w} className="menu__item home-custom__item" role="menuitemcheckbox" aria-checked={on(w)} onClick={() => onWidgets(flipWidget(widgets, w))}>
                   <Icon name={on(w) ? 'check' : 'minus-small'} />
-                  {w === 'phrases' ? t('Phrasebook') : w === 'due' ? t('Due') : WIDGET_NAMES[w]}
+                  {w === 'phrases' ? t('Phrasebook') : w === 'due' ? t('Due') : w === 'goals' ? t('Goals') : WIDGET_NAMES[w]}
                 </button>
               ))
             }

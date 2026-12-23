@@ -63,7 +63,11 @@ export const SAFETY = {
   // D-112: earlier chats. The user's own words, and whatever outside words were quoted in them; nothing leaves.
   recall_chats: row('private', true, false, 'nothing'),
   // D-120: the description goes to whoever makes pictures, and a picture comes back.
-  make_picture: row('none', false, true, 'nothing', 'mixed')
+  make_picture: row('none', false, true, 'nothing', 'mixed'),
+  // D-110: recipes and goals. Each is made or changed from a card; ticking a step the user says is done shows a line with Undo.
+  make_recipe: row('none', false, true, 'undoable', 'always'),
+  plan_goal: row('none', false, false, 'undoable', 'always'),
+  change_goal: row('none', false, false, 'undoable', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

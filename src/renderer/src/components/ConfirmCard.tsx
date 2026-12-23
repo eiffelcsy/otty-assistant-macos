@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import type { ConfirmCard as Card, Receipt, Unusual } from '../../../shared/types'
 import { Icon } from './Icon'
+import { GoalEdit, RecipeLines } from './PlanCards'
+import { t } from '../../../shared/i18n'
 
 // Confirm cards and the receipts they leave (D-60, docs/design/specs/01-decisions.md). Main sends each card already
 // split into its parts; this only lays them out. A card can't be approved by a stray click: its buttons ignore the
@@ -13,13 +15,14 @@ const WAITING_MS = 10 * 60_000
 /** Coming back to a card older than this draws one slow ring around it. */
 const RING_MS = 60_000
 
-const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus' }
+const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', recipe: 'arrows-repeat', goal: 'bullseye', 'goal-change': 'bullseye' }
 
 const UNUSUAL: Record<Unusual, string> = {
   alphabet: 'This address uses letters from another alphabet.',
   http: 'This page isn’t private: anyone on your network could see it.',
   private: 'These words leave your Mac. Check they don’t include anything private.',
-  cap: 'You’re past this month’s limit.'
+  cap: 'You’re past this month’s limit.',
+  page: 'This came from a page, not from you.'
 }
 
 /** True once the element has been at least half visible for ARM_MS. Without an observer (tests), it counts from now. */
@@ -64,7 +67,7 @@ function Query({ text }: { text: string }) {
   )
 }
 
-function Detail({ card }: { card: Card }) {
+function Detail({ card, confirmId }: { card: Card; confirmId: string }) {
   switch (card.kind) {
     case 'read':
     case 'open':
@@ -106,6 +109,26 @@ function Detail({ card }: { card: Card }) {
         <>
           <div className="ask__host">{card.item}</div>
           {card.when && <div className="ask__meta">{card.when}</div>}
+        </>
+      )
+    case 'recipe':
+      return (
+        <>
+          <div className="ask__host">{card.item}</div>
+          {card.plan && <RecipeLines confirmId={confirmId} plan={card.plan} />}
+        </>
+      )
+    case 'goal':
+      return card.goal ? <GoalEdit confirmId={confirmId} goal={card.goal} /> : null
+    case 'goal-change':
+      return (
+        <>
+          <div className="ask__host">{card.item}</div>
+          {card.changes?.map((c, i) => (
+            <div key={i} className="ask__sub">
+              {c}
+            </div>
+          ))}
         </>
       )
     case 'job':
@@ -191,13 +214,13 @@ export function ConfirmCard({
           {titleAfter}
         </div>
         <div className="ask__detail">
-          <Detail card={card} />
+          <Detail card={card} confirmId={confirmId} />
           {detailAfter}
         </div>
         {card.unusual && (
           <div className="ask__unusual">
             <Icon name="triangle-warning" />
-            {UNUSUAL[card.unusual]}
+            {card.unusual === 'page' ? t('This came from a page, not from you.') : UNUSUAL[card.unusual]}
           </div>
         )}
         <div className="confirm-card__row">

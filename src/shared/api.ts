@@ -230,6 +230,14 @@ export const CHANNELS = {
   'steps:stuck': { method: 'stuckOnStep', views: CHAT, args: [id, int(0, 100)] },
   'pebbles:keep': { method: 'keepPebble', views: CHAT, args: [id, int(0, 100), bool] },
   'pebbles:kept': { method: 'keptPebbles', views: CHAT, args: [id] },
+  // D-110: Plans (`ipc/plans.ts`). Forms and card edits are checked by `core/recipes` and `core/goals`.
+  'plans:get': { method: 'plans', views: PANEL, args: [] },
+  'plans:new-recipe': { method: 'newRecipe', views: PANEL, args: [record] },
+  'plans:recipe': { method: 'recipeAction', views: PANEL, args: [id, oneOf('on', 'off', 'run', 'remove', 'time'), optional(text(5))] },
+  'plans:new-goal': { method: 'newGoal', views: PANEL, args: [record] },
+  'plans:goal': { method: 'goalAction', views: PANEL, args: [id, oneOf('pause', 'resume', 'done', 'drop', 'add'), optional(record)] },
+  'plans:step': { method: 'stepAction', views: PANEL, args: [id, oneOf('tick', 'untick', 'remove', 'date', 'otty'), optional(text(10))] },
+  'chat:edit-card': { method: 'editCard', views: CHAT, args: [id, record] },
   'activity:list': { method: 'listActivity', views: PANEL, args: [] },
   'activity:stop': { method: 'stopActivity', views: PANEL, args: [id] },
   'activity:answer': { method: 'answerActivity', views: PANEL, args: [id, bool] },
@@ -341,6 +349,7 @@ export const EVENTS = {
   'window:state': { method: 'onWindowState' },
   'window:glide': { method: 'onWindowGlide' },
   'docs:changed': { method: 'onDocs' },
+  'plans:changed': { method: 'onPlans' },
   'frame:command': { method: 'onFrameCommand' },
   'practice:key': { method: 'onPracticeKey' },
   'files:progress': { method: 'onFileProgress' }

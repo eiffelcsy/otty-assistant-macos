@@ -59,6 +59,8 @@ export interface CalendarEvent {
   end: number
   allDay: boolean
   location?: string
+  /** How many other people are on it. */
+  others?: number
   /** The calendar's name, and where it came from. */
   calendar: string
   source: 'Otty' | 'Apple Calendar' | 'Google Calendar'

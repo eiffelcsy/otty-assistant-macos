@@ -58,6 +58,7 @@ export async function appleEvents(from: number, to: number): Promise<CalendarEve
       end,
       allDay: Boolean(e.allDay),
       ...(e.location ? { location: clean(e.location, 200) } : {}),
+      ...(Number.isInteger(e.others) && e.others > 0 ? { others: e.others } : {}),
       calendar: clean(e.calendar, 100),
       source: 'Apple Calendar'
     })

@@ -4,6 +4,7 @@ import { describeWhen } from '../../shared/when'
 import type { Job } from '../jobs/types'
 import { canUndo, type ActionRow } from '../ledger'
 import * as w from './words'
+import { t } from '../../shared/i18n'
 
 // The Logbook (D-63, Spec 04): one read-only look at what Otty has been doing, merged from the job store, what left
 // the Mac (D-31) and the action ledger (D-46). It changes nothing: every button sends an id back through the same
@@ -23,6 +24,8 @@ export interface LogSources {
   changes: ActionRow[]
   /** Chat titles by id, for "part of". */
   chats: ReadonlyMap<string, string>
+  /** D-110: recipes Otty stopped after three misses. */
+  stopped?: { id: string; title: string; why: string; at: number }[]
   /** Confirm cards waiting in chats right now. */
   cards: { threadId: string; heading: string }[]
 }
@@ -93,6 +96,12 @@ function cardEntry(c: LogSources['cards'][number], s: LogSources): LogEntry {
   }
 }
 
+function stoppedEntry(r: NonNullable<LogSources['stopped']>[number]): LogEntry {
+  const first = t('“{title}” didn’t work three times, so Otty stopped it.', { title: r.title })
+  return { id: `recipe:${r.id}`, at: r.at, time: w.shortClock(r.at), glyph: 'exclamation', tone: 'fail', first, strong: r.title, second: r.why, action: { kind: 'retry', label: t('Try again'), primary: true }, label: first }
+}
+const stopped = (s: LogSources) => (s.stopped ?? []).map(stoppedEntry)
+
 /** Every entry a view holds, newest first (Coming up: soonest first). */
 function entries(view: LogView, s: LogSources): LogEntry[] {
   const notes = s.changes.filter(w.isNote)
@@ -100,7 +109,7 @@ function entries(view: LogView, s: LogSources): LogEntry[] {
   const byTime = (list: LogEntry[]) => list.sort((a, b) => b.at - a.at)
   switch (view) {
     case 'wait':
-      return byTime([...s.cards.map((c) => cardEntry(c, s)), ...s.jobs.filter((j) => needsYou(j, s)).map((j) => jobEntry(j, s))])
+      return byTime([...stopped(s), ...s.cards.map((c) => cardEntry(c, s)), ...s.jobs.filter((j) => needsYou(j, s)).map((j) => jobEntry(j, s))])
     case 'next':
       return s.jobs
         .filter((j) => j.status === 'scheduled')
@@ -196,6 +205,11 @@ export function logbook(s: LogSources, view: LogView = 'all', search = ''): LogP
 /** One entry, opened: why it happened, what it sent and changed, what it was part of, and what can be done. */
 export function entryDetails(s: LogSources, id: string): LogDetails | null {
   const [kind, ref] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)]
+  const halted = kind === 'recipe' ? s.stopped?.find((r) => r.id === ref) : undefined
+  if (halted) {
+    const controls = [{ kind: 'retry' as const, label: t('Try again'), primary: true }, { kind: 'remove' as const, label: t('Remove') }]
+    return { id, title: halted.title, time: w.shortClock(halted.at), why: halted.why, sent: [], changes: [], controls }
+  }
   if (kind === 'job') {
     const j = s.jobs.find((x) => x.id === ref)
     if (!j) return null

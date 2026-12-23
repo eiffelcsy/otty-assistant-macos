@@ -1,6 +1,8 @@
-import type { CalendarItem, HomeAfter, HomeNeed, HomePage, HomeTick, LogControl, Words } from '../../shared/types'
+import type { CalendarItem, HomeAfter, HomeBrief, HomeGoal, HomeNeed, HomePage, HomeTick, LogControl, Words } from '../../shared/types'
 import { repeatWords } from '../../shared/repeat'
 import type { Job } from '../jobs/types'
+import type { Goal } from '../goals/store'
+import { goalView } from '../plans/page'
 import { entryDetails, needsYouEntries, typicalPages, type LogSources } from '../logbook'
 import { clock, dayKey, plural } from '../logbook/words'
 
@@ -19,6 +21,9 @@ export interface HomeSources extends LogSources {
   asked: boolean
   /** D-73: today's events from every calendar, Otty's and the connected ones. */
   events: CalendarItem[]
+  /** D-110: goals, and the briefs recipes left for Home. */
+  goals?: Goal[]
+  briefs?: HomeBrief[]
   /** D-93: today's morning note, if one was written and its chat is kept. */
   morning?: { chatId: string; title: string }
 }
@@ -102,7 +107,15 @@ function ticks(s: HomeSources): { ticks: HomeTick[]; folded: number } {
       ...(item.source !== 'Otty' && item.calendar ? { sub: item.calendar } : {})
     }
   })
-  const all = [...jobTicks, ...eventTicks].sort((a, b) => a.at - b.at)
+  // D-110: goal steps due today.
+  const stepTicks = (s.goals ?? [])
+    .filter((g) => g.state === 'active')
+    .flatMap((g) =>
+      g.steps
+        .filter((x) => x.dueAt && today(x.dueAt, s.now))
+        .map((x): HomeTick & { at: number } => ({ id: `goal:${g.id}`, at: x.dueAt!, time: clock(x.dueAt!), state: x.doneAt ? 'done' : 'next', title: x.title, text: [{ text: x.title, strong: true }], sub: g.title }))
+    )
+  const all = [...jobTicks, ...eventTicks, ...stepTicks].sort((a, b) => a.at - b.at)
   // More than six: the earliest finished ones fold into one "N earlier" tick.
   const done = all.filter((t) => t.state === 'done')
   const folded = all.length > 6 ? Math.min(done.length, all.length - 6) : 0
@@ -152,6 +165,15 @@ export function leftWords(s: HomeSources): Words {
   return out.filter((w) => w.text)
 }
 
+const homeGoals = (s: HomeSources): HomeGoal[] =>
+  (s.goals ?? [])
+    .filter((g) => g.state === 'active')
+    .slice(0, 3)
+    .map((g) => {
+      const v = goalView(g, s.jobs, s.now)
+      return { id: g.id, title: g.title, next: v.next, done: v.done, total: v.total, behind: v.behind }
+    })
+
 export function home(s: HomeSources): HomePage {
   const waiting = needsYouEntries(s)
   const items = waiting.slice(0, 3).map((e) => need(s, e.id, e.glyph, e.first, e.second, e.at))
@@ -175,6 +197,8 @@ export function home(s: HomeSources): HomePage {
     after: { items: afterAll.slice(0, 4), total: afterAll.length },
     left: leftWords(s),
     firstRun: !s.asked,
+    ...(s.goals?.some((g) => g.state === 'active') ? { goals: homeGoals(s) } : {}),
+    ...(s.briefs?.length ? { briefs: s.briefs } : {}),
     ...(s.morning ? { morning: s.morning } : {})
   }
 }

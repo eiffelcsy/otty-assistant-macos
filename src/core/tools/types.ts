@@ -44,6 +44,8 @@ export interface ToolContext extends PolicyRun {
   pictureService?: () => string | null
   /** Asks to start a background job. Only a chat turn can, so a job can never start another. */
   startJob?(args: Args): Promise<ToolOutcome>
+  /** D-110: a recipe, a goal or changes to one, each from a card. Only a chat turn can. */
+  plans?: { recipe(args: Args): Promise<ToolOutcome>; goal(args: Args): Promise<ToolOutcome>; change(args: Args): Promise<ToolOutcome> }
   /** D-73: adds an event to Otty's own calendar, after a card. Only a chat turn can. */
   planEvent?(args: Args): Promise<ToolOutcome>
   /** D-118: makes a document, or suggests changes to one of this chat's. Only a chat turn can. */
@@ -144,6 +146,8 @@ export interface Tool {
   /** The definition the model is offered with this setup, or null when it isn't offered. */
   offer(setup: Setup): ToolDef | null
   label(args: Args): ToolLabel
+  /** True when this call only looks, so there's nothing to write down (D-110: listing goals). */
+  looks?(args: Args): boolean
   /** How the ledger can take its change back (D-46). Left out: it can't. */
   undo?: UndoKind
   /** Runs it. Throw only `ToolPause`; anything else thrown becomes a "Tool failed" result. */

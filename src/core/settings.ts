@@ -179,6 +179,8 @@ function load(): StoredSettings {
   // D-105: a new widget appears once for everyone who never changed theirs.
   if (!cache.dueWidgetAdded) {
     if (cache.homeWidgets.join() === 'calendar,today,after,tiles') cache.homeWidgets = [...HOME_WIDGETS]
+    // D-110: Goals is new, so a list with everything else on gets it too.
+    if (cache.homeWidgets.join() === 'calendar,due,today,after,tiles') cache.homeWidgets = HOME_WIDGETS.filter((w) => w !== 'phrases')
     cache.dueWidgetAdded = true
   }
   setUiLanguage(uiLanguageFor(cache.uiLanguage, using().systemLanguages()))

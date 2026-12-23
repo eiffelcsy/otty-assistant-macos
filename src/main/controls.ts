@@ -6,7 +6,7 @@ import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
 import { nextTextSize } from '../shared/textSize'
 import * as settings from '../core/settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
-import { activityChanged, chat, door, eventStore, forgetAllChats, jobs, morning, nudge, scheduler, tidyOldChats } from './core'
+import { activityChanged, chat, door, eventStore, forgetAllChats, goals, jobs, morning, nudge, recipes, scheduler, tidyOldChats } from './core'
 import { alarm } from '../core/runs/scheduler'
 import { setWorkingBeside } from './moment'
 import { updateAwake } from './awake'
@@ -337,6 +337,8 @@ export function applySettings(u: SettingsUpdate) {
       beside.stop()
       dropQuestion()
     }
+    recipes.check()
+    goals.check()
     void (u.workPaused ? jobs.hold() : jobs.release()).catch((err) => console.error('Could not change what Otty does on its own', err))
     tray?.setToolTip(pausedWords())
     void activityChanged(false)

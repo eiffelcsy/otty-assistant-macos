@@ -12,6 +12,7 @@ import { delegateTool } from './delegate'
 import { editDocumentTool } from './docs'
 import { recallChatsTool } from './recall'
 import { makePictureTool } from './picture'
+import { changeGoalTool, makeRecipeTool, planGoalTool } from './plans'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -54,7 +55,11 @@ export const TOOLS = {
   // D-112: at the end.
   recall_chats: recallChatsTool,
   // D-120: pictures, at the end.
-  make_picture: makePictureTool
+  make_picture: makePictureTool,
+  // D-110: recipes and goals, at the end.
+  make_recipe: makeRecipeTool,
+  plan_goal: planGoalTool,
+  change_goal: changeGoalTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))
@@ -84,7 +89,7 @@ export async function runTool(name: string, args: Args, ctx: ToolContext, callId
   // A resumed job reruns its unanswered call, which may already have run before a restart.
   if (ctx.runId && needsOnce(name) && !(await ctx.claims?.claim(ctx.runId, callId))) return { result: 'This was already done once, so it wasn’t done again.', status: 'denied' }
   // D-46: a change is written down before it runs, and marked once it's done.
-  if (safetyOf(name)?.changes === 'nothing') return runOne(tool, args, ctx, callId)
+  if (safetyOf(name)?.changes === 'nothing' || tool.looks?.(args)) return runOne(tool, args, ctx, callId)
   const done = begin({ tool: name, ...ctx.cause, summary: tool.label(args).label, undo: tool.undo ?? 'none' })
   const out = await runOne(tool, args, ctx, callId)
   done({ status: out.status === 'error' ? 'failed' : out.status, summary: out.result, ...(out.undo ? { ref: out.undo.ref, undoLabel: out.undo.label } : {}) })

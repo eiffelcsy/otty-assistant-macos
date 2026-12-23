@@ -118,6 +118,8 @@ const clean = (value: unknown, max: number): string =>
 
 const API = 'https://www.googleapis.com/calendar/v3'
 
+const others = (e: any): number => (Array.isArray(e?.attendees) ? e.attendees.filter((a: any) => !a?.self && !a?.resource).length : 0)
+
 /** Events from the user's calendars (up to ten) between `from` and `to` (epoch ms). No attendees, notes or organiser. */
 export async function googleEvents(token: string, from: number, to: number): Promise<CalendarEvent[]> {
   const auth = { headers: { Authorization: `Bearer ${token}` } }
@@ -143,6 +145,8 @@ export async function googleEvents(token: string, from: number, to: number): Pro
         start: Date.parse(e.start.dateTime ?? `${e.start.date}T00:00:00`),
         end: Date.parse(e.end.dateTime ?? `${e.end.date}T00:00:00`),
         ...(e.location ? { location: clean(e.location, 200) } : {}),
+        // Only how many others: never who.
+        ...(others(e) ? { others: others(e) } : {}),
         calendar,
         source: 'Google Calendar'
       })

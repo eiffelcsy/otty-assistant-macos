@@ -1,3 +1,4 @@
+import type { GoalDraft, NewRecipe, PlansPage, RecipeCardLines } from './plans'
 import type { PageSize } from './page'
 import type { MadePicture, PictureData, PictureService } from './pictures'
 import type { UiLanguage, UiLanguageSetting } from './i18n'
@@ -576,7 +577,7 @@ export type ChatMessage =
 export type ErrorKind = 'network' | 'key' | 'too-long' | 'other'
 
 /** Why a card looks different, decided in main from the tool's arguments, never by the model (D-60). */
-export type Unusual = 'alphabet' | 'http' | 'private' | 'cap'
+export type Unusual = 'alphabet' | 'http' | 'private' | 'cap' | 'page'
 
 /**
  * A confirm card, already split into its parts by main, so the renderer never parses an address and the host shown
@@ -591,7 +592,7 @@ export interface Grant {
 
 export interface ConfirmCard {
   /** `use`: a tool of a connection of the user's own (D-54). */
-  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event'
+  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'recipe' | 'goal' | 'goal-change'
   title: string
   /** The primary button's words; the other is always Skip. */
   yes: string
@@ -611,6 +612,10 @@ export interface ConfirmCard {
   /** job: the card's longer words. */
   detail?: string
   unusual?: Unusual
+  /** recipe: its lines, the time editable. goal: the draft, editable. goal-change: old → new, one line each (D-110). */
+  plan?: RecipeCardLines
+  goal?: GoalDraft
+  changes?: string[]
   /** Offers "Always for this site" beside the yes. Main decides, and only counts it for a card that offered it. */
   always?: true
 }
@@ -625,7 +630,7 @@ export interface Receipt {
   /** Why it was skipped, when it wasn't the user's Skip ("you asked something else"), or "always from now on". */
   why?: string
   /** How to take it back, when Otty can (a reminder, a look). The renderer only sends the receipt's place. */
-  undo?: { kind: 'reminder' | 'job' | 'event'; ref: string; label: string }
+  undo?: { kind: 'reminder' | 'job' | 'event' | 'recipe' | 'goal'; ref: string; label: string }
   undone?: boolean
 }
 
@@ -720,7 +725,7 @@ export type FrameCommand = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 
 export type LogView = 'wait' | 'next' | 'all' | 'sent' | 'changed' | 'noted'
 
 /** What one press on an entry or in its details does. The renderer maps each to a channel, with the entry's id. */
-export type LogControlKind = 'allow' | 'deny' | 'resume' | 'retry' | 'stop' | 'open' | 'carry-on' | 'undo' | 'decide' | 'open-work'
+export type LogControlKind = 'allow' | 'deny' | 'resume' | 'retry' | 'stop' | 'open' | 'carry-on' | 'undo' | 'decide' | 'open-work' | 'remove'
 
 export interface LogControl {
   kind: LogControlKind
@@ -834,7 +839,25 @@ export interface HomeAfter {
 }
 
 /** Everything Home shows (D-66, Spec 06), worded by main. A block with nothing in it is left out. */
+/** D-110: a goal's card on Home, and a brief a recipe left there. */
+export interface HomeGoal {
+  id: string
+  title: string
+  next: string
+  done: number
+  total: number
+  behind: boolean
+}
+export interface HomeBrief {
+  id: string
+  heading: string
+  lines: string[]
+  chatId?: string
+}
+
 export interface HomePage {
+  goals?: HomeGoal[]
+  briefs?: HomeBrief[]
   /** The date over the greeting on the cove, "Tuesday 18 November" (Spec 07). */
   date: string
   greeting: string
@@ -1103,6 +1126,8 @@ export interface CalendarItem {
   source: 'Otty' | 'Apple Calendar' | 'Google Calendar'
   /** The connected calendar's own name, such as "Home". */
   calendar?: string
+  /** How many other people are on it, from a connected calendar. */
+  others?: number
   /** True for anything not Otty's own: it can't be changed here. */
   readOnly: boolean
 }
@@ -1337,6 +1362,17 @@ export interface OttyApi {
   setWindowState(to: 'expand' | 'shrink'): Promise<void>
   openExternal(url: string): Promise<void>
   copyText(text: string): Promise<void>
+
+  // D-110: Plans. Windows send ids and form fields; main checks them.
+  plans(): Promise<PlansPage>
+  newRecipe(form: NewRecipe): Promise<boolean>
+  recipeAction(id: string, action: 'on' | 'off' | 'run' | 'remove' | 'time', time?: string): Promise<PlansPage>
+  newGoal(draft: GoalDraft): Promise<string | null>
+  goalAction(id: string, action: 'pause' | 'resume' | 'done' | 'drop' | 'add', step?: { title: string; due?: string }): Promise<PlansPage>
+  stepAction(id: string, action: 'tick' | 'untick' | 'remove' | 'date' | 'otty', date?: string): Promise<PlansPage>
+  /** The edits made on a recipe or goal card before its yes. */
+  editCard(confirmId: string, edit: { time?: string; goal?: GoalDraft }): Promise<boolean>
+  onPlans(cb: () => void): () => void
 
   /** Opens the Pick up text window for a picture. */
   pickUpText(dataUrl: string): Promise<void>

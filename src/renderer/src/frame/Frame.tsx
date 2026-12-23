@@ -12,7 +12,7 @@ import { LIST_HIDE, LIST_MAX, LIST_MIN, NAV_FOLD, NAV_MAX, NAV_MIN, SIDES, canTo
 // decides where each part goes. Under 640 one screen at a time with a screen menu; from 640 a 72 px rail; from 712 a
 // list column beside the main one; from 980 a 216 px sidebar. Nothing here measures anything but its own width. The sidebar and the list can be sized by their edges, and folded by the sidebar button (Spec 09).
 
-export type Place = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'settings'
+export type Place = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'plans' | 'pouch' | 'settings'
 
 interface NavItem {
   place: Place
@@ -29,6 +29,7 @@ export const NAV: NavItem[] = [
   { place: 'logbook', label: 'Logbook', icon: 'logbook', keys: '⌘3' },
   { place: 'notebook', label: 'Notebook', icon: 'notebook', keys: '⌘4' },
   { place: 'calendar', label: 'Calendar', icon: 'calendar', keys: '⌘5' },
+  { place: 'plans', label: 'Plans', icon: 'bullseye', keys: '⌘7' },
   { place: 'pouch', label: 'Pouch', icon: 'pouch', keys: '⌘6' }
 ]
 

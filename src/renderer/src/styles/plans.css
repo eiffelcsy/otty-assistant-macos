@@ -1,0 +1,390 @@
+/* Plans (D-110): goals and what Otty does for you, one column like the Logbook. */
+.plans {
+  overflow-y: auto;
+}
+.plans__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--s-4) var(--s-4) var(--s-8);
+  box-sizing: border-box;
+}
+.plans-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.plans-bar__title {
+  margin: 0;
+  font-size: var(--fs-heading);
+}
+.plans-new {
+  position: relative;
+}
+.plans section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.plans h3 {
+  margin: 0;
+}
+.plans ul,
+.goal-edit ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.plans-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-8) var(--s-4);
+  text-align: center;
+  color: var(--text-2);
+}
+.plans-empty p {
+  max-width: 320px;
+  margin: 0;
+}
+
+.plans-form {
+  padding: var(--s-4);
+  background: var(--fill);
+  border-radius: var(--r-md);
+}
+.plans-form__title {
+  font-size: var(--fs-title);
+}
+.plans-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+.plans-form__note,
+.plans-form__failed {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+.plans-form__failed {
+  color: var(--danger-ink);
+}
+.plans-form__row {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.plan-goals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.plan-goal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  width: 100%;
+  padding: var(--s-3) var(--s-4);
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.plan-goal:hover {
+  background: var(--fill-strong);
+}
+.plan-goal--done {
+  color: var(--text-2);
+}
+.plan-goal__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.plan-goal__title {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.plan-goal__word {
+  flex: none;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.plan-goal__word--behind {
+  color: var(--straw-ink);
+  font-weight: 700;
+}
+.plan-goal__next {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.plan-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.plan-progress__bar {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--r-xs);
+  background: var(--fill-strong);
+  overflow: hidden;
+}
+.plan-progress__bar span {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+}
+.plan-progress__count {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+
+.plan-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.plan-page__title {
+  margin: 0;
+  font-size: var(--fs-heading);
+  overflow-wrap: anywhere;
+}
+.plan-page__why,
+.plan-page__meta {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+.plan-page__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.plan-page__chat {
+  margin-left: auto;
+}
+.plan-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  column-gap: var(--s-2);
+  min-height: 32px;
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-sm);
+}
+.plan-step:hover,
+.plan-step:focus-within {
+  background: var(--fill);
+}
+.plan-step__label {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.plan-step__title {
+  overflow-wrap: anywhere;
+}
+.plan-step--done .plan-step__title {
+  color: var(--text-2);
+  text-decoration: line-through;
+}
+.plan-step__who {
+  color: var(--text-2);
+}
+.plan-step__due {
+  grid-column: 3;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.plan-step__due--late {
+  color: var(--straw-ink);
+  font-weight: 700;
+}
+.plan-step__field {
+  grid-column: 3;
+  width: auto;
+}
+.plan-step__actions {
+  grid-column: 4;
+  display: flex;
+  opacity: 0;
+}
+.plan-step:hover .plan-step__actions,
+.plan-step:focus-within .plan-step__actions {
+  opacity: 1;
+}
+.plan-step__note {
+  grid-column: 1 / -1;
+  padding-left: var(--s-6);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+.plan-add {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-2);
+  color: var(--text-2);
+}
+.plan-add__field {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  padding: var(--s-1) 0;
+}
+
+.plan-recipe {
+  border-radius: var(--r-md);
+  background: var(--fill);
+}
+.plan-recipe__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-right: var(--s-3);
+}
+.plan-recipe__main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-3) var(--s-4);
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+}
+button.plan-recipe__main {
+  cursor: pointer;
+}
+.plan-recipe__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.plan-recipe__title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.plan-recipe__line {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.plan-recipe__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: 0 var(--s-4) var(--s-3);
+}
+.plan-recipe__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.plan-runs {
+  border-top: 1px solid var(--hairline);
+}
+.plan-runs li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding-top: var(--s-1);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+/* The lines of a recipe, on its card and in Plans. */
+.plan-lines {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  font-size: var(--fs-small);
+}
+.plan-lines dt {
+  color: var(--text-2);
+}
+.plan-lines dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.plan-lines__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.plan-lines__time {
+  width: auto;
+  height: 28px;
+}
+
+/* A goal being agreed, on its card. */
+.goal-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.goal-edit__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.goal-edit__step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1);
+}
+.goal-edit__name {
+  flex: 1 1 160px;
+  width: auto;
+}
+.goal-edit__date {
+  flex: 0 0 auto;
+  width: auto;
+}
+.goal-edit__who {
+  width: var(--i-lg);
+  color: var(--text-2);
+}
+
+/* On Home. */
+.home-goal__title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.home-brief__line {
+  margin: 0;
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}

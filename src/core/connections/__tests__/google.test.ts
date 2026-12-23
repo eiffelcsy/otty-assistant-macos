@@ -76,6 +76,8 @@ describe('googleEvents', () => {
       start: Date.parse('2026-12-01T10:00:00'),
       end: Date.parse('2026-12-01T11:00:00'),
       location: 'Room 1',
+      // A count, never who.
+      others: 1,
       calendar: 'Me',
       source: 'Google Calendar'
     })

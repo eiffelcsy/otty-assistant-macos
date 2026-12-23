@@ -85,6 +85,9 @@ case "events":
       "calendar": event.calendar?.title ?? "",
     ]
     if let location = event.location, !location.isEmpty { item["location"] = location }
+    // Only how many others: never who.
+    let others = event.attendees?.filter { !$0.isCurrentUser && $0.participantType == .person }.count ?? 0
+    if others > 0 { item["others"] = others }
     return item
   }
   emit(["events": events])
