@@ -1,11 +1,11 @@
-import type { AnswerLanguage, PracticeAnswer } from '../../shared/types'
-import { explained } from '../../core/chat/background'
-import { denDid } from '../../core/den'
-import { definedIn, exampleFrom, firstSentence, phraseStore } from '../../core/phrases'
-import { slipStore } from '../../core/slips'
-import * as settings from '../../core/settings'
-import { chat, setHomeWidgets } from '../core'
-import { handle } from './check'
+import type { AnswerLanguage, PracticeAnswer } from '../../../shared/types'
+import { explained } from '../../chat/background'
+import { denDid } from '../../den'
+import { definedIn, exampleFrom, firstSentence, phraseStore } from '../../phrases'
+import { slipStore } from '../../slips'
+import * as settings from '../../settings'
+import { chat, setHomeWidgets } from '../brain'
+import { handle } from '../channels'
 
 // The phrasebook and the mistakes that keep coming back (ROADMAP 4.11, 5.6).
 

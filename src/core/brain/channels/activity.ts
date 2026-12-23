@@ -1,10 +1,10 @@
-import { getStored } from '../../core/settings'
-import type { LogView } from '../../shared/types'
-import { activity, careLately, careLess, chat, day, homeSources, jobs, logbookSources, prepared } from '../core'
-import { home } from '../../core/home'
-import { dayPage } from '../../core/day'
-import { entryDetails, logbook } from '../../core/logbook'
-import { handle } from './check'
+import { getStored } from '../../settings'
+import type { LogView } from '../../../shared/types'
+import { activity, careLately, careLess, chat, day, homeSources, jobs, logbookSources, prepared } from '../brain'
+import { home } from '../../home'
+import { dayPage } from '../../day'
+import { entryDetails, logbook } from '../../logbook'
+import { handle } from '../channels'
 
 /** The Logbook sends ids only; main looks up what each one is, so a window can't say what kind of thing it is (D-44). */
 const find = async (id: string) => (await activity()).find((i) => i.id === id)

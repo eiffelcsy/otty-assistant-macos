@@ -5,11 +5,10 @@ import { captureScreenshot, captureSelection, captureWholeScreen, finderSelectio
 import { signalOtty } from './mood'
 import { celebrate, tellSettings } from './notify'
 import { getPublic, update } from '../core/settings'
-import { chat } from './core'
+import { brain } from './brain'
 import { listen, localesFor } from '../core/talk'
 import { heldKeys } from '../shared/hotkeys'
 import { t } from '../shared/i18n'
-import { remember } from '../core/files/registry'
 import { prettyKey } from '../shared/hotkeys'
 import { getPanel, getQuick, hideHint, showHint, openPanel, prepareQuickAtCursor, quickIsCollecting, shownWindows } from './windows'
 
@@ -111,7 +110,7 @@ async function ask(where: 'cursor' | 'bubble', mine: Asking): Promise<void> {
   const [paths, app] = await Promise.all([files, appSoon, new Promise((r) => setTimeout(r, where === 'cursor' ? 220 : 0))])
   if (paths.length) {
     mine.whole = false
-    return openPanel({ context: null, app, files: paths.map(remember) }, where)
+    return openPanel({ context: null, app, files: await brain.remember(paths) }, where)
   }
   const payload = await captureSelection()
   payload.app = app
@@ -174,7 +173,7 @@ export async function talk(): Promise<void> {
     if (!(await systemPreferences.askForMediaAccess('microphone'))) return say('talk-no-mic')
     const heard = await listen(localesFor(s.talkLanguage, app.getPreferredSystemLanguages()), heldKeys(s.talkHotkey))
     if ('why' in heard) return say(`talk-${heard.why}`)
-    chat.setDraft([chat.draftOf(chat.threadId)?.trim(), heard.text].filter(Boolean).join(' '))
+    brain.addToDraft(heard.text)
     say()
   } finally {
     talking = false

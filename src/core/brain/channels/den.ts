@@ -1,5 +1,5 @@
-import { den } from '../core'
-import { handle } from './check'
+import { den } from '../brain'
+import { handle } from '../channels'
 
 // D-124: the den (`core/den.ts`). A window sends a promise's words and ids; main keeps every count.
 export function registerDen(): void {

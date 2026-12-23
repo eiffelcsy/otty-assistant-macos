@@ -138,11 +138,18 @@ export function speak(chatId: string, line: string): void {
 let quiet = false
 export function setQuiet(on: boolean): void {
   quiet = on
+  tellBusy(busyAsking())
+}
+
+/** The brain mirrors this: it decides what to bring up. */
+let tellBusy: (busy: boolean) => void = () => {}
+export function onBusy(fn: (busy: boolean) => void): void {
+  tellBusy = fn
 }
 
 type Question = NonNullable<SayPage['ask']>
 /** The question the pool is asking, and whoever waits on it. */
-type Offered = { why: string[]; less: () => number }
+type Offered = { why: string[]; less: () => number | Promise<number> }
 let pick: { question: Question; answer: (index: number | null) => void; offered?: Offered } | null = null
 export const askedNow = (): Question | null => pick?.question ?? null
 /** The menu bar shows the question too. */
@@ -161,6 +168,7 @@ export const busyAsking = (): boolean => quiet || pick !== null
 export function askFromPool(question: Question, otherwise: string, answer: (index: number | null) => void, offered?: Offered): void {
   if (getBubble()?.isVisible()) {
     pick = { question, answer, offered }
+    tellBusy(true)
     sayAsk(offered ? { ...question, offered: true } : question)
     tellAsking()
   } else if (Notification.isSupported()) new Notification({ title: 'Otty', body: otherwise }).show()
@@ -169,6 +177,7 @@ export function askFromPool(question: Question, otherwise: string, answer: (inde
 /** Pause everything takes an open question back, and nobody hears an answer. */
 export function dropQuestion(): void {
   pick = null
+  tellBusy(busyAsking())
   sayAsk(null)
   tellAsking()
 }
@@ -190,11 +199,13 @@ export function sayMenu(): void {
     { label: t('Why this?'), click: () => still() && sayAsk({ ...asked.question, offered: true, why: offered.why }) },
     {
       label: t('Less of this'),
-      click: () => {
+      click: () => void (async () => {
         if (!still()) return
+        // Asked for first: dropping the question forgets what "less" means.
+        const counted = offered.less()
         dropQuestion()
-        if (offered.less() >= OFF_AT) sayLineNow(t('Otty won’t bring these up. You can turn them back on in Settings.'))
-      }
+        if ((await counted) >= OFF_AT) sayLineNow(t('Otty won’t bring these up. You can turn them back on in Settings.'))
+      })()
     },
     { label: t('Not now'), click: () => still() && answerPool(null) }
   ]).popup()

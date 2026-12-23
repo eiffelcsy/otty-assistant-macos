@@ -97,7 +97,7 @@ describe('den: kind words only, and no model', () => {
     'src/core/den.ts',
     'src/shared/den.ts',
     'src/shared/zh/den.ts',
-    'src/main/ipc/den.ts',
+    'src/core/brain/channels/den.ts',
     ...readdirSync('src/renderer/src/den').map((f) => `src/renderer/src/den/${f}`)
   ]
 

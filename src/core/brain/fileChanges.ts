@@ -1,6 +1,6 @@
-import { MemoryFileChanges, SqliteFileChanges, type FileChanges } from '../core/folders/changes'
-import { getStored } from '../core/settings'
-import { database } from '../core/store'
+import { MemoryFileChanges, SqliteFileChanges, type FileChanges } from '../folders/changes'
+import { getStored } from '../settings'
+import { database } from '../store'
 
 // D-109: what Otty changed in the user's folders, kept like the ledger: in `otty.db`, or in memory with chats off.
 

@@ -54,7 +54,7 @@ export interface CareDeps {
   offer(o: Offering): Promise<void>
   ask(question: NonNullable<SayPage['ask']>, answer: (index: number | null) => void, offered: { why: string[]; less: () => number }): void
   events(from: number, to: number): Promise<CalendarEvent[]>
-  idleMs(): number
+  idleMs(): number | Promise<number>
   /** One background call for the wording, or null when the month's limit is reached. */
   word(): ((prompt: string) => Promise<string>) | null
   goals(): Goal[]
@@ -173,8 +173,8 @@ export function createCare(deps: CareDeps) {
     return false
   }
 
-  function wellbeing(x: LookAfterMe): boolean {
-    if (!x.wellbeing || deps.idleMs() >= SAMPLE) return false
+  function wellbeing(x: LookAfterMe, idle: number): boolean {
+    if (!x.wellbeing || idle >= SAMPLE) return false
     const s = deps.state()
     const at = now()
     const usual = usualEnd(s.days, dayKey(at))
@@ -219,11 +219,12 @@ export function createCare(deps: CareDeps) {
     // A step that's slipping has the day's one word first: the user asked for that, and nobody asked for this offer.
     if (x === null) return deps.goals().some((g) => health(g, now()) === 'slipping') ? undefined : offerItself(deps.goals().length > 0)
     if (!careOn(x)) return
-    if (x.wellbeing) deps.save(watched(deps.state(), deps.idleMs(), now()))
+    const idle = x.wellbeing ? await deps.idleMs() : 0
+    if (x.wellbeing) deps.save(watched(deps.state(), idle, now()))
     if (deps.silent() || !mayBringUp(deps.attention(), now())) return
     if (x.often === 'week' && deps.offers().latest(20).some((o) => o.kind.startsWith('care-') && now() - o.at < 2 * DAY)) return
     // One thing at most: what matters most to them first.
-    if (pushback(x) || wellbeing(x)) return
+    if (pushback(x) || wellbeing(x, idle)) return
     await day(x)
   }
 
