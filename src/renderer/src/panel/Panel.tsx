@@ -430,7 +430,7 @@ export function Panel() {
         if (p.files?.length) return navRef.current.feed(p.files)
         take(p, !!p.add)
         setView((v) => {
-          if (v !== 'history' && v !== 'logbook' && v !== 'doc') return v
+          if (v !== 'history' && v !== 'logbook' && v !== 'doc' && v !== 'den') return v
           setStack([])
           return 'chat'
         })

@@ -185,7 +185,7 @@ const dayNumber = (d: number | Date) => {
 const startOfDay = (now: number) => new Date(now).setHours(0, 0, 0, 0)
 const endOfDay = (now: number) => new Date(now).setHours(23, 59, 59, 999)
 
-export function createDen(store: () => DenStore, enabled: () => boolean, clock: () => number = Date.now) {
+export function createDen(store: () => DenStore, enabled: () => boolean, clock: () => number = () => Date.now()) {
   const snacks = () => Math.max(0, store().sum('snack:') - store().sum('eaten'))
 
   const snack = (key: string) => {
