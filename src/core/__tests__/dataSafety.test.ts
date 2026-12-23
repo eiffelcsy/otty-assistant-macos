@@ -452,6 +452,7 @@ describe('export', () => {
     await store.write({ ...thread('b'), title: '../..:EVIL' })
     eventStore()
     new DocStore(new SqliteDocs(database())).create({ kind: 'doc', title: 'Plan', content: '# Plan', madeBy: 'user' })
+    database().prepare("insert into goals(id, title, created_at, updated_at) values ('g', 'Learn to swim', 1, 1)").run()
     const out = folder()
     const made = await exportAll(out, new Date(2026, 11, 23).getTime())
     expect(made).toBe(join(out, 'Otty export 2026-12-23'))
@@ -460,6 +461,7 @@ describe('export', () => {
     expect(readFileSync(join(made, 'documents', 'Plan.md'), 'utf8')).toBe('# Plan')
     expect(readdirSync(made).sort()).toEqual(['calendar.ics', 'chats', 'documents', 'everything.json', 'notebook.md', 'pouch'])
     expect(readFileSync(join(made, 'everything.json'), 'utf8')).not.toContain('API-KEY-SECRET')
+    expect(JSON.parse(readFileSync(join(made, 'everything.json'), 'utf8')).goals[0].title).toBe('Learn to swim')
     expect(await exportAll(out, new Date(2026, 11, 23).getTime())).toBe(`${made} 2`)
   })
 

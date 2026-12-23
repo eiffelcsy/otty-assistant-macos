@@ -102,9 +102,9 @@ test('mail is searched and read, a draft shows all of it, and nothing is sent', 
   await connect(otty, panel, /^Gmail/, 'Sign in with Google', 'accounts.google.com')
   await otty.go(panel, 'Chat')
   await otty.ask(panel, 'what did Mei say about the invoice?')
-  // The search used their own words; opening a mail after it asks, like a Notion page.
-  await press(panel, 'Send', 'Gmail')
+  // The search used their own words, and it listed the mail it then opens, so neither asks.
   await expect(panel.locator('.msg--otty').last()).toContainText('HK$4,200')
+  await expect(panel.locator('.confirm-card')).toHaveCount(0)
   expect(results(world)).toContain('due on Friday')
 
   await otty.ask(panel, 'draft a reply')

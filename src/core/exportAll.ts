@@ -91,6 +91,9 @@ const checklistFile = (code: string) => `${parseChecklist(code)?.steps.map((s) =
 
 const PEBBLE_EXT = { mermaid: 'mmd', svg: 'svg', slides: 'md', doc: 'md', checklist: 'md', page: 'txt', image: 'png', table: 'csv', note: 'md' } as const
 
+/** The user's own rows that have no file of their own, as they are saved. */
+const ROWS = ['goals', 'goal_steps', 'recipes', 'phrases', 'keepsakes', 'promises', 'routines', 'features', 'feature_versions', 'feature_data'] as const
+
 /** Writes everything into a new folder inside `parent`, and returns it. */
 export async function exportAll(parent: string, now = Date.now()): Promise<string> {
   const db = database()
@@ -118,12 +121,14 @@ export async function exportAll(parent: string, now = Date.now()): Promise<strin
   const docStore = new DocStore(new SqliteDocs(db))
   const docs = docStore.list().flatMap((d) => docStore.get(d.id) ?? [])
 
+  const rest = Object.fromEntries(ROWS.map((table) => [table, db.prepare(`select * from ${table}`).all()]))
+
   const chatOut = writer(join(dir, 'chats'))
   for (const c of chats) chatOut(c.title, 'md', chatFile(c))
   const top = writer(dir)
   top('notebook', 'md', `# ${t('Notebook')}\n\n${notes.map((n) => `- ${n.text}`).join('\n')}\n`)
   top('calendar', 'ics', icsFile(events))
-  top('everything', 'json', JSON.stringify({ chats: chats.map(({ history: _h, ...c }) => c), notes, events, pouch, documents: docs }, null, 2))
+  top('everything', 'json', JSON.stringify({ chats: chats.map(({ history: _h, ...c }) => c), notes, events, pouch, documents: docs, ...rest }, null, 2))
   const pouchOut = writer(join(dir, 'pouch'))
   for (const p of pouch) {
     // A kept picture is its bytes and who made it, as JSON (D-120).
