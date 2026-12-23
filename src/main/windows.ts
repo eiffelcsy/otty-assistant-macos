@@ -170,12 +170,19 @@ function followPointer(win: BrowserWindow, sensor?: PetSensor): void {
     }
   }
   // 20 a second is plenty: the rig eases toward each point, so the gaze moves smoothly between them.
-  win.on('show', () => {
+  // Nobody to look at while the pool is hidden or the screen is off.
+  const follow = (): void => {
+    if (win.isDestroyed() || !win.isVisible() || screenOff) return stop()
     if (sensor) unsub ??= sensor.onPointer((ev) => sendLook(ev))
     else timer ??= setInterval(() => sendLook(screen.getCursorScreenPoint()), 50)
-  })
+  }
+  sleepers.add(follow)
+  win.on('show', follow)
   win.on('hide', stop)
-  win.on('closed', stop)
+  win.on('closed', () => {
+    sleepers.delete(follow)
+    stop()
+  })
 }
 
 export function createPanel(): BrowserWindow {
