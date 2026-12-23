@@ -833,6 +833,47 @@ export interface LogPage {
   paused?: string
 }
 
+/** D-116: what Why can be asked about. A run is a look-up. */
+export type WhyKind = 'action' | 'memory' | 'run'
+
+/** One step back from a change towards what the user did. */
+export interface WhyStep {
+  line: string
+  at: number
+  /** `at`, worded by main. */
+  when?: string
+  open?: { chatId: string; messageId: string } | { entry: string }
+}
+
+/** D-116: what Rewind can be asked for. `from` is an answer in the chat on show. */
+export type RewindKind = 'action' | 'run' | 'day' | 'from' | 'memory'
+
+export interface RewindItem {
+  id: string
+  label: string
+  at: number
+  rowId?: number
+  memoryId?: number
+}
+
+export interface RewindSheetPlan {
+  title: string
+  undo: RewindItem[]
+  cannot: RewindItem[]
+  /** Memories that would go or be put back, each with a tick. */
+  learned: RewindItem[]
+  /** Changes that rest on one of those memories. */
+  built: RewindItem[]
+  /** Changed by the user since, so left. */
+  changed: RewindItem[]
+}
+
+export interface RewindDone {
+  line: string
+  /** Empty when everything was undone. */
+  failed: string
+}
+
 export interface LogDetails {
   id: string
   title: string
@@ -1386,6 +1427,11 @@ export interface OttyApi {
   removeFolder(id: string): Promise<FolderView[]>
   /** A steering note on a look-up that hasn't finished (D-63). */
   noteJob(id: string, text: string): Promise<boolean>
+  /** D-116: why a change was made or a memory kept, newest first. */
+  why(kind: WhyKind, id: string): Promise<WhyStep[]>
+  /** What a Rewind would do. `keep` are memories left unticked. Null when there's nothing by that id. */
+  planUndo(kind: RewindKind, id: string, keep: string[]): Promise<RewindSheetPlan | null>
+  runUndo(kind: RewindKind, id: string, keep: string[]): Promise<RewindDone | null>
   /** Home's page, every word from main (D-66). */
   home(): Promise<HomePage>
   /** The fixed text of a proofread was copied; `kept` are the changes left as they were. */

@@ -40,8 +40,9 @@ import { ownToolNames } from './connections/tools'
 import { undoLink } from './connections/writes'
 import { appleMailOpen } from './connections/appleMail'
 import { runLoop } from './loop'
-import { begin, canUndo, type Ledger } from './ledger'
+import { begin, canUndo, type Agreed, type Ledger } from './ledger'
 import { count } from './usage'
+import type { ToolContext } from './tools'
 import { happened, spent } from './runs/log'
 import { instantAnswer } from './math'
 import type { ActResult } from './act/types'
@@ -75,6 +76,7 @@ const MAX_TURNS = 3
 
 /** An answer in progress. It belongs to its chat, so moving to another chat leaves it running. */
 interface LiveTurn {
+  record?: ToolContext['record']
   thread: Thread
   answerId: string
   abort: AbortController
@@ -165,11 +167,14 @@ export interface SessionDeps {
   /** D-118: Otty docs. Left out, a chat has no documents. */
   docs?(): DocStore
   /** "Always for this site". Left out, every card asks every time. */
-  grants?: { has(tool: Grant['tool'], host: string): boolean; add(tool: Grant['tool'], host: string): void }
+  grants?: { has(tool: Grant['tool'], host: string): boolean; add(tool: Grant['tool'], host: string): void; since?(tool: Grant['tool'], host: string): number | undefined }
 }
 
 /** A real problem: worth thinking about, and worth the Best model (D-25). */
 const isHard = (turn: Turn): boolean => turn.action === 'working' || mathTier(turn.typed, turn.captures.length > 0) === 'problem'
+
+/** D-116: a button the user pressed themselves. */
+const pressed = (button: string): Agreed => ({ how: 'card', at: Date.now(), words: t('You pressed {button}', { button }) })
 
 export class ChatSession {
   /** The chat on show. */
@@ -203,6 +208,10 @@ export class ChatSession {
     private deps: SessionDeps
   ) {}
 
+  get title(): string {
+    return this.thread.title
+  }
+
   get threadId(): string {
     return this.thread.id
   }
@@ -234,6 +243,12 @@ export class ChatSession {
     else thread.learn = false
     this.persist(thread, { messages: thread.messages.length, history: thread.history.length })
     this.emit({ type: 'learn', on })
+  }
+
+  /** The answers from a message onward in the chat on show, for "Rewind from here" (D-116). */
+  answersFrom(messageId: string): string[] {
+    const at = this.thread.messages.findIndex((m) => m.id === messageId)
+    return at < 0 ? [] : this.thread.messages.slice(at).flatMap((m) => (m.role === 'assistant' ? [m.id] : []))
   }
 
   /** Undo on a Noted line. Only the open chat shows one, so that's where it lives. */
@@ -656,7 +671,8 @@ export class ChatSession {
       at: Date.now()
     }
     const answerAt = thread.messages.push(answer) - 1
-    const live: LiveTurn = { thread, answerId: id, answer, abort, confirms: new Map() }
+    const record: NonNullable<ToolContext['record']> = { because: { chatId: thread.id, messageId: id } }
+    const live: LiveTurn = { thread, answerId: id, answer, abort, confirms: new Map(), record }
     this.live.set(thread.id, live)
     this.hooks.onTurn?.(false)
     let finished = false
@@ -689,6 +705,7 @@ export class ChatSession {
       const note = [turnNote(language, home), cite, memory.note, slips, hiddenNote(turn.hidden), ...hints, ...stepNotes, knows.length ? knowhowNote(knows, where!) : '', doc?.note].filter(Boolean).join('\n')
       history.push({ role: 'user', content: withNote(userContent(text, captures, app, files), note) })
     }
+    if (used.length) record.because.memories = used.map((u) => u.memoryId)
     const system = systemPrompt(home, this.deps.profile().web !== 'off', Boolean(this.deps.settings().learn))
     this.tell(thread, { type: 'start', id, language })
     if (used.length) {
@@ -712,6 +729,11 @@ export class ChatSession {
       const { outcome, note } = safely({ outcome: { result: 'That didn’t work.', status: 'error' as const } }, act)
       if (!note) return outcome
       this.note(thread, answer, note)
+      if (note.action !== 'forgotten')
+        safely(undefined, () => {
+          const actions = this.deps.ledger()?.forAnswers(thread.id, [id]).filter((r) => r.status === 'done' && r.tool !== 'remember' && r.tool !== 'forget').map((r) => r.id) ?? []
+          this.deps.memory().setBecause(note.memoryId, { ...record.because, ...(actions.length ? { actions } : {}) })
+        })
       return { ...outcome, undo: { ref: String(note.memoryId), label: UNDO_NOTE[note.action](note.text) } }
     }
 
@@ -741,10 +763,15 @@ export class ChatSession {
         context: {
           allowed,
           taint,
-          cause: { chatId: thread.id, answerId: id },
+          cause: { chatId: thread.id, answerId: id, cause },
+          record,
           sent: { chatId: thread.id, group: id },
           confirm: (card, url) => this.askConfirm(live, card, grantFor(card.kind === 'read' ? 'read_page' : card.kind === 'open' ? 'open_url' : '', url, taint), !readOutside),
-          granted: (tool, host) => this.deps.grants?.has(tool, host) ?? false,
+          granted: (tool, host) => {
+            const has = this.deps.grants?.has(tool, host) ?? false
+            if (has) record.agreed = { how: 'grant', at: this.deps.grants?.since?.(tool, host) ?? Date.now(), words: t('You said always for {site}', { site: host }) }
+            return has
+          },
           ownWords: (words) => onlyOwnWords(words, thread.messages.flatMap((m) => (m.role === 'user' ? [m.text] : [])).join('\n')),
           knownUrl: (url) => isKnownUrl(url, history),
           mac: this.deps.mac,
@@ -844,6 +871,7 @@ export class ChatSession {
           }
           if (e.type === 'search') {
             answer.looked ??= 'web'
+            record.because.looked = [...new Set([...(record.because.looked ?? []), 'search_web'])]
             readOutside = true
             heard.hadOutside = true
             const chip = { callId: `${id}-search-${e.round}`, label: 'Searching the web', icon: 'search' }
@@ -932,6 +960,7 @@ export class ChatSession {
         const keep = allowed && always && card.always && grant
         if (keep) this.deps.grants?.add(keep.tool, keep.host)
         if (site && allowed && !this.sites.has(site)) this.sites.set(site, 'yes')
+        if (allowed && turn.record) turn.record.agreed = { how: 'card', at: Date.now(), words: t('You pressed {button}', { button: card.yes }) }
         const receipt = receiptFor(card, allowed, keep ? 'always from now on' : why)
         const at = (turn.answer.receipts = [...(turn.answer.receipts ?? []), receipt]).length - 1
         const kind = card.kind === 'write' ? 'link' : card.kind === 'reminder' || card.kind === 'job' || card.kind === 'event' || card.kind === 'files' || card.kind === 'recipe' ? card.kind : card.kind === 'goal' || card.kind === 'goal-change' ? 'goal' : null
@@ -1033,7 +1062,7 @@ export class ChatSession {
    * Undo from the Logbook (D-63): the change a ledger row names, taken back the same way its receipt or Noted line
    * would, and that line marked too, so the chat and the Logbook agree. False when it can't be undone.
    */
-  async undoChange(rowId: number): Promise<boolean> {
+  async undoChange(rowId: number, tell: (left: string) => void = () => {}): Promise<boolean> {
     const ledger = this.deps.ledger()
     const row = ledger?.get(rowId)
     if (!row || !canUndo(row) || !row.chatId || !row.ref) return false
@@ -1055,6 +1084,7 @@ export class ChatSession {
     if (row.undo === 'none') return false
     let said = ''
     const ok = await this.takeBack(row.undo, ref, (line) => (said = line))
+    if (said) tell(said)
     // D-109: what couldn't be put back is added to the row's own words.
     if (said && !row.summary.includes(said)) ledger!.finish(row.id, { status: 'done', summary: `${said} · ${row.summary}` })
     if (!ok) return false
@@ -1429,7 +1459,7 @@ export class ChatSession {
     // One Show me, one press.
     this.stopShowing()
     const thread = this.thread
-    const done = begin({ tool: 'step:press', chatId: thread.id, answerId, summary: `Pressed “${on.name}”: ${step.text}`, undo: 'none' }, this.deps.ledger())
+    const done = begin({ tool: 'step:press', chatId: thread.id, answerId, summary: `Pressed “${on.name}”: ${step.text}`, undo: 'none', agreed: pressed(t('Press it for me')) }, this.deps.ledger())
     const result = await this.deps.mac.press(step.target, on)
     done({ status: result.ok ? 'done' : 'failed' })
     this.stepRan(thread, answerId, found, step, result)
@@ -1452,7 +1482,7 @@ export class ChatSession {
     if (isRisky(step.action) && !sure) return
     const thread = this.thread
     // A step's button changes something in another app, so it's written down first (D-46). It can't be undone.
-    const done = begin({ tool: `step:${step.action.kind}`, chatId: thread.id, answerId, summary: `Step: ${step.text}`, undo: 'none' }, this.deps.ledger())
+    const done = begin({ tool: `step:${step.action.kind}`, chatId: thread.id, answerId, summary: `Step: ${step.text}`, undo: 'none', agreed: pressed(step.text) }, this.deps.ledger())
     // A Mac-only ability: without the Mac's hands, the step says so (D-90).
     const result = this.deps.mac.act ? await this.deps.mac.act(step.action, found.card.app ?? null) : { ok: false, message: 'This step needs Otty on your Mac.' }
     done({ status: result.ok ? 'done' : 'failed' })
@@ -1487,7 +1517,7 @@ export class ChatSession {
       const fields = cleanFields({ title: found.card.steps[0].text, start: now, end: now + start.minutes * 60_000, allDay: false })
       if (!fields) return
       const id = randomUUID()
-      const done = begin({ tool: 'start_first_step', chatId: thread.id, answerId, summary: `Put “${fields.title}” on the calendar`, undo: 'event' }, this.deps.ledger())
+      const done = begin({ tool: 'start_first_step', chatId: thread.id, answerId, summary: `Put “${fields.title}” on the calendar`, undo: 'event', agreed: pressed(t('Start it')) }, this.deps.ledger())
       events.save({ id, ...fields, madeBy: 'otty', chatId: thread.id, answerId, created: now, updated: now })
       done({ status: 'done', ref: id, undoLabel: `Remove “${fields.title}” from the calendar` })
       start.eventId = id

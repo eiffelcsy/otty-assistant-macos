@@ -3,6 +3,8 @@ import type { LogControl, LogDay, LogDetails, LogEntry, LogNow, LogPage, LogView
 import { findRanges, parseQuery } from '../../../../shared/match'
 import { t } from '../../../../shared/i18n'
 import { Icon } from '../../components/Icon'
+import { Why } from '../../components/Why'
+import { RewindSheet } from '../../components/RewindSheet'
 
 // The Logbook (D-63, Spec 04): what Otty has been doing, as views beside a ledger. Every word comes from main
 // (`logbook/words.ts`); this file only lays it out and sends ids back. Width alone sets the layout (container queries
@@ -90,13 +92,18 @@ function Entry({ entry, selected, terms, onOpen, onAction }: { entry: LogEntry; 
   )
 }
 
-function Day({ day, terms, openId, onOpen, onAction }: { day: LogDay; terms: string[]; openId: string | null; onOpen: (id: string) => void; onAction: (e: LogEntry, c: LogControl) => void }) {
+function Day({ day, terms, openId, onOpen, onAction, onRewind }: { onRewind?: () => void; day: LogDay; terms: string[]; openId: string | null; onOpen: (id: string) => void; onAction: (e: LogEntry, c: LogControl) => void }) {
   const [shown, setShown] = useState(!day.folded)
   return (
     <section className="log-day" aria-label={`${day.title}, ${day.count}`}>
       <h3 className="log-day__head">
         <span className="log-day__bar">
           {day.title} <span className="log-day__count">{day.count}</span>
+          {onRewind && (
+            <button className="icon-btn icon-btn--sm log-day__rewind" title={t('Rewind this day')} aria-label={`${t('Rewind this day')}: ${day.title}`} onClick={onRewind}>
+              <Icon name="time-past" />
+            </button>
+          )}
         </span>
       </h3>
       {shown ? (
@@ -179,22 +186,40 @@ function NowCard({ now, stopping, onStop }: { now: LogNow; stopping: boolean; on
   )
 }
 
-function Details({ details, onBack, onPress, onOpenChat }: { details: LogDetails; onBack: () => void; onPress: (c: LogControl, chatId?: string) => void; onOpenChat: (chatId: string) => void }) {
+function Details({ details, onBack, onPress, onOpenChat, onEntry, onRewind }: { onEntry: (id: string) => void; onRewind: (kind: 'action' | 'run', id: string) => void; details: LogDetails; onBack: () => void; onPress: (c: LogControl, chatId?: string) => void; onOpenChat: (chatId: string) => void }) {
   return (
     <div className="log-details">
       <button className="log-details__back btn btn--quiet btn--small" onClick={onBack}>
         <Icon name="angle-small-left" /> Logbook
       </button>
-      <div>
-        <h2 className="log-details__title">{details.title}</h2>
-        <div className="log-details__time">{details.time}</div>
+      <div className="log-details__head">
+        <div>
+          <h2 className="log-details__title">{details.title}</h2>
+          <div className="log-details__time">{details.time}</div>
+        </div>
+        {(details.id.startsWith('act:') || details.id.startsWith('job:')) && (
+          <button
+            className="icon-btn icon-btn--sm"
+            title={t('Undo this and what came from it')}
+            aria-label={t('Undo this and what came from it')}
+            onClick={() => onRewind(details.id.startsWith('act:') ? 'action' : 'run', jobId(details.id))}
+          >
+            <Icon name="time-past" />
+          </button>
+        )}
       </div>
       {details.waitUrl && (
         <Block label="Wants to read">
           <code className="log-details__url">{details.waitUrl}</code>
         </Block>
       )}
-      <Block label="Why">{details.why}</Block>
+      <Block label={t('Why')}>
+        {details.id.startsWith('act:') || details.id.startsWith('job:') ? (
+          <Why kind={details.id.startsWith('act:') ? 'action' : 'run'} id={jobId(details.id)} here={details.id} onEntry={onEntry} onOpenChat={() => onOpenChat('')} otherwise={details.why} />
+        ) : (
+          details.why
+        )}
+      </Block>
       {details.parts && (
         <Block label={t('Its parts')}>
           <ul className="log-details__list">
@@ -269,6 +294,7 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
   const [details, setDetails] = useState<LogDetails | null>(null)
   const [menu, setMenu] = useState(false)
   const [stopping, setStopping] = useState<Set<string>>(new Set())
+  const [rewinding, setRewinding] = useState<{ kind: 'action' | 'run' | 'day'; id: string } | null>(null)
   const asked = useRef(0)
 
   const load = useCallback(() => {
@@ -388,7 +414,9 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
         <div className="log-ledger">
           {page && !page.days.length && <p className="log-empty">{page.empty}</p>}
           {page?.days.map((d) => (
-            <Day key={`${view}:${search}:${d.date}`} day={d} terms={terms} openId={openId} onOpen={open} onAction={(e, c) => void run(c, e.id)} />
+            <Day key={`${view}:${search}:${d.date}`} day={d} terms={terms} openId={openId} onOpen={open} onAction={(e, c) => void run(c, e.id)}
+              onRewind={d.entries.some((e) => e.id.startsWith('act:') || e.id.startsWith('job:')) && view !== 'next' ? () => setRewinding({ kind: 'day', id: d.date }) : undefined}
+            />
           ))}
         </div>
       </div>
@@ -403,11 +431,22 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
             }}
             onPress={(c, chatId) => void run(c, details.id, chatId)}
             onOpenChat={onOpenChat}
+            onEntry={open}
+            onRewind={(kind, id) => setRewinding({ kind, id })}
           />
         ) : (
           <p className="log-empty">Choose an entry to see why it happened and what it touched.</p>
         )}
       </aside>
+      {rewinding && (
+        <RewindSheet
+          {...rewinding}
+          onClose={(changed) => {
+            setRewinding(null)
+            if (changed) refresh()
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -267,6 +267,10 @@ export const CHANNELS = {
   'logbook:entry': { method: 'logbookEntry', views: PANEL, args: [id] },
   'logbook:undo': { method: 'undoChange', views: PANEL, args: [id] },
   'logbook:note': { method: 'noteJob', views: PANEL, args: [id, text(500)] },
+  // D-116 (`ipc/why.ts`): ids only; main works the plan out again before it runs.
+  'why:get': { method: 'why', views: CHAT, args: [oneOf('action', 'memory', 'run'), id] },
+  'rewind:plan': { method: 'planUndo', views: CHAT, args: [oneOf('action', 'run', 'day', 'from', 'memory'), id, list(id, 500)] },
+  'rewind:run': { method: 'runUndo', views: CHAT, args: [oneOf('action', 'run', 'day', 'from', 'memory'), id, list(id, 500)] },
   'home:get': { method: 'home', views: PANEL, args: [] },
   // ROADMAP 4.11 and 5.6 (`ipc/writing.ts`). Main looks up the answer and the meaning; windows send ids and terms.
   'slips:learn': { method: 'learnSlips', views: CHAT, args: [id, list(int(0, 10_000), 1_000)] },

@@ -2,6 +2,8 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import type { AppInfo, Capture, EditDraft, MemoryNote, RewindPlan, ScreenContext, ToolChipInfo, Twist, UsedMemory, Worked } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
+import { Why } from '../components/Why'
+import { RewindSheet } from '../components/RewindSheet'
 import { HiddenSheet } from '../components/HiddenSheet'
 import { MenuButton } from '../components/MenuButton'
 import { StepCard } from '../components/StepCard'
@@ -268,7 +270,9 @@ const NOTED: Record<MemoryNote['action'], string> = { added: 'Noted', updated: '
  */
 function MemoryLine({ answerId, note, fresh }: { answerId: string; note: MemoryNote; fresh: boolean }) {
   const words = `${NOTED[note.action]}: ${note.text}`
+  const [why, setWhy] = useState(false)
   return (
+    <>
     <div className={`memory-line${note.undone ? ' memory-line--undone' : ''}${fresh ? ' memory-line--fresh' : ''}`}>
       <Icon name="notebook" />
       <span className="memory-line__text">
@@ -283,6 +287,11 @@ function MemoryLine({ answerId, note, fresh }: { answerId: string; note: MemoryN
                 Undo
               </button>
               {note.action !== 'forgotten' && (
+                <button className="icon-btn icon-btn--sm memory-line__icon" title={t('Why Otty knows this')} aria-label={t('Why Otty knows this')} aria-expanded={why} onClick={() => setWhy(!why)}>
+                  <Icon name="interrogation" />
+                </button>
+              )}
+              {note.action !== 'forgotten' && (
                 <button className="icon-btn icon-btn--sm memory-line__icon" title="Edit in the Notebook" onClick={() => void window.otty.openMemories()}>
                   <Icon name="pencil" />
                 </button>
@@ -292,6 +301,12 @@ function MemoryLine({ answerId, note, fresh }: { answerId: string; note: MemoryN
         </span>
       </span>
     </div>
+    {why && !note.undone && (
+      <div className="why-inline">
+        <Why kind="memory" id={String(note.memoryId)} />
+      </div>
+    )}
+    </>
   )
 }
 
@@ -474,6 +489,9 @@ export function AssistantMessage({
   }
   // A report has no question of its own to try again (D-87).
   const canRewind = latest && !m.streaming && !m.calc && !m.report
+  // D-116: only an answer that changed something has anything to rewind.
+  const changedThings = Boolean(m.memories?.length || m.jobs?.length || m.docs?.length || m.receipts?.some((r) => r.allowed))
+  const [rewindingFrom, setRewindingFrom] = useState(false)
   // Look-ups this answer started, drawn as work cards in place of the card's "Started" receipt (D-87).
   const { items } = useWorkContext()
   const work = (m.jobs ?? []).flatMap((j) => {
@@ -578,7 +596,7 @@ export function AssistantMessage({
           </span>
         </div>
       )}
-      {!m.streaming && (m.text || canRewind || m.used?.length) && (
+      {!m.streaming && (m.text || canRewind || changedThings || m.used?.length) && (
         // D-85, Spec 03: icon buttons, each named by its tooltip; the latest answer's keys are in it.
         <div className="msg__actions">
           {m.text && (
@@ -586,6 +604,12 @@ export function AssistantMessage({
               <Icon name={copied ? 'check' : 'copy-alt'} />
             </button>
           )}
+          {changedThings && (
+            <button className="icon-btn icon-btn--sm" title={t('Rewind from here')} aria-label={t('Rewind from here')} onClick={() => setRewindingFrom(true)}>
+              <Icon name="time-past" />
+            </button>
+          )}
+          {rewindingFrom && <RewindSheet kind="from" id={m.id} onClose={() => setRewindingFrom(false)} />}
           {canRewind && !m.error && (
             <button className="icon-btn icon-btn--sm" title="Try again" data-keys="⌘R" onClick={() => void rewind('retry')}>
               <Icon name="refresh" />

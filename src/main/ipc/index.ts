@@ -9,6 +9,7 @@ import { registerConnections } from './connections'
 import { registerFolders } from './folders'
 import { registerSettings } from './settings'
 import { registerWindows } from './windows'
+import { registerWhy } from './why'
 import { registerWriting } from './writing'
 
 /** Every channel, each checked against `CHANNELS` in `check.ts` before its handler runs (D-44). */
@@ -21,6 +22,7 @@ export function registerIpc(): void {
   registerCalendar()
   registerPouch()
   registerPlans()
+  registerWhy()
   registerWriting()
   registerDocs()
   registerBackup()

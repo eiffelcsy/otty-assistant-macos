@@ -50,6 +50,7 @@ export const NONE = ['docs/**', '**/__tests__/**', '**/*.md', 'tools/eval/**', '
 
 /** Where each part of Otty is checked, by the files it lives in. */
 export const AREAS = [
+  [['src/core/why.ts', 'src/core/rewind/**', 'src/main/ipc/why.ts', 'src/renderer/src/components/Why.tsx', 'src/renderer/src/components/RewindSheet.tsx'], ['why', 'logbook', 'ledger']],
   [['src/core/calendar/**', 'src/renderer/src/calendar/**', 'src/core/tools/calendar.ts', 'src/main/ipc/calendar.ts', 'tools/otty-calendar/**'], ['calendar', 'home', 'connections']],
   [['src/core/logbook/**', 'src/renderer/src/panel/logbook/**', 'src/main/ipc/activity.ts'], ['logbook', 'ledger', 'sent', 'jobs', 'home']],
   [['src/core/home/**', 'src/renderer/src/home/**', 'src/shared/homeWidgets.ts'], ['home', 'flow', 'quiet']],

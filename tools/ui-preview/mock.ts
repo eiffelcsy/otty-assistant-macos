@@ -45,7 +45,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)logbook-why|memory-why|rewind-day|rewind-done|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -1191,6 +1191,37 @@ const api: OttyApi = {
   seenActivity: noop,
   logbook: async (v, search) => logbook(logSources(), v, search),
   logbookEntry: async (id) => entryDetails(logSources(), id),
+  why: async (kind) =>
+    kind === 'memory'
+      ? [
+          { line: 'Noted “Is learning Spanish”', at: ago(3000), when: '12 Nov, 14:02' },
+          { line: 'Otty read duolingo.com', at: ago(3000), when: '12 Nov, 14:02' },
+          { line: 'You asked in “Planning a trip to Seville in the spring”', at: ago(3000), when: '12 Nov, 14:02', open: { chatId: '1', messageId: 'u1' } }
+        ]
+      : [
+          { line: 'Added “Ferry to Naoshima” to the calendar', at: ago(3), when: '14:03', open: { entry: 'act:4' } },
+          { line: 'You pressed Add it', at: ago(3), when: '14:03' },
+          { line: 'Otty looked at your calendar', at: ago(3), when: '14:02' },
+          { line: 'You asked in “Trip to Kyoto”', at: ago(3), when: '14:02', open: { chatId: '1', messageId: 'u1' } }
+        ],
+  planUndo: async (_kind, _id, keep) => ({
+    title: 'Rewind today',
+    cannot: [
+      { id: 'act:2', label: 'Step: Click Table › Freeze Header Rows', at: ago(55) },
+      { id: 'act:6', label: 'Copied text', at: ago(60) }
+    ],
+    undo: [
+      { id: 'act:4', label: 'Reminder added: Call mum — 17 Nov 2026, 5:00 PM', at: ago(3) },
+      { id: 'act:7', label: 'Added “Ferry to Naoshima” to the calendar: Saturday 21 November, 9:15 to 10:00', at: ago(30) }
+    ],
+    built: keep.includes('mem:6') ? [] : [{ id: 'act:8', label: 'Added “Book a rail pass” to the calendar', at: ago(20) }],
+    learned: [
+      { id: 'mem:6', label: '“Prefers trains to planes”', at: ago(25), memoryId: 6 },
+      { id: 'mem:1', label: '“Is learning Spanish”', at: ago(40), memoryId: 1 }
+    ],
+    changed: [{ id: 'act:9', label: 'Added “Dinner with Mei” to the calendar', at: ago(80) }]
+  }),
+  runUndo: async () => ({ line: 'Undid 5 things.', failed: 'Couldn’t undo: Reminder added: Call mum' }),
   // D-73: the Calendar, in memory. `calendar-empty` has nothing in the week; `calendar-note` has a connection that couldn't be read;
   // `calendar-loading` (and `-list`) is still reading one, so the skeleton stays (D-89).
   calendarRange: async (from, to) => {
@@ -1559,6 +1590,17 @@ const api: OttyApi = {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'shortcut')
         box.dispatchEvent(new Event('input', { bubbles: true }))
       }, 160)
+    // D-116: a memory's Why, and Rewind for a day, before and after holding.
+    if (scene === 'memory-why') {
+      setTimeout(() => cb({ context: null, notice: 'open-memory' }), 80)
+      setTimeout(() => !document.querySelector('.memory [aria-expanded="true"]') && clickWhenThere('.memory [aria-expanded="false"]'), 250)
+    }
+    if (scene === 'logbook-why') setTimeout(() => press('.log-entry__open', 'Reminder added'), 260)
+    if (scene.startsWith('rewind-')) {
+      setTimeout(() => cb({ context: null, notice: 'open-activity' }), 80)
+      setTimeout(() => clickWhenThere('.log-day__rewind'), 250)
+      if (scene === 'rewind-done') setTimeout(() => document.querySelector('.rewind-sheet .hold')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), 700)
+    }
     if (scene === 'memories' || scene === 'notebook-writing') setTimeout(() => cb({ context: null, notice: 'open-memory' }), 80)
     if (scene.startsWith('phrasebook')) {
       setTimeout(() => cb({ context: null, notice: 'open-memory' }), 80)

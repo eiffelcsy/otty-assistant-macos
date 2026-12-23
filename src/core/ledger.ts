@@ -7,6 +7,24 @@ import { maskSecrets } from '../shared/secrets'
 
 export type UndoKind = 'memory' | 'job' | 'reminder' | 'event' | 'doc' | 'link' | 'files' | 'recipe' | 'goal' | 'none'
 
+/** D-116: the moment the user agreed, in Otty's own words. */
+export interface Agreed {
+  how: 'card' | 'grant' | 'asked' | 'recipe' | 'offer'
+  at: number
+  words: string
+}
+
+/** D-116: what a change or a memory rests on, so Why can show it and Rewind can follow it. */
+export interface Because {
+  chatId?: string
+  messageId?: string
+  actions?: number[]
+  pages?: string[]
+  memories?: number[]
+  /** Tools that read something for it. */
+  looked?: string[]
+}
+
 export interface ActionRow {
   id: number
   at: number
@@ -24,10 +42,14 @@ export interface ActionRow {
   undoLabel?: string
   status: 'running' | 'done' | 'failed' | 'denied'
   undoneAt?: number
+  /** The run event that led to it. */
+  cause?: number
+  agreed?: Agreed
+  because?: Because
 }
 
-export type NewAction = Pick<ActionRow, 'tool' | 'chatId' | 'answerId' | 'jobId' | 'summary' | 'undo'>
-export type Finish = Pick<ActionRow, 'status'> & Partial<Pick<ActionRow, 'summary' | 'ref' | 'undoLabel'>>
+export type NewAction = Pick<ActionRow, 'tool' | 'chatId' | 'answerId' | 'jobId' | 'summary' | 'undo' | 'cause' | 'agreed' | 'because'>
+export type Finish = Pick<ActionRow, 'status'> & Partial<Pick<ActionRow, 'summary' | 'ref' | 'undoLabel' | 'agreed'>>
 
 export interface Ledger {
   start(row: NewAction & { at: number }): number
@@ -97,6 +119,19 @@ interface Row {
   undo_label: string | null
   status: ActionRow['status']
   undone_at: number | null
+  cause: number | null
+  agreed: string | null
+  because: string | null
+}
+
+/** A damaged value only loses the explanation. */
+export function readJson<T>(text: string | null): T | undefined {
+  try {
+    const value: unknown = text ? JSON.parse(text) : null
+    return value && typeof value === 'object' ? (value as T) : undefined
+  } catch {
+    return undefined
+  }
 }
 
 const fromRow = (r: Row): ActionRow => ({
@@ -111,8 +146,13 @@ const fromRow = (r: Row): ActionRow => ({
   ...(r.job_id ? { jobId: r.job_id } : {}),
   ...(r.ref ? { ref: r.ref } : {}),
   ...(r.undo_label ? { undoLabel: r.undo_label } : {}),
-  ...(r.undone_at ? { undoneAt: r.undone_at } : {})
+  ...(r.undone_at ? { undoneAt: r.undone_at } : {}),
+  ...(r.cause !== null ? { cause: r.cause } : {}),
+  ...(r.agreed ? { agreed: readJson<Agreed>(r.agreed) } : {}),
+  ...(r.because ? { because: readJson<Because>(r.because) } : {})
 })
+
+const json = (v: object | undefined) => (v ? JSON.stringify(v) : null)
 
 /** In `otty.db`, kept as long as chats are and cleared with them. */
 export class SqliteLedger implements Ledger {
@@ -120,15 +160,15 @@ export class SqliteLedger implements Ledger {
 
   start(r: NewAction & { at: number }): number {
     const { lastInsertRowid } = this.db
-      .prepare("insert into actions(at, tool, chat_id, answer_id, job_id, summary, undo, status) values (?, ?, ?, ?, ?, ?, ?, 'running')")
-      .run(r.at, r.tool, r.chatId ?? null, r.answerId ?? null, r.jobId ?? null, r.summary, r.undo)
+      .prepare("insert into actions(at, tool, chat_id, answer_id, job_id, summary, undo, status, cause, agreed, because) values (?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?)")
+      .run(r.at, r.tool, r.chatId ?? null, r.answerId ?? null, r.jobId ?? null, r.summary, r.undo, r.cause ?? null, json(r.agreed), json(r.because))
     return Number(lastInsertRowid)
   }
 
   finish(id: number, f: Finish): void {
     this.db
-      .prepare('update actions set status = ?, summary = coalesce(?, summary), ref = coalesce(?, ref), undo_label = coalesce(?, undo_label) where id = ?')
-      .run(f.status, f.summary ?? null, f.ref ?? null, f.undoLabel ?? null, id)
+      .prepare('update actions set status = ?, summary = coalesce(?, summary), ref = coalesce(?, ref), undo_label = coalesce(?, undo_label), agreed = coalesce(?, agreed) where id = ?')
+      .run(f.status, f.summary ?? null, f.ref ?? null, f.undoLabel ?? null, json(f.agreed), id)
   }
 
   forAnswers(chatId: string, answerIds: string[]): ActionRow[] {

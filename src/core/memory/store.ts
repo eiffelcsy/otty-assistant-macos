@@ -3,6 +3,7 @@ import { fold } from '../../shared/match'
 import type { Memory, MemoryKind, MemoryOrigin } from '../../shared/types'
 import { compact, transaction } from '../store/db'
 import { inferredKey } from './guard'
+import { readJson, type Because } from '../ledger'
 
 // What Otty knows about the user (D-10). The list is small, so matching happens here rather than in `memories_fts`,
 // which can't do words under three characters. That's what lets Chinese and short app names match.
@@ -43,6 +44,7 @@ interface Row {
   use_count: number
   last_used_at: number | null
   habit: string | null
+  because: string | null
 }
 
 const toMemory = (r: Row): Memory => ({
@@ -112,6 +114,16 @@ export class MemoryStore {
 
   private rows(now: number): Row[] {
     return this.q.list.all(now) as unknown as Row[]
+  }
+
+  /** D-116: every memory with what it rests on. */
+  records(now = Date.now()): { memory: Memory; because?: Because }[] {
+    return this.rows(now).map((r) => ({ memory: toMemory(r), ...(r.because ? { because: readJson<Because>(r.because) } : {}) }))
+  }
+
+  /** Not an edit, so `updated_at` stays. */
+  setBecause(id: number, because: Because): void {
+    this.db.prepare('update memories set because = ? where id = ?').run(JSON.stringify(because), id)
   }
 
   /** Everything Otty knows, newest first. */

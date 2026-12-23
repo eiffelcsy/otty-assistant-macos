@@ -139,7 +139,7 @@ setLedger(ledger, () => logged())
 /** What happened and what each request used (D-100), kept like the ledger. */
 let savedRuns: { log: SqliteRunLog; costs: SqliteRunCosts } | null = null
 const unsavedRuns = { log: new MemoryRunLog(), costs: new MemoryRunCosts() }
-function runs() {
+export function runs() {
   if (!settings.getStored().rememberChats) return unsavedRuns
   try {
     return (savedRuns ??= { log: new SqliteRunLog(database()), costs: new SqliteRunCosts(database()) })
@@ -403,7 +403,7 @@ export const chat = new ChatSession(forward, {
   },
   onSpoken: (chatId, line) => speak(chatId, line),
   onUndone: (ref) => door.undone(ref)
-}, { ...liveDeps, grants: { has: settings.hasGrant, add: (tool, host) => setGrant(tool, host, true) } })
+}, { ...liveDeps, grants: { has: settings.hasGrant, since: (tool, host) => settings.getStored().grants.find((g) => g.tool === tool && g.host === host)?.at, add: (tool, host) => setGrant(tool, host, true) } })
 export const jobs = createRunner((news) => void activityChanged(news), overCap, async (job, report) => {
   const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
   if (delivered) speakWhenGood(job.sourceThread!, reportLine(job.title))

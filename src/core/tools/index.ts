@@ -1,6 +1,7 @@
 import { getStored } from '../settings'
 import { ToolPause } from '../pause'
-import { begin } from '../ledger'
+import { begin, type Because } from '../ledger'
+import { t } from '../../shared/i18n'
 import { needsOnce, safetyOf, type ToolName } from '../toolSafety'
 import { connectedKinds, writableKinds } from '../connections/store'
 import { BUILT_IN_TOOLS, ownTool, ownToolDefs } from '../connections/tools'
@@ -18,6 +19,7 @@ import { makePictureTool } from './picture'
 import { changeFilesTool, findFilesTool, listFolderTool, readFolderFileTool } from './folders'
 import { foldersOffered } from '../folders'
 import { changeGoalTool, makeRecipeTool, planGoalTool } from './plans'
+import { hostOf } from './types'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -105,11 +107,27 @@ export async function runTool(name: string, args: Args, ctx: ToolContext, callId
   // A resumed job reruns its unanswered call, which may already have run before a restart.
   if (ctx.runId && needsOnce(name) && !(await ctx.claims?.claim(ctx.runId, callId))) return { result: 'This was already done once, so it wasn’t done again.', status: 'denied' }
   // D-46: a change is written down before it runs, and marked once it's done.
-  if (safetyOf(name)?.changes === 'nothing' || tool.looks?.(args)) return runOne(tool, args, ctx, callId)
-  const done = begin({ tool: name, ...ctx.cause, summary: tool.label(args).label, undo: tool.undo ?? 'none' })
+  const safety = safetyOf(name)
+  if (safety?.changes === 'nothing' || tool.looks?.(args)) {
+    const out = await runOne(tool, args, ctx, callId)
+    if (out.status === 'done' && ctx.record) noteRead(ctx.record.because, name, args, safety?.reads ?? 'none')
+    return out
+  }
+  if (ctx.record) delete ctx.record.agreed
+  const done = begin({ tool: name, ...ctx.cause, ...(ctx.record ? { because: { ...ctx.record.because } } : {}), summary: tool.label(args).label, undo: tool.undo ?? 'none' })
   const out = await runOne(tool, args, ctx, callId)
-  done({ status: out.status === 'error' ? 'failed' : out.status, summary: out.result, ...(out.undo ? { ref: out.undo.ref, undoLabel: out.undo.label } : {}) })
+  // D-116: the card or the grant that let it through, or else the asking itself.
+  const agreed = ctx.record && (ctx.record.agreed ?? { how: 'asked' as const, at: Date.now(), words: t('You asked for it') })
+  done({ status: out.status === 'error' ? 'failed' : out.status, summary: out.result, ...(out.undo ? { ref: out.undo.ref, undoLabel: out.undo.label } : {}), ...(agreed ? { agreed } : {}) })
   return out
+}
+
+/** D-116: what a later change in this turn rests on. */
+function noteRead(because: Because, name: string, args: Args, reads: string): void {
+  if (name === 'read_page') {
+    const host = typeof args.url === 'string' ? hostOf(args.url) : ''
+    if (host) because.pages = [...new Set([...(because.pages ?? []), host])].slice(-5)
+  } else if (reads === 'private' || name === 'search_web') because.looked = [...new Set([...(because.looked ?? []), name])]
 }
 
 async function runOne(tool: Tool, args: Args, ctx: ToolContext, callId: string): Promise<ToolOutcome> {
