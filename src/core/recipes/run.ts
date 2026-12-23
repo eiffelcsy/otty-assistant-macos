@@ -222,7 +222,8 @@ export function createRecipes(deps: RecipeDeps) {
       if (r.nextAt === undefined || r.nextAt > at) continue
       try {
         if (r.trigger.kind === 'before-event') {
-          const nextAt = await beforeEvent(r, r.trigger.minutes, at)
+          // Moved on first, so one that fails is tried again rather than forgotten.
+          const nextAt = await beforeEvent(save(r, { nextAt: at + LOOK_AGAIN }), r.trigger.minutes, at)
           const latest = store().get(r.id)
           if (latest) save(latest, { nextAt })
         } else {
