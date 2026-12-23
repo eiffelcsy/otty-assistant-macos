@@ -90,7 +90,7 @@ export const AREAS = [
   [['src/core/talk.ts', 'src/shared/hotkeys.ts', 'tools/otty-voice/**'], ['talk']],
   [['src/core/nudge.ts', 'src/shared/attention.ts'], ['nudge']],
   [['src/core/say.ts', 'src/renderer/src/say/**', 'src/renderer/src/panel/WorkCard.tsx', 'src/renderer/src/lib/useWork.ts', 'src/shared/doc.ts', 'src/renderer/src/draw/DocCard.tsx'], ['work', 'jobs']],
-  [['src/core/docs/**', 'src/core/chat/docs.ts', 'src/core/tools/docs.ts', 'src/shared/docs/**', 'src/main/ipc/docs.ts', 'src/main/docExport.ts', 'src/renderer/src/docs/**'], ['docs', 'slides', 'drawings', 'pouch']],
+  [['src/core/docs/**', 'src/core/chat/docs.ts', 'src/core/tools/docs.ts', 'src/shared/docs/**', 'src/main/ipc/docs.ts', 'src/main/docExport.ts', 'src/core/chat/sheetDocs.ts', 'src/renderer/src/docs/**'], ['docs', 'slides', 'sheets', 'drawings', 'pouch']],
   [['src/core/pebbles.ts', 'src/main/ipc/pouch.ts', 'src/renderer/src/pouch/**', 'src/shared/pebbles.ts'], ['pouch', 'tiles']],
   [['src/renderer/src/panel/settings/**', 'src/main/ipc/settings.ts'], ['settings', 'privacy', 'health', 'tiles', 'pet']],
   [['src/core/hiddenLines.ts', 'src/shared/secrets.ts'], ['keys']],

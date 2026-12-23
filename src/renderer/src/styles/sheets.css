@@ -1,0 +1,375 @@
+/* Sheets (D-118c): the grid on a document's page. One scroller, only the cells in view drawn; the letters and numbers
+   stick to its edges. Rows are 28 high and a column 104 wide unless dragged (SheetView.tsx has the same numbers). */
+
+.doc-screen--sheet .doc-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3) var(--s-3);
+  overflow: hidden;
+}
+.doc-screen--sheet .doc-bar {
+  flex: none;
+  width: 100%;
+}
+.doc-screen--sheet .doc-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  padding-top: 0;
+}
+.sheet {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  font-variant-numeric: tabular-nums;
+}
+.sheet__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 36px;
+  flex: none;
+  padding: 0 var(--s-2);
+  border-bottom: 1px solid var(--hairline);
+}
+.sheet__bar input,
+.sheet__rename {
+  height: 28px;
+  padding: 0 var(--s-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+.sheet__bar input:focus,
+.sheet__rename {
+  border-color: var(--brand-line);
+}
+.sheet__name {
+  width: 76px;
+  flex: none;
+}
+.sheet__fx {
+  flex: none;
+  color: var(--text-2);
+  font-style: italic;
+}
+.sheet__content {
+  flex: 1;
+  min-width: 0;
+}
+.sheet__scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.sheet__canvas {
+  position: relative;
+}
+.sheet__top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+}
+.sheet__corner,
+.sheet__col,
+.sheet__num {
+  position: absolute;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface) linear-gradient(var(--fill), var(--fill));
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+  user-select: none;
+}
+.sheet__corner {
+  position: sticky;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: 44px;
+}
+.sheet__col {
+  top: 0;
+}
+.sheet__col--on,
+.sheet__num--on {
+  background-image: linear-gradient(var(--brand-soft), var(--brand-soft));
+  color: var(--brand-text);
+}
+.sheet__grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -4px;
+  width: 8px;
+  z-index: 1;
+  cursor: col-resize;
+}
+.sheet__side {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 44px;
+}
+.sheet__num {
+  left: 0;
+  width: 44px;
+}
+.sheet__num--frozen {
+  position: sticky;
+  z-index: 2;
+}
+.sheet__row {
+  display: contents;
+}
+.sheet__cell {
+  position: absolute;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0 var(--s-2);
+  border-right: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  white-space: pre;
+  overflow: hidden;
+  cursor: cell;
+  user-select: none;
+}
+.sheet__cell span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet__cell del {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+.sheet__cell--num {
+  justify-content: flex-end;
+}
+.sheet__cell--bold {
+  font-weight: 700;
+}
+.sheet__cell--error {
+  color: var(--danger-ink);
+}
+.sheet__cell--sel,
+.sheet__cell--changed {
+  background: var(--brand-soft);
+}
+.sheet__cell--flag::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-top: 8px solid var(--straw-ink);
+  border-left: 8px solid transparent;
+}
+.sheet__sel,
+.sheet__active,
+.sheet__ref,
+.sheet__change,
+.sheet__filling {
+  position: absolute;
+  pointer-events: none;
+}
+.sheet__sel {
+  border: 2px solid var(--brand);
+}
+.sheet__active {
+  box-shadow:
+    inset 0 0 0 2px var(--brand),
+    var(--ring);
+}
+.sheet__filling {
+  border: 1px dashed var(--brand);
+}
+.sheet__fill {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--surface);
+  background: var(--brand);
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.sheet__ref {
+  border: 2px dashed var(--ref);
+}
+.sheet__ref--1 {
+  --ref: var(--chart-1);
+}
+.sheet__ref--2 {
+  --ref: var(--chart-2);
+}
+.sheet__ref--3 {
+  --ref: var(--chart-3);
+}
+.sheet__ref--4 {
+  --ref: var(--chart-4);
+}
+.sheet__ref--5 {
+  --ref: var(--chart-5);
+}
+.sheet__ref--6 {
+  --ref: var(--chart-6);
+}
+.sheet__change {
+  border: 1px solid var(--brand);
+}
+.sheet__change-actions {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  margin-left: var(--s-1);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--glass-lift-float);
+  /* Over the cells beside it, so only for the area in hand. */
+  opacity: 0;
+  pointer-events: none;
+}
+.sheet__change-actions--on,
+.sheet__change-actions:hover,
+.sheet__change-actions:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* The one box every key goes through. Out of sight until something is typed, but never `display: none`: an input
+   method has to have somewhere to compose. */
+.sheet__input {
+  position: absolute;
+  height: 28px;
+  margin: 0;
+  padding: var(--s-1) var(--s-2);
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+  font: inherit;
+  color: var(--text);
+  opacity: 0;
+  pointer-events: none;
+}
+.sheet__input--on {
+  z-index: 4;
+  opacity: 1;
+  pointer-events: auto;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.sheet__input:focus-visible {
+  outline: none;
+}
+.sheet__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--s-2);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.sheet__tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  flex: 1;
+  min-width: 0;
+}
+.sheet__tab {
+  height: 28px;
+  min-width: 0;
+  padding: 0 var(--s-3);
+  border: none;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet__tab--on {
+  background: var(--fill-strong);
+  color: var(--text);
+}
+.sheet__tab--changed::after {
+  content: ' •';
+  color: var(--brand-text);
+}
+.sheet__rename {
+  width: 120px;
+}
+.sheet__flagged {
+  color: var(--straw-ink);
+}
+.sheet__flagged,
+.sheet__sum {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet__shade {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+.menu.sheet__menu {
+  position: fixed;
+  z-index: 21;
+  bottom: auto;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+.sheet__menu .menu__item {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.sheet__menu-head {
+  padding: var(--s-2) var(--s-2) var(--s-1);
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.doc-bar__flag {
+  color: var(--straw-ink);
+}
+.stone__doc--sheet {
+  white-space: pre;
+}
+.file-chip__error {
+  flex-basis: 100%;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.file-chip:has(.file-chip__error) {
+  flex-wrap: wrap;
+}

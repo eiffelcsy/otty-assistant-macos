@@ -17,6 +17,8 @@ import { DeckEditor } from './deck/DeckEditor'
 import { drawingOf, pageHtml, slidePages } from './deck/parts'
 import { DocBlock, keptPebble } from './DocMarkdown'
 import { Editor } from './Editor'
+import { flaggedCells, flagLine, SheetView } from './SheetView'
+import { parseSheet, shownRows, applySheetChanges } from '../../../shared/docs/sheet'
 
 // A document's own page (D-118): the page itself, Otty's changes where they are, earlier versions, sending it out,
 // and Otty beside it.
@@ -75,6 +77,32 @@ async function extrasFor(how: DocExportKind, body: string): Promise<DocExtras> {
     html.push(renderToStaticMarkup(drawn ? <img src={drawn.dataUrl} alt="" /> : <DocBlock text={b} />))
   }
   return { html: html.join('') }
+}
+
+/** Each sheet as a plain table, on landscape pages. */
+async function sheetPages(body: string): Promise<string> {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const content = parseSheet(body)
+  return `<style>@page{size:A4 landscape}table{border-collapse:collapse;font-size:9pt;margin-bottom:12pt}td{border:1px solid rgb(187,187,187);padding:2pt 5pt}</style>${renderToStaticMarkup(
+    <>
+      {content.sheets.map((s, i) => (
+        <section key={s.name}>
+          {content.sheets.length > 1 && <h2>{s.name}</h2>}
+          <table>
+            <tbody>
+              {shownRows(content, i).map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, c) => (
+                    <td key={c}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+    </>
+  )}`
 }
 
 const when = (at: number): string => {
@@ -209,14 +237,21 @@ export function DocPage({ id, width, beside, titleSlot, actionsSlot, messages, b
 
   const share = async (how: DocExportKind) => {
     await flush()
-    const result = await window.otty.exportDoc(id, how, await (view?.doc.kind === 'slides' ? deckExtras : extrasFor)(how, stored.current.body))
+    const text = stored.current.body
+    const extras =
+      view?.doc.kind === 'sheet' ? (how === 'pdf' ? { html: await sheetPages(text) } : { sheet: tab.current }) : await (view?.doc.kind === 'slides' ? deckExtras : extrasFor)(how, text)
+    const result = await window.otty.exportDoc(id, how, extras)
     if (result === 'saved') setSaved(true)
   }
 
+  const sheet = view?.doc.kind === 'sheet'
+  const tab = useRef(0)
+  const onTab = useCallback((i: number) => (tab.current = i), [])
   const proposal = view?.proposal
   const changes = useMemo(() => proposal?.changes ?? [], [proposal])
   const deck = view?.doc.kind === 'slides'
   const setFocus = useCallback((text: string) => (focus.current = text), [])
+  const flagged = sheet && proposal?.changes.length ? flaggedCells(parseSheet(applySheetChanges(body, proposal.changes, new Set(proposal.changes.map((c) => c.id)))), proposal.changes) : []
   const step = useRef(-1)
   const walk = (by: number) => {
     const all = [...(page.current?.querySelectorAll<HTMLElement>('[data-change]') ?? [])]
@@ -250,13 +285,13 @@ export function DocPage({ id, width, beside, titleSlot, actionsSlot, messages, b
       busy={busy}
       onStop={() => void window.otty.stop()}
       paused={paused}
-      placeholder={deck ? t('Ask Otty about these slides') : t('Ask Otty about this document')}
+      placeholder={deck ? t('Ask Otty about these slides') : sheet ? t('Ask Otty about this sheet') : t('Ask Otty about this document')}
       label={t('Ask Otty')}
     />
   )
 
   return (
-    <div className={`frame__screen doc-screen${beside && asking ? ' doc-screen--beside' : ''}`}>
+    <div className={`frame__screen doc-screen${beside && asking ? ' doc-screen--beside' : ''}${sheet ? ' doc-screen--sheet' : ''}`}>
       {titleSlot && createPortal(<Title key={view.doc.title} title={view.doc.title} onRename={(v) => void rename(v)} />, titleSlot)}
       {actionsSlot &&
         createPortal(
@@ -273,17 +308,24 @@ export function DocPage({ id, width, beside, titleSlot, actionsSlot, messages, b
             <MenuButton glyph="share" label={t('Share out')} className="doc-menu-btn">
               {(close) =>
                 (
-                  view.doc.kind === 'slides'
+                  deck
                     ? ([
                         ['pptx', t('Save as PowerPoint')],
                         ['pdf', t('Save as PDF')]
                       ] as const)
-                    : ([
-                        ['docx', t('Save as Word')],
-                        ['pdf', t('Save as PDF')],
-                        ['md', t('Save as Markdown')],
-                        ['copy', t('Copy')]
-                      ] as const)
+                    : sheet
+                      ? ([
+                          ['xlsx', t('Save as Excel')],
+                          ['pdf', t('Save as PDF')],
+                          ['csv', t('Save as CSV')],
+                          ['copy', t('Copy')]
+                        ] as const)
+                      : ([
+                          ['docx', t('Save as Word')],
+                          ['pdf', t('Save as PDF')],
+                          ['md', t('Save as Markdown')],
+                          ['copy', t('Copy')]
+                        ] as const)
                 ).map(([how, label]) => (
                   <button key={how} className="menu__item" role="menuitem" onClick={() => (close(), void share(how))}>
                     {label}
@@ -315,6 +357,12 @@ export function DocPage({ id, width, beside, titleSlot, actionsSlot, messages, b
                     <span className="doc-bar__words">
                       {changes.length === 1 ? t('1 change') : t('{n} changes', { n: changes.length })}
                       {proposal.note && ` · ${proposal.note}`}
+                      {flagged.length > 0 && (
+                        <span className="doc-bar__flag" title={flagged.join(', ')}>
+                          {' · '}
+                          {flagLine(flagged.length)}
+                        </span>
+                      )}
                     </span>
                     <button className="icon-btn icon-btn--sm" title={t('Previous change')} aria-label={t('Previous change')} onClick={() => walk(-1)}>
                       <Icon name="arrow-small-up" />
@@ -363,7 +411,17 @@ export function DocPage({ id, width, beside, titleSlot, actionsSlot, messages, b
             />
           ) : (
           <article className="doc-page">
-            {version ? (
+            {sheet ? (
+              <SheetView
+                key={version ? `v${version.n}` : id}
+                body={version ? version.body : body}
+                onChange={type}
+                readOnly={Boolean(version)}
+                changes={version ? undefined : changes}
+                onDecide={(ids, keep) => void decide(ids, keep)}
+                onTab={onTab}
+              />
+            ) : version ? (
               <Editor key={`v${version.n}`} body={version.body} onChange={() => {}} readOnly />
             ) : (
               <Editor key={id} body={body} onChange={type} changes={changes} onDecide={(ids, keep) => void decide(ids, keep)} onFocusBlock={(text) => (focus.current = text)} />

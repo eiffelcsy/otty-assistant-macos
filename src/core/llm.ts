@@ -26,7 +26,7 @@ import type { Repeat } from '../shared/repeat'
 import type { ChatStore, Thread, WriteFrom } from './store'
 import { fileBudget, fitFiles, sampleText } from './files/budget'
 import { takeFiles } from './files/registry'
-import { dropChat, dropMessage, hasFiles, keep, readKept } from './files/library'
+import { dropChat, dropMessage, hasFiles, keep, keepSheet, readKept } from './files/library'
 import type { StoredSettings } from './settings'
 import { resolveLanguage, turnNote, withNote } from './language'
 import { actionPrompt, systemPrompt, titlePrompt } from './prompts'
@@ -49,9 +49,11 @@ import { forget as forgetMemory, observe, remember, undo, type LearnTurn, type M
 import { isKnownUrl, withoutUrls } from './knownUrls'
 import { FriendlyError, type Message, type Profile, type Provider, type SentTag } from './providers'
 import { cleanTitle, explainTerm } from './chat/background'
-import { hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
+import { contentText, hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
 import { offerJob, planEvent } from './chat/offers'
 import { docTurn, editDocument, undoDocument, type DocAsk } from './chat/docs'
+import { sheetTables } from './chat/sheetDocs'
+import { numbersIn } from '../shared/docs/sheet'
 import type { DocStore } from './docs/store'
 import { againTurn, askedAgain, keptCaptures, planOf, undoChosen } from './chat/rewind'
 import { habitLine, spokenLine } from './say'
@@ -521,6 +523,11 @@ export class ChatSession {
     this.tell(thread, { type: 'user', ...userMsg })
 
     fitted.forEach((f, i) => f.long && keep(thread.id, { name: files[i].name, messageId: userMsg.id, pages: f.long }))
+    // D-118c: what "Open as a sheet" on a file's card makes the sheet from, in memory like a long file.
+    for (const p of prepared) {
+      if (p.doc?.kind === 'xlsx') keepSheet(thread.id, p.meta.id, { name: p.meta.name, content: p.doc.sheet })
+      else if (p.doc?.kind === 'text' && /\.(csv|tsv)$/i.test(p.meta.name)) keepSheet(thread.id, p.meta.id, { name: p.meta.name, csv: p.doc.text })
+    }
     // Let a stopped turn finish cleaning up its own history before this one adds to it.
     const found = [
       ...prepared.flatMap((p) => (p.doc?.kind === 'xlsx' ? p.doc.tables : [])),
@@ -642,7 +649,7 @@ export class ChatSession {
       used = memory.used
       const stepNotes = this.stepNotes.get(thread.id) ?? []
       this.stepNotes.delete(thread.id)
-      const hints = turn.action ? [] : turnHints({ typed: turn.typed, picture: captures.some((c) => c.context.kind === 'image'), app: where, version: from?.version, web: this.deps.profile().web !== 'off', learn: this.learns(thread), table: this.tables.has(thread.id) })
+      const hints = turn.action ? [] : turnHints({ typed: turn.typed, picture: captures.some((c) => c.context.kind === 'image'), app: where, version: from?.version, web: this.deps.profile().web !== 'off', learn: this.learns(thread), table: this.chatTables(thread.id).length > 0 })
       // D-117: pages the answer can point to.
       const cite = files.some((f) => f.pages) ? '[When you use something from an attached file, cite its page like (p. 12).]' : ''
       const slips = turn.action === 'proofread' && this.learns(thread) ? safely('', () => slipNote(this.deps.slips?.() ?? new MemorySlips(), capturedText(captures))) : ''
@@ -692,7 +699,7 @@ export class ChatSession {
       // D-54: the user's own tools that are on, fixed for this turn.
       const allowed = new Set([...CHAT_TOOLS, ...ownToolNames()])
       // D-119: offered once the chat has a table.
-      if (!this.tables.has(thread.id)) allowed.delete('run_data')
+      if (!this.chatTables(thread.id).length) allowed.delete('run_data')
       await runLoop({
         provider: () => this.deps.provider(sent, { hard: isHard(turn) }),
         system,
@@ -715,7 +722,7 @@ export class ChatSession {
             return { result: read.text, status: read.found ? 'done' : 'error' }
           },
           runData: dataRunner(
-            () => this.tables.get(thread.id) ?? [],
+            () => this.chatTables(thread.id),
             (worked) => {
               answer.worked = [...(answer.worked ?? []), worked].slice(-3)
               this.tell(thread, { type: 'worked', id, worked })
@@ -742,7 +749,7 @@ export class ChatSession {
           startJob: (args) => offerJob(offers, thread, answer, args, language),
           scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),
-          ...(docs ? { editDocument: (args: Record<string, unknown>) => editDocument({ store: docs, thread, answer, tell: offers.tell, seen: doc, tables: this.tables.get(thread.id) }, args) } : {}),
+          ...(docs ? { editDocument: (args: Record<string, unknown>) => editDocument({ store: docs, thread, answer, tell: offers.tell, seen: doc, tables: this.chatTables(thread.id), known: () => this.knownNumbers(thread) }, args) } : {}),
           learn: {
             remember: (args) => learning(() => remember(this.deps.memory(), args, heard, place)),
             forget: (args) => learning(() => forgetMemory(this.deps.memory(), args, heard))
@@ -947,9 +954,29 @@ export class ChatSession {
     return true
   }
 
+  /** The chat's tables: attached and highlighted ones, then the sheets that belong to it (D-118c). */
+  private chatTables(id: string): Table[] {
+    const docs = this.deps.docs?.()
+    const sheets = safely([], () =>
+      (docs?.list() ?? []).filter((d) => d.chatId === id && d.kind === 'sheet').flatMap((d) => sheetTables(d.title, docs!.get(d.id)?.body ?? ''))
+    )
+    return [...(this.tables.get(id) ?? []), ...sheets].slice(0, 8)
+  }
+
+  /** Numbers the user gave: what they sent, what tools brought back, their tables. Never the model's own words. */
+  private knownNumbers(thread: Thread): Set<number> {
+    const known = new Set<number>()
+    // edit_document's own result and the sheet in the turn's note hold the model's numbers, so they don't count.
+    const own = new Set(thread.history.flatMap((m) => (m.role === 'assistant' ? (m.tool_calls ?? []).filter((c) => c.function.name === 'edit_document').map((c) => c.id) : [])))
+    for (const m of thread.history)
+      if (m.role === 'user' || (m.role === 'tool' && !own.has(m.tool_call_id))) numbersIn(contentText(m.content).replace(/\n\[Document\]\n[^]*?\n\[End of document\]/g, ''), known)
+    for (const table of this.chatTables(thread.id)) for (const row of table.rows) for (const cell of row) numbersIn(cell, known)
+    return known
+  }
+
   /** A chart of the user's own table. Code adds it up; the model only said what to chart (D-35). */
   private makeChart(thread: Thread, answer: Answer, args: Record<string, unknown>): ToolOutcome {
-    const tables = this.tables.get(thread.id) ?? []
+    const tables = this.chatTables(thread.id)
     if (!tables.length) return { result: 'There’s no table in this chat that Otty can read. Ask the user to attach the CSV or highlight the table again.', status: 'error' }
     const named = typeof args.source === 'string' ? tables.find((t) => t.source.toLowerCase() === String(args.source).trim().toLowerCase()) : undefined
     const built = buildChart(named ?? tables[0], args)

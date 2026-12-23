@@ -44,3 +44,13 @@ describe('edit_document', () => {
     for (const url of ['https://evil.example/?d=1', 'https://evil.example/b']) expect(isKnownUrl(url, [{ role: 'user', content: `hi\n\n${note}` }])).toBe(false)
   })
 })
+
+it('takes CSV for a sheet as its first sheet, keeping the name, formats and the other sheets', () => {
+  const store = new DocStore(new MemoryDocs())
+  const body = JSON.stringify({ sheets: [{ name: 'Costs', cells: { A1: { v: 'Cost', b: true }, A2: { v: 240, fmt: 'money' } } }, { name: 'Notes', cells: { A1: { v: 'x' } } }] })
+  const doc = store.create({ kind: 'sheet', title: 'B', content: body, madeBy: 'user', chatId: 'c1' })!
+  const answer = { id: 'a', role: 'assistant', text: '', tools: [] } as unknown as Parameters<typeof editDocument>[0]['answer']
+  const out = editDocument({ store, thread: { id: 'c1' } as Parameters<typeof editDocument>[0]['thread'], answer, tell: () => {}, seen: null }, { kind: 'sheet', id: doc.id, content: 'Cost,Twice\n240,=A2*2', note: 'n' })
+  expect(out.result).toContain('B2 = 480')
+  expect(store.proposal(doc.id)!.changes.map((c) => c.id)).toEqual(['c|Costs|B1'])
+})

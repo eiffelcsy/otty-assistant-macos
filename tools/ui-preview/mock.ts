@@ -38,7 +38,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrow (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -98,6 +98,12 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   'deck-compact': [720, 720],
   'deck-ask': [1340, 720],
   'deck-narrow': [420, 720],
+  sheet: [900, 720],
+  'sheet-compact': [420, 720],
+  'sheet-formula': [900, 720],
+  'sheet-changes': [900, 720],
+  'sheet-errors': [900, 720],
+  'sheet-ask': [1280, 720],
   pouch: [900, 720],
   'pouch-list': [420, 720],
   'pouch-empty': [900, 720],
@@ -874,6 +880,17 @@ if (scene === 'deck-changes') {
   const [a, b, c, d, e] = EDIT_DECK.slides
   docs.propose(deckId, JSON.stringify({ ...EDIT_DECK, slides: [a, { ...b, body: ['**Four** volunteers', 'A room for two evenings', '  The community hall is free'] }, d, c, { id: 's7', layout: 'section', title: 'Thank you', sub: 'Questions welcome' }, e] }), 'added a closing slide')
 }
+// D-118c: a club's budget, with words in Chinese too; `sheet-errors` breaks it on purpose.
+const budget = (rows: [string, unknown, unknown?][]) =>
+  JSON.stringify({ sheets: [{ name: 'Budget', frozen: 1, widths: { A: 180 }, cells: Object.fromEntries(rows.flatMap((r, i) => r.map((v, c) => [`${'ABC'[c]}${i + 1}`, typeof v === 'string' && v.startsWith('=') ? { f: v, fmt: 'money' } : typeof v === 'number' ? { v, fmt: 'money' } : { v, ...(i ? {} : { b: true }) }]))) }, { name: 'Volunteers', cells: { A1: { v: 'Mei' } } }] })
+const BUDGET: [string, unknown, unknown?][] = [['Item', 'Cost', 'With tax'], ['Hall, two evenings', 240, '=B2*1.1'], ['Leaflets 傳單', 85, '=B3*1.1'], ['Tea and biscuits', 42.5, '=B4*1.1'], ['River walk insurance', 60, '=B5*1.1'], ['Total', '=SUM(B2:B5)', '=SUM(C2:C5)']]
+const SHEET = scene === 'sheet-errors' ? budget([['Item', 'Cost', 'Share'], ['Hall', 240, '=B2/0'], ['Leaflets', 'about 80', '=B3*2'], ['Tea', 40, '=VLOOKUP("x",A2:B3,2,FALSE)'], ['Total', '=SUM(B2:B9)+B5', '=CUBEVALUE("x")']]) : budget(BUDGET)
+const sheetId = scene.startsWith('sheet') || scene === 'pouch' ? docs.create({ kind: 'sheet', title: 'Otter Week budget 預算', content: SHEET, madeBy: 'otty', ...(scene === 'sheet-ask' ? { chatId: 'c1' } : {}) })!.id : ''
+if (scene === 'sheet-changes') {
+  const next = JSON.parse(SHEET)
+  Object.assign(next.sheets[0].cells, { B2: { v: 200, fmt: 'money' }, A7: { v: 'Posters' }, B7: { v: 4321, fmt: 'money', x: true }, C7: { f: '=B7*1.1', fmt: 'money' } })
+  docs.propose(sheetId, JSON.stringify(next), 'added posters')
+}
 const docChatMessages = (): ChatMessage[] => [
   { id: 'q1', role: 'user', text: scene === 'doc-made' ? 'Make the intro shorter' : 'Is the intro too long?', captures: [], app: null },
   {
@@ -895,11 +912,12 @@ const api: OttyApi = {
   restoreDoc: async (id, n) => docs.restore(id, n),
   renameDoc: async (id, title) => docs.rename(id, title),
   createDoc: async (kind) => docs.create({ kind, title: '', content: kind === 'slides' ? emptyDeck() : '', madeBy: 'user' })!.id,
+  sheetFromFile: async () => ({ id: sheetId || docs.create({ kind: 'sheet', title: 'budget', content: budget(BUDGET), madeBy: 'user' })!.id }),
   removeDoc: async (id) => docs.remove(id),
   undoRemoveDoc: async (id) => docs.undoRemove(id),
   exportDoc: async (_id, how) => (how === 'copy' ? 'copied' : 'saved'),
   revealExport: async () => {},
-  docChat: async (_id, create) => (scene === 'doc-ask' || scene === 'deck-ask' || create ? 'c1' : null),
+  docChat: async (_id, create) => (['doc-ask', 'deck-ask', 'sheet-ask'].includes(scene) || create ? 'c1' : null),
   onDocs: (cb) => {
     docListeners.add(cb)
     return () => docListeners.delete(cb)
@@ -1247,7 +1265,19 @@ const api: OttyApi = {
       setTimeout(() => clickWhenThere('.stone[title="Otter Week"]'), 300)
       if (scene === 'deck-compact' || scene === 'deck-narrow') setTimeout(() => clickWhenThere('.deck-thumb:nth-child(2) button'), 900)
     }
-    if (scene === 'doc-made' || scene === 'doc-ask' || scene === 'deck-ask') setTimeout(() => cb({ type: 'load', messages: docChatMessages() }), 50)
+    if (scene === 'doc-made' || scene === 'doc-ask' || scene === 'deck-ask' || scene === 'sheet-ask') setTimeout(() => cb({ type: 'load', messages: docChatMessages() }), 50)
+    if (scene.startsWith('sheet')) {
+      setTimeout(() => clickWhenThere('.stone[title="Otter Week budget 預算"]'), 300)
+      // Types a formula into C8, pointing at two ranges.
+      if (scene === 'sheet-formula') {
+        setTimeout(() => document.querySelector('[data-ref="B7"]')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })), 900)
+        setTimeout(() => {
+          const box = document.querySelector<HTMLTextAreaElement>('.sheet__input')!
+          Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, '=SUM(B2:B5)/COUNT(C2:C5)')
+          box.dispatchEvent(new Event('input', { bubbles: true }))
+        }, 1000)
+      }
+    }
     if (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') {
       setTimeout(() => clickWhenThere('.stone[title="' + (scene === 'doc-empty' ? 'Untitled' : 'Otter Week brief') + '"]'), 300)
       if (scene === 'doc-versions') setTimeout(() => clickWhenThere('button[aria-label="Versions"][aria-expanded="false"]', 0), 900)
@@ -1507,7 +1537,7 @@ const api: OttyApi = {
   onFrameCommand: (cb) => {
     if (scene.startsWith('home')) setTimeout(() => cb('home'), 120)
     if (scene.startsWith('calendar')) setTimeout(() => cb('calendar'), 120)
-    if (scene.startsWith('pouch') || scene.startsWith('deck') || (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') || scene === 'steps-kept') setTimeout(() => cb('pouch'), 120)
+    if (scene.startsWith('pouch') || scene.startsWith('deck') || scene.startsWith('sheet') || (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') || scene === 'steps-kept') setTimeout(() => cb('pouch'), 120)
     return () => {}
   },
   setWindowState: noop

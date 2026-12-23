@@ -9,8 +9,9 @@ import { pictures } from './pictures'
 import { recall } from './recall'
 import { sandbox } from './sandbox'
 import { settings } from './settings'
+import { sheets } from './sheets'
 import { slides } from './slides'
 import { writing } from './writing'
 
 /** Every line of the app in Traditional Chinese, by its English. One file per area; `i18n.test.ts` checks them. */
-export const ZH: Record<string, string> = { ...best, ...data, ...day, ...engine, ...hands, ...make, ...office, ...pictures, ...recall, ...sandbox, ...settings, ...slides, ...writing }
+export const ZH: Record<string, string> = { ...best, ...data, ...day, ...engine, ...hands, ...make, ...office, ...pictures, ...recall, ...sandbox, ...settings, ...sheets, ...slides, ...writing }

@@ -3,6 +3,7 @@ import { splitBlocks } from '../../shared/docs/blocks'
 import { adoptIds, deckFromSlides, parseDeck, serializeDeck, type ChartData } from '../../shared/docs/deck'
 import { toNumber, type Table } from '../../shared/table'
 import { aggregate, chartSpec, columnOf } from '../chart'
+import { sheetNote, proposeSheet, type Known } from './sheetDocs'
 import { maskSecrets } from '../../shared/secrets'
 import type { DocStore } from '../docs/store'
 import type { Thread } from '../store'
@@ -38,16 +39,18 @@ export function docTurn(store: DocStore, chatId: string, open?: DocAsk): DocTurn
   const { doc, body: content } = view
   const long = content.length > WHOLE
   const deck = doc.kind === 'slides'
-  const shown = long
-    ? deck
-      ? parseDeck(content).slides.map((s) => `- ${s.title}`).join('\n')
-      : [...splitBlocks(content).filter((b) => b.startsWith('#')), ...(open?.focus ? ['The part I’m on:', open.focus.slice(0, 8_000)] : [])].join('\n\n')
-    : content
+  const sheet = doc.kind === 'sheet'
+  const headings = () => [...splitBlocks(content).filter((b) => b.startsWith('#')), ...(open?.focus ? ['The part I’m on:', open.focus.slice(0, 8_000)] : [])].join('\n\n')
+  const shown = sheet ? sheetNote(content, long) : !long ? content : deck ? parseDeck(content).slides.map((s) => `- ${s.title}`).join('\n') : headings()
   const how = long
-    ? 'It’s too long to send whole, so only its headings are below. Don’t call edit_document; give new wording in your answer.'
-    : deck
-      ? 'These are slides. To change them, call edit_document with kind slides, this id and the whole deck as JSON, keeping each slide’s id. A chart that’s already there stays as written.'
-      : 'To change it, call edit_document with this id and the whole new document.'
+    ? sheet
+      ? 'It’s too big to send whole, so only its first rows are below. Don’t call edit_document; say what to change in your answer.'
+      : 'It’s too long to send whole, so only its headings are below. Don’t call edit_document; give new wording in your answer.'
+    : sheet
+      ? 'It’s a sheet. To change it, call edit_document with kind sheet, this id and the whole new sheet as JSON. “value” is what a formula comes to now.'
+      : deck
+        ? 'These are slides. To change them, call edit_document with kind slides, this id and the whole deck as JSON, keeping each slide’s id. A chart that’s already there stays as written.'
+        : 'To change it, call edit_document with this id and the whole new document.'
   // A line of the document can't close the block early.
   const body = maskSecrets(shown.replace(/^\[End of document\]$/gm, '[End of Document]')).text
   return {
@@ -129,7 +132,7 @@ export function deckContent(content: string, before: string, tables: Table[]): {
 
 /** The model's words are checked here: it can make a document, or suggest changes to one of this chat's. */
 export function editDocument(
-  { store, thread, answer, tell, seen, tables = [] }: { store: DocStore; thread: Thread; answer: Answer; tell: (e: ChatEvent) => void; seen: DocTurn | null; tables?: Table[] },
+  { store, thread, answer, tell, seen, tables = [], known = () => new Set() }: { store: DocStore; thread: Thread; answer: Answer; tell: (e: ChatEvent) => void; seen: DocTurn | null; tables?: Table[]; known?: Known },
   args: Record<string, unknown>
 ): ToolOutcome {
   let content = text(args, 'content').trim()
@@ -139,7 +142,9 @@ export function editDocument(
     answer.docs = [...(answer.docs ?? []).filter((d) => d.id !== ref.id), ref]
     tell({ type: 'doc', id: answer.id, doc: ref })
   }
-  const kind = (id ? store.doc(id)?.kind : undefined) ?? (args.kind === 'slides' ? 'slides' : 'doc')
+  const asked = args.kind === 'slides' || args.kind === 'sheet' ? args.kind : 'doc'
+  const kind = (id ? store.doc(id)?.kind : undefined) ?? asked
+  if (kind === 'sheet') return proposeSheet({ store, chatId: thread.id, say, known, seen }, args)
   if (kind === 'slides') {
     const made = deckContent(content, id ? (store.get(id)?.body ?? '') : '', tables)
     if (typeof made === 'string') return bad(made)

@@ -40,7 +40,7 @@ export function Pouch({ band, onOpenChat, onOpenDoc }: { band: Band; onOpenChat:
     load()
     return window.otty.onDocs(load)
   }, [])
-  const newDoc = async (kind: 'doc' | 'slides') => {
+  const newDoc = async (kind: 'doc' | 'slides' | 'sheet') => {
     const id = await window.otty.createDoc(kind)
     if (id) onOpenDoc?.(id)
   }
@@ -120,6 +120,9 @@ export function Pouch({ band, onOpenChat, onOpenDoc }: { band: Band; onOpenChat:
               </button>
               <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('slides'))}>
                 {t('Slides')}
+              </button>
+              <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('sheet'))}>
+                {t('Sheet')}
               </button>
             </>
           )}

@@ -1,6 +1,7 @@
 import type { Db } from '../store/sqlite'
 import { applyChanges, diffBlocks, docPreview, rebase } from '../../shared/docs/blocks'
 import { applyDeck, deckFace, deckPreview, diffDecks, rebaseDeck } from '../../shared/docs/deck'
+import { applySheetChanges, diffSheets, rebaseSheets, sheetPreview } from '../../shared/docs/sheet'
 import type { DocKind, DocProposal, DocSummary, DocVersion, DocVersionInfo, DocView, OttyDoc } from '../../shared/types'
 
 // Otty docs, slides and sheets (D-118). Every change is a version; Otty's are proposals until the user takes them.
@@ -17,7 +18,9 @@ type DocHead = Omit<DocVersion, 'body'>
 
 /** How each kind of document is compared, merged and shown in a list. */
 const PROSE = { diff: diffBlocks, apply: applyChanges, rebase, preview: (body: string): { preview: string; face?: string } => ({ preview: docPreview(body) }) }
-const kindOf = (kind: DocKind): typeof PROSE => (kind === 'slides' ? { diff: diffDecks, apply: applyDeck, rebase: rebaseDeck, preview: (body) => ({ preview: deckPreview(body), face: deckFace(body) }) } : PROSE)
+const DECK: typeof PROSE = { diff: diffDecks, apply: applyDeck, rebase: rebaseDeck, preview: (body) => ({ preview: deckPreview(body), face: deckFace(body) }) }
+const SHEET: typeof PROSE = { diff: diffSheets, apply: applySheetChanges, rebase: rebaseSheets, preview: (body) => ({ preview: sheetPreview(body) }) }
+const kindOf = (kind: DocKind) => ({ doc: PROSE, slides: DECK, sheet: SHEET })[kind]
 
 export interface DocRows {
   all(): OttyDoc[]

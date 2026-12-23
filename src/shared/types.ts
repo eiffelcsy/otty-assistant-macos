@@ -1166,6 +1166,8 @@ export interface OttyApi {
   /** Shows the document's own chat. `create` starts one. Resolves to its id, or null when there's none yet. */
   docChat(id: string, create: boolean, focus?: string): Promise<string | null>
   onDocs(cb: (e: { id: string }) => void): () => void
+  /** Makes a sheet of a spreadsheet attached to a chat (D-118c). Resolves to its id, or to a line saying why not. */
+  sheetFromFile(fileId: string): Promise<{ id: string } | { error: string }>
   getSettings(): Promise<PublicSettings>
   saveSettings(update: SettingsUpdate): Promise<PublicSettings>
   /** Saves one setting as it changes (D-61). Null when main refused it. */
@@ -1523,10 +1525,12 @@ export interface DocRef {
   proposal?: number
 }
 
-export type DocExportKind = 'docx' | 'pdf' | 'md' | 'copy' | 'pptx'
+export type DocExportKind = 'docx' | 'pdf' | 'md' | 'copy' | 'pptx' | 'xlsx' | 'csv'
 
 /** What only the window can make: the page as HTML for the PDF, and drawn blocks as pictures for Word. */
 export interface DocExtras {
   html?: string
   pictures?: (DrawingExport | null)[]
+  /** The sheet on show, for CSV and Copy. */
+  sheet?: number
 }

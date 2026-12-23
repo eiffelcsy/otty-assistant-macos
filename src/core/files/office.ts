@@ -3,6 +3,7 @@ import { MAX_ROWS } from '../../shared/table'
 import { maskSecrets } from '../../shared/secrets'
 import { colName, readXlsx, type XCell, type XSheet } from './xlsx'
 import { markdownTable, readPptx } from './pptx'
+import { sheetFromBook } from '../docs/sheetFile'
 
 // Workbooks and decks as the model sees them: a few labelled parts ("pages"), each with a title for the outline.
 // Secrets are masked here, in the file reader.
@@ -43,7 +44,7 @@ function tableOf(rows: XCell[][], source: string): Table | null {
   return { source, columns: line(filled[0]).map((c, i) => c || `Column ${i + 1}`), rows: filled.slice(1, MAX_ROWS + 1).map(line) }
 }
 
-export function workbookParts(bytes: Uint8Array, file: string): Parts & { sheets: number; tables: Table[]; leftOut?: { sheets: number; cells: number } } {
+export function workbookParts(bytes: Uint8Array, file: string): Parts & { sheet: string | null; sheets: number; tables: Table[]; leftOut?: { sheets: number; cells: number } } {
   const book = readXlsx(bytes)
   const { mask, found } = masker()
   const pages: string[] = []
@@ -54,6 +55,8 @@ export function workbookParts(bytes: Uint8Array, file: string): Parts & { sheets
     titles.push(title)
     pages.push(mask(page))
   }
+  const clean = (c: XCell): XCell => ({ ...c, ...(typeof c.v === 'string' ? { v: maskSecrets(c.v).text } : {}), ...(c.f ? { f: maskSecrets(c.f).text } : {}) })
+  const sheet = sheetFromBook({ ...book, sheets: book.sheets.map((s) => ({ ...s, name: maskSecrets(s.name).text, rows: s.rows.map((r) => r.map(clean)) })) })
   book.sheets.forEach((sheet: XSheet) => {
     const name = mask(sheet.name)
     if (sheet.hidden) return add(`Sheet "${name}" (hidden)`, `### Sheet "${name}" (hidden, not sent)`)
@@ -69,7 +72,7 @@ export function workbookParts(bytes: Uint8Array, file: string): Parts & { sheets
       add(`Sheet "${name}"`, `### Sheet "${name}" (rows ${from + 1}–${to} of ${rows.length}, columns A–${colName(width - 1)})\n${markdownTable([header, ...body])}`)
     }
   })
-  return { pages, titles, sheets: book.sheets.length, tables: tables.slice(0, 5), ...found(), ...(book.leftOut ? { leftOut: book.leftOut } : {}) }
+  return { pages, titles, sheet, sheets: book.sheets.length, tables: tables.slice(0, 5), ...found(), ...(book.leftOut ? { leftOut: book.leftOut } : {}) }
 }
 
 export function deckParts(bytes: Uint8Array): Parts {
