@@ -166,6 +166,7 @@ export const CHANNELS = {
   'data:export': { method: 'exportData', views: PANEL, args: [] },
   'data:reveal': { method: 'revealData', views: PANEL, args: [id] },
   'settings:counts': { method: 'settingsCounts', views: PANEL, args: [] },
+  'onboarding:copied-key': { method: 'copiedKey', views: PANEL, args: [oneOf('deepseek', 'claude', 'openai')] },
   'settings:test': { method: 'testConnection', views: PANEL, args: [] },
   'permissions:get': { method: 'getPermissions', views: PANEL, args: [] },
   'permissions:open': { method: 'openPermissionSettings', views: CHAT, args: [oneOf('accessibility', 'screen', 'calendars', 'automation', 'microphone', 'speech', 'dictation')] },

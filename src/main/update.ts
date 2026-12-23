@@ -53,7 +53,7 @@ export function startUpdates(onChange: () => void): void {
 export function checkForUpdates(asked = true): void {
   if (state !== 'idle') return
   if (refused('github.com')) {
-    if (asked) tell('Otty isn’t looking for updates', 'Your AI service keeps everything on this Mac, so Otty doesn’t go online to check.')
+    if (asked) tell('Otty isn’t looking for updates', 'Your model runs on this Mac, so Otty doesn’t go online to check.')
     return
   }
   byHand = asked

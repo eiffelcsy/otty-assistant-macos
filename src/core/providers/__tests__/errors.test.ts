@@ -15,7 +15,7 @@ describe('friendlyStatus: too long', () => {
   ])('status %i with %j is too-long', (status, body) => {
     const err = friendlyStatus(status, body, profile)
     expect(err.kind).toBe('too-long')
-    expect(err.message).toBe('This chat has grown too long. Please start a new one.')
+    expect(err.message).toBe('This chat has grown too long. Start a new one.')
   })
 
   it('leaves other 400s alone', () => {

@@ -204,7 +204,7 @@ export function Notebook({ onOpenChat, onBack, practise = false, onPractised }: 
         <Phrasebook phrases={phrases} onChange={setPhrases} practising={practising} onPractising={setPractising} />
       ) : (
         <>
-      {memories?.length === 0 && <p className="hint">Nothing yet. What Otty notes stays on this Mac, and only goes to your AI service with your questions.</p>}
+      {memories?.length === 0 && <p className="hint">Nothing yet. What Otty notes stays on this Mac, and only goes to your service with your questions.</p>}
       {GROUPS.map(({ kind, label }) => {
         const group = memories?.filter((m) => m.kind === kind) ?? []
         if (!group.length) return null

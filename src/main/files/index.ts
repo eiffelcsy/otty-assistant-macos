@@ -50,7 +50,7 @@ const fail = (message: string): AttachResult => ({ ok: false, message })
 /** `onPage` hears how far a slow read of scanned pages has got. */
 export async function readFile(id: string, onPage: (page: number, total: number) => void = () => {}): Promise<AttachResult> {
   const e = entries.get(id)
-  if (!e) return fail('Otty lost track of this file. Please add it again.')
+  if (!e) return fail('Otty lost track of this file. Add it again.')
   if (e.meta) return { ok: true, file: e.meta }
 
   const kind = kindOf(e.name)
@@ -59,7 +59,7 @@ export async function readFile(id: string, onPage: (page: number, total: number)
   try {
     const s = await stat(e.path)
     if (!s.isFile() && isIwork(kind)) return fail(exportLine(kind))
-    if (!s.isFile()) return fail('That’s a folder. Please pick the files inside it instead.')
+    if (!s.isFile()) return fail('That’s a folder. Pick the files inside it instead.')
     size = s.size
   } catch {
     return fail('Otty couldn’t find this file. It may have been moved.')

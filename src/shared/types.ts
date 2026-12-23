@@ -1328,6 +1328,8 @@ export interface OttyApi {
   exportData(): Promise<DataSaved>
   revealData(id: string): Promise<void>
   settingsCounts(): Promise<SettingsCounts>
+  /** Onboarding's key step only: the clipboard's text when it's shaped like this service's key, else null. */
+  copiedKey(service: 'deepseek' | 'claude' | 'openai'): Promise<string | null>
   testConnection(): Promise<{ ok: boolean; message: string }>
   getPermissions(): Promise<Permissions>
   openPermissionSettings(kind: PermissionKind): Promise<void>

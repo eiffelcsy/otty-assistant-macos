@@ -19,9 +19,23 @@ The draft is high-level on purpose. Production is not: what makes Otty feel expe
 - **Every width:** 380, 640, 980 and a wide roomy window, plus the breakpoints in between.
 - **Affordances:** hover, press, focus, disabled and selected for every control, and the motion for each from the catalogue below.
 - **Alignment:** baselines, icon-to-text alignment, optical adjustments (round glyphs a pixel larger, arrows nudged), and tabular figures wherever digits line up.
-- **Copy:** final words, checked against `docs/UX_REVIEW.md`'s rule (glanceable, only the unusual grows).
+- **Copy:** final words, checked against "The rule every screen must pass" below (glanceable, only the unusual grows).
 
 **A screen is done when** a `tools/ui-preview` scene exists for every state and width in its spec, `npm run screens` covers them, and someone has compared the result with the spec at 100% and 200% zoom.
+
+### The rule every screen must pass
+
+**Nobody reads ahead.** People skip whatever stands between them and what they asked for, and they stop seeing anything that always looks the same. So:
+
+- **Glanceable, not explained.** One line that can be taken in at a glance beats a paragraph that's accurate. If it needs a second line, it probably shouldn't be shown by default.
+- **Only the unusual grows.** Detail appears when something is off the usual path (a new site, over a limit, can't be undone), never on every card.
+- **Fewer interruptions, not better ones.** Cutting a card or a banner beats improving its copy.
+- **Lead with the result.** What Otty did or found comes first; how it got there is there on request, or when something went wrong.
+- **Look-up places are for when something feels off.** The Logbook is searched with a question in mind, not browsed, so design it for finding, not reading.
+- **What the user must see stays visible.** Where a line is a safety control (the Noted line), it's shown in full, not hidden behind a count.
+- **No plan to approve.** People already said what they want. State the limits in one line, let them steer while it runs, and end with a result worth opening.
+
+Specs and code comments that cite “UX_REVIEW #n” mean the issues of the 2026-11 review, which is in git history.
 
 ## Foundations
 

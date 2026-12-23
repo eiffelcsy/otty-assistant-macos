@@ -273,7 +273,7 @@ export const VIEW_NAMES: Record<string, { name: string; description?: string; em
   sent: {
     name: 'What left my Mac',
     description: 'Questions, searches, pages',
-    empty: 'Nothing has left your Mac yet. When Otty asks your AI service, searches or reads a page, it’s listed here: where it went, and why.'
+    empty: 'Nothing has left your Mac yet. When Otty asks your service, searches or reads a page, it’s listed here: where it went, and why.'
   },
   changed: {
     name: 'What Otty changed',

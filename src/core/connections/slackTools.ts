@@ -33,11 +33,11 @@ const search: Tool = {
 
 const thread: Tool = {
   offer: (setup) => (offered(setup) ? fn('slack_thread', `Read one Slack thread by its id from slack_search. ${WARNING}`, { id: { type: 'string' } }, ['id']) : null),
-  label: () => ({ icon: 'brand-slack', label: 'Reading a Slack thread' }),
+  label: () => ({ icon: 'brand-slack', label: 'Reading Slack replies' }),
   async run(args, ctx) {
     if (!allowed()) return { result: NONE, status: 'error' }
     const id = text(args, 'id')
-    if (!wasListed(`slack:${id}`) && !(await permit('slack_thread', ctx, () => connectionCard('Slack', t('Open a thread'), id, true)))) return declined
+    if (!wasListed(`slack:${id}`) && !(await permit('slack_thread', ctx, () => connectionCard('Slack', t('Read the replies'), id, true)))) return declined
     const got = await attempt('slack', 'Slack', () => slackThread(authFor('slack'), id))
     if ('words' in got) return { result: got.words, status: 'error' }
     note(ctx, 'Slack', 'slack.com', false, `Read ${got.value.length} messages`)

@@ -196,7 +196,7 @@ function ExplainTerm({
             onClick={() => {
               setOpen(false)
               // Asked in the card's language, so the typed-language rule answers in kind.
-              ask(lang === 'en' ? `Tell me more about "${term}".` : `請再詳細解釋「${term}」。`)
+              ask(lang === 'en' ? `Tell me more about “${term}”.` : `請再詳細解釋「${term}」。`)
             }}
           >
             Ask more about this <Icon name="arrow-small-right" />

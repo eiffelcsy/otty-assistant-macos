@@ -56,7 +56,7 @@ function blocks(paragraphs: string[], todos: string[]): object[] {
 
 async function write(token: string, path: string, method: string, body: unknown): Promise<any> {
   const res = await call('Notion', `${BASE}${path}`, { auth: token, ...jsonBody(method, body, headers), authOn: [401], allow: [403] })
-  if (res.status === 403) throw new ConnectionError('Notion didn’t let Otty add that. Give your integration “Insert content” permission, and share the page with it.', 'bad')
+  if (res.status === 403) throw new ConnectionError('Notion didn’t let Otty add that. Give your Notion connection “Insert content” permission, and share the page with it.', 'bad')
   return res.json().catch(() => {
     throw new ConnectionError('Notion didn’t answer as expected (error 200). Try again later.', 'bad')
   })

@@ -1,0 +1,221 @@
+/* The first run (D-127): one idea a step, on the cove. The step's card sits low and the hero makes room for it. */
+.frame--onboarding .onboarding__block {
+  flex: none;
+  margin-top: auto;
+  margin-bottom: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  gap: var(--s-2);
+  /* The card is the cove's glass, dark at night in light mode too, so what's inside takes its fills from the glass. */
+  --mist-field: var(--fill);
+  --mist-card: var(--fill);
+  --glass-lift: none;
+}
+.onboarding__block .onboarding__page {
+  gap: var(--s-2);
+}
+.onboarding__block :is(.error-card, .ok-card) {
+  width: 100%;
+  background: var(--fill);
+  color: var(--text);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+}
+.onboarding__block .error-card {
+  justify-content: center;
+  box-shadow: inset 0 0 0 1px var(--straw);
+}
+.onboarding__block .practice {
+  text-align: left;
+  background: var(--fill);
+  box-shadow: none;
+}
+/* Cards with more to them get a shorter hero, so every step fits a 420 by 580 window. */
+.frame--onboarding:has(.onboarding__block) {
+  --header-h: var(--s-4);
+  --hero-top: var(--s-2);
+  --horizon: 176px;
+  --otty-w: 104px;
+  --hero-gap: var(--s-8);
+  --fs-hero: var(--fs-display);
+  --lh-hero: var(--lh-display);
+}
+@media (min-height: 720px) {
+  .frame--onboarding:has(.onboarding__block) {
+    --hero-top: var(--s-8);
+    --horizon: 248px;
+    --otty-w: 160px;
+    --hero-gap: var(--s-12);
+  }
+}
+.onboarding__start {
+  -webkit-app-region: no-drag;
+  margin: auto auto var(--s-12);
+}
+.onboarding__start .btn {
+  min-width: 200px;
+}
+.onboarding__top {
+  display: grid;
+  grid-template-columns: var(--s-8) 1fr var(--s-8);
+  align-items: center;
+}
+.onboarding__poster {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+}
+.onboarding__page .connection {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  text-align: left;
+}
+.key-steps {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: key-step;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  text-align: left;
+}
+.key-steps li {
+  counter-increment: key-step;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--s-8);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text);
+}
+.key-steps li::before {
+  content: counter(key-step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--s-6);
+  height: var(--s-6);
+  border-radius: 50%;
+  background: var(--brand-soft);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+.key-steps li > :is(span, .field) {
+  flex: 1;
+  min-width: 0;
+}
+.onboarding__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-1) var(--s-4);
+}
+/* Leaving it for later is its own choice, so it keeps its own line at any width. */
+.onboarding__later {
+  flex-basis: 100%;
+}
+.onboarding__tick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+}
+.onboarding__roam {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text);
+  cursor: pointer;
+}
+/* A drawing of the row to find in System Settings. */
+.mac-switch {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  text-align: left;
+}
+.mac-switch__title {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.mac-switch__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--mist-card);
+  box-shadow: var(--glass-lift);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  color: var(--text);
+}
+.mac-switch__row img {
+  width: var(--s-8);
+  height: var(--s-8);
+  object-fit: contain;
+}
+.mac-switch__toggle {
+  position: relative;
+  width: var(--s-12);
+  height: var(--s-6);
+  margin-left: auto;
+  border-radius: var(--r-lg);
+  background: var(--fill-strong);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  transition: background var(--t-settle) var(--glide);
+}
+.mac-switch__toggle::after {
+  content: '';
+  position: absolute;
+  top: var(--s-0);
+  left: var(--s-0);
+  width: calc(var(--s-6) - 2 * var(--s-0));
+  height: calc(var(--s-6) - 2 * var(--s-0));
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: var(--elev-1);
+  transition: transform var(--t-settle) var(--buoy);
+}
+.mac-switch__toggle--on {
+  background: var(--brand-fill);
+}
+.mac-switch__toggle--on::after {
+  transform: translateX(var(--s-6));
+}
+.home-first-tip {
+  margin: 0 auto;
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--cove-glass);
+  backdrop-filter: var(--cove-frost);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text);
+}
+.home-after__needs {
+  margin-left: auto;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+/* The key step has the most to say. */
+.frame--onboarding:has(.onboarding--key) {
+  --horizon: 160px;
+  --otty-w: 96px;
+}
+@media (min-height: 720px) {
+  .frame--onboarding:has(.onboarding--key) {
+    --horizon: 232px;
+    --otty-w: 144px;
+  }
+}

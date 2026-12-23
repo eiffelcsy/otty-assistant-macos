@@ -75,7 +75,7 @@ export function ContextPreview({ ctx, compact = false, fold = false }: { ctx: Sc
         <button
           className="context-picture__open"
           title="Open larger"
-          aria-label="Open screenshot larger"
+          aria-label="Open snip larger"
           onClick={() => void window.otty.showDrawing({ kind: 'picture', dataUrl, width: 0, height: 0, screenshot: true })}
         >
           <img className="context-img" src={dataUrl} alt="Your screen snip" />

@@ -55,7 +55,7 @@ async function addOwn(panel: Page, f: { name: string; url: string; auth?: 'none'
   await panel.getByLabel('Name', { exact: true }).fill(f.name)
   await panel.getByLabel('Address', { exact: true }).fill(f.url)
   if (f.auth) await panel.getByLabel('How it signs in').selectOption(f.auth)
-  if (f.key) await panel.getByLabel('Key or token', { exact: true }).fill(f.key)
+  if (f.key) await panel.getByLabel('Key', { exact: true }).fill(f.key)
   await panel.getByRole('button', { name: 'Check and add' }).click()
 }
 

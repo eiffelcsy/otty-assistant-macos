@@ -45,8 +45,6 @@
   "src/renderer/src/panel/History.tsx::react(set-state-in-effect)": 1,
   "src/renderer/src/panel/Markdown.tsx::typescript(no-floating-promises)": 2,
   "src/renderer/src/panel/Messages.tsx::typescript(no-floating-promises)": 1,
-  "src/renderer/src/panel/Onboarding.tsx::typescript(no-floating-promises)": 1,
-  "src/renderer/src/panel/Onboarding.tsx::typescript(no-misused-promises)": 4,
   "src/renderer/src/panel/Panel.tsx::react-hooks(exhaustive-deps)": 3,
   "src/renderer/src/panel/Panel.tsx::react(refs)": 4,
   "src/renderer/src/panel/Panel.tsx::react(set-state-in-effect)": 1,

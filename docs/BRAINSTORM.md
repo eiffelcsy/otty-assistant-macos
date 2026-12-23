@@ -305,7 +305,7 @@ How much Otty can do is limited by how much can be undone, explained and defende
 | A local first-run funnel in Usage (each onboarding step reached, first hotkey answer), never sent | M | S | idea |
 | The hotkey as a keycap on Home until it has been used once | M | S | idea |
 | Drag to reorder Home's widgets, and a Pouch widget (the last few kept Pebbles) | M | S | idea, after D-86 |
-| Three wording and button clean-ups: one word for screenshots, one Done on step cards, and icons in the quick view's hint row | M | S | idea ([UX_REVIEW](UX_REVIEW.md) #7, #9, #11) |
+| Three wording and button clean-ups: one word for screenshots, one Done on step cards, and icons in the quick view's hint row | M | S | idea (UX review #7, #9, #11) |
 | The toast, with its first callers: undo after a tile is deleted, and after a setting changes | M | S | idea, D-59's last part |
 | Syntax colours in answers' code blocks, with a small lazily loaded highlighter and token colours from `styles.css` | M | S | idea, after D-29 |
 | Copy on your own messages, beside the Copy that answers already have | M | S | idea |
@@ -316,7 +316,7 @@ How much Otty can do is limited by how much can be undone, explained and defende
 | Fully local mode (local LLM via an Ollama-compatible endpoint) for privacy-first users. **My own machine** (a model on the user's other machine, trusted as theirs) is the next step | M | S | stretch goal: built on this Mac only, labelled experimental, not fully supported; → ROADMAP A1 |
 | Model lists from each service's models endpoint, and a starting OpenAI model, so nobody types a name | M | S | idea |
 | Notarize with a Developer ID, so macOS stops warning people when they first open Otty | H | M | considering, needed before the beta (LAUNCH_READINESS §5) |
-| One hotkey that works out what you mean: a selection, a box, or the whole screen on a double press | H | M | idea ([UX_REVIEW](UX_REVIEW.md) #5); check the delay first, since a wrong guess is worse than a mode |
+| One hotkey that works out what you mean: a selection, a box, or the whole screen on a double press | H | M | idea (UX review #5); check the delay first, since a wrong guess is worse than a mode |
 | Hosted "Otty" service: sign in instead of pasting a key, with a free allowance. Its privacy line says in code what it can see, before it's built | H | L | idea, from LAUNCH_READINESS §2 and §9 |
 | Opt-in crash reports and a counts-only daily summary, listed in What left your Mac like everything else | M | M | idea, from LAUNCH_READINESS §14 |
 | The details pane at wide widths: "This chat" (what left the Mac, notes used), Home's side blocks, and a list beside Settings and the Notebook | M | M | idea, after D-64 |

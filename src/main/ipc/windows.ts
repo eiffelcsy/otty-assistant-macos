@@ -1,4 +1,4 @@
-import { BrowserWindow, Menu, shell } from 'electron'
+import { BrowserWindow, clipboard, Menu, shell } from 'electron'
 import type { PageSize } from '../../shared/page'
 import type { PanelOpenPayload, QuickState } from '../../shared/types'
 import { captureScreenshot, captureSelection, frontmostApp, MAX_TEXT } from '../capture'
@@ -32,7 +32,8 @@ import {
 } from '../windows'
 import { glideReady } from '../roomy'
 import { chat, jobs } from '../core'
-import { savePictureKey } from '../../core/settings'
+import { getStored, savePictureKey } from '../../core/settings'
+import { copiedKeyFor } from '../../shared/services'
 import { tellSettings } from '../notify'
 import { handle, on } from './check'
 
@@ -59,6 +60,10 @@ export function registerWindows(): void {
   })
 
   handle('panel:close', () => getPanel()?.hide())
+  // Read only for onboarding's key step (which asks on focus), and only while the window is on show. Never logged or kept, and only a key's shape gets back.
+  handle('onboarding:copied-key', async (_e, service: 'deepseek' | 'claude' | 'openai') =>
+    getStored().onboarded || !getPanel()?.isVisible() ? null : copiedKeyFor(service, await clipboard.readText())
+  )
   handle('practice:set', (_e, on: boolean) => setPracticing(on))
   handle('practice:ask', () => practiceAsk())
   handle('quick:close', () => getQuick()?.hide())

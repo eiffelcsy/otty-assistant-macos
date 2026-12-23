@@ -113,7 +113,7 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
               className="field"
               autoFocus
               maxLength={SHELF_MAX}
-              placeholder="Recipes"
+              placeholder="Trips"
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), shelveAs())}

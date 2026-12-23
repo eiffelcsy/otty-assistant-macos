@@ -19,7 +19,7 @@ export const connect: Record<string, string> = {
   'Delete the draft “{title}”': '刪除草稿「{title}」',
   '{service} didn’t finish signing you in. Try again.': '{service} 沒有完成登入，請再試一次。',
   'Search your messages': '搜尋你的訊息',
-  'Open a thread': '打開一串討論',
+  'Read the replies': '查看回覆',
   'Add this to {calendar}?': '加到 {calendar}？',
   'Add it': '加入',
   'Added to {calendar}': '已加到 {calendar}',
@@ -73,6 +73,6 @@ export const connect: Record<string, string> = {
   'Let Otty add events and drafts': '讓 Otty 新增活動和草稿',
   'Microsoft asks you to sign in again. You see each change first.': 'Microsoft 會請你再登入一次。每次改動都先給你看。',
   'Let Otty add to pages': '讓 Otty 在頁面新增內容',
-  'Your integration needs “Insert content”. You see each change first.': '你的 integration 需要「Insert content」權限。每次改動都先給你看。',
+  'Your Notion connection needs “Insert content”. You see each change first.': '你的 Notion 連接需要「Insert content」權限。每次改動都先給你看。',
   'Changes': '更改'
 }

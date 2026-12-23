@@ -46,7 +46,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.clock.setFixedTime(NOW)
         // The frame's wide scenes, and the screens drawn in a 900 window (the calendar's week, the Pouch's wall), need room for the
         // window itself (D-64), or the screenshot crops it.
-        if (scene.startsWith('frame-') || (/^(den|calendar|pouch|deck(?!-present)|doc-?(changes|compact|ask|empty|versions)?$|sheet(-(formula|changes|errors|ask))?$|steps-kept|plans|teach-review|goal$|recipe$|feature$|feature-broken|home-feature)/.test(scene) && !scene.endsWith('-list') && scene !== 'plans-compact')) await page.setViewportSize({ width: 1340, height: 800 })
+        if (scene.startsWith('frame-') || scene.endsWith('-wide') || (/^(den|calendar|pouch|deck(?!-present)|doc-?(changes|compact|ask|empty|versions)?$|sheet(-(formula|changes|errors|ask))?$|steps-kept|plans|teach-review|goal$|recipe$|feature$|feature-broken|home-feature)/.test(scene) && !scene.endsWith('-list') && scene !== 'plans-compact')) await page.setViewportSize({ width: 1340, height: 800 })
         await page.goto(`/?view=${view}&scene=${scene}`)
         // The mock plays its events over the first few hundred ms; drawings render lazily after that, and the chat
         // glides to its last message at its own pace.

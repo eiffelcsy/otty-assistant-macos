@@ -33,7 +33,7 @@ import { Notebook } from './Notebook'
 import { Den } from '../den/Den'
 import { Home } from '../home/Home'
 import { Plans } from '../plans/Plans'
-import { Frame, useWidth, type Place } from '../frame/Frame'
+import { Frame, needYou, useWidth, type Place } from '../frame/Frame'
 import { bandFor, columns } from '../frame/bands'
 import { Calendar } from '../calendar/Calendar'
 import { Pouch } from '../pouch/Pouch'
@@ -150,6 +150,7 @@ function whenDrawn(g: WindowGlide, sized: () => void, then: () => void): void {
 export function Panel() {
   const [settings, setSettings] = useState<PublicSettings | null>(null)
   const [view, setView] = useState<View>(shownBefore)
+  const [firstTip, setFirstTip] = useState(false)
   useEffect(() => {
     try {
       sessionStorage.setItem(SHOWN_KEY, view)
@@ -750,9 +751,10 @@ export function Panel() {
       <div className="panel">
         <Onboarding
           settings={settings}
-          onDone={(s) => {
+          onDone={(s, practised) => {
             setSettings(s)
-            setView('chat')
+            setFirstTip(practised)
+            setView('home')
           }}
         />
       </div>
@@ -832,7 +834,7 @@ export function Panel() {
             onBack={back}
             onGo={go}
             needsYou={needsYou}
-            status={settings.workPaused ? 'Paused' : busy ? 'Working' : needsYou ? `${needsYou} needs you` : 'All quiet'}
+            status={settings.workPaused ? 'Paused' : busy ? 'Working' : needsYou ? needYou(needsYou) : 'All quiet'}
             busy={busy}
             paused={settings.workPaused}
             onNewChat={newChat}
@@ -1043,6 +1045,8 @@ export function Panel() {
             {shown === 'home' && (
               <div className="frame__screen">
                 <Home
+                  needsModel={settings.needsKey && !settings.hasApiKey}
+                  firstTip={firstTip}
                   onOpenChat={(id) => void (id ? window.otty.openChat(id) : Promise.resolve()).then(() => go('chat'))}
                   onOpenEntry={(id) => {
                     setLogView('all')

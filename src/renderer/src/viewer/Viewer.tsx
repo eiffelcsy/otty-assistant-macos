@@ -83,7 +83,7 @@ export function Viewer() {
             <img src={view.dataUrl} alt={t('A picture Otty made')} />
           </button>
         ) : (
-          <img src={view.dataUrl} alt={view.screenshot ? 'Your screenshot' : 'Drawing by Otty'} />
+          <img src={view.dataUrl} alt={view.screenshot ? 'Your snip' : 'Drawing by Otty'} />
         )}
         <button className="viewer__close" title="Close (Esc)" onClick={() => void window.otty.closeViewer()}>
           <Icon name="cross-small" />

@@ -11,7 +11,7 @@ vi.mock('../tools', () => ({
 
 const runTool = vi.fn(async (_name: string) => ({ result: 'ok', status: 'done' }))
 
-const tooLong = () => new FriendlyError('This chat has grown too long. Please start a new one.', 'too-long')
+const tooLong = () => new FriendlyError('This chat has grown too long. Start a new one.', 'too-long')
 const say = (text: string): ProviderEvent[] => [{ type: 'text', text }, { type: 'done', stop: 'end' }]
 
 function rig(turns: (ProviderEvent[] | (() => never))[], history: Message[]) {

@@ -320,8 +320,8 @@ function PhrasesWidget({ onPractise }: { onPractise: () => void }) {
 }
 
 /** The user's own tiles that need no capture (D-86): one tap starts a new chat with the tile's question. */
-function TilesWidget({ tiles, onAsk, onMake }: { tiles: MyTile[]; onAsk: (text: string) => void; onMake: () => void }) {
-  const mine = tiles.filter((t) => t.when === 'any')
+function TilesWidget({ tiles, needsModel, onAsk, onMake }: { tiles: MyTile[]; needsModel?: boolean; onAsk: (text: string) => void; onMake: () => void }) {
+  const mine = tiles.filter((tile) => tile.when === 'any')
   const add = (
     <button className="icon-btn icon-btn--sm home-block__open" title="Make a tile" onClick={onMake}>
       <Icon name="plus" />
@@ -330,11 +330,12 @@ function TilesWidget({ tiles, onAsk, onMake }: { tiles: MyTile[]; onAsk: (text: 
   return (
     <Block label="My tiles" glyph="apps" order={4} action={add}>
       <ul className="home-after">
-        {mine.map((t) => (
-          <li key={t.id}>
-            <button className="home-after__row" title={t.prompt} onClick={() => onAsk(t.prompt)}>
-              <Icon name={t.icon} />
-              <span className="home-after__title">{t.name}</span>
+        {mine.map((tile) => (
+          <li key={tile.id}>
+            <button className="home-after__row" title={needsModel ? t('Needs a model') : tile.prompt} disabled={needsModel} onClick={() => onAsk(tile.prompt)}>
+              <Icon name={tile.icon} />
+              <span className="home-after__title">{tile.name}</span>
+              {needsModel && <span className="home-after__needs">{t('Needs a model')}</span>}
             </button>
           </li>
         ))}
@@ -345,6 +346,10 @@ function TilesWidget({ tiles, onAsk, onMake }: { tiles: MyTile[]; onAsk: (text: 
 }
 
 export interface HomeProps {
+  /** No key yet (onboarding's Later): tiles can't ask. */
+  needsModel?: boolean
+  /** Just through onboarding's practice. */
+  firstTip?: boolean
   onOpenChat: (chatId: string) => void
   /** Opens an entry in the Logbook, by its id. */
   onOpenEntry: (id: string) => void
@@ -370,7 +375,7 @@ export interface HomeProps {
 let lastPage: HomePage | null = null
 let lastDay: DayPage | null = null
 
-export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onOpenPlans, onMakeTile, onPractise, onOpenDen }: HomeProps) {
+export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onOpenPlans, onMakeTile, onPractise, onOpenDen, needsModel, firstTip }: HomeProps) {
   const on = (w: HomeWidget) => widgets.includes(w)
   // D-55: features with a widget of their own, and all of them for Customise.
   const [features] = useFeatures()
@@ -439,6 +444,11 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
         </div>
       </div>
       <div className="home__column">
+        {firstTip && (
+          <p className="home-first-tip" role="status">
+            {t('Try it on something you’re reading.')}
+          </p>
+        )}
         {page.now.length > 0 && (
           <m.div className="home__now" {...arrive(1, calm)}>
             {page.now.map((n) => (
@@ -483,7 +493,7 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
                     </div>
                   </Block>
                 ))}
-                {on('tiles') && <TilesWidget key="tiles" tiles={tiles} onAsk={onAsk} onMake={onMakeTile} />}
+                {on('tiles') && <TilesWidget key="tiles" tiles={tiles} needsModel={needsModel} onAsk={onAsk} onMake={onMakeTile} />}
               </AnimatePresence>
               <m.section layout="position" {...arrive(4, calm)} className="home-left" aria-label="What left your Mac">
                 <Icon name="arrow-up-right-from-square" />

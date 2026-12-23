@@ -259,11 +259,12 @@ test('⌘⌥⇧Space takes the whole screen; into the tray with the panel open; 
 test('Settings shows the whole-screen shortcut and warns when it can’t be used', { tag: ['@step-66'] }, async ({ otty }) => {
   const panel = await otty.openPanel()
   await otty.settings(panel, 'Shortcuts')
+  await panel.getByRole('button', { name: 'More shortcuts' }).click()
   const keys = panel.getByRole('button', { name: /^The whole screen: Command\+Alt\+Shift\+Space/ })
   await expect(keys).toBeVisible()
   // Stands in for another app's shortcut: Otty's own ask shortcut is already taken when this one registers.
   await keys.click()
-  await panel.getByRole('button', { name: /recording/ }).press('Alt+Space')
+  await panel.getByRole('button', { name: /listening/ }).press('Alt+Space')
   // On this row: re-registering can flag the ask row for a moment too, which made a page-wide match flaky.
   await expect(panel.locator('.set-row').filter({ has: keys }).getByText(/^Another app uses this\. .+ is free\./)).toBeVisible()
   // The old shortcut stays, and still works.

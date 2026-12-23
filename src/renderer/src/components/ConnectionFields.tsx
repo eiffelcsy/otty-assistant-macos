@@ -45,7 +45,7 @@ export function ConnectionFields({
 
   return (
     <div className="connection">
-      <div className="choices" role="radiogroup" aria-label="Otty’s brain">
+      <div className="choices" role="radiogroup" aria-label="Service">
         {SERVICES.map((s) => (
           <label key={s.id} className={`choice${picked === s.id ? ' choice--on' : ''}`}>
             <input type="radio" name={group} checked={picked === s.id} onChange={() => pick(s.id)} />
@@ -60,7 +60,7 @@ export function ConnectionFields({
 
       {picked !== 'local' && (
         <label className="label">
-          API key
+          Key
           <input
             className="field"
             type="password"

@@ -96,7 +96,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'export', section: 'privacy', title: 'Export as files', words: 'download markdown move take data 匯出' },
   { id: 'monthlyCap', section: 'usage', title: 'Set a monthly limit', words: 'cap budget cost' },
   { id: 'usage', section: 'usage', title: 'This month', words: 'questions cost usage' },
-  { id: 'service', section: 'conn', title: 'Your AI service', words: 'api key model deepseek claude openai' },
+  { id: 'service', section: 'conn', title: 'Your service', words: 'api key model deepseek claude openai' },
   { id: 'bestModel', section: 'conn', title: 'Best model', words: 'harder work reports smarter' },
   { id: 'pictures', section: 'conn', title: 'Pictures', words: 'images painting who makes openai gemini draw' },
   { id: 'thinking', section: 'conn', title: 'Always think deeper', words: 'reasoning' },
@@ -340,7 +340,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
             <ChoiceRow
               {...row('morningNote')}
               title="Morning note"
-              description="Each morning Otty plans your day with you: what matters most, why, and a first step. Your calendars, look-ups and what Otty knows about you go to your AI service to plan it; times and events are copied straight from your calendar."
+              description="Each morning Otty plans your day with you: what matters most, why, and a first step. Your calendars, look-ups and what Otty knows about you go to your service to plan it; times and events are copied straight from your calendar."
               value={shown.morningNote ?? 'off'}
               options={MORNING_OPTIONS}
               onChange={(v) => void save('morningNote', v === 'off' ? null : v)}
@@ -746,7 +746,7 @@ function Conn({ settings, shown, row, save, onSaved }: { settings: PublicSetting
   }
   return (
     <>
-      <Group label="Your AI service">
+      <Group label="Your service">
         <ValueRow
           {...row('service')}
           title={service.label}
@@ -816,7 +816,7 @@ function BestModelGroup({ settings, onSaved, found, failed }: { settings: Public
         </span>
         {!local && <Icon name={open ? 'angle-small-up' : 'angle-small-down'} className="set-row__chevron" />}
       </button>
-      {(failed || saveFailed) && <p className="hint hint--warn set-conn">{t('That didn’t save. Please try again.')}</p>}
+      {(failed || saveFailed) && <p className="hint hint--warn set-conn">{t('That didn’t save. Try again.')}</p>}
       {open && !local && (
         <div className="set-conn">
           <ConnectionFields group="best-service" value={form} onChange={(c) => setForm((f) => ({ ...f, ...c }))} apiKey={key} onKey={setKey} savedKeys={settings.savedKeys} keychain={settings.keychain} />

@@ -56,7 +56,7 @@ test('another service still searches (Wikipedia), and Privacy says where lookups
   await panel.getByLabel('Server address').fill('https://models.example.com/v1')
   await panel.getByLabel('Model').fill('smoke-model')
   await panel.getByRole('button', { name: 'Check and save' }).click()
-  await expect(panel.getByText(/Connected to smoke-model!/)).toBeVisible()
+  await expect(panel.getByText(/Connected to smoke-model\./)).toBeVisible()
   await otty.settings(panel, 'Privacy')
   await expect(panel.getByText('the search words go to Wikipedia and DuckDuckGo')).toBeVisible()
 

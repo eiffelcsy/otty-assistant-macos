@@ -242,7 +242,7 @@ describe('running a job', () => {
       return write(id, seq, m)
     }
     r.turns.push(search('1', 'big'), search('2', 'small'), () => {
-      throw new FriendlyError('This chat has grown too long. Please start a new one.', 'too-long')
+      throw new FriendlyError('This chat has grown too long. Start a new one.', 'too-long')
     }, say('Report'))
     await r.runner.start(job)
     expect(await settled(r)).toMatchObject({ status: 'done' })
