@@ -4,7 +4,7 @@ The look and feel of the Otty window, its names, the motion system, and every mi
 
 **Status:** draft v0.2, 2026-11-18. The draft is a direction, not a spec: layouts, names and motion are settled enough to build specs from, but no screen here is ready to build as drawn (see "The polish bar"). The interactive draft is [`docs/design/otty-window-draft.html`](design/otty-window-draft.html); open it in a browser from the repo so the otter art loads.
 
-Related: the plan for the window is in BRAINSTORM ("Quick view and the Otty window"), the steps to get the panel ready are in `docs/UX_REVIEW.md`, and the tokens live at the top of `src/renderer/src/styles.css`.
+Related: the window it describes is built (D-62 to D-66, D-85, D-86 in CHANGELOG, with a spec for each screen in `docs/design/specs/`), and the tokens live at the top of `src/renderer/src/styles.css`.
 
 ## The polish bar
 
@@ -281,7 +281,7 @@ Sections, changes as you go, no Save button (UX_REVIEW #2):
 
 ## Signature moments
 
-What makes Otty look like Otty and not a chat app with an avatar (BRAINSTORM, "Otty's look"). Each one is still water, not springs, and still pays nothing while idle.
+What makes Otty look like Otty and not a chat app with an avatar (BRAINSTORM, "Alive: pet and place"). Each one is still water, not springs, and still pays nothing while idle.
 
 | Moment | What the user sees | Rules | Status |
 | --- | --- | --- | --- |
@@ -289,7 +289,7 @@ What makes Otty look like Otty and not a chat app with an avatar (BRAINSTORM, "O
 | **The camera** | Leaving Home tilts the camera up from the cove into the hour's painted sky, Otty riding the water out of view; every other screen sits on a glass sheet over that sky, and coming back tilts down | One world (`.cove__world`), one CSS transform over `--t-camera` on `--swell`, the sheet frosting lightly; the screen surfaces after the world has mostly moved, so words never sit on moving paint; still once landed | Built ([Spec 08](design/specs/08-one-cove.md), Part 9) |
 | **The liquid capsule** | The message box is a drop: typing nudges its outline a few pixels, which settles back over `--t-settle`; sending lets a small drop rise towards the chat and the box settles | An SVG path over the box, eased by one `requestAnimationFrame` loop that runs only while it's settling and stops at rest; no change to the box's layout or hit area; reduced motion keeps a still outline | Built (`components/Capsule.tsx`) |
 | **The pool** | The floating bubble as a small lens of Liquid Glass holding the cove's water at the true hour, Otty floating on its back in it; the window wells up out of the water on springs, with Otty riding the swell to his place in the cove, and drains back as he dives home; state shown by Otty and the water, not badges | A still picture while resting; paddling stepped and only while live; hover, drag, drop and opening one brief motion each; painted water, so no desktop blur; reduced motion fades between states | Concept note in BRAINSTORM, drawn in `docs/design/` (v0.8, with the painted set) |
-| **Otty, alive** | One full-body otter that breathes, blinks, looks at the pointer and shows moods and short emotes; out on the desktop it swims, sits on window edges and gets out of the way | A Rive rig over the painted frames, which stay as the fallback with reduced motion; emotes have cooldowns and never play beside a confirm card; back to the pool when paused or when something needs an OK; idle cost still to be measured (NFR-3) | Built (D-95, [rig-research](design/rig-research.md)) |
+| **Otty, alive** | One full-body otter that breathes, blinks, looks at the pointer and shows moods and short emotes; out on the desktop it swims, sits on window edges and gets out of the way | A Rive rig over the painted frames, which stay as the fallback with reduced motion; emotes have cooldowns and never play beside a confirm card; back to the pool when paused or when something needs an OK; up to 25% of one core while on show (NFR-3) | Built (D-95, [rig-research](design/rig-research.md)) |
 | **Pebbles landing** | A kept Pebble sinks into the Pouch with `--buoy` and settles among the others | One brief motion per keep; the Pouch never animates on its own | The Pouch is built (D-77, [Spec 12](design/specs/12-pouch.md)) |
 | **Charts and slides with taste** | Pies and bars in a calm categorical palette, soft gridlines, rounded bars, a title slide washed with the brand, a kicker line, coloured bullets and big quote marks, number badges | Colours from the tokens (`--chart-1` to `--chart-6`, checked for contrast in both themes); the deck stays self-contained HTML with no scripts and `img-src data:` | D-70 |
 

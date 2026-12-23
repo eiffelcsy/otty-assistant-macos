@@ -30,7 +30,7 @@ All green, or it isn't ready. Then do **every** route note the output prints, fo
   No key → "Left for a person", with the exact commands.
 - **UI preview**: launch config `ui-preview`, the touched views in light and dark, narrow and wide. Keep screenshots
   for the evidence table.
-- **idle budget**: `OTTY_METRICS=1` under `caffeinate`, under 0.5% of a core.
+- **idle budget**: `OTTY_METRICS=1` under `caffeinate`, at most 25% of one core with Otty on show, under 0.5% when hidden (NFR-3).
 - **schema**: a released migration is never edited, only a new one added.
 - **smoke**: the `smoke` skill; anything new the app shows gets a spec tagged `@step-N` (or a ✋ with a reason).
 

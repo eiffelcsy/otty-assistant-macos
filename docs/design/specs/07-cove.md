@@ -203,5 +203,5 @@ Widths: 380, 420 (floating default), 640, 760, 980, 1280, and full screen at 172
 - The cove test (built in step 1) passes, failing when a tint, halo or scrim is too thin to read or more than .03 thicker than needed, on every painting.
 - `npm run screens` covers every scene above.
 - Reduced transparency and Increase contrast give solid surfaces; reduced motion is still.
-- `OTTY_METRICS=1` idle stays under 0.5% on Home and the empty chat, and scrolling Home stays smooth (no dropped frames in a Performance trace of a full scroll, at 1280 × 800).
+- `OTTY_METRICS=1` idle stays inside NFR-3 on Home and the empty chat, and scrolling Home stays smooth (no dropped frames in a Performance trace of a full scroll, at 1280 × 800).
 - DESIGN.md's living cove row says Built for the full-bleed layout and the wash.

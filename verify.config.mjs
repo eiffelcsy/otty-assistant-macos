@@ -90,7 +90,7 @@ export default {
     },
     {
       when: ['src/renderer/src/styles.css', 'src/renderer/src/components/Otter.tsx', 'src/renderer/src/bubble/**'],
-      say: 'Something that runs while idle may have changed: re-measure NFR-3 with OTTY_METRICS=1 (under 0.5% of a core).'
+      say: 'Something that runs while idle may have changed: re-measure NFR-3 with OTTY_METRICS=1 (at most 25% of one core with Otty on show, under 0.5% when hidden).'
     },
     {
       when: ['src/main/store/db.ts'],

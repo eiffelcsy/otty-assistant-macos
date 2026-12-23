@@ -17,7 +17,10 @@ A cute otter AI companion for macOS. It floats in a little pool on your screen a
 - **Gets to know you,** in the open: it shows what it notes, with Undo, and Settings lists all of it
 - **Math that's right:** a typed sum is answered instantly on your Mac, and equations render properly
 - **Do it with me:** steps become a checklist whose buttons paste, click menus and press shortcuts, only when you press them. **Show me** points Otty's paw at the button to press next, in the real app, and **Guide me** walks you through them all. Stuck starting? "I can't start the essay" gets small steps, and the first one goes on your calendar
+- **Talk to Otty:** hold **⌃⌥T** and speak, in English or Cantonese. Your Mac turns it into words in the box, and you send them
 - **A morning note,** if you want one: your day from your calendars and Otty's look-ups, waiting on Home
+- **A deadline nudge,** if you want one: something due on Canvas, brought up once, with free time you can set aside for it
+- **Work beside me:** 25 or 50 quiet minutes with Otty next to you, then one question about how it went
 - **Otty speaks:** short lines over the floating otter, like "Copied!" or "Reminder set", when the chat isn't open
 - **Lives on your desktop:** Otty is a whole otter that looks at your pointer, naps, and can swim about and sit on your windows, or stay in its pool. It moves out of the way when you click or drag, and never reads what you type
 - **Keeps going:** answers carry on while you do something else, and big questions run in the background, right in the chat that asked, and end in a report you can keep as a doc, now or later, once or every Monday
@@ -33,9 +36,9 @@ A cute otter AI companion for macOS. It floats in a little pool on your screen a
 - Saved chats with search (⇧⌘F) and find in a chat (⌘F)
 - Help in English, or in 繁體中文（香港） when you want it
 - Works with DeepSeek, Claude, OpenAI or any OpenAI-style or Anthropic-style server. Models on your Mac are experimental
-- Tools: search the web, read a web page, open links, copy text, add Apple Reminders, plan calendar events (side effects always ask first)
+- Tools: search the web, read a web page, open links, copy text, work out numbers, draw charts, add Apple Reminders, plan calendar events, read the apps you connected (side effects always ask first, and **Always for this site** stops repeat questions about a site you trust)
 
-Docs: [Functional requirements](docs/REQUIREMENTS.md) · [Dev log](docs/DEVLOG.md) · [Changelog](docs/CHANGELOG.md) · [Brainstorm](docs/BRAINSTORM.md) · [Autonomy direction](docs/AUTONOMY.md) · [Launch readiness](docs/LAUNCH_READINESS.md) · [First run](docs/FIRST_RUN.md) · [Efficiency](docs/EFFICIENCY.md) · [Design](docs/DESIGN.md) · [UX review](docs/UX_REVIEW.md) · [Rules and their checks](docs/RULES.md)
+Docs: [Roadmap to 1.0](docs/ROADMAP.md) · [Functional requirements](docs/REQUIREMENTS.md) · [Dev log](docs/DEVLOG.md) · [Changelog](docs/CHANGELOG.md) · [Brainstorm](docs/BRAINSTORM.md) · [Autonomy direction](docs/AUTONOMY.md) · [Launch readiness](docs/LAUNCH_READINESS.md) · [First run](docs/FIRST_RUN.md) · [Efficiency](docs/EFFICIENCY.md) · [Design](docs/DESIGN.md) · [Rules and their checks](docs/RULES.md)
 
 ## Run it (on a Mac)
 
@@ -80,7 +83,7 @@ Drives the real app with Playwright against a fake model, search and web (about 
 
 ## Stack
 
-Electron + electron-vite + React + TypeScript. Model services are called from the main process, behind one adapter per API format: raw `fetch` for OpenAI's `/chat/completions`, and the Anthropic SDK for Anthropic's Messages. The default is DeepSeek, and the API key never reaches the renderer. Pick up text uses a small Swift helper built on Apple Vision, built automatically by `npm run dev` and `npm run build:mac`.
+Electron + electron-vite + React + TypeScript. Model services are called from the main process, behind one adapter per API format: raw `fetch` for OpenAI's `/chat/completions`, and the Anthropic SDK for Anthropic's Messages. The default is DeepSeek, and the API key never reaches the renderer. What only a Mac can do (reading words in a picture, calendars, pointing at controls, the desktop pet, voice) is in small Swift helpers, built automatically by `npm run dev` and `npm run build:mac`.
 
 ```
 src/
@@ -94,6 +97,6 @@ src/
   main/pet/            where the desktop otter goes
   main/net.ts          the one door out: every request, and "nothing leaves" with a local model
   preload/             window.otty bridge (contextIsolation, sandboxed)
-  renderer/src/        React UI: bubble/ (the pool), quick/ (ask at the cursor), frame/ (the window's layout), home/, calendar/, pouch/, panel/ (chat, Logbook, onboarding, settings), pickup/, say/, viewer/, draw/
-tools/                 ui-preview (renderer in a browser), smoke and eval (test harnesses), otty-art (painted frames), otty-rig (the moving otter), otty-ocr, otty-calendar and otty-pet-sensor (Swift helpers), release, verify
+  renderer/src/        React UI: bubble/ (the pool), quick/ (ask at the cursor), frame/ (the window's layout), home/, calendar/, pouch/, panel/ (chat, Logbook, onboarding, settings), pickup/, say/, point/ (the paw), viewer/, draw/
+tools/                 ui-preview (renderer in a browser), smoke and eval (test harnesses), otty-art (painted frames), otty-rig (the moving otter), otty-ocr, otty-calendar, otty-hands, otty-pet-sensor and otty-voice (Swift helpers), release, verify
 ```

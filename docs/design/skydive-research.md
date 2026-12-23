@@ -1,6 +1,6 @@
 # OpenAI's Skydive, and what it means for Otty (research, 2026-12-22)
 
-Skydive launched on 2026-12-14, so most of what's written about it is days old. This is a direction, not a plan: the work it leads to is in [DEVLOG](../DEVLOG.md) (Priority 2026-12-22) and the ideas are in [BRAINSTORM](../BRAINSTORM.md#learning-from-skydive-2026-12-22).
+Skydive launched on 2026-12-14, so most of what's written about it is days old. This is a direction, not a plan: the work it leads to is in [ROADMAP](../ROADMAP.md), milestone 3 and the ideas are in [BRAINSTORM](../BRAINSTORM.md#learning-from-skydive-2026-12-22).
 
 > **The short version.** Skydive does things on your computer for you, fast, by watching a live video of the whole screen. Otty shouldn't race it on speed or reach. It should be the one that **shows you where, presses one thing when you say so, and can say what it did**. The hard part, finding a control on the Mac and pointing at it, is already built (D-94).
 
