@@ -1,0 +1,5 @@
+$ npm run build
+src/report/totals.ts:41:23 - error TS18048: 'row.amount' is possibly 'undefined'.
+41   return rows.reduce((sum, row) => sum + row.amount, 0)
+                                            ~~~~~~~~~~
+Found 1 error in src/report/totals.ts:41

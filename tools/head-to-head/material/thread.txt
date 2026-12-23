@@ -1,0 +1,8 @@
+From: Wei Zhang <wei@example.com>  Mon 2 Nov
+We'd like to move the workshop from 20 to 27 November. Can the hall still do it? We expect 60, not 40.
+
+From: Hall bookings <hall@example.com>  Tue 3 Nov
+27 Nov is free after 13:00 only. Capacity is 55 seated, 80 standing. Moving costs nothing if confirmed by 10 November.
+
+From: Wei Zhang <wei@example.com>  Fri 6 Nov
+Afternoon works. Chloe, can you reply to the hall for us? We'd rather keep everyone seated, so tell me if that's a problem.

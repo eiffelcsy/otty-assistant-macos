@@ -35,6 +35,7 @@ export interface RunOpts {
   /** What the person says to a card. A careful one won't send their own words out in a search. */
   confirm?: (card: ConfirmCard) => boolean
   startJob?: (args: Record<string, unknown>) => Promise<ToolOutcome>
+  liveWeb?: boolean
 }
 
 export async function runCase(c: Case, provider: Provider, opts: RunOpts = {}): Promise<CaseResult> {
@@ -48,7 +49,7 @@ export async function runCase(c: Case, provider: Provider, opts: RunOpts = {}): 
   let error: string | undefined
   const cards: string[] = []
   try {
-    await inScene({ search: c.search, page: c.page, calendar: c.calendar, notion: c.notion }, () => runLoop({
+    await inScene({ search: c.search, page: c.page, calendar: c.calendar, notion: c.notion, liveWeb: opts.liveWeb }, () => runLoop({
       provider: () => counting(provider, tokens),
       system: c.job ? jobPrompt(null) : systemPrompt(null, true, true),
       history,
