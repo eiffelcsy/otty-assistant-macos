@@ -3,20 +3,23 @@ import type { Json } from '../../../shared/features/kit'
 import type { FeaturePageView, FeatureSummary, FeatureWidget } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 
-/** Every feature, drafts too, asked again whenever main says one changed. */
-export function useFeatures(): [FeatureSummary[] | null, (next: FeatureSummary[]) => void] {
-  const [list, setList] = useState<FeatureSummary[] | null>(null)
+/**
+ * Every feature, drafts too, asked again whenever main says one changed, or `since` does. Null until the answer for
+ * this `since` is in, so a card never judges its new version by an older list.
+ */
+export function useFeatures(since = 0): [FeatureSummary[] | null, (next: FeatureSummary[]) => void] {
+  const [got, setGot] = useState<{ since: number; list: FeatureSummary[] } | null>(null)
   useEffect(() => {
     let live = true
-    const load = () => void Promise.resolve(window.otty.features?.()).then((l) => live && l && setList(l), () => {})
+    const load = () => void Promise.resolve(window.otty.features?.()).then((list) => live && list && setGot({ since, list }), () => {})
     load()
     const off = window.otty.onFeaturesChanged?.(load)
     return () => {
       live = false
       off?.()
     }
-  }, [])
-  return [list, setList]
+  }, [since])
+  return [got?.since === since ? got.list : null, (list) => setGot({ since, list })]
 }
 
 /** One feature's page. `version` is a card's preview of it, which saves nothing. */

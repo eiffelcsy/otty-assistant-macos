@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import type { Json, ListItem, Node } from '../../../shared/features/kit'
 import { t } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
-import { draw } from '../draw/render'
 
 // Otty's own drawing of a feature's page (D-55). The tree was checked in main; everything here is text in Otty's own
 // parts, and the only way back is an event's name and a small value.
@@ -276,7 +275,8 @@ function Chart({ node }: { node: Of<'chart'> }) {
   const [url, setUrl] = useState('')
   useEffect(() => {
     let live = true
-    if (node.labels.length) void draw('mermaid', code).then((d) => live && d.kind === 'picture' && setUrl(d.dataUrl), () => {})
+    // Loaded when first needed, like every drawing.
+    if (node.labels.length) void import('../draw/render').then(({ draw }) => draw('mermaid', code)).then((d) => live && d.kind === 'picture' && setUrl(d.dataUrl), () => {})
     return () => {
       live = false
     }

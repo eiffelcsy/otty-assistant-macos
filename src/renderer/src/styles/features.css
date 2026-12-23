@@ -359,6 +359,16 @@ button.kit-list__row {
   padding: 0;
   list-style: none;
 }
+/* A row's menu hangs below it, past the group's edge: a short list has no room above. */
+.set-group__box.features {
+  overflow: visible;
+}
+.features .menu-btn__menu {
+  top: 32px;
+  bottom: auto;
+  left: auto;
+  right: 0;
+}
 .features__row + .features__row {
   border-top: 1px solid var(--hairline);
 }

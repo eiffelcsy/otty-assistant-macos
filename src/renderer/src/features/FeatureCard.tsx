@@ -8,7 +8,7 @@ import { canWords, useFeatures, usePage } from './useFeatures'
 // The card under an answer that built a feature (D-55): a live preview, what it can do, and the user's say.
 
 export function FeatureCard({ card, onChangeIt }: { card: Card; onChangeIt?: (name: string) => void }) {
-  const [list, setList] = useFeatures()
+  const [list, setList] = useFeatures(card.version)
   const made = list?.find((f) => f.id === card.id)
   const added = made && made.state !== 'draft'
   const done = added && made.version === card.version
