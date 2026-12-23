@@ -48,7 +48,7 @@ function Detail({ detail, onAct, onOpenChat, onOpenCalendar }: { detail: ReadyDe
             </button>
           )}
           {detail.copy && (
-            <button className="btn btn--soft btn--small" onClick={() => void navigator.clipboard.writeText(detail.copy!).then(() => setCopied(true))}>
+            <button className="btn btn--soft btn--small" onClick={() => void window.otty.copyText(detail.copy!).then(() => setCopied(true))}>
               {copied ? t('Copied') : t('Copy a message')}
             </button>
           )}

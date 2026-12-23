@@ -85,6 +85,9 @@ function sleepWhenHidden(win: BrowserWindow): void {
 }
 
 function secure(win: BrowserWindow): void {
+  // No page needs the camera, the microphone, your place or the clipboard: main does those. Electron says yes unless told not to.
+  win.webContents.session.setPermissionRequestHandler((_wc, _permission, done) => done(false))
+  win.webContents.session.setPermissionCheckHandler(() => false)
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url)
     return { action: 'deny' }

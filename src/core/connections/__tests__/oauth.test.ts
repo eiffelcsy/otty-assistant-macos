@@ -1,3 +1,4 @@
+import { get } from 'http'
 import { createHash } from 'crypto'
 import { describe, expect, it } from 'vitest'
 import { catchRedirect, openInBrowser, pkce } from '../oauth'
@@ -24,6 +25,16 @@ describe('the loopback catcher', () => {
     const c = await catchRedirect({ state: 'right', timeoutMs: 5000 })
     const bad = await fetch(`${c.redirectUri}?state=wrong&code=evil`)
     expect(bad.status).toBe(400)
+    expect((await fetch(`${c.redirectUri}?error=access_denied`)).status).toBe(400)
+    await fetch(`${c.redirectUri}?state=right&code=ok`)
+    expect(await c.code).toBe('ok')
+  })
+
+  it('answers an address that doesn’t parse, and keeps waiting', async () => {
+    const c = await catchRedirect({ state: 'right', timeoutMs: 5000 })
+    const { port } = new URL(c.redirectUri)
+    const status = await new Promise((done) => get({ host: '127.0.0.1', port, path: '//' }, (res) => done(res.resume().statusCode)))
+    expect(status).toBe(404)
     await fetch(`${c.redirectUri}?state=right&code=ok`)
     expect(await c.code).toBe('ok')
   })

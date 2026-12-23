@@ -64,21 +64,22 @@ export function catchRedirect(o: { state: string; signal?: AbortSignal; timeoutM
     const onAbort = () => settle(false, new ConnectionError('Sign-in was cancelled.', 'cancelled'))
 
     server = createServer((req, res) => {
-      const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-      if (url.pathname !== '/callback') {
+      // Any page in the browser can reach this port, so an address that doesn't parse gets a 404, not a crash.
+      const url = URL.parse(req.url ?? '/', 'http://127.0.0.1')
+      if (url?.pathname !== '/callback') {
         res.writeHead(404).end()
         return
       }
       const state = url.searchParams.get('state')
       const error = url.searchParams.get('error')
       const got = url.searchParams.get('code')
+      if (state !== o.state) {
+        res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }).end('This sign-in didn’t come from Otty.')
+        return
+      }
       if (error) {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(PAGE)
         settle(false, new ConnectionError('Sign-in was cancelled in the browser.', 'cancelled'))
-        return
-      }
-      if (state !== o.state) {
-        res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }).end('This sign-in didn’t come from Otty.')
         return
       }
       if (got) {

@@ -17,6 +17,15 @@ describe('CLAUDE.md "The tool loop is src/core/loop.ts": the brain needs no elec
   })
 })
 
+describe('No page is given the camera, the microphone or the clipboard', () => {
+  it('refuses every permission in every window, and no page asks for one', () => {
+    const windows = withoutComments(read('src/main/windows.ts'))
+    expect(windows).toMatch(/setPermissionRequestHandler\(\(_wc, _permission, done\) => done\(false\)\)/)
+    expect(windows).toMatch(/setPermissionCheckHandler\(\(\) => false\)/)
+    expect(sourceFiles('src/renderer').flatMap((f) => findIn(f, /navigator\.(clipboard|mediaDevices|geolocation)/g))).toEqual([])
+  })
+})
+
 describe('D-101: SQLite comes from one place, so nothing opens the database another way', () => {
   it('only store/sqlite.ts imports libsql, and nothing imports node:sqlite', () => {
     const found = sourceFiles('src')
