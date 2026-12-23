@@ -1,5 +1,6 @@
 import type { ChatEvent, DocRef } from '../../shared/types'
 import { splitBlocks } from '../../shared/docs/blocks'
+import { sheetNote, proposeSheet, type Known } from './sheetDocs'
 import { maskSecrets } from '../../shared/secrets'
 import type { DocStore } from '../docs/store'
 import type { Thread } from '../store'
@@ -34,12 +35,15 @@ export function docTurn(store: DocStore, chatId: string, open?: DocAsk): DocTurn
   if (!view) return null
   const { doc, body: content } = view
   const long = content.length > WHOLE
-  const shown = long
+  const sheet = doc.kind === 'sheet'
+  const shown = sheet
+    ? sheetNote(content, long)
+    : long
     ? [...splitBlocks(content).filter((b) => b.startsWith('#')), ...(open?.focus ? ['The part I’m on:', open.focus.slice(0, 8_000)] : [])].join('\n\n')
     : content
   const how = long
-    ? 'It’s too long to send whole, so only its headings are below. Don’t call edit_document; give new wording in your answer.'
-    : 'To change it, call edit_document with this id and the whole new document.'
+    ? sheet ? 'It’s too big to send whole, so only its first rows are below. Don’t call edit_document; say what to change in your answer.' : 'It’s too long to send whole, so only its headings are below. Don’t call edit_document; give new wording in your answer.'
+    : sheet ? 'It’s a sheet. To change it, call edit_document with kind sheet, this id and the whole new sheet as JSON. “value” is what a formula comes to now.' : 'To change it, call edit_document with this id and the whole new document.'
   // A line of the document can't close the block early.
   const body = maskSecrets(shown.replace(/^\[End of document\]$/gm, '[End of Document]')).text
   return {
@@ -54,7 +58,7 @@ const bad = (result: string): ToolOutcome => ({ result, status: 'error' })
 
 /** The model's words are checked here: it can make a document, or suggest changes to one of this chat's. */
 export function editDocument(
-  { store, thread, answer, tell, seen }: { store: DocStore; thread: Thread; answer: Answer; tell: (e: ChatEvent) => void; seen: DocTurn | null },
+  { store, thread, answer, tell, seen, known }: { store: DocStore; thread: Thread; answer: Answer; tell: (e: ChatEvent) => void; seen: DocTurn | null; known?: Known },
   args: Record<string, unknown>
 ): ToolOutcome {
   const content = text(args, 'content').trim()
@@ -64,6 +68,7 @@ export function editDocument(
     answer.docs = [...(answer.docs ?? []).filter((d) => d.id !== ref.id), ref]
     tell({ type: 'doc', id: answer.id, doc: ref })
   }
+  if ((id ? store.doc(id)?.kind : text(args, 'kind')) === 'sheet') return proposeSheet({ store, chatId: thread.id, say, known: known ?? (() => new Set()), seen }, args)
   if (!id) {
     const title = text(args, 'title').trim() || (content.match(/^#\s+(.+)$/m)?.[1] ?? 'Untitled')
     const doc = store.create({ kind: 'doc', title, content, madeBy: 'otty', chatId: thread.id })

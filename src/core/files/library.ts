@@ -20,7 +20,17 @@ export function keep(chatId: string, file: LongFile): void {
 
 export const hasFiles = (chatId: string): boolean => Boolean(chats.get(chatId)?.length)
 
+/** A spreadsheet attached to a chat, masked, for "Open as a sheet". `content` is null when it's too big for one. */
+export type Openable = { name: string; content: string | null } | { name: string; csv: string }
+const sheets = new Map<string, Openable & { chatId: string }>()
+
+export function keepSheet(chatId: string, fileId: string, file: Openable): void {
+  sheets.set(fileId, { ...file, chatId })
+}
+export const openable = (fileId: string): (Openable & { chatId: string }) | undefined => sheets.get(fileId)
+
 export function dropChat(chatId: string): void {
+  for (const [id, file] of sheets) if (file.chatId === chatId) sheets.delete(id)
   chats.delete(chatId)
 }
 
@@ -29,6 +39,7 @@ export function dropMessage(chatId: string, messageId: string): void {
 }
 
 export function forgetFiles(): void {
+  sheets.clear()
   chats.clear()
 }
 

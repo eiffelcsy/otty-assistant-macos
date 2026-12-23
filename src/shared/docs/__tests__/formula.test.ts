@@ -14,7 +14,7 @@ const DATA: Record<string, unknown> = {
 const NOW = new Date(2026, 2, 10, 12, 0, 0).getTime()
 
 function book(cells: Record<string, unknown>, extra: { name: string; cells: Record<string, unknown> }[] = []): SheetContent {
-  const sheet = (name: string, c: Record<string, unknown>) => ({ name, cells: Object.fromEntries(Object.entries(c).map(([ref, v]) => [ref, { v }])), widths: {} })
+  const sheet = (name: string, c: Record<string, unknown>) => ({ name, cells: Object.fromEntries(Object.entries(c).map(([ref, v]) => [ref, typeof v === 'string' && v.startsWith('=') ? { f: v } : { v }])), widths: {} })
   return parseSheet(JSON.stringify({ sheets: [sheet('Sheet1', cells), ...extra.map((e) => sheet(e.name, e.cells))] }))
 }
 const run = (formula: string): unknown => {
@@ -27,7 +27,7 @@ const TABLE: [string, unknown][] = [
   ['1+2*3', 7], ['(1+2)*3', 9], ['10/4', 2.5], ['2^10', 1024], ['2^3^2', 64], ['-2^2', 4], ['50%', 0.5], ['200*10%', 20], ['0.1+0.2', 0.3], ['1.1*3', 3.3],
   ['"a"&"b"', 'ab'], ['1&2', '12'], ['"3"+4', 7], ['"1,200"+1', 1201], ['"45%"*2', 0.9], ['"a"+1', '#VALUE!'], ['TRUE+1', 2], ['1/0', '#DIV/0!'], ['A1=10', true], ['A1<>10', false],
   ['A2>A1', true], ['A1>=10', true], ['A1<=9', false], ['"ABC"="abc"', true], ['"a"<"b"', true], ['"1">100', true], ['TRUE>"z"', true], ['A5=0', true], ['A5=""', true], ['-A1', -10],
-  ['SUM(A1:A4)', 100], ['SUM(A1:A4,5)', 105], ['SUM(C1:C5)', 3], ['SUM("5",TRUE)', 6], ['SUM(A:A)', 100], ['SUM(1:1)', 46098], ['AVERAGE(A1:A4)', 25], ['AVERAGE(F1:F3)', '#DIV/0!'], ['MIN(A1:A4)', 10], ['MAX(A1:A4)', 40],
+  ['SUM(A1:A4)', 100], ['SUM(A1:A4,5)', 105], ['SUM(C1:C5)', 3], ['SUM("5",TRUE)', 6], ['SUM(A:A)', 100], ['SUM(1:1)', 16], ['AVERAGE(A1:A4)', 25], ['AVERAGE(F1:F3)', '#DIV/0!'], ['MIN(A1:A4)', 10], ['MAX(A1:A4)', 40],
   ['MIN(F1:F2)', 0], ['MAX(-3,-9)', -3], ['COUNT(C1:C5)', 2], ['COUNT(A1:A5)', 4], ['COUNTA(C1:C5)', 5], ['COUNTA(F1:F9)', 0], ['COUNTIF(B1:B5,"apple")', 2], ['COUNTIF(B1:B5,"APPLE")', 2], ['COUNTIF(B1:B5,"*an*")', 1], ['COUNTIF(B1:B5,"?ig")', 1],
   ['COUNTIF(B1:B5,"<>apple")', 3], ['COUNTIF(A1:A4,">15")', 3], ['COUNTIF(A1:A4,30)', 1], ['COUNTIF(A1:A4,"<=20")', 2], ['COUNTIFS(B1:B4,"apple",A1:A4,">10")', 1], ['SUMIF(B1:B4,"apple",A1:A4)', 50], ['SUMIF(A1:A4,">25")', 70], ['SUMIFS(A1:A4,B1:B4,"apple",A1:A4,"<40")', 10], ['AVERAGEIF(B1:B4,"apple",A1:A4)', 25], ['AVERAGEIF(A1:A4,">100")', '#DIV/0!'],
   ['IF(A1>5,"big","small")', 'big'], ['IF(A1>50,"big")', false], ['IF(A1,1,2)', 1], ['IF(A1>5,,2)', 0], ['IF("x",1,2)', '#VALUE!'], ['IFS(A1>50,1,A1>5,2)', 2], ['IFS(A1>50,1)', '#N/A'], ['AND(TRUE,A1>5)', true], ['AND(TRUE,FALSE)', false], ['OR(FALSE,1)', true],

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { applyChanges, diffBlocks, docPreview, rebase } from '../../shared/docs/blocks'
+import { applySheetChanges, diffSheets, rebaseSheets, sheetPreview } from '../../shared/docs/sheet'
 import type { DocKind, DocProposal, DocSummary, DocVersion, DocVersionInfo, DocView, OttyDoc } from '../../shared/types'
 
 // Otty docs, slides and sheets (D-118). Every change is a version; Otty's are proposals until the user takes them.
@@ -36,6 +37,12 @@ export interface NewDoc {
   chatId?: string
 }
 
+/** How a kind's text is compared, carried over and shown in a line. A sheet goes by its cells, the rest by blocks. */
+const opsFor = (kind: DocKind) =>
+  kind === 'sheet'
+    ? { diff: diffSheets, apply: applySheetChanges, rebase: rebaseSheets, preview: sheetPreview }
+    : { diff: diffBlocks, apply: applyChanges, rebase, preview: docPreview }
+
 const cleanTitle = (t: string): string => t.replace(/\s+/g, ' ').trim().slice(0, 120)
 
 export class DocStore {
@@ -55,7 +62,7 @@ export class DocStore {
     return this.rows
       .all()
       .sort((a, b) => b.updatedAt - a.updatedAt)
-      .map((d) => ({ ...d, preview: docPreview(this.content(d)), waiting: this.proposal(d.id)?.changes.length ?? 0 }))
+      .map((d) => ({ ...d, preview: opsFor(d.kind).preview(this.content(d)), waiting: this.proposal(d.id)?.changes.length ?? 0 }))
   }
 
   doc(id: string): OttyDoc | undefined {
@@ -129,9 +136,10 @@ export class DocStore {
     const p = open && this.version(id, open.n)
     if (!doc || !p) return undefined
     const current = this.content(doc)
-    const placed = p.base === doc.current ? p.body : rebase(this.version(id, p.base)?.body ?? '', current, p.body)
+    const ops = opsFor(doc.kind)
+    const placed = p.base === doc.current ? p.body : ops.rebase(this.version(id, p.base)?.body ?? '', current, p.body)
     if (placed === null) return { n: p.n, note: p.note, changes: [], stale: true }
-    const changes = diffBlocks(current, placed)
+    const changes = ops.diff(current, placed)
     return changes.length ? { n: p.n, note: p.note, changes, stale: false } : undefined
   }
 
@@ -158,6 +166,7 @@ export class DocStore {
     const p = this.version(id, n)
     if (!doc || !p || !open || open.n !== n || open.stale) return false
     const current = this.content(doc)
+    const applyChanges = opsFor(doc.kind).apply
     const chosen = new Set(open.changes.filter((c) => changeIds.includes(c.id)).map((c) => c.id))
     if (!chosen.size) return false
     const rest = new Set(open.changes.filter((c) => !chosen.has(c.id)).map((c) => c.id))

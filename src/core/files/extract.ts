@@ -26,7 +26,7 @@ type Hidden = { hidden?: number; hiddenLines?: string[] }
 export type Extracted =
   | ({ kind: 'pdf'; pages: string[]; ocr?: Scan[]; scansLeft?: number; onlyFirst?: boolean } & Hidden)
   | ({ kind: 'pptx' } & Parts)
-  | ({ kind: 'xlsx'; sheets: number; tables: Table[]; leftOut?: { sheets: number; cells: number } } & Parts)
+  | ({ kind: 'xlsx'; sheet: string | null; sheets: number; tables: Table[]; leftOut?: { sheets: number; cells: number } } & Parts)
   | ({ kind: 'docx' | 'doc'; text: string } & Hidden)
   | ({ kind: 'text'; text: string } & Hidden)
   | ({ kind: 'code'; lang: string; text: string } & Hidden)
