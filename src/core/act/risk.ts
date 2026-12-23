@@ -14,7 +14,7 @@ export function isRisky(action: StepAction): boolean {
 }
 
 /** Apps whose windows are never pictured to find a button: passwords live in them. */
-const PRIVATE_APPS = /1password|onepassword|bitwarden|dashlane|keychain|com\.apple\.passwords|^passwords$/i
+export const PRIVATE_APPS = /1password|onepassword|bitwarden|dashlane|keychain|com\.apple\.passwords|^passwords$/i
 
 export const isPrivateApp = (app: { name?: string; bundleId?: string } | null): boolean => !!app && (PRIVATE_APPS.test(app.bundleId ?? '') || PRIVATE_APPS.test(app.name ?? ''))
 
