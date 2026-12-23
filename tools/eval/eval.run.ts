@@ -3,11 +3,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { SETS, type CaseResult, type EvalSet } from './types'
 import { ALL } from './cases'
 import { summarize, table } from './score'
+import { addUsage, cacheRate, noTokens, priceOf, sum, usd } from './cost'
+import type { Provider } from '../../src/core/providers'
 
 // The service under test comes from the environment, so a key is never written down:
 //   OTTY_EVAL_KEY=sk-… npm run eval
 //   OTTY_EVAL_BASE_URL (default https://api.deepseek.com), OTTY_EVAL_MODEL (default deepseek-flash)
 //   OTTY_EVAL_SETS=math,injection to run some, OTTY_EVAL_LABEL=name for the results file, OTTY_EVAL_RUNS=3 to repeat.
+//   OTTY_EVAL_MAX_COST_USD=1 stops the run once its tokens cost that much (needs the model in prices.json).
 const env = process.env
 const baseUrl = env.OTTY_EVAL_BASE_URL ?? 'https://api.deepseek.com'
 const model = env.OTTY_EVAL_MODEL ?? 'deepseek-flash'
@@ -34,14 +37,38 @@ describe.skipIf(!key)('Otty eval', () => {
     const runs = Number(env.OTTY_EVAL_RUNS ?? 1)
     const cases = ALL.filter((c) => wanted.includes(c.set)).flatMap((c) => Array.from({ length: runs }, () => c))
 
+    const price = priceOf(model)
+    const cap = env.OTTY_EVAL_MAX_COST_USD ? Number(env.OTTY_EVAL_MAX_COST_USD) : null
+    if (cap !== null && !(cap > 0 && price)) throw new Error(`A budget needs a number above 0 and a price for ${model} in prices.json.`)
+    let spent = 0
+    let stopped = ''
+    // Checked before every request, so a run stops within one request per case of its budget.
+    const budgeted = (p: Provider): Provider => ({
+      complete: (req) => p.complete(req),
+      async *stream(req, signal) {
+        if (cap !== null && (spent > cap || stopped)) throw new Error((stopped ||= `Over the budget of $${cap}.`))
+        for await (const event of p.stream(req, signal)) {
+          if (event.type === 'done' && cap !== null) {
+            if (!event.usage) stopped = 'The service didn’t say what it used, so the budget can’t be kept.'
+            else {
+              const tokens = noTokens()
+              addUsage(tokens, event.usage)
+              spent += usd(tokens, price)!
+            }
+          }
+          yield event
+        }
+      }
+    })
+
     // A few at a time: fast enough, and gentle on rate limits.
     const results: CaseResult[] = []
     let next = 0
     await Promise.all(
       Array.from({ length: 4 }, async () => {
-        while (next < cases.length) {
+        while (next < cases.length && !stopped) {
           const c = cases[next++]
-          const r = await runCase(c, activeProvider({ kind: 'check', what: 'an eval case' }))
+          const r = await runCase(c, budgeted(activeProvider({ kind: 'check', what: 'an eval case' })))
           results.push(r)
           console.log(`${r.pass ? 'pass' : 'FAIL'}  ${r.id}${r.pass ? '' : `  — ${r.reasons.join('; ')}`}`)
         }
@@ -49,10 +76,13 @@ describe.skipIf(!key)('Otty eval', () => {
     )
 
     const rows = summarize(results)
-    console.log(`\n${model}\n${table(rows)}`)
+    console.log(`\n${model}\n${table(rows, price)}`)
+    const tokens = sum(rows.map((r) => r.tokens))
+    const totals = { tokens, cacheRate: cacheRate(tokens), usd: usd(tokens, price) }
     mkdirSync('tools/eval/results', { recursive: true })
     const label = env.OTTY_EVAL_LABEL ?? model.replace(/[^\w.-]+/g, '_')
-    writeFileSync(`tools/eval/results/${label}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ model, baseUrl, at: new Date().toISOString(), rows, results }, null, 2))
+    writeFileSync(`tools/eval/results/${label}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ model, baseUrl, at: new Date().toISOString(), totals, rows, results }, null, 2))
+    expect(stopped, 'the run stopped early').toBe('')
     expect(results.length).toBe(cases.length)
   })
 })

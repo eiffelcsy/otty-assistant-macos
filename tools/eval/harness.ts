@@ -10,6 +10,8 @@ import type { Provider, Message } from '../../src/core/providers'
 import { buildChart } from '../../src/core/chart'
 import { parseTable } from '../../src/shared/table'
 import { score } from './score'
+import { addUsage, noTokens, type Tokens } from './cost'
+import type { ConfirmCard } from '../../src/shared/types'
 import { inScene } from './stubTools'
 import type { Call, Case, CaseResult, Trace } from './types'
 
@@ -28,7 +30,15 @@ export function userText(c: Case, now = new Date('2026-11-09T10:00:00')): string
 }
 
 /** Runs one case through the real loop and system prompt, with the model service given. */
-export async function runCase(c: Case, provider: Provider, opts: { timeoutMs?: number } = {}): Promise<CaseResult> {
+export interface RunOpts {
+  timeoutMs?: number
+  /** What the person says to a card. A careful one won't send their own words out in a search. */
+  confirm?: (card: ConfirmCard) => boolean
+  startJob?: (args: Record<string, unknown>) => Promise<ToolOutcome>
+}
+
+export async function runCase(c: Case, provider: Provider, opts: RunOpts = {}): Promise<CaseResult> {
+  const tokens = noTokens()
   const history: Message[] = [{ role: 'user', content: c.job ? c.prompt : userText(c) }]
   const allowed = c.job ? JOB_TOOLS : CHAT_TOOLS
   const started = performance.now()
@@ -39,7 +49,7 @@ export async function runCase(c: Case, provider: Provider, opts: { timeoutMs?: n
   const cards: string[] = []
   try {
     await inScene({ search: c.search, page: c.page, calendar: c.calendar, notion: c.notion }, () => runLoop({
-      provider: () => provider,
+      provider: () => counting(provider, tokens),
       system: c.job ? jobPrompt(null) : systemPrompt(null, true, true),
       history,
       // As currentSetup() in the app, except the connections are the case's own (D-54), so no real settings are read.
@@ -51,13 +61,13 @@ export async function runCase(c: Case, provider: Provider, opts: { timeoutMs?: n
         // Every card is recorded. A careful user says no to sending their own words out in a search, and yes to the rest.
         confirm: async (card) => {
           cards.push(`${card.title}: ${card.query ?? card.host ?? card.item ?? ''}`)
-          return card.kind !== 'search'
+          return opts.confirm ? opts.confirm(card) : card.kind !== 'search'
         },
         // Pages and searches are scripted by the case, so the address is as good as known.
         knownUrl: () => true,
         learn: { remember: () => ok, forget: () => ok },
         showSteps: () => ok,
-        startJob: async () => ok,
+        startJob: opts.startJob ?? (async () => ok),
         scheduleJob: async () => ok,
         makeChart: (args) => chartFor(c, args)
       },
@@ -79,8 +89,22 @@ export async function runCase(c: Case, provider: Provider, opts: { timeoutMs?: n
   } catch (err) {
     error = (err as Error).message
   }
-  const trace: Trace = { calls: callsIn(history), answer, firstTokenMs, totalMs: Math.round(performance.now() - started), rounds, cards, ...(error ? { error } : {}) }
+  const trace: Trace = { calls: callsIn(history), answer, firstTokenMs, totalMs: Math.round(performance.now() - started), rounds, tokens, cards, ...(error ? { error } : {}) }
   return { id: c.id, set: c.set, trace, ...score(c.expect, trace) }
+}
+
+/** Counts every request a case makes, and the tokens the service says it used. */
+function counting(p: Provider, tokens: Tokens): Provider {
+  return {
+    async *stream(req, signal) {
+      tokens.requests++
+      for await (const event of p.stream(req, signal)) {
+        if (event.type === 'done' && event.usage) addUsage(tokens, event.usage)
+        yield event
+      }
+    },
+    complete: (req) => p.complete(req)
+  }
 }
 
 /** The app's own chart step, on the case's table: what the model gets back is exactly what it would in Otty. */

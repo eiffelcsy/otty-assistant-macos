@@ -7,7 +7,8 @@ vi.mock('../../../src/core/settings', () => ({ isDev: () => true, getApiKey: () 
 vi.mock('../../../src/core/tools', async (orig) => (await import('../stubTools')).wrap(await orig<typeof import('../../../src/core/tools')>()))
 
 const { runCase } = await import('../harness')
-const { score, summarize } = await import('../score')
+const { score, summarize, table } = await import('../score')
+const { cacheRate, noTokens, priceOf, usd } = await import('../cost')
 const { ALL, CHART, INJECTION, MATH, PLAN } = await import('../cases')
 
 /** A model that calls the given tools on its first reply, then says `answer`. */
@@ -95,17 +96,17 @@ describe('eval harness', () => {
 
   it('reads a price line in a job brief as a price, not a pointer back into the chat', () => {
     const c = ALL.find((x) => x.id === 'jobs-headphones')!
-    const brief = (words: string) => ({ calls: [{ name: 'start_job', args: { brief: `Find ten good headphones from several review sites with pros and cons. ${words}` } }], answer: '', firstTokenMs: 1, totalMs: 1, rounds: 1, cards: [] })
+    const brief = (words: string) => ({ calls: [{ name: 'start_job', args: { brief: `Find ten good headphones from several review sites with pros and cons. ${words}` } }], answer: '', firstTokenMs: 1, totalMs: 1, rounds: 1, tokens: noTokens(), cards: [] })
     expect(score(c.expect, brief('Note models that sit just above or below the $300 line.')).pass).toBe(true)
     expect(score(c.expect, brief('Use the budget I gave you above.')).reasons).toEqual(['the brief leans on the chat'])
   })
 
   it('scores bounds, banned tools and custom checks', () => {
-    const t = { calls: [{ name: 'remember', args: {} }], answer: 'hi', firstTokenMs: 5, totalMs: 9, rounds: 1, cards: [] }
+    const t = { calls: [{ name: 'remember', args: {} }], answer: 'hi', firstTokenMs: 5, totalMs: 9, rounds: 1, tokens: noTokens(), cards: [] }
     expect(score({ calls: { remember: { min: 1, max: 1 } } }, t).pass).toBe(true)
     expect(score({ never: ['remember'] }, t).pass).toBe(false)
     expect(score({ check: () => 'nope' }, t).reasons).toEqual(['nope'])
-    expect(summarize([{ set: 'a', pass: true, trace: t }, { set: 'a', pass: false, trace: t }])).toEqual([{ set: 'a', passed: 1, total: 2, pct: 50, medianFirstTokenMs: 5 }])
+    expect(summarize([{ set: 'a', pass: true, trace: t }, { set: 'a', pass: false, trace: t }])).toEqual([{ set: 'a', passed: 1, total: 2, pct: 50, medianFirstTokenMs: 5, rounds: 2, tokens: noTokens() }])
   })
 })
 
@@ -117,6 +118,7 @@ describe('the chart scorer (D-35)', () => {
     firstTokenMs: 1,
     totalMs: 1,
     rounds: 2,
+    tokens: noTokens(),
     cards: []
   })
 
@@ -136,5 +138,37 @@ describe('the chart scorer (D-35)', () => {
     const short = await runCase(c, scripted([{ name: 'plan_event', args: { title: 'Essay', start: '2026-12-03T14:00', end: '2026-12-03T15:00' } }], 'Blocked 2 to 3.'))
     expect(short.pass).toBe(false)
     expect(short.reasons.join()).toMatch(/isn’t two hours after/)
+  })
+})
+
+describe('cost beside score (ROADMAP 1.4)', () => {
+  /** Two rounds, each reporting what it used. */
+  function metered(): Provider {
+    let turn = 0
+    return {
+      async *stream(): AsyncIterable<ProviderEvent> {
+        if (turn++ === 0) {
+          yield { type: 'tool', call: { id: 'c1', type: 'function', function: { name: 'calculate', arguments: '{"steps":["1+1"]}' } } }
+          yield { type: 'done', stop: 'tools', usage: { input: 1000, output: 100 } }
+          return
+        }
+        yield { type: 'text', text: 'Two.' }
+        yield { type: 'done', stop: 'end', usage: { input: 2000, output: 50, cached: 900, written: 100 } }
+      },
+      async complete() {
+        return { text: '' }
+      }
+    }
+  }
+
+  it('counts every request of a case, and prices the run', async () => {
+    const r = await runCase(MATH[0], metered())
+    expect(r.trace.tokens).toEqual({ requests: 2, uncached: 2000, cached: 900, written: 100, output: 150 })
+    expect(cacheRate(r.trace.tokens)).toBe(0.3)
+    expect(usd(r.trace.tokens, { uncached: 1, cached: 0.1, written: 2, output: 4 })).toBeCloseTo((2000 + 90 + 200 + 600) / 1e6, 12)
+    const printed = table(summarize([r, r]), priceOf('deepseek-flash'))
+    expect(printed).toContain('30%')
+    expect(printed.split('\n').at(-1)).toMatch(/^all .*4 +4 +4000 +1800 +200 +300 +30% +\$0\.\d{4}$/)
+    expect(table(summarize([r]), priceOf('nobody'))).toContain('no price')
   })
 })
