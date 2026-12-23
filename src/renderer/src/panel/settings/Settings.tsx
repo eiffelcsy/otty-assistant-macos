@@ -473,7 +473,7 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
   /** Rows held to the end stay, saying Forgotten, after their count drops to nothing. */
   const [forgot, setForgot] = useState<{ chats?: boolean; notes?: boolean }>({})
   const chatsRow = Boolean(counts?.chats) || forgot.chats
-  const notesRow = Boolean(counts?.notes) || forgot.notes
+  const notesRow = Boolean(counts?.notes || counts?.phrases) || forgot.notes
   /** D-77: the Pouch's hold is always here, disabled while nothing is kept. */
   const pouchCount = counts?.pebbles ?? 0
   /** The counts as they are now: the prompt must never be skipped because they hadn't arrived yet. */
@@ -568,7 +568,7 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
             <HoldRow
               {...row('forgetNotes')}
               title="Forget everything in the Notebook"
-              description={`${plural(counts?.notes ?? 0, 'note')}.`}
+              description={`${plural(counts?.notes ?? 0, 'note')}.${counts?.phrases ? ` ${t('Saved words: {n}.', { n: counts.phrases })}` : ''}`}
               onDone={() => (setForgot((f) => ({ ...f, notes: true })), void window.otty.clearMemories().then(refresh))}
             />
           )}

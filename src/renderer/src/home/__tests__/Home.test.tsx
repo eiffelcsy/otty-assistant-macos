@@ -45,6 +45,7 @@ const home = (props: Partial<Parameters<typeof Home>[0]> = {}) =>
       onAsk={() => {}}
       onOpenCalendar={() => {}}
       onMakeTile={() => {}}
+      onPractise={() => {}}
       {...props}
     />
   )

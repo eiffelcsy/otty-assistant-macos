@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { Memory, MemoryKind } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
+import type { Memory, MemoryKind, Phrase, Slip } from '../../../shared/types'
 import { Icon } from '../components/Icon'
+import { Phrasebook } from './Phrasebook'
 
 const GROUPS: { kind: MemoryKind; label: string }[] = [
   { kind: 'about', label: 'About you' },
@@ -85,12 +87,54 @@ function Row({ memory: m, onChange, onOpenChat }: { memory: Memory; onChange: (l
   )
 }
 
+/** The fixes Otty keeps making (ROADMAP 4.11), once there are enough to be worth a look. */
+function Writing() {
+  const [slips, setSlips] = useState<Slip[]>([])
+  useEffect(() => {
+    void window.otty.listSlips().then(setSlips)
+  }, [])
+  if (slips.length < 3) return null
+  return (
+    <section className="memory-group writing">
+      <h3 className="memory-group__label">{t('Writing')}</h3>
+      <p className="hint">{t('What Otty has fixed for you more than once.')}</p>
+      <ul className="memory-list">
+        {slips.map((s) => (
+          <li key={s.id} className="memory writing__row">
+            <div className="memory__body">
+              <span className="memory__text">
+                “{s.was}” → “{s.now}”
+              </span>
+              <span className="memory__source">{t('{n} times', { n: s.count })}</span>
+            </div>
+            <div className="memory__actions writing__actions">
+              <button className="icon-btn icon-btn--sm" title={t('Delete')} aria-label={t('Delete')} onClick={() => void window.otty.removeSlip(s.id).then(setSlips)}>
+                <Icon name="trash" />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /**
  * The Notebook: what Otty knows about the user, opened from Settings › Privacy and a Noted line's Edit (D-61). A plain
  * list until the Otty window gives it a screen of its own. Changes apply at once, and the next answer uses them.
  */
 /** `onBack` only when it was opened from Settings: as a screen of its own (⌘4, the nav) there's nothing to go back to. */
-export function Notebook({ onOpenChat, onBack }: { onOpenChat: () => void; onBack?: () => void }) {
+export function Notebook({ onOpenChat, onBack, practise = false, onPractised }: { onOpenChat: () => void; onBack?: () => void; practise?: boolean; onPractised?: () => void }) {
+  const [phrases, setPhrases] = useState<Phrase[]>([])
+  const [tab, setTab] = useState<'notes' | 'phrases'>(practise ? 'phrases' : 'notes')
+  const [practising, setPractising] = useState(practise)
+  useEffect(() => {
+    void window.otty.listPhrases().then(setPhrases)
+    onPractised?.()
+    // Once, on opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const shownTab = phrases.length ? tab : 'notes'
   const [memories, setMemories] = useState<Memory[] | null>(null)
   const [adding, setAdding] = useState('')
   const [refused, setRefused] = useState(false)
@@ -119,6 +163,19 @@ export function Notebook({ onOpenChat, onBack }: { onOpenChat: () => void; onBac
         )}
         <h2 className="set-bar__title">What Otty knows about you</h2>
       </div>
+      {phrases.length > 0 && (
+        <div className="lang-pill notebook__tabs" role="group" aria-label={t('Notebook section')}>
+          {(['notes', 'phrases'] as const).map((id) => (
+            <button key={id} type="button" className="lang-pill__opt" aria-pressed={shownTab === id} onClick={() => setTab(id)}>
+              {id === 'notes' ? t('Notes') : t('Phrasebook')}
+            </button>
+          ))}
+        </div>
+      )}
+      {shownTab === 'phrases' ? (
+        <Phrasebook phrases={phrases} onChange={setPhrases} practising={practising} onPractising={setPractising} />
+      ) : (
+        <>
       {memories?.length === 0 && <p className="hint">Nothing yet. What Otty notes stays on this Mac, and only goes to your AI service with your questions.</p>}
       {GROUPS.map(({ kind, label }) => {
         const group = memories?.filter((m) => m.kind === kind) ?? []
@@ -152,6 +209,9 @@ export function Notebook({ onOpenChat, onBack }: { onOpenChat: () => void; onBac
         </button>
       </div>
       {refused && <p className="hint hint--warn">Otty never keeps passwords, keys or codes.</p>}
+      <Writing />
+        </>
+      )}
     </div>
   )
 }

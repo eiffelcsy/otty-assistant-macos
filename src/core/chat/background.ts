@@ -27,6 +27,16 @@ export async function explainTerm(term: string, around: string, language: Answer
   }
 }
 
+/** What the explain card showed for a term, and where it appeared; nothing if it never loaded. */
+export async function explained(term: string, language: AnswerLanguage): Promise<{ text: string; around: string } | null> {
+  const hit = explanations.peek(term, language)
+  if (!hit) return null
+  return hit.text.then(
+    (text) => ({ text, around: hit.around }),
+    () => null
+  )
+}
+
 /** One line, with no quotes or closing full stop, or nothing if there's no usable title. */
 export function cleanTitle(raw: string): string {
   const line = raw.trim().split('\n')[0].trim()

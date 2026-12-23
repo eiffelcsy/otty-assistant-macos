@@ -12,7 +12,10 @@ import { stripLineNumbers } from '../../../shared/code'
 import { drawingKind, type DrawingKind } from '../../../shared/drawing'
 import { DrawingCard } from '../draw/DrawingCard'
 import { DocCard } from '../draw/DocCard'
-import { wordDiff } from '../../../shared/diff'
+import { decided, hunks, isChange, wordDiff, type Hunk } from '../../../shared/diff'
+import { parseReasons, reasonsFor } from '../../../shared/reasons'
+import { t } from '../../../shared/i18n'
+import { SavePhrase } from '../components/SavePhrase'
 import { LANGUAGE_SHORT } from '../../../shared/languages'
 import { Icon } from '../components/Icon'
 import { draftTile, WHEN_LABELS, type MyTile } from '../../../shared/tiles'
@@ -162,6 +165,7 @@ function ExplainTerm({
                 ))}
               </div>
             )}
+            {text !== null && <SavePhrase key={lang} term={term} lang={lang} />}
           </div>
           {text === null ? (
             <div className="explain-card__waiting" role="status" aria-label="Otty is thinking">
@@ -264,29 +268,110 @@ const Cell = ({ children }: { children?: ReactNode }) => <td className={NUMBER.t
 /** The answer around the text: whether it's finished, the highlight a proofread compares against, and which answer it is (for Pebbles). */
 export const ProofreadContext = createContext<{ source: string; done: boolean; answer?: { id: string; charts?: ChartCard[] } }>({ source: '', done: true })
 
-/** The corrected text from a proofread answer, marked up here so the marks are always true to what changed. */
+/** One change in a rewrite: press it to keep your own words, or to use Otty's again. */
+function Change({ hunk, why, kept, onKeep }: { hunk: { was: string; now: string }; why?: string; kept: boolean; onKeep: (keep: boolean) => void }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: Event) => !box.current?.contains(e.target as Node) && setOpen(false)
+    // Capture, so Esc closes this and not the window.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      setOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc, true)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc, true)
+    }
+  }, [open])
+  const pick = (keep: boolean, label: string) => (
+    <button
+      type="button"
+      className="menu__item"
+      role="menuitemradio"
+      aria-checked={kept === keep}
+      onClick={() => {
+        onKeep(keep)
+        setOpen(false)
+      }}
+    >
+      {label}
+    </button>
+  )
+  return (
+    <span className="change" ref={box}>
+      <button type="button" className={`change__mark${kept ? ' change__mark--kept' : ''}`} title={why} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)}>
+        {kept ? (
+          hunk.was || <Icon name="minus-small" />
+        ) : (
+          <>
+            {hunk.was && <del>{hunk.was}</del>}
+            {hunk.now && <ins>{hunk.now}</ins>}
+          </>
+        )}
+      </button>
+      {open && (
+        <span className="menu change__menu" role="menu">
+          {pick(true, t('Keep mine'))}
+          {pick(false, t('Use this'))}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** The corrected or rewritten text of an answer, marked up here so the marks are always true to what changed. */
 function FixedCard({ text }: { text: string }) {
-  const { source, done } = useContext(ProofreadContext)
+  const { source, done, answer } = useContext(ProofreadContext)
+  const { text: whole } = useContext(AnswerContext)
   const [copied, setCopied] = useState(false)
+  const [kept, setKept] = useState<ReadonlySet<number>>(new Set())
   const parts = done && source ? wordDiff(source, text) : null
+  const all: Hunk[] | null = parts && hunks(parts)
+  const reasons = done ? parseReasons(whole) : []
+  const why = all ? reasonsFor(all, reasons) : []
+  // With nothing to compare against, the reasons are still worth reading.
+  const listed = all ? all.filter(isChange).flatMap((h, i) => (why[i] ? [{ ...h, why: why[i] }] : [])) : reasons
+  let at = 0
   return (
     <div className="fixed-card">
       <p className="fixed-card__text">
-        {parts
-          ? parts.map((p, i) => (p.kind === 'same' ? p.text : p.kind === 'added' ? <ins key={i}>{p.text}</ins> : <del key={i}>{p.text}</del>))
+        {all
+          ? all.map((h, i) => {
+              if (!isChange(h)) return h.same
+              const n = at++
+              return <Change key={i} hunk={h} why={why[n]} kept={kept.has(n)} onKeep={(keep) => setKept((k) => new Set(keep ? [...k, n] : [...k].filter((x) => x !== n)))} />
+            })
           : text}
       </p>
+      {listed.length > 0 && (
+        <details className="fixed-card__why">
+          <summary>{t('Why these changes')}</summary>
+          <ul>
+            {listed.map((r, i) => (
+              <li key={i}>
+                “{r.was.trim()}” → “{r.now.trim()}”: {r.why}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {done && (
         <button
           className="copy-btn"
           onClick={() => {
-            void window.otty.copyText(text)
+            void window.otty.copyText(all ? decided(all, kept) : text)
+            if (answer && all) void window.otty.learnSlips(answer.id, [...kept])
             setCopied(true)
             setTimeout(() => setCopied(false), 1500)
           }}
         >
           <Icon name={copied ? 'check' : 'copy-alt'} />
-          {copied ? 'Copied' : 'Copy fixed text'}
+          {copied ? 'Copied' : reasons.length ? t('Copy text') : 'Copy fixed text'}
         </button>
       )}
     </div>
@@ -405,6 +490,8 @@ function ConnectCard({ code }: { code: string }) {
 function CodeBlock({ children }: { children?: ReactNode }) {
   const code = children as { props?: { className?: string } } | undefined
   if (code?.props?.className === 'language-fixed') return <FixedCard text={textOf(children).replace(/\n$/, '')} />
+  // The reasons are drawn on the card above.
+  if (code?.props?.className === 'language-why') return null
   if (code?.props?.className === 'language-tile') return <TileCard code={textOf(children)} />
   if (code?.props?.className === 'language-doc') return <Doc code={textOf(children).replace(/\n$/, '')} />
   if (code?.props?.className === 'language-connection') {
@@ -428,6 +515,9 @@ export function Markdown({ text, language = 'en' }: { text: string; language?: A
   // Most answers have no math, so they skip the plugins altogether.
   const tidy = tidyMath(text)
   const math = tidy.includes('$$')
+  const { source, done, answer } = useContext(ProofreadContext)
+  // A looked-up word ("What does it mean?") can go in the phrasebook.
+  const word = done && answer && text.startsWith('**Meaning:**') ? source.trim() : ''
   return (
     <div className="md">
       <AnswerContext.Provider value={{ text, language }}>
@@ -436,6 +526,7 @@ export function Markdown({ text, language = 'en' }: { text: string; language?: A
           {(math ? closedMath(tidy) : tidy).replace(/^(\s*>\s*)💡\s*(\*\*Good to know:?\*\*:?\s*)?/gm, '$1')}
         </ReactMarkdown>
       </AnswerContext.Provider>
+      {word && word.length <= 60 && <SavePhrase term={word} lang={language} />}
     </div>
   )
 }

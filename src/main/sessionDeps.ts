@@ -3,6 +3,7 @@ import { keepHidden } from '../core/hiddenLines'
 import { macHands } from './macHands'
 import { activeProfile, activeProvider } from '../core/providers'
 import { memoryStore } from '../core/memory'
+import { slipStore } from '../core/slips'
 import { getStored } from '../core/settings'
 import { chatStore, pruneOldChats } from '../core/store'
 import { eventStore } from '../core/calendar/hub'
@@ -15,6 +16,7 @@ export const liveDeps: SessionDeps = {
   chats: chatStore,
   pruneChats: pruneOldChats,
   memory: memoryStore,
+  slips: slipStore,
   profile: activeProfile,
   provider: activeProvider,
   ledger: actions,

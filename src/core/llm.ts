@@ -21,6 +21,7 @@ import type { StoredSettings } from './settings'
 import { resolveLanguage, turnNote, withNote } from './language'
 import { actionPrompt, systemPrompt, titlePrompt } from './prompts'
 import { termsToWarm } from './explainCache'
+import { MemorySlips, pairsFrom, slipLang, slipNote, type SlipStore } from './slips'
 import { toolDefs, type MacHands, type ToolOutcome } from './tools'
 import { CHAT_TOOLS, isLasting, isOutside, type RunTaint } from './toolSafety'
 import { ownToolNames } from './connections/tools'
@@ -106,6 +107,8 @@ export interface SessionDeps {
   chats(): ChatStore
   pruneChats(): Promise<number>
   memory(): MemoryStore
+  /** Mistakes that keep coming back. Left out, none are kept. */
+  slips?(): SlipStore
   profile(): Profile
   provider(sent: SentTag): Provider
   /** What Otty changed (D-46), or null when nothing keeps it. */
@@ -442,6 +445,7 @@ export class ChatSession {
       app: captures.length ? null : app,
       language,
       at: Date.now(),
+      ...(opts.action === 'proofread' ? { action: opts.action } : {}),
       ...(files.length ? { files } : {}),
       ...(hidden ? { hidden } : {})
     }
@@ -571,7 +575,8 @@ export class ChatSession {
       const stepNotes = this.stepNotes.get(thread.id) ?? []
       this.stepNotes.delete(thread.id)
       const hints = turn.action ? [] : turnHints({ typed: turn.typed, picture: captures.some((c) => c.context.kind === 'image'), app: where, version: from?.version, web: this.deps.profile().web !== 'off', learn: this.learns(thread), table: this.tables.has(thread.id) })
-      const note = [turnNote(language, home), memory.note, hiddenNote(turn.hidden), ...hints, ...stepNotes].filter(Boolean).join('\n')
+      const slips = turn.action === 'proofread' && this.learns(thread) ? safely('', () => slipNote(this.deps.slips?.() ?? new MemorySlips(), capturedText(captures))) : ''
+      const note = [turnNote(language, home), memory.note, slips, hiddenNote(turn.hidden), ...hints, ...stepNotes].filter(Boolean).join('\n')
       history.push({ role: 'user', content: withNote(userContent(text, captures, app, files), note) })
     }
     const system = systemPrompt(home, this.deps.profile().web !== 'off', Boolean(this.deps.settings().learn))
@@ -846,6 +851,32 @@ export class ChatSession {
     this.tell(thread, { type: 'steps', id: target.id, card })
     if (target !== answer) this.persist(thread, { messages: thread.messages.indexOf(target), history: thread.history.length })
     return { result: 'Shown to the user.', status: 'done' }
+  }
+
+  /**
+   * The fixed text of a proofread was copied: the changes taken become pairs to remember. The answer is looked up here,
+   * so a window can't plant words. `kept` are the changes left as they were.
+   */
+  learnSlips(answerId: string, kept: number[]): void {
+    const thread = this.thread
+    const at = thread.messages.findIndex((m) => m.id === answerId)
+    const answer = thread.messages[at]
+    const asked = thread.messages[at - 1]
+    const store = this.deps.slips?.()
+    if (!store || !this.learns(thread) || answer?.role !== 'assistant' || answer.learned || asked?.role !== 'user' || asked.action !== 'proofread') return
+    const source = capturedText(asked.captures)
+    const fixed = answer.text.match(/^```fixed\n([\s\S]*?)\n?```$/m)?.[1]
+    if (!source || fixed === undefined) return
+    safely(undefined, () => {
+      for (const pair of pairsFrom(source, fixed, new Set(kept))) store.add(slipLang(source), pair)
+    })
+    answer.learned = true
+    this.persist(thread, { messages: at, history: thread.history.length })
+  }
+
+  /** The chat on show, for saving a word that was looked up in it. */
+  get shown(): { messages: ChatMessage[]; app: string } {
+    return { messages: this.thread.messages, app: this.thread.app ?? '' }
   }
 
   /** A Pebble in an answer of the chat on show (charts, then drawings), for Keep. */

@@ -11,6 +11,7 @@ import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
 import { LanguagePill } from '../components/LanguagePill'
 import { MessageBox } from '../components/MessageBox'
+import { ownWriting, ToneMenu } from '../components/ToneMenu'
 import { useDraft } from '../lib/useDraft'
 import { actionsForTray, QuickActions, withMyTiles, type ActionItem } from '../components/QuickActions'
 import { againOffer } from '../lib/again'
@@ -174,6 +175,8 @@ export function Panel() {
   const [settingsAt, setSettingsAt] = useState<SectionId | null>(null)
   /** Which Logbook view to open on; the header button opens Everything. */
   const [logView, setLogView] = useState<LogView>('all')
+  /** Home's phrasebook widget opens the Notebook straight into practice. */
+  const [practise, setPractise] = useState(false)
   /** An entry to open the Logbook on, from Home (D-66). */
   const [logEntry, setLogEntry] = useState<string | undefined>()
   /** Home's own box: sending starts a new chat (Spec 06). */
@@ -572,12 +575,12 @@ export function Panel() {
 
   /** An empty box with captures or attached files runs the first quick action. `tray` false sends the text alone. */
   const send = useCallback(
-    (raw: string, tray = true, picked?: ActionItem) => {
+    (raw: string, tray = true, picked?: ActionItem, own?: Capture[]) => {
       const item = picked ?? (!raw.trim() && tray ? actions[0] : undefined)
       const text = item ? (item.prompt ?? item.label) : raw.trim()
       if (!text || busy || att.reading) return
       const files = tray ? att.take().map((f) => f.id) : []
-      const sent = tray ? captures : []
+      const sent = own ?? (tray ? captures : [])
       if (tray) setCaptures([])
       setApp(null)
       setNotice(null)
@@ -904,7 +907,12 @@ export function Panel() {
                   att.drop([...e.clipboardData.files])
                 }}
                 extra={
-                  settings.homeLanguage && (settings.languageSwitch ?? settings.homeUsed) && <LanguagePill home={settings.homeLanguage} value={pick} onChange={setPick} disabled={busy} />
+                  <>
+                    {!busy && !captures.length && !att.chips.length && ownWriting(input) && (
+                      <ToneMenu className="tone-menu--box" onPick={(action, label) => send('', true, { action, label, icon: 'text-check' }, ownWriting(input)!)} />
+                    )}
+                    {settings.homeLanguage && (settings.languageSwitch ?? settings.homeUsed) && <LanguagePill home={settings.homeLanguage} value={pick} onChange={setPick} disabled={busy} />}
+                  </>
                 }
               />
             </footer>
@@ -924,6 +932,8 @@ export function Panel() {
             )}
             {shown === 'notebook' && (
               <Notebook
+                practise={practise}
+                onPractised={() => setPractise(false)}
                 onOpenChat={() => go('chat')}
                 onBack={
                   stack.at(-1) === 'settings'
@@ -962,6 +972,10 @@ export function Panel() {
                   onWidgets={(w) => void window.otty.setSetting('homeWidgets', w).then((s) => s && setSettings(s))}
                   onAsk={(text) => void askFromHome(text)}
                   onOpenCalendar={() => go('calendar')}
+                  onPractise={() => {
+                    setPractise(true)
+                    push('notebook')
+                  }}
                   onMakeTile={() => {
                     go('settings')
                     setSettingsAt('tiles')

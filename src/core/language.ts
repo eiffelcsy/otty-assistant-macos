@@ -41,6 +41,8 @@ export function resolveLanguage({ typed, picked, action, selection, fileText, ho
   if (!home) return 'en'
   if (action === 'explain-home') return home
   if (action === 'translate' && selection) return translateTarget(selection, home)
+  // Reasons for a rewrite of Chinese writing are in Chinese.
+  if (action?.startsWith('tone-') && selection && isMostlyHan(selection)) return home
   if (action) return !selection && fileText && isMostlyHan(fileText) ? home : 'en'
   return isMostlyHan(typed) ? home : 'en'
 }

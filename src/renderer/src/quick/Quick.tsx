@@ -5,6 +5,8 @@ import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
 import { LanguagePill } from '../components/LanguagePill'
 import { MessageBox } from '../components/MessageBox'
+import { ownWriting, ToneMenu } from '../components/ToneMenu'
+import { t } from '../../../shared/i18n'
 import { useDraft } from '../lib/useDraft'
 import { actionsForTray, type ActionItem } from '../components/QuickActions'
 import { prettyKey } from '../lib/keys'
@@ -111,13 +113,13 @@ export function Quick() {
    */
   const fallback = actionsForTray(captures, [], home, { app, readsPages })[0]
   const proofread = actionsForTray(captures, [], home).find((a) => a.action === 'proofread')
-  const ask = (picked?: ActionItem) => {
+  const ask = (picked?: ActionItem, own?: Capture[]) => {
     const item = picked ?? (input.trim() ? undefined : fallback)
     const text = item ? item.label : input.trim()
     if (!text || paused) return
     setQuestion(text)
     setFull(false)
-    window.otty.sendMessage(text, captures, { app, fresh: true, action: item?.action, language: pick })
+    window.otty.sendMessage(text, own ?? captures, { app, fresh: true, action: item?.action, language: pick })
   }
 
   /** A follow-up in the same chat. An empty box still means "continue in chat". */
@@ -338,6 +340,12 @@ export function Quick() {
                     <button className="quick__key" title="Fix mistakes and explain each one" onClick={() => ask(proofread)}>
                       <Icon name="pencil" /> check writing
                     </button>
+                  )}
+                  {(proofread || (!captures.length && ownWriting(input))) && !paused && (
+                    <ToneMenu
+                      trigger={{ className: 'quick__key', content: <><Icon name="text-check" /> {t('change tone')}</> }}
+                      onPick={(action, label) => ask({ action, label, icon: 'text-check' }, captures.length ? undefined : ownWriting(input)!)}
+                    />
                   )}
                   {home && showSwitch && <LanguagePill home={home} value={pick} onChange={setPick} />}
                   {paused ? (
