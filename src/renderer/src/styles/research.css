@@ -1,0 +1,17 @@
+/* ROADMAP 1.8: a sum that didn't add up, under the answer; and the work card's quiet "Checked". */
+
+.answer-mismatch {
+  display: flex;
+  gap: var(--s-2);
+  align-items: baseline;
+  margin: var(--s-2) 0 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+
+.work-line__checked {
+  flex: none;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}

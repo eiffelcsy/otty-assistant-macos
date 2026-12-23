@@ -51,6 +51,7 @@ function Ended({ item, ended }: { item: ActivityItem; ended: NonNullable<Work['e
     <div className={`work-line work-line--${ended.tone}`} role="group" aria-label={item.title}>
       <Icon name={ended.tone === 'done' ? 'check' : 'minus-small'} />
       <span className="work-line__text">{ended.line}</span>
+      {ended.checked && <span className="work-line__checked">{ended.checked}</span>}
       {ended.tone === 'done' && ended.reportHere && (
         <button className="icon-btn icon-btn--sm" title="Go to the report" aria-label="Go to the report" onClick={() => goToReport(item.id)}>
           <Icon name="arrow-down" />

@@ -133,6 +133,9 @@ export function useChat(onReset?: () => void) {
           case 'worked':
             patch((m) => ({ ...m, worked: [...(m.worked ?? []), e.worked].slice(-3) }))
             break
+          case 'mismatch':
+            patch((m) => ({ ...m, mismatch: e.note }))
+            break
           case 'memory-used':
             patch((m) => ({ ...m, used: e.used }))
             break

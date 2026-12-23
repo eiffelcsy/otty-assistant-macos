@@ -503,6 +503,12 @@ export function AssistantMessage({
       {m.charts?.map((c, i) => (
         <DrawingCard key={i} kind="mermaid" code={c.code} chart={{ table: c.table }} host={{ done: !m.streaming, ask: (text) => ask(text) }} pebble={{ answerId: m.id, index: i }} />
       ))}
+      {m.mismatch && !m.streaming && (
+        <p className="answer-mismatch" role="note">
+          <Icon name="triangle-warning" />
+          <span>{m.mismatch}</span>
+        </p>
+      )}
       {m.worked?.length && !m.streaming ? <HowWorked worked={m.worked} /> : null}
       {m.docs?.map((d) => (
         <DocAnswerCard key={d.id} doc={d} />

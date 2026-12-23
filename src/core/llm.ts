@@ -48,6 +48,7 @@ import { FriendlyError, type Message, type Profile, type Provider, type SentTag 
 import { cleanTitle, explainTerm } from './chat/background'
 import { hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
 import { offerJob, planEvent } from './chat/offers'
+import { answerMismatch } from './check/answer'
 import { docTurn, editDocument, undoDocument, type DocAsk } from './chat/docs'
 import type { DocStore } from './docs/store'
 import { againTurn, askedAgain, keptCaptures, planOf, undoChosen } from './chat/rewind'
@@ -681,6 +682,7 @@ export class ChatSession {
 
     // The card offers “Always for this site” by what this turn has read, not the whole chat (D-106), or it never would.
     let readOutside = false
+    let readPages = false
     const offers = { cause, confirm: (card: ConfirmCard) => this.askConfirm(live, card), hooks: this.hooks, tell: (e: ChatEvent) => this.tell(thread, e) }
     try {
       const sent = { kind: 'question' as const, chatId: thread.id, group: id, what: turn.sent }
@@ -745,6 +747,7 @@ export class ChatSession {
             if (line) this.hooks.onSpoken?.(thread.id, line)
           }
           if (e.type === 'tool-result' && isLasting(e.name) && e.outcome.status === 'done') answer.lasting = [...(answer.lasting ?? []), e.outcome.result.slice(0, 160)]
+          if (e.type === 'tool-result' && e.name === 'read_page' && e.outcome.status === 'done') readPages = true
           if (e.type === 'tool-result' && live.undoable) this.receiptUndo(live, e.outcome)
           if (e.type === 'tool-result' && isOutside(e.name)) {
             readOutside = true
@@ -765,6 +768,12 @@ export class ChatSession {
           }
         }
       })
+      // ROADMAP 1.8: an answer from pages has its sums worked through again, by code.
+      const mismatch = readPages ? answerMismatch(answer.text) : undefined
+      if (mismatch) {
+        answer.mismatch = mismatch
+        this.tell(thread, { type: 'mismatch', id, note: mismatch })
+      }
       this.tell(thread, { type: 'done', id })
       finished = true
     } catch (err) {
