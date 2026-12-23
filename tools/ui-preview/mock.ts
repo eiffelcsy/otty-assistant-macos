@@ -21,6 +21,8 @@ import type {
   Slip,
   PanelOpenPayload,
   PouchItem,
+  FeaturePageView,
+  FeatureSummary,
   PublicSettings,
   SentItem
 } from '../../src/shared/types'
@@ -39,7 +41,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask|feature-card|feature|feature-compact|feature-broken|features-settings|home-feature (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -110,7 +112,13 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   'pouch-empty': [900, 720],
   'pouch-card': [900, 720],
   'pouch-search': [900, 720],
-  'phrasebook-compact': [360, 600]
+  'phrasebook-compact': [360, 600],
+  feature: [900, 720],
+  'feature-compact': [420, 720],
+  'feature-broken': [900, 720],
+  'feature-card': [420, 720],
+  'features-settings': [420, 720],
+  'home-feature': [900, 720]
 }
 const size: [number, number] | undefined = FRAME_SIZES[scene]
 if (root && (q.get('w') || size)) root.style.width = `${Number(q.get('w') ?? size?.[0])}px`
@@ -207,7 +215,7 @@ const settings: PublicSettings = {
   quieted: scene === 'settings-you' ? { deadline: 1 } : {},
   keepAwake: false,
   languageSwitch: null,
-  homeWidgets: q.has('phrases') ? ['phrases'] : ['calendar', 'due', 'today', 'after', 'tiles']
+  homeWidgets: q.has('phrases') ? ['phrases'] : scene === 'home-feature' ? ['calendar', 'due', 'today', 'after', 'tiles', 'feature:pom'] : ['calendar', 'due', 'today', 'after', 'tiles']
 }
 
 const app = { name: 'Safari', title: 'Pricing — Acme Cloud', url: 'https://acme.cloud/pricing' }
@@ -956,7 +964,44 @@ const docChatMessages = (): ChatMessage[] => [
   }
 ]
 
+/** D-55: two features, as main would list and draw them. */
+const featureList: FeatureSummary[] = [
+  { id: 'pom', name: 'Pomodoro', icon: 'stopwatch', about: 'Focus for 25 minutes, then rest.', uses: ['timer', 'notify', 'home'], version: 2, state: scene === 'feature-broken' ? 'broken' : scene === 'feature-card' ? 'draft' : 'on', versions: [{ n: 1, asked: 'Make me a pomodoro timer', at: Date.now() - 86_400_000 }, { n: 2, asked: 'Make it show how many I did', at: Date.now() - 3_600_000 }], notified: 4, asked: 0 },
+  { id: 'hab', name: '每日習慣', icon: 'leaf', about: '每天打勾。', uses: ['storage'], version: 1, state: 'on', versions: [{ n: 1, asked: '幫我做一個習慣追蹤器', at: Date.now() - 172_800_000 }], notified: 0, asked: 0 }
+]
+function featureTree(id: string): FeaturePageView {
+  if (id === 'hab')
+    return {
+      tree: {
+        type: 'stack',
+        children: [
+          { type: 'list', items: [{ title: '閱讀', sub: '5 天', checked: true, event: 'tick', value: 0 }, { title: 'Stretch for ten minutes before bed, even on the long days', sub: '2 days', checked: false, event: 'tick', value: 1 }] },
+          { type: 'field', label: 'New habit', value: '', event: 'add', kind: 'text' }
+        ]
+      }
+    }
+  return {
+    tree: {
+      type: 'stack',
+      align: 'center',
+      children: [
+        { type: 'ring', value: 0.72, label: '18:00' },
+        { type: 'row', align: 'center', children: [{ type: 'button', label: 'Start', event: 'start', tone: 'primary' }, { type: 'button', label: 'Reset', event: 'reset', tone: 'quiet' }] },
+        { type: 'choice', label: 'Length', value: '25', event: 'len', options: [{ label: '15 min', value: '15' }, { label: '25 min', value: '25' }, { label: '50 min', value: '50' }] },
+        { type: 'row', align: 'center', children: [{ type: 'number', value: '3', label: 'done today' }, { type: 'number', value: '12', label: 'this week' }] },
+        { type: 'chart', chart: 'bar', title: 'This week', labels: ['Mon', 'Tue', 'Wed'], series: [4, 5, 3] }
+      ]
+    }
+  }
+}
+
 const api: OttyApi = {
+  features: async () => (scene.includes('feature') ? featureList : []),
+  featureView: async (id) => featureTree(id),
+  featureEvent: async (id) => featureTree(id),
+  changeFeature: async () => featureList,
+  featureWidgets: async () => (scene === 'home-feature' ? [{ id: 'pom', name: 'Pomodoro', icon: 'stopwatch', tree: { type: 'stack', children: [{ type: 'text', role: 'body', text: '3 done today' }] } }] : []),
+  onFeaturesChanged: () => () => {},
   listDocs: async () => docs.list(),
   getDoc: async (id) => docs.get(id) ?? null,
   saveDoc: async (id, body, base, done) => docs.save(id, body, base, done) ?? null,
@@ -1277,6 +1322,18 @@ const api: OttyApi = {
   answerPhrase: async (id) => (phrases = phrases.map((p) => (p.id === id ? { ...p, dueAt: Date.now() + 8.64e7 } : p))),
   onChatEvent: (cb) => {
     chatCbs.add(cb)
+    if (scene === 'feature-card')
+      setTimeout(
+        () =>
+          cb({
+            type: 'load',
+            messages: [
+              { id: 'u1', role: 'user', text: 'Make me a pomodoro timer', captures: [], app: null },
+              { id: 'a1', role: 'assistant', text: 'Here’s a pomodoro timer. Try it, then add it if it’s right.', tools: [], features: [{ card: 'k', id: 'pom', version: 2, name: 'Pomodoro', icon: 'stopwatch', about: 'Focus for 25 minutes, then rest.', uses: ['timer', 'notify', 'home'], state: 'ready' }] }
+            ]
+          }),
+        50
+      )
     if (scene === 'proofread') setTimeout(() => cb({ type: 'load', messages: proofreadSample }), 50)
     if (scene === 'tone' && !once.tone) {
       once.tone = true
@@ -1596,6 +1653,12 @@ const api: OttyApi = {
     return () => {}
   },
   onFrameCommand: (cb) => {
+    if (scene === 'home-feature') setTimeout(() => cb('home'), 120)
+    if (scene === 'feature' || scene === 'feature-compact' || scene === 'feature-broken') setTimeout(() => openCb?.({ context: null, notice: 'open-feature:pom' }), 200)
+    if (scene === 'features-settings') {
+      setTimeout(() => openCb?.({ context: null, notice: 'open-settings' }), 200)
+      setTimeout(() => clickWhenThere('.set-row--section:last-of-type'), 500)
+    }
     if (scene.startsWith('home')) setTimeout(() => cb('home'), 120)
     if (scene.startsWith('calendar')) setTimeout(() => cb('calendar'), 120)
     if (scene.startsWith('pouch') || scene.startsWith('deck') || scene.startsWith('sheet') || (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') || scene === 'steps-kept') setTimeout(() => cb('pouch'), 120)

@@ -60,7 +60,7 @@ function Row({ f, links, onList }: { f: FeatureSummary; links: FeatureLinks; onL
         <Icon name={f.icon} className="set-row__glyph" />
         <span className="set-row__text">
           <span className="set-row__title">{f.name}</span>
-          <span className={`set-row__sum${f.state === 'broken' ? ' set-row__sum--warn' : ''}`}>{line}</span>
+          <span className="set-row__desc">{line}</span>
         </span>
         <MenuButton glyph="menu-dots" label={t('More for {name}', { name: f.name })}>
           {(close) => (

@@ -264,7 +264,7 @@ const quoted = (s: string) => `"${s.replace(/["\\`#;%{}<>]/g, ' ').trim() || ' '
 /** The same drawing a chart in an answer gets, from labels and numbers only. */
 export function chartCode(node: Of<'chart'>): string {
   if (node.chart === 'pie') return ['pie showData', `  title ${quoted(node.title)}`, ...node.labels.map((l, i) => `  ${quoted(l)} : ${Math.max(0, node.series[i])}`)].join('\n')
-  return ['xychart-beta', `  title ${quoted(node.title)}`, `  x-axis [${node.labels.map(quoted).join(', ')}]`, `  ${node.chart} [${node.series.join(', ')}]`].join('\n')
+  return ['xychart-beta', `  title ${quoted(node.title)}`, `  x-axis [${node.labels.map(quoted).join(', ')}]`, `  y-axis ${Math.min(0, ...node.series)} --> ${Math.max(1, ...node.series)}`, `  ${node.chart} [${node.series.join(', ')}]`].join('\n')
 }
 
 function Chart({ node }: { node: Of<'chart'> }) {
