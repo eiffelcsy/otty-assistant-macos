@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { GoalStepView, GoalView, LookupView, NewRecipe, PlansPage, RecipeView } from '../../../shared/plans'
 import { t } from '../../../shared/i18n'
+import type { RoutineView, TeachDraft } from '../../../shared/routines'
 import { Icon } from '../components/Icon'
 import { MenuButton } from '../components/MenuButton'
 import { Otter } from '../components/Otter'
@@ -9,13 +10,14 @@ import { HoldButton } from '../panel/settings/rows'
 // Plans (D-110, ROADMAP 2.8 and 2.11): goals, and what Otty does for you. Every word about them comes from main;
 // a press sends an id back.
 
-export type NewKind = 'goal' | 'watch' | 'week' | 'meetings'
+export type NewKind = 'goal' | 'watch' | 'week' | 'meetings' | 'teach'
 
 const newItems = (): [NewKind, string, string][] => [
   ['goal', 'bullseye', t('A goal')],
   ['watch', 'eye', t('Watch a page')],
   ['week', 'arrows-repeat', t('Prepare for my week')],
-  ['meetings', 'users-alt', t('Brief me before meetings')]
+  ['meetings', 'users-alt', t('Brief me before meetings')],
+  ['teach', 'eye', t('Teach Otty a routine')]
 ]
 
 function NewMenu({ onPick, big = false }: { onPick: (k: NewKind) => void; big?: boolean }) {
@@ -41,6 +43,10 @@ function Form({ kind, onClose, onGoal, onMade }: { kind: NewKind; onClose: () =>
   const [failed, setFailed] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (kind === 'teach') {
+      if (!(await window.otty.teachStart())) return setFailed(true)
+      return onClose()
+    }
     if (kind === 'goal') {
       const id = await window.otty.newGoal({ title: a, why: '', ...(b ? { due: b } : {}), steps: [] })
       if (!id) return setFailed(true)
@@ -95,14 +101,15 @@ function Form({ kind, onClose, onGoal, onMade }: { kind: NewKind; onClose: () =>
           <p className="plans-form__note">{t('Reads your calendar and reminders before each meeting with other people, and puts a card on Home.')}</p>
         </>
       )}
+      {kind === 'teach' && <p className="plans-form__note">{t('Otty will watch what you click, not what you type.')}</p>}
       {failed && (
         <p className="plans-form__failed" role="alert">
-          {kind === 'goal' ? t('Give it a name first.') : t('That didn’t work. Check the address, and that there’s room for one more.')}
+          {kind === 'teach' ? t('Otty can’t watch while it’s paused.') : kind === 'goal' ? t('Give it a name first.') : t('That didn’t work. Check the address, and that there’s room for one more.')}
         </p>
       )}
       <div className="plans-form__row">
-        <button type="submit" className="btn btn--primary btn--small">
-          {kind === 'goal' ? t('Add it') : t('Start it')}
+        <button type="submit" className="btn btn--primary btn--small" autoFocus={kind === 'teach'}>
+          {kind === 'goal' ? t('Add it') : kind === 'teach' ? t('Start') : t('Start it')}
         </button>
         <button type="button" className="btn btn--soft btn--small" onClick={onClose}>
           {t('Cancel')}
@@ -315,9 +322,89 @@ function Lookup({ item, onCancel }: { item: LookupView; onCancel: () => void }) 
   )
 }
 
-export function Plans({ goalId, onGoal, onOpenChat }: { goalId: string | null; onGoal: (id: string | null) => void; onOpenChat: (chatId: string) => void }) {
+/** What Otty just watched (D-123), for the user to check. Nothing of it is kept until Save. */
+function Review({ draft }: { draft: TeachDraft }) {
+  const [title, setTitle] = useState(draft.title)
+  const [rows, setRows] = useState(() => draft.steps.map((s, from) => ({ from, ...s })))
+  const edit = (i: number, more: Partial<(typeof rows)[number]>) => setRows(rows.map((r, n) => (n === i ? { ...r, ...more } : r)))
+  const move = (i: number, by: number) => {
+    const next = [...rows]
+    next.splice(i + by, 0, ...next.splice(i, 1))
+    setRows(next)
+  }
+  return (
+    <form
+      className="set-group teach"
+      aria-label={t('Check the steps')}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void window.otty.teachSave({ title, steps: rows.map(({ from, text, you }) => ({ from, text, you })) })
+      }}
+    >
+      <h3 className="plans-form__title">{t('Check the steps')}</h3>
+      <label className="plans-form__field">
+        <span>{t('What it’s called')}</span>
+        <input className="field" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <ol className="teach__steps">
+        {rows.map((r, i) => (
+          <li key={r.from} className="teach__step">
+            <span className="teach__n">{i + 1}</span>
+            <input className="field teach__text" aria-label={t('Step {n}', { n: i + 1 })} value={r.text} maxLength={300} onChange={(e) => edit(i, { text: e.target.value })} />
+            <span className="teach__actions">
+              <button type="button" className="icon-btn icon-btn--sm" disabled={i === 0} title={t('Move up')} aria-label={t('Move up')} onClick={() => move(i, -1)}>
+                <Icon name="angle-small-up" />
+              </button>
+              <button type="button" className="icon-btn icon-btn--sm" disabled={i === rows.length - 1} title={t('Move down')} aria-label={t('Move down')} onClick={() => move(i, 1)}>
+                <Icon name="angle-small-down" />
+              </button>
+              <button type="button" className="icon-btn icon-btn--sm" title={t('Remove this step')} aria-label={t('Remove this step')} onClick={() => setRows(rows.filter((x) => x !== r))}>
+                <Icon name="cross-small" />
+              </button>
+            </span>
+            <label className="teach__you">
+              <input type="checkbox" className="check" checked={r.you} disabled={r.locked} onChange={(e) => edit(i, { you: e.target.checked })} />
+              <span>{t('You type this')}</span>
+            </label>
+          </li>
+        ))}
+      </ol>
+      <div className="plans-form__row">
+        <button type="submit" className="btn btn--primary btn--small" disabled={!rows.length}>
+          {t('Save')}
+        </button>
+        <button type="button" className="btn btn--soft btn--small" onClick={() => void window.otty.teachDiscard()}>
+          {t('Throw away')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function Routine({ routine, onPlay }: { routine: RoutineView; onPlay: () => void }) {
+  return (
+    <li className="plan-recipe plan-recipe__row">
+      <span className="plan-recipe__main">
+        <Icon name="paw" />
+        <span className="plan-recipe__words">
+          <span className="plan-recipe__title">{routine.title}</span>
+          <span className="plan-recipe__line">{routine.line}</span>
+        </span>
+      </span>
+      <button className="icon-btn icon-btn--sm" title={t('Play')} aria-label={t('Play “{title}”', { title: routine.title })} onClick={onPlay}>
+        <Icon name="play" />
+      </button>
+      <HoldButton label={t('Hold to remove')} onDone={() => void window.otty.removeRoutine(routine.id)} />
+    </li>
+  )
+}
+
+export function Plans({ goalId, onGoal, onOpenChat, teaching = false, onTeaching }: { goalId: string | null; onGoal: (id: string | null) => void; onOpenChat: (chatId: string) => void; teaching?: boolean; onTeaching?: () => void }) {
   const [page, setPage] = useState<PlansPage | null>(null)
-  const [form, setForm] = useState<NewKind | null>(null)
+  const [picked, setForm] = useState<NewKind | null>(null)
+  // "Teach Otty a routine" from the menu bar lands on its form.
+  const form = teaching ? 'teach' : picked
+  const closeForm = () => (setForm(null), onTeaching?.())
   const [open, setOpen] = useState<string | null>(null)
   const load = useCallback(() => void window.otty.plans().then(setPage, (err) => console.error('Could not read plans', err)), [])
   useEffect(() => {
@@ -332,7 +419,7 @@ export function Plans({ goalId, onGoal, onOpenChat }: { goalId: string | null; o
         <GoalPage key={goal.id} goal={goal} set={setPage} onOpenChat={onOpenChat} onDropped={() => onGoal(null)} />
       </div>
     )
-  const empty = !page.goals.length && !page.recipes.length && !page.lookups.length
+  const empty = !page.goals.length && !page.recipes.length && !page.lookups.length && !page.routines.length && !page.draft
   return (
     <div className="frame__screen plans">
       <div className="plans__column">
@@ -340,7 +427,8 @@ export function Plans({ goalId, onGoal, onOpenChat }: { goalId: string | null; o
           <h2 className="plans-bar__title">{t('Plans')}</h2>
           <NewMenu onPick={setForm} />
         </div>
-        {form && <Form key={form} kind={form} onClose={() => setForm(null)} onGoal={(id) => (setForm(null), load(), onGoal(id))} onMade={() => (setForm(null), load())} />}
+        {form && <Form key={form} kind={form} onClose={closeForm} onGoal={(id) => (closeForm(), load(), onGoal(id))} onMade={() => (closeForm(), load())} />}
+        {page.draft && <Review key={page.draft.steps.map((s) => s.text).join() + page.draft.title} draft={page.draft} />}
         {empty && !form && (
           <div className="plans-empty">
             <Otter state="idle" size={64} />
@@ -358,10 +446,21 @@ export function Plans({ goalId, onGoal, onOpenChat }: { goalId: string | null; o
             </ul>
           </section>
         )}
-        {page.recipes.length + page.lookups.length > 0 && (
+        {page.recipes.length + page.lookups.length + page.routines.length > 0 && (
           <section aria-label={t('Things Otty does for you')}>
             <h3 className="set-group__label">{t('Things Otty does for you')}</h3>
             <ul className="set-group plan-recipes">
+              {page.routines.map((r) => (
+                <Routine
+                  key={r.id}
+                  routine={r}
+                  onPlay={() =>
+                    void window.otty.playRoutine(r.id).then((played) => {
+                      if (played) onOpenChat(played.chatId)
+                    })
+                  }
+                />
+              ))}
               {page.recipes.map((r) => (
                 <Recipe key={r.id} recipe={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} set={setPage} onOpenChat={onOpenChat} />
               ))}

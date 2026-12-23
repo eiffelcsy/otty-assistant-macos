@@ -1,3 +1,7 @@
+import { record as recordClicks } from '../core/hands'
+import { PRIVATE_APPS } from '../core/act/risk'
+import { createTeach, namePrompt, readNames, type Redo } from '../core/routines/teach'
+import { routineStore } from '../core/routines/store'
 import { againBrief, canRefresh, searchPouch, settleFresh } from '../core/pouch'
 import { resolveLanguage } from '../core/language'
 import type { PouchItem } from '../shared/types'
@@ -56,7 +60,7 @@ import { maskSecrets } from '../shared/secrets'
 import { LOOKUP_PLACES } from '../shared/services'
 import { t, uiLanguage } from '../shared/i18n'
 import type { Thread } from '../core/store'
-import { askFromPool, busyAsking, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
+import { askedNow, askFromPool, busyAsking, dropQuestion, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
 import { morningLine, reportLine } from '../core/say'
 import { createDoor } from '../core/attention'
 import { MemoryOffers, SqliteOffers } from '../core/attention/offers'
@@ -73,7 +77,7 @@ import type { HomeSources } from '../core/home'
 import type { HomeWidget } from '../shared/homeWidgets'
 import type { CalendarItem } from '../shared/types'
 import { serviceAt, serviceById } from '../shared/services'
-import { getPanel, openPanel, sayLineNow, shownWindows } from './windows'
+import { getPanel, openPanel, sayLineNow, shownWindows, getBubble, getQuick } from './windows'
 import { refreshAll } from '../core/connections'
 import { setCalendarHelper } from '../core/connections/apple'
 import { setOpener } from '../core/connections/oauth'
@@ -402,6 +406,7 @@ export const chat = new ChatSession(forward, {
     tellSettings(settings.getPublic())
   },
   onSpoken: (chatId, line) => speak(chatId, line),
+  onTeach: () => beginTeaching(),
   onUndone: (ref) => door.undone(ref)
 }, { ...liveDeps, grants: { has: settings.hasGrant, add: (tool, host) => setGrant(tool, host, true) } })
 export const jobs = createRunner((news) => void activityChanged(news), overCap, async (job, report) => {
@@ -528,8 +533,50 @@ function offerRecipe(typed: string, action?: string): void {
   }
 }
 
+// D-123: teaching Otty a routine. What the user sees while it watches is here; the menu bar's part is in `controls.ts`.
+let watchingShown: (count: number | null) => void = () => {}
+export function onWatching(fn: (count: number | null) => void): void {
+  watchingShown = fn
+}
+
+function showWatching(count: number | null): void {
+  getBubble()?.webContents.send('bubble:watching', count)
+  watchingShown(count)
+  const title = t('Watching')
+  if (count === null) {
+    if (askedNow()?.title === title) dropQuestion()
+  } else if (count === 0 || getBubble()?.isVisible()) {
+    // The bar with Done and Cancel. Closing it counts as Done: the steps are checked before anything is saved.
+    askFromPool({ title, detail: t('{n} steps', { n: count }), answers: [t('Done'), t('Cancel')] }, title, (index) => (index === 1 ? teach.cancel() : void teach.done()))
+  }
+}
+
+export const teach = createTeach({
+  store: routineStore,
+  record: (onClick, onEnd) => recordClicks(process.pid, PRIVATE_APPS.source, onClick, onEnd),
+  name: async (app, list) => {
+    if (webOff()) return null
+    const provider = activeProvider({ kind: 'question', what: t('Naming a routine you showed Otty') })
+    return readNames((await provider.complete({ messages: [{ role: 'user', content: namePrompt(app, list) }], maxTokens: 700, reasoning: 'least' })).text)
+  },
+  watching: showWatching,
+  review: () => openPanel({ context: null, notice: 'open-plans:' }, 'bubble'),
+  failed: (words) => sayLineNow(words),
+  changed: plansChanged
+})
+
+/** Only ever from the user's press. Otty gets out of the way so they can work. */
+export function beginTeaching(redo?: Redo): boolean {
+  if (paused()) return false
+  chat.stopShowing()
+  getPanel()?.hide()
+  getQuick()?.hide()
+  teach.start(redo)
+  return true
+}
+
 export async function plans() {
-  return plansPage({ now: Date.now(), goals: goals.list(), recipes: recipeStore().list(), jobs: await jobs.all(), runs: (id) => runs().log.forRun(id) })
+  return plansPage({ routines: teach.list(), draft: teach.draft(), now: Date.now(), goals: goals.list(), recipes: recipeStore().list(), jobs: await jobs.all(), runs: (id) => runs().log.forRun(id) })
 }
 
 /** D-105: the day from the connections, for Home and the morning note. */

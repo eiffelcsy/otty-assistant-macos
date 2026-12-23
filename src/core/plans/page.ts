@@ -8,6 +8,7 @@ import type { Job } from '../jobs/types'
 import { kept } from '../recipes/run'
 import type { Recipe } from '../recipes/store'
 import type { RunEvent } from '../runs/log'
+import type { RoutineView, TeachDraft } from '../../shared/routines'
 import { looksWords, putsWords, whenWords } from './words'
 
 // The Plans screen: one read-only look at goals and at what Otty does for you, every word chosen here (D-110).
@@ -80,8 +81,10 @@ export function recipeView(r: Recipe, events: RunEvent[], now: number): RecipeVi
 
 const GOAL_ORDER = { active: 0, paused: 1, done: 2, dropped: 3 }
 
-export function plansPage(s: { now: number; goals: Goal[]; recipes: Recipe[]; jobs: Job[]; runs(id: string): RunEvent[] }): PlansPage {
+export function plansPage(s: { now: number; goals: Goal[]; recipes: Recipe[]; jobs: Job[]; runs(id: string): RunEvent[]; routines?: RoutineView[]; draft?: TeachDraft | null }): PlansPage {
   return {
+    routines: s.routines ?? [],
+    draft: s.draft ?? null,
     goals: s.goals.filter((g) => g.state !== 'dropped').sort((a, b) => GOAL_ORDER[a.state] - GOAL_ORDER[b.state]).map((g) => goalView(g, s.jobs, s.now)),
     recipes: s.recipes.map((r) => recipeView(r, s.runs(r.id), s.now)),
     // Repeating and later looks asked for in a chat, as the Logbook holds them.

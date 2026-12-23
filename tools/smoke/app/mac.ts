@@ -33,6 +33,7 @@ export const mac: SmokeMac = {
   script: { stdout: '' },
   cursor: null,
   hands: ['{"found":null,"why":"not-found"}'],
+  clicks: [],
   voice: '{"why":"nothing"}',
   ocr: null,
   moment: { mic: false, camera: false, full: false },
@@ -157,7 +158,20 @@ function calendarHelper(args: string[]): Promise<{ stdout: string; stderr: strin
 const sensors = new Set<PassThrough>()
 const momentLine = () => `${JSON.stringify({ t: 'moment', ...mac.moment, shared: null, typedMs: 3_600_000 })}\n`
 
+/** D-123: the fake recorder. It says the scripted clicks as soon as it's asked, and ends when its stdin closes. */
+function recorder(): ChildProcess {
+  const stdin = new PassThrough()
+  const stdout = new PassThrough()
+  const child = Object.assign(new EventEmitter(), { stdin, stdout })
+  record('hands', ['record'])
+  stdin.resume()
+  stdin.on('end', () => child.emit('close', 0))
+  setTimeout(() => mac.clicks.forEach((click, at) => stdout.write(`${JSON.stringify({ click: { at: at * 1000, ...click } })}\n`)), 100)
+  return child as unknown as ChildProcess
+}
+
 export function macSpawn(file: string): ChildProcess | null {
+  if (file.endsWith('/otty-hands')) return recorder()
   if (file.endsWith('/otty-ocr')) return ocrProcess()
   if (file.endsWith('/otty-meaning')) return meaningHelper()
   if (!file.endsWith('/otty-pet-sensor')) return null

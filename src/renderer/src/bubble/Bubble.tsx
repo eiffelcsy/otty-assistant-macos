@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BubbleMood, BubbleState } from '../../../shared/types'
 import { createTickleDetector, type OttyMoodSnapshot } from '../../../shared/ottyMood'
 import { DEFAULT_PET_STATE, petArtboardFor, type PetStateSnapshot } from '../../../shared/ottyPet'
+import { t } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
 import { InWater, Ripple, RefractFilter } from '../components/InWater'
 import { poolToMood, RigGroup, RigOtty, type PoolPose, type RigEmoteEvent } from '../components/RigOtty'
@@ -164,6 +165,9 @@ export function Bubble() {
     []
   )
   useEffect(() => window.otty.onBubbleBadge(setBadge), [])
+  /** D-123: how many steps Otty has watched, or null when it isn't watching. */
+  const [watched, setWatched] = useState<number | null>(null)
+  useEffect(() => window.otty.onBubbleWatching?.(setWatched), [])
   useEffect(() => window.otty.onBubbleMood(setMood), [])
   useEffect(
     () =>
@@ -426,6 +430,11 @@ export function Bubble() {
         </span>
       )}
       {badge && <span className="bubble__badge" />}
+      {watched !== null && (
+        <span className="bubble__watching" role="status">
+          <span className="bubble__watching-words">{t('Watching · {n} steps', { n: watched })}</span>
+        </span>
+      )}
       {pool === 'asleep' && (
         <span className="pool__zs" aria-hidden="true">
           <span>z</span>

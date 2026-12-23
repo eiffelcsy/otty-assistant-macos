@@ -15,7 +15,7 @@ const WAITING_MS = 10 * 60_000
 /** Coming back to a card older than this draws one slow ring around it. */
 const RING_MS = 60_000
 
-const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit', files: 'folder', folder: 'folder', recipe: 'arrows-repeat', goal: 'bullseye', 'goal-change': 'bullseye' }
+const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit', files: 'folder', folder: 'folder', recipe: 'arrows-repeat', goal: 'bullseye', 'goal-change': 'bullseye', teach: 'eye' }
 
 const UNUSUAL: Record<Exclude<Unusual, 'files' | 'from-mail' | 'page'>, string> = {
   alphabet: 'This address uses letters from another alphabet.',
@@ -166,6 +166,8 @@ function Detail({ card, confirmId }: { card: Card; confirmId: string }) {
           {card.plan && <RecipeLines confirmId={confirmId} plan={card.plan} />}
         </>
       )
+    case 'teach':
+      return <div className="ask__meta">{card.item}</div>
     case 'goal':
       return card.goal ? <GoalEdit confirmId={confirmId} goal={card.goal} /> : null
     case 'goal-change':

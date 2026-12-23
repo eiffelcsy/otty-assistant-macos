@@ -244,6 +244,8 @@ export function Panel() {
   const scrollRef = useRef<HTMLDivElement>(null)
   /** The goal open in Plans (D-110). */
   const [goalId, setGoalId] = useState<string | null>(null)
+  const [teaching, setTeaching] = useState(false)
+  const taught = useCallback(() => setTeaching(false), [])
 
   /** A root screen, from the screen menu, the nav or ⌘1–⌘4: nothing to go back to. */
   const go = (to: Place) => {
@@ -425,6 +427,11 @@ export function Panel() {
       window.otty.onPanelOpen((p: PanelOpenPayload) => {
         if (p.notice === 'open-settings') return navRef.current.go('settings')
         if (p.notice === 'open-activity') return navRef.current.go('logbook')
+        if (p.notice === 'open-teach') {
+          setTeaching(true)
+          setGoalId(null)
+          return navRef.current.go('plans')
+        }
         if (p.notice?.startsWith('open-plans:')) {
           navRef.current.go('plans')
           return setGoalId(p.notice.slice('open-plans:'.length) || null)
@@ -999,7 +1006,7 @@ export function Panel() {
               <Logbook key={`${logView}:${logEntry ?? ''}`} startView={logView} startEntry={logEntry} onOpenChat={(id) => void (id ? window.otty.openChat(id) : Promise.resolve()).then(() => go('chat'))} />
             )}
             {shown === 'plans' && (
-              <Plans goalId={goalId} onGoal={setGoalId} onOpenChat={(id) => void window.otty.openChat(id).then(() => go('chat'))} />
+              <Plans goalId={goalId} onGoal={setGoalId} teaching={teaching} onTeaching={taught} onOpenChat={(id) => void window.otty.openChat(id).then(() => go('chat'))} />
             )}
             {shown === 'history' && <History onOpen={() => go('chat')} focusSearch={searchFocus} keep={settings.keepChats} />}
             {shown === 'home' && (

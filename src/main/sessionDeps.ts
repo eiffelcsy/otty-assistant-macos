@@ -14,6 +14,7 @@ import { pictureSetup } from '../core/settings'
 import { pictureShelf } from './pictures'
 import type { SessionDeps } from '../core/llm'
 import { knowhowStore } from '../core/knowhow'
+import { routineStore } from '../core/routines/store'
 
 // D-45: what a chat session reaches outside itself, wired to the app's real settings, stores and model service.
 // `ChatSession` only ever goes through these, so a test or another kind of run can hand it its own.
@@ -33,5 +34,6 @@ export const liveDeps: SessionDeps = {
   eventStore,
   docs: docStore,
   knowhow: knowhowStore,
+  routines: routineStore,
   pictures: { setup: () => pictureSetup(), shelf: pictureShelf }
 }

@@ -52,7 +52,7 @@ function Spot({ spot, n }: { spot: StepSpot; n: number }) {
   )
 }
 
-function StepRow({ answerId, step, index, current, app, stuck, spot }: { answerId: string; step: Step; index: number; current: boolean; app?: string; stuck: boolean; spot?: StepSpot }) {
+function StepRow({ answerId, step, index, current, app, stuck, spot, redo }: { answerId: string; step: Step; index: number; current: boolean; app?: string; stuck: boolean; spot?: StepSpot; redo?: () => void }) {
   const [sure, setSure] = useState(false)
   const [working, setWorking] = useState(false)
   /** After Show me: whether Otty can press what the paw is on, and whether it asks first. */
@@ -98,6 +98,7 @@ function StepRow({ answerId, step, index, current, app, stuck, spot }: { answerI
       </button>
       <div className="step__body">
         <div className="step__text">{step.text}</div>
+        {step.you && !step.done && <div className="step__yours">{t('You do this one')}</div>}
         {step.action?.kind === 'keys' && <kbd className="step__keys">{step.action.combo}</kbd>}
         {(step.action?.kind === 'paste' || step.action?.kind === 'copy') && <code className="step__paste">{step.action.text}</code>}
         {(label || step.target) && !step.done && (
@@ -133,6 +134,13 @@ function StepRow({ answerId, step, index, current, app, stuck, spot }: { answerI
         )}
         {spot && !step.done && <Spot spot={spot} n={index + 1} />}
         {step.note && <div className="step__note">{step.note}</div>}
+        {redo && step.note && !step.done && (
+          <div className="step__row">
+            <button className="btn btn--small btn--soft" onClick={redo}>
+              {t('Watch me do this one again')}
+            </button>
+          </div>
+        )}
         {offer && typeof offer === 'object' && (
           <ConfirmCard
             confirmId={`look-${answerId}-${index}`}
@@ -184,7 +192,6 @@ function StartFirst({ answerId, start }: { answerId: string; start: NonNullable<
   )
 }
 
-/** A checklist under an answer. The model proposes; nothing happens until the user presses a button. */
 /** "Worked here before · Pages 14.2", or the page the steps came from. Nothing when it's what the model knows. */
 function From({ from }: { from: NonNullable<Card['from']> }) {
   if (from.kind === 'page') {
@@ -200,6 +207,33 @@ function From({ from }: { from: NonNullable<Card['from']> }) {
   return <div className="step-card__from">{from.now ? t('Worked in {app}. You have {now}.', { app, now: from.now }) : t('Worked here before · {app}', { app })}</div>
 }
 
+/** A routine's one button (D-123): one press of the user's presses one control. The user's own steps wait. */
+function DoNext({ answerId, step }: { answerId: string; step: Step }) {
+  const [sure, setSure] = useState(false)
+  const [working, setWorking] = useState(false)
+  if (step.you) {
+    return (
+      <div className="step-card__start" role="status">
+        <span className="step-card__start-text">{t('Your turn. Tick it when you’ve done it.')}</span>
+      </div>
+    )
+  }
+  const go = async () => {
+    setWorking(true)
+    const answer = await window.otty.doNextStep(answerId, sure ? true : undefined)
+    setSure(answer === 'ask')
+    setWorking(false)
+  }
+  return (
+    <div className="step-card__start">
+      <button className={`btn btn--small ${sure ? 'btn--warn' : 'btn--primary'}`} disabled={working} onClick={() => void go()}>
+        {sure ? t('Sure? Do it') : t('Do the next step')}
+      </button>
+    </div>
+  )
+}
+
+/** A checklist under an answer. The model proposes; nothing happens until the user presses a button. */
 export function StepCard({ answerId, card, guiding = false, stuck = true, keepAt = -1 }: { answerId: string; card: Card; guiding?: boolean; stuck?: boolean; keepAt?: number }) {
   const [spots, setSpots] = useState<StepSpot[]>([])
   // Read once the answer is finished, so the steps are all there.
@@ -210,6 +244,8 @@ export function StepCard({ answerId, card, guiding = false, stuck = true, keepAt
   const done = card.steps.filter((s) => s.done).length
   const current = card.steps.findIndex((s) => !s.done)
   const left = card.steps.filter((s) => !s.done && s.target).length
+  // A routine's first step opens the app and wasn't watched.
+  const opens = card.steps[0]?.action?.kind === 'open' ? 1 : 0
   return (
     <div className="step-card">
       <div className="step-card__head">
@@ -221,9 +257,10 @@ export function StepCard({ answerId, card, guiding = false, stuck = true, keepAt
       </div>
       <ol className="step-list">
         {card.steps.map((s, i) => (
-          <StepRow key={i} answerId={answerId} step={s} index={i} current={i === current} app={card.app?.name} stuck={stuck} spot={spots.find((x) => x.index === i)} />
+          <StepRow key={i} answerId={answerId} step={s} index={i} current={i === current} app={card.app?.name} stuck={stuck} spot={spots.find((x) => x.index === i)} redo={card.routine && i === current && i >= opens ? () => void window.otty.teachStart(card.routine!.id, i - opens) : undefined} />
         ))}
       </ol>
+      {card.routine && stuck && !guiding && current >= 0 && <DoNext key={current} answerId={answerId} step={card.steps[current]} />}
       {/* D-94: one place to point at is Show me's; two or more, Otty can follow along. */}
       {guiding ? (
         <div className="step-card__start" role="status">

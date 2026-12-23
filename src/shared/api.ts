@@ -248,6 +248,13 @@ export const CHANNELS = {
   'pebbles:keep': { method: 'keepPebble', views: CHAT, args: [id, int(0, 100), bool] },
   'pebbles:kept': { method: 'keptPebbles', views: CHAT, args: [id] },
   // D-110: Plans (`ipc/plans.ts`). Forms and card edits are checked by `core/recipes` and `core/goals`.
+  // D-123: routines.
+  'teach:start': { method: 'teachStart', views: CHAT, args: [optional(id), optional(int(0, 100))] },
+  'teach:save': { method: 'teachSave', views: PANEL, args: [record] },
+  'teach:discard': { method: 'teachDiscard', views: PANEL, args: [] },
+  'routine:play': { method: 'playRoutine', views: PANEL, args: [id] },
+  'routine:remove': { method: 'removeRoutine', views: PANEL, args: [id] },
+  'steps:next': { method: 'doNextStep', views: CHAT, args: [id, optional(bool)] },
   'plans:get': { method: 'plans', views: PANEL, args: [] },
   'plans:new-recipe': { method: 'newRecipe', views: PANEL, args: [record] },
   'plans:recipe': { method: 'recipeAction', views: PANEL, args: [id, oneOf('on', 'off', 'run', 'remove', 'time'), optional(text(5))] },
@@ -360,6 +367,7 @@ export const EVENTS = {
   'bubble:state': { method: 'onBubbleState' },
   'bubble:mood': { method: 'onBubbleMood' },
   'bubble:badge': { method: 'onBubbleBadge' },
+  'bubble:watching': { method: 'onBubbleWatching' },
   'bubble:look': { method: 'onBubbleLook' },
   'otty:mood': { method: 'onOttyMood' },
   'pet:state': { method: 'onPetState' },

@@ -1,4 +1,4 @@
-import { execFile } from 'child_process'
+import { execFile, spawn } from 'child_process'
 import type { ActResult } from './act/types'
 import type { Click } from './routines/steps'
 import type { FoundTarget, OcrLine, StepApp, StepTarget } from '../shared/types'
@@ -235,7 +235,10 @@ export function record(skipPid: number, skipApps: string, onClick: (click: Click
     over = true
     onEnd(why)
   }
-  const child = execFile(helper(), ['record', JSON.stringify({ skipPid, skipApps })], { timeout: RECORD_MS }, (err) => end(err ? 'failed' : 'closed'))
+  // `spawn`, because its words come one click at a time.
+  const child = spawn(helper(), ['record', JSON.stringify({ skipPid, skipApps })], { timeout: RECORD_MS, stdio: ['pipe', 'pipe', 'ignore'] })
+  child.on('error', () => end('failed'))
+  child.on('close', () => end('closed'))
   child.stdout?.on('data', (chunk) => {
     const lines = (rest + String(chunk)).split('\n')
     rest = lines.pop()!

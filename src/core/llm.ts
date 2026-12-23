@@ -3,12 +3,14 @@ import { pebblesOf, type Pebble } from '../shared/pebbles'
 import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, Grant, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepSpot, StepTarget, Twist, MailApp } from '../shared/types'
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
-import { windowPictureCard, receiptFor } from './cards'
+import { windowPictureCard, receiptFor, teachCard } from './cards'
 import { guide } from './guide'
 import { grantFor } from './policy'
 import { pictureBox, picturePrompt, riskyTarget, showMe } from './showMe'
 import { findWords, type HandsWindow } from './hands'
 import { isPrivateApp } from './act/risk'
+import type { RoutineStore } from './routines/store'
+import { routineCard, routineNamed } from './routines/card'
 import { bestKnowhow, knowhowNote, taskWords, type Knowhow, type KnowhowStore } from './knowhow'
 import { cleanFields } from './calendar/fields'
 import type { EventStore } from './calendar/store'
@@ -33,7 +35,7 @@ import { actionPrompt, systemPrompt, titlePrompt } from './prompts'
 import { termsToWarm } from './explainCache'
 import { MemorySlips, pairsFrom, slipLang, slipNote, type SlipStore } from './slips'
 import type { RecallHit, RecallQuery } from './recall'
-import { currentSetup, text as textArg, toolDefs, type MacHands, type ToolOutcome } from './tools'
+import { declined, currentSetup, text as textArg, toolDefs, type MacHands, type ToolOutcome } from './tools'
 import { CHAT_TOOLS, isLasting, isOutside, type RunTaint, safetyOf } from './toolSafety'
 import { onlyOwnWords } from './ownWords'
 import { ownToolNames } from './connections/tools'
@@ -132,12 +134,16 @@ export interface SessionHooks {
   onSpoken?(chatId: string, line: string): void
   /** Something Otty made was taken back, as `event:<id>` and the like (D-105). */
   onUndone?(ref: string): void
+  /** D-123: the user said yes to being watched. False when Otty can't just now. */
+  onTeach?(): boolean
 }
 
 
 
 /** Everything a chat session reaches outside itself (D-45). The app's are in `sessionDeps.ts`. */
 export interface SessionDeps {
+  /** D-123: what the user showed Otty. Left out, there are none. */
+  routines?: () => RoutineStore
   /** D-113: steps that worked before. Left out, nothing is kept or offered. */
   knowhow?: () => KnowhowStore
   settings(): StoredSettings
@@ -749,6 +755,16 @@ export class ChatSession {
           knownUrl: (url) => isKnownUrl(url, history),
           mac: this.deps.mac,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app, knows),
+          routines: {
+            use: (name) => this.useRoutine(thread, answer, name),
+            watch: async () => {
+              if (!this.hooks.onTeach) return { result: 'Otty can’t watch here.', status: 'error' }
+              if (!(await this.askConfirm(live, teachCard()))) return declined
+              return this.hooks.onTeach()
+                ? { result: 'Otty is watching now. The user presses Done when they’ve finished, and checks the steps before anything is saved.', status: 'done' }
+                : { result: 'Otty couldn’t start watching just now, maybe because it’s paused.', status: 'error' }
+            }
+          },
           makeChart: (args) => this.makeChart(thread, answer, args),
           readFile: (args) => {
             const read = readKept(thread.id, textArg(args, 'file'), textArg(args, 'pages'), textArg(args, 'find'))
@@ -1206,7 +1222,7 @@ export class ChatSession {
     this.noteStep(answerId, index, note)
     if (!on && window && this.mayLook(window)) return this.offerLook(answerId, index, window)
     if (on) this.tickWhenUsed(answerId, index, step.target, on, token)
-    if (!on?.press || !this.deps.mac.press) return null
+    if (!on?.press || step.you || !this.deps.mac.press) return null
     this.pointed = { answerId, index, on }
     return riskyTarget(step.target, on) ? 'ask' : 'press'
   }
@@ -1297,11 +1313,52 @@ export class ChatSession {
     })
   }
 
+  /** D-123: the routine's step card under the answer. Nothing on it happens until the user presses. */
+  private useRoutine(thread: Thread, answer: Answer, name: string): ToolOutcome {
+    const list = this.deps.routines?.().list() ?? []
+    const routine = routineNamed(list, name)
+    if (!routine) return { result: `No routine goes by that. Saved ones: ${list.map((r) => r.title).join(', ') || 'none'}.`, status: 'error' }
+    this.deps.routines!().used(routine.id)
+    answer.steps = routineCard(routine)
+    this.tell(thread, { type: 'steps', id: answer.id, card: answer.steps })
+    return { result: 'Shown to the user. They press each step themselves.', status: 'done' }
+  }
+
+  /** D-123: Play, from Plans: the routine as a step card in a new chat. No request is made. */
+  playRoutine(id: string): { chatId: string; answerId: string } | null {
+    const routine = this.deps.routines?.().get(id)
+    if (!routine) return null
+    this.deps.routines!().used(id)
+    return this.startChecklist(routineCard(routine), t('Do my routine: {title}', { title: routine.title }))
+  }
+
+  /**
+   * D-123: "Do the next step": one control, from one press of the user's, with all of Press it for me's checks. 'ask'
+   * when it can't be taken back, so the button asks again. A step that's the user's own waits.
+   */
+  async doNext(answerId: string, sure = false): Promise<'ask' | null> {
+    const found = this.card(answerId, 0)
+    const index = found?.card.steps.findIndex((s) => !s.done) ?? -1
+    const step = found?.card.steps[index]
+    if (!step || step.you) return null
+    if (step.action) {
+      if (step.risky && !sure) return 'ask'
+      await this.runStep(answerId, index, sure)
+      return null
+    }
+    // The second press of a risky one presses what the paw is already on.
+    if (!(sure && this.pointed?.answerId === answerId && this.pointed.index === index)) {
+      const offer = await this.showStep(answerId, index)
+      if (offer !== 'press' && !(offer === 'ask' && sure)) return offer === 'ask' ? 'ask' : null
+    }
+    await this.pressStep(answerId, index, sure)
+    return null
+  }
+
   /** D-113: a kept checklist as a step card in the chat on show, to be done together. No request is made. */
-  startChecklist(card: StepCard): { chatId: string; answerId: string } {
+  startChecklist(card: StepCard, asked = t('Do it with me: {title}', { title: card.title })): { chatId: string; answerId: string } {
     this.reset()
     const thread = this.thread
-    const asked = t('Do it with me: {title}', { title: card.title })
     const user: ChatMessage = { id: randomUUID(), role: 'user', text: asked, captures: [], app: null, language: 'en', at: Date.now() }
     const answer: Answer = { id: randomUUID(), role: 'assistant', text: t('Here are the steps you kept.'), tools: [], steps: card, language: 'en', at: Date.now() }
     thread.title = card.title
@@ -1424,7 +1481,7 @@ export class ChatSession {
     const found = this.card(answerId, index)
     const step = found?.card.steps[index]
     const on = this.pointed?.answerId === answerId && this.pointed.index === index ? this.pointed.on : null
-    if (!found || !step?.target || !on || !this.deps.mac.press) return
+    if (!found || !step?.target || step.you || !on || !this.deps.mac.press) return
     if (riskyTarget(step.target, on) && !sure) return
     // One Show me, one press.
     this.stopShowing()

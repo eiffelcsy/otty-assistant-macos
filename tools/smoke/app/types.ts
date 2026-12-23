@@ -51,6 +51,8 @@ export interface SmokeMac {
   ocr: string[] | null
   /** D-98: what the listening helper answers, as its JSON: the words it heard, or why there are none. */
   voice: string
+  /** D-123: what the recorder says was clicked, one control each. */
+  clicks: Record<string, unknown>[]
   /** D-105: what the pet's sensor reports about the microphone, camera and full screen. */
   moment: { mic: boolean; camera: boolean; full: boolean }
   /** D-126: running on battery. */

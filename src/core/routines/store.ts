@@ -41,7 +41,7 @@ export class SqliteRoutines implements RoutineStore {
   }
 
   get(id: string): Routine | null {
-    const r = this.db.prepare('select id, title, app, steps from routines where id = ?').get(id) as unknown as Row | undefined
+    const r = this.db.prepare('select id, title, app, steps from routines where id = ?').get(id) as Row | undefined
     return r ? { id: r.id, title: r.title, app: r.app, steps: parse(r.steps) } : null
   }
 

@@ -1,4 +1,5 @@
 import { cardLines } from '../../src/core/plans/words'
+import { routineCard } from '../../src/core/routines/card'
 import { plansPage } from '../../src/core/plans/page'
 import { cleanDraft, stepsFor } from '../../src/core/recipes/clean'
 import { ready } from '../../src/core/recipes/ready'
@@ -45,7 +46,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refreshplans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals|home-brief (D-110)|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrowsheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask (D-123: teach-card|teach-review|routine; say&scene=teach-watching; bubble&scene=pool-watching) (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -122,6 +123,7 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   'phrasebook-compact': [360, 600],
   plans: [900, 720],
   'plans-compact': [420, 720],
+  'teach-review': [900, 720],
   'plans-empty': [900, 720],
   goal: [900, 720],
   'goal-behind': [420, 720],
@@ -514,6 +516,7 @@ function draftCard(to: string, unusual?: 'from-mail'): ConfirmCard {
   }
 }
 const cards: Record<string, ConfirmCard> = {
+  'teach-card': { kind: 'teach', title: t('Teach Otty this?'), yes: t('Start'), item: t('Otty will watch what you click, not what you type.') },
   'confirm-read': { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'jreast.co.jp', rest: '/en/timetable/tokyo-sendai?day=sat' },
   'confirm-always': { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'jreast.co.jp', rest: '/en/timetable/tokyo-sendai?day=sat', always: true },
   'confirm-open': { kind: 'open', title: 'Open this link?', yes: 'Open it', host: 'acme.cloud', rest: '/pricing#limits' },
@@ -814,6 +817,28 @@ const stepsSample: ChatMessage[] = [
     }
   }
 ]
+
+// D-123: a routine being played.
+const routineSample: ChatMessage[] = [
+  { id: 'u1', role: 'user', text: t('Do my routine: {title}', { title: 'Send this month’s invoice' }), captures: [], app: null },
+  {
+    id: 'a1',
+    role: 'assistant',
+    tools: [],
+    text: t('Here are the steps you kept.'),
+    steps: routineCard({
+      id: 'r1',
+      title: 'Send this month’s invoice',
+      app: 'Pages',
+      steps: [
+        { text: t('Choose {path}', { path: 'File › Export To › PDF…' }), target: { label: 'PDF…', menu: ['File', 'Export To', 'PDF…'] } },
+        { text: t('Type in “{name}”', { name: 'Save As' }), target: { label: 'Save As', role: 'field' }, you: true },
+        { text: t('Click “{name}”', { name: 'Export' }), target: { label: 'Export', role: 'button' } }
+      ]
+    })
+  }
+]
+routineSample[1] = { ...routineSample[1], steps: { ...(routineSample[1] as Extract<ChatMessage, { role: 'assistant' }>).steps!, steps: (routineSample[1] as Extract<ChatMessage, { role: 'assistant' }>).steps!.steps.map((s, i) => (i === 0 ? { ...s, done: true } : s)) } } as ChatMessage
 
 const ago = (m: number) => Date.now() - m * 60_000
 const job = (id: string, title: string, over: Partial<Job>): Job => ({ id, title, brief: '', status: 'done', seedUrls: [], denied: [], language: 'en', rounds: 3, lookups: 6, workedMs: 0, partial: false, createdAt: ago(240), updatedAt: ago(120), sourceThread: '1', ...over })
@@ -1257,7 +1282,33 @@ const api: OttyApi = {
           failed: scene === 'home-due-failed' ? ['Couldn’t read Canvas just now'] : []
         }
       : { due: [], more: 0, failed: [] },
-  plans: async () => plansPage(plansSample()),
+  plans: async () =>
+    plansPage({
+      ...plansSample(),
+      routines: scene === 'plans-empty' ? [] : [{ id: 'r1', title: 'Send this month’s invoice', line: `Pages · ${t('{n} steps', { n: 4 })}` }],
+      draft:
+        scene === 'teach-review'
+          ? {
+              title: t('A routine in {app}', { app: 'Pages' }),
+              app: 'Pages',
+              steps: [
+                { text: t('Choose {path}', { path: 'File › Export To › PDF…' }), you: false, locked: false },
+                { text: t('Type in “{name}”', { name: 'Save As' }), you: true, locked: true },
+                { text: t('Click “{name}”', { name: 'Export' }), you: false, locked: false }
+              ]
+            }
+          : null
+    }),
+  teachStart: async () => true,
+  teachSave: async () => true,
+  teachDiscard: async () => {},
+  playRoutine: async () => null,
+  removeRoutine: async () => {},
+  doNextStep: async () => null,
+  onBubbleWatching: (cb) => {
+    if (scene === 'pool-watching') setTimeout(() => cb(4), 50)
+    return () => {}
+  },
   newRecipe: async () => true,
   recipeAction: async () => plansPage(plansSample()),
   newGoal: async () => 'go1',
@@ -1408,6 +1459,7 @@ const api: OttyApi = {
     }
     if (scene === 'recalled') setTimeout(() => cb({ type: 'load', messages: recalledSample }), 50)
     if (scene === 'connect-card') setTimeout(() => cb({ type: 'load', messages: connectSample } as unknown as ChatEvent), 50)
+    if (scene === 'routine') setTimeout(() => cb({ type: 'load', messages: routineSample }), 50)
     if (['steps', 'steps-show', 'steps-guide', 'steps-snip', 'steps-knowhow'].includes(scene)) setTimeout(() => cb({ type: 'load', messages: stepsSample, ...(scene === 'steps-guide' ? { guiding: stepsSample.at(-1)!.id } : {}) }), 50)
     if (scene === 'math') setTimeout(() => cb({ type: 'load', messages: mathSample }), 50)
     if (scene === 'code') setTimeout(() => cb({ type: 'load', messages: codeSample }), 50)
@@ -1496,7 +1548,7 @@ const api: OttyApi = {
   onPanelOpen: (cb) => {
     openCb = cb
     if (scene === 'page') setTimeout(() => cb({ context: null, app }), 80)
-    if (/^(plans|goal|recipe)/.test(scene)) setTimeout(() => cb({ context: null, notice: `open-plans:${scene.startsWith('goal') ? 'go1' : ''}` }), 80)
+    if (/^(plans|goal|recipe|teach-review)/.test(scene)) setTimeout(() => cb({ context: null, notice: `open-plans:${scene.startsWith('goal') ? 'go1' : ''}` }), 80)
     if (scene.startsWith('recipe')) setTimeout(() => clickWhenThere('.plan-recipe__main'), 200)
     const scan = { id: 'g3', name: 'Signed lease scan.pdf' }
     const officeFiles = ['g1', 'g2', 'g4'].map((id) => ({ id, name: mockFiles[id].ok ? mockFiles[id].file.name : 'Payroll.xlsx' }))
@@ -1607,6 +1659,7 @@ const api: OttyApi = {
     // D-91: `say-line` is a short line Otty says, with no question waiting.
     if (scene === 'say-line') setTimeout(() => cb({ items: [], line: 'Reminder set: “Call mum” at 5:00 PM', tailX: 150, below: false }), 50)
     // D-96: how a session beside the user went.
+    else if (scene === 'teach-watching') setTimeout(() => cb({ items: [], ask: { title: t('Watching'), detail: t('{n} steps', { n: 4 }), answers: [t('Done'), t('Cancel')] }, tailX: 150, below: false }), 50)
     else if (scene === 'say-pick') setTimeout(() => cb({ items: [], ask: { title: 'How did it go?', detail: 'That’s 25 minutes of work.', answers: ['Went well', 'So-so', 'Got stuck'] }, tailX: 150, below: false }), 50)
     // D-105: something Otty brought up by itself, after “Why this?”.
     else if (scene === 'say-why')
