@@ -1,7 +1,7 @@
-import type { ConnectRequest } from '../../shared/types'
-import * as links from '../../core/connections'
-import { day } from '../core'
-import { handle } from './check'
+import type { ConnectRequest } from '../../../shared/types'
+import * as links from '../../connections'
+import { day } from '../brain'
+import { handle } from '../channels'
 
 // D-54: Settings › Connections and the chat's connection card. The work is in `connections/`; this only routes.
 export function registerConnections(): void {

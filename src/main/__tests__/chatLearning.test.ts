@@ -10,6 +10,7 @@ let pointPicture = false
 let db = openDatabase(':memory:')
 let store: MemoryStore
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   nativeImage: {},
   clipboard: {},
@@ -27,7 +28,8 @@ vi.mock('../../core/files/budget', () => ({ fileBudget: () => 0, fitFiles: () =>
 vi.mock('../../core/memory', async (original) => ({ ...(await original<typeof import('../../core/memory')>()), memoryStore: () => store }))
 
 const { ChatSession } = await import('../../core/llm')
-const { liveDeps } = await import('../sessionDeps')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as Shell)
 const { loadMath } = await import('../../core/math')
 const { MemoryLedger } = await import('../../core/ledger')
 const { MemoryKnowhow } = await import('../../core/knowhow')

@@ -4,16 +4,10 @@ import { rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type { DrawingResult, PouchExtras } from '../shared/types'
-import { fileName } from '../core/exportAll'
-import { fileType, textFile } from '../core/pouch'
-import { docStore } from '../core/docs/hub'
 import { alarm } from '../core/runs/scheduler'
-import { toDocx } from '../core/docs/docx'
-import { toPptx } from '../core/docs/pptx'
-import { sheetToXlsx } from '../core/docs/sheetFile'
-import { parseDeck } from '../shared/docs/deck'
-import { parseSheet } from '../shared/docs/sheet'
-import { pebbles, scheduler } from './core'
+import { brain } from './brain'
+import type { Made } from '../core/brain/kept'
+import { scheduler } from './scheduler'
 import { drawingBytes } from './draw'
 import { save } from './docExport'
 
@@ -23,27 +17,11 @@ import { save } from './docExport'
 const KEEP_MS = 10 * 60_000
 const GHOST = 96
 
-interface Made {
-  name: string
-  ext: string
-  bytes: Uint8Array | string
-}
-
 async function make(id: string, index: number, extras: PouchExtras): Promise<Made | null> {
-  if (index < 0) {
-    // shortcut: a document's embedded drawings are left out here; its own Share out draws them.
-    const view = docStore().get(id)
-    if (!view) return null
-    const name = fileName(view.doc.title)
-    if (view.doc.kind === 'slides') return { name, ext: 'pptx', bytes: await toPptx(parseDeck(view.body)) }
-    if (view.doc.kind === 'sheet') return { name, ext: 'xlsx', bytes: sheetToXlsx(parseSheet(view.body)) }
-    return { name, ext: 'docx', bytes: await toDocx(view.body) }
-  }
-  const row = pebbles().get(id, index)
-  if (!row) return null
-  const ext = fileType(row)
-  const bytes = ext === 'png' || ext === 'pdf' ? await drawingBytes(extras.drawing, ext) : await textFile(row)
-  return bytes === null ? null : { name: fileName(row.title), ext, bytes }
+  const found = await brain.kept(id, index)
+  if (!found?.drawing) return found
+  const bytes = await drawingBytes(extras.drawing, found.ext)
+  return bytes === null ? null : { name: found.name, ext: found.ext, bytes }
 }
 
 const ready = new Map<string, { file: string; dir: string; icon: NativeImage; at: number }>()

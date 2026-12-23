@@ -36,6 +36,6 @@ describe('CLAUDE.md "Model services live behind…": one door out', () => {
   })
 
   it('plugs the local-only check in once, at the root', () => {
-    expect(withoutComments(read('src/main/core.ts'))).toMatch(/setLocalOnly\(\(\) => activeProfile\(\)\.web === 'off'\)/)
+    expect(withoutComments(read('src/core/brain/brain.ts'))).toMatch(/setLocalOnly\(\(\) => activeProfile\(\)\.web === 'off'\)/)
   })
 })

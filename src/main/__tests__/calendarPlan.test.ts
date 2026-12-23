@@ -4,6 +4,7 @@ import type { Thread } from '../../core/store'
 
 // D-73: plan_event through a real ChatSession: a card, then the event saved or not, its ledger row and its Undo.
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   clipboard: {},
   ClipboardItem: class {},
@@ -19,7 +20,8 @@ vi.mock('../../core/store', () => ({ chatStore: () => ({}), pruneOldChats: async
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
-const { liveDeps } = await import('../sessionDeps')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as Shell)
 const { MemoryLedger, setLedger } = await import('../../core/ledger')
 const { MemoryEventStore } = await import('../../core/calendar/store')
 const { MemorySentLog, setSentLog } = await import('../../core/sent')

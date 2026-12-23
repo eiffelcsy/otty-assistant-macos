@@ -3,6 +3,7 @@ import type { ChatEvent } from '../../shared/types'
 
 // Try again and Edit (D-36), through a real ChatSession and the real tools, with the network stubbed.
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   clipboard: { writeText: async () => {}, write: async () => {} },
   ClipboardItem: class {},
@@ -18,7 +19,8 @@ vi.mock('../../core/store', () => ({ chatStore: () => ({ write: async () => {}, 
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
-const { liveDeps } = await import('../sessionDeps')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as Shell)
 const { MemoryLedger, canUndo, setLedger } = await import('../../core/ledger')
 
 let requests: { messages: unknown[] }[] = []

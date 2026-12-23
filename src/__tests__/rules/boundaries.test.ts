@@ -69,3 +69,12 @@ describe('CLAUDE.md "Web safety": Claude’s web_fetch stays off', () => {
     expect(found).toEqual([])
   })
 })
+
+describe('D-90: the shell asks the brain, and never reaches into what the brain holds', () => {
+  it('imports no store, session or runner in src/main (types are erased)', () => {
+    const brains = 'store|llm|jobs|memory|pebbles|docs/hub|calendar/hub|recall|ledger|sent|usage|features/h[^\']*|recipes/(run|store)|goals/[^\']*|files/(registry|library)|hiddenLines|phrases|slips|knowhow|brain/brain'
+    const shell = sourceFiles('src/main').filter((f) => !f.includes('__tests__') && f !== 'src/main/brain.ts' && f !== 'src/main/brainProcess.ts')
+    const found = shell.flatMap((f) => findIn(f, new RegExp(`^\\s*import\\s+(?!type\\b)[^'\\n]*'(\\.\\./)+core/(${brains})(/index)?'`, 'gm')))
+    expect(found).toEqual([])
+  })
+})

@@ -5,6 +5,7 @@ import { join } from 'path'
 import { expect, it, vi } from 'vitest'
 import type { ChatEvent } from '../../shared/types'
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({ clipboard: {}, ClipboardItem: class {}, shell: {}, nativeImage: {}, app: { isPackaged: true, getPath: () => '' } }))
 vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking: false, homeLanguage: null, rememberChats: true, learn: false }),
@@ -13,7 +14,8 @@ vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnection
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
-const { liveDeps } = await import('../sessionDeps')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as Shell)
 const { hiddenLines } = await import('../../core/hiddenLines')
 const { openDatabase } = await import('../../core/store/db')
 const { SqliteChatStore } = await import('../../core/store/sqliteStore')

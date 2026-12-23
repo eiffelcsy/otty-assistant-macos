@@ -1,7 +1,7 @@
-import { addFolder, folderShell, folderViews, removeFolder, setFolderChange } from '../../core/folders'
-import { Refused } from '../../core/folders/guard'
-import type { FolderPicked } from '../../shared/types'
-import { handle } from './check'
+import { addFolder, folderShell, folderViews, removeFolder, setFolderChange } from '../../folders'
+import { Refused } from '../../folders/guard'
+import type { FolderPicked } from '../../../shared/types'
+import { handle } from '../channels'
 
 // D-109: Settings › Connections' folders, and the chat's folder cards. A window only ever names a folder by id.
 export function registerFolders(): void {

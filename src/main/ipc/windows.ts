@@ -7,7 +7,6 @@ import { signalOtty } from '../mood'
 import { answerPool, dismissSay, poolOpens, sayFits, sayMenu } from '../notify'
 import { menuTemplate, recallPet } from '../controls'
 import { closeViewer, drawPage, exportDrawing, showDrawing, viewerContent } from '../draw'
-import { pendingFiles } from '../files'
 import { copyText } from '../macHands'
 import {
   endBubbleDrag,
@@ -31,7 +30,7 @@ import {
   webPreferences
 } from '../windows'
 import { glideReady } from '../roomy'
-import { chat, jobs } from '../core'
+import { brain } from '../brain'
 import { savePictureKey } from '../../core/settings'
 import { tellSettings } from '../notify'
 import { handle, on } from './check'
@@ -82,8 +81,6 @@ export function registerWindows(): void {
   handle('pickup:close', () => getPickup()?.close())
 
   handle('drawing:export', (e, d: unknown, how: 'copy' | 'png' | 'pdf') => exportDrawing(d, how, BrowserWindow.fromWebContents(e.sender)))
-  // D-120: a page may name a picture from another answer, so an unknown answer id finds it anywhere in the chat.
-  handle('pictures:get', (_e, answerId: string, pictureId: string) => chat.pictureAt(answerId, pictureId) ?? chat.pictureAnywhere(pictureId))
   handle('pictures:key', (_e, key: string) => {
     const next = savePictureKey(key)
     tellSettings(next)
@@ -103,8 +100,8 @@ export function registerWindows(): void {
     else void askAboutSelection('bubble')
   })
   // D-37: files dropped on the otter start a new chat with them in the tray, in the window beside it.
-  handle('bubble:feed', (_e, ids: string[]) => {
-    const files = pendingFiles(ids)
+  handle('bubble:feed', async (_e, ids: string[]) => {
+    const files = await brain.pendingFiles(ids)
     if (files.length) openPanel({ context: null, files }, 'bubble')
   })
   // D-37 step 2: dragged text is a highlight. A drag doesn't bring the bubble forward, so the app it came from is still in front.
@@ -114,7 +111,7 @@ export function registerWindows(): void {
   })
   // D-87: the pool's speech box. It sends a look-up's id; main acts only on the question the box was shown.
   handle('say:decide', async (_e, id: string, allow: boolean) => {
-    if (sayFits(id)) await jobs.answer(id, allow)
+    if (sayFits(id)) await brain.jobsAnswer(id, allow)
   })
   handle('say:dismiss', (_e, id: string) => dismissSay(id))
   handle('say:open', (_e, id: string) => {

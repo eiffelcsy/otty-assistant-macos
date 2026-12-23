@@ -138,6 +138,13 @@ export function speak(chatId: string, line: string): void {
 let quiet = false
 export function setQuiet(on: boolean): void {
   quiet = on
+  tellBusy(busyAsking())
+}
+
+/** The brain mirrors this: it decides what to bring up. */
+let tellBusy: (busy: boolean) => void = () => {}
+export function onBusy(fn: (busy: boolean) => void): void {
+  tellBusy = fn
 }
 
 type Question = NonNullable<SayPage['ask']>
@@ -161,6 +168,7 @@ export const busyAsking = (): boolean => quiet || pick !== null
 export function askFromPool(question: Question, otherwise: string, answer: (index: number | null) => void, offered?: Offered): void {
   if (getBubble()?.isVisible()) {
     pick = { question, answer, offered }
+    tellBusy(true)
     sayAsk(offered ? { ...question, offered: true } : question)
     tellAsking()
   } else if (Notification.isSupported()) new Notification({ title: 'Otty', body: otherwise }).show()
@@ -169,6 +177,7 @@ export function askFromPool(question: Question, otherwise: string, answer: (inde
 /** Pause everything takes an open question back, and nobody hears an answer. */
 export function dropQuestion(): void {
   pick = null
+  tellBusy(busyAsking())
   sayAsk(null)
   tellAsking()
 }

@@ -17,6 +17,8 @@ export function setView(contents: WebContents, view: View): void {
   views.set(contents, view)
 }
 
+export const viewOf = (contents: WebContents): View | undefined => views.get(contents)
+
 /** Why a message is refused, or null when it may go ahead. */
 export function refusal(channel: Channel, e: Pick<IpcMainEvent, 'sender' | 'senderFrame'>, args: unknown[]): string | null {
   const spec = CHANNELS[channel]

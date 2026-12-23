@@ -4,6 +4,7 @@ import type { Thread } from '../../core/store'
 
 // D-62: the message box's words kept per chat in main, stopped answers, and failures by kind.
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({ clipboard: {}, ClipboardItem: class {}, shell: {}, nativeImage: {}, app: { isPackaged: true, getPath: () => '' } }))
 vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking: false, homeLanguage: null, rememberChats: true, learn: false }),
@@ -13,7 +14,8 @@ vi.mock('../../core/store', () => ({ chatStore: () => ({}), pruneOldChats: async
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
-const { liveDeps } = await import('../sessionDeps')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as Shell)
 
 let reply: (signal?: AbortSignal | null) => Promise<Response>
 const say = (text: string) => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`)

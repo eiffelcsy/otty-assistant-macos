@@ -1,0 +1,84 @@
+import type { SettingsUpdate } from '../../shared/types'
+import type { StoredEvent } from '../calendar/store'
+import * as settings from '../settings'
+import { lookAtBackup, makeBackup, restoreBackup } from '../backup'
+import { exportAll } from '../exportAll'
+import { closeStore } from '../store'
+import { docStore } from '../docs/hub'
+import { pendingFiles, remember } from '../files/registry'
+import { activityChanged, care, chat, door, eventStore, features, forgetAllChats, goals, jobs, morning, nudge, recipes, sandboxExit, sandboxMessage, scheduler, startServices, teach, tidyOldChats } from './brain'
+import { answered, dropAsk, less, state } from './asks'
+import { kept } from './kept'
+import { shell } from './shell'
+
+// What the shell asks of the brain, and nothing more. Arguments and answers are plain data.
+
+/** The network needs a moment after waking. */
+const WAKE_DELAY = 5_000
+
+export const brainApi = {
+  start: () => startServices(),
+  close: () => {
+    scheduler.stop()
+    closeStore()
+  },
+  suspend: () => jobs.suspend(),
+  woke: () => {
+    scheduler.check()
+    void door.recheck()
+    setTimeout(() => void jobs.wake(), WAKE_DELAY)
+  },
+  /** Something that says whether now is a good moment changed. */
+  recheck: () => void door.recheck(),
+  shellState: (s: { busy: boolean }) => {
+    state.busy = s.busy
+  },
+  answered,
+  less,
+  sandboxMessage,
+  sandboxExit,
+  /** The brain's half of applying settings; the shell has done its own. */
+  settingsApplied(u: SettingsUpdate) {
+    if (u.rememberChats === false) void forgetAllChats()
+    if (u.keepChats !== undefined) void tidyOldChats()
+    if (u.workPaused !== undefined) {
+      if (u.workPaused) {
+        chat.stopAll()
+        chat.stopShowing()
+        teach.cancel()
+        dropAsk()
+      }
+      recipes.check()
+      goals.check()
+      void (u.workPaused ? jobs.hold() : jobs.release()).catch((err) => console.error('Could not change what Otty does on its own', err))
+      void activityChanged(false)
+    }
+    if (u.workPaused !== undefined || u.petMode !== undefined) void door.recheck()
+    if (u.morningNote !== undefined) morning.check()
+    if (u.workPaused !== undefined) void features.recheck()
+    if (u.deadlineNudge !== undefined || u.lookAfterMe !== undefined || u.workPaused !== undefined || u.petMode !== undefined) nudge.check()
+    if (u.lookAfterMe !== undefined) care.check()
+  },
+  replay: () => chat.replay(),
+  /** Spoken words join what's in the message box. Nothing is sent. */
+  addToDraft: (words: string) => chat.setDraft([chat.draftOf(chat.threadId)?.trim(), words].filter(Boolean).join(' ')),
+  jobsAnswer: (id: string, allow: boolean) => jobs.answer(id, allow),
+  remember: async (paths: string[]) => paths.map(remember),
+  pendingFiles: async (ids: string[]) => pendingFiles(ids),
+  docsView: async (id: string) => docStore().get(id),
+  kept,
+  /** Time the user chose to put aside, or worked. */
+  addEvent: (event: StoredEvent) => {
+    eventStore().save(event)
+    shell().tellLogbook()
+  },
+  teachDone: () => void teach.done(),
+  teachCancel: () => teach.cancel(),
+  backup: {
+    make: makeBackup,
+    look: lookAtBackup,
+    restore: restoreBackup,
+    exportAll
+  },
+  paused: () => Boolean(settings.getStored().workPaused)
+}

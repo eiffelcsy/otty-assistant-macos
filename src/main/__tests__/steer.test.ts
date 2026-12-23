@@ -3,6 +3,7 @@ import type { ChatEvent } from '../../shared/types'
 
 // Words added while an answer or a guide is under way (D-115), through a real ChatSession, with the network stubbed.
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   clipboard: { writeText: async () => {}, write: async () => {} },
   ClipboardItem: class {},
@@ -18,7 +19,8 @@ vi.mock('../../core/store', () => ({ chatStore: () => ({ write: async () => {}, 
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
-const { liveDeps } = await import('../sessionDeps')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as Shell)
 const { toAnthropicMessages } = await import('../../core/providers/anthropic')
 
 type Sent = { messages: { role: string; content: unknown; tool_calls?: unknown[] }[] }

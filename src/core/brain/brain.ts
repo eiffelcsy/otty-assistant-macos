@@ -1,111 +1,99 @@
-import { record as recordClicks } from '../core/hands'
-import { PRIVATE_APPS } from '../core/act/risk'
-import { createTeach, namePrompt, readNames, type Redo } from '../core/routines/teach'
-import { routineStore } from '../core/routines/store'
-import { againBrief, canRefresh, searchPouch, settleFresh } from '../core/pouch'
-import { resolveLanguage } from '../core/language'
-import type { PouchItem } from '../shared/types'
-import { app, powerMonitor, screen, shell } from 'electron'
+import { record as recordClicks } from '../hands'
+import { PRIVATE_APPS } from '../act/risk'
+import { createTeach, namePrompt, readNames, type Redo } from '../routines/teach'
+import { routineStore } from '../routines/store'
+import { againBrief, canRefresh, searchPouch, settleFresh } from '../pouch'
+import { resolveLanguage } from '../language'
+import type { PouchItem } from '../../shared/types'
 import { randomUUID } from 'crypto'
-import { join } from 'path'
-import type { ActivityItem, AnswerLanguage, Capture, Grant } from '../shared/types'
-import * as settings from '../core/settings'
-import { macSettings } from './settingsOnMac'
-import { captureWholeScreen, withWindowsHidden } from './capture'
-import { chatStore, database, forgetReplaced, pruneOldChats, setDataFolder } from '../core/store'
-import { ChatSession } from '../core/llm'
+import type { ActivityItem, AnswerLanguage, Capture, Grant } from '../../shared/types'
+import * as settings from '../settings'
+import { setDataFolder, chatStore, database, forgetReplaced, pruneOldChats } from '../store'
+import { ChatSession } from '../llm'
 import { liveDeps } from './sessionDeps'
 import { fileChanges } from './fileChanges'
-import { disk, recoverFiles } from '../core/chat/folders'
-import { prune as pruneFiles } from '../core/folders/changes'
-import { plugFolderShell } from './folders'
-import { loadMath } from '../core/math'
-import { memoryStore } from '../core/memory'
-import { createRunner, jobCost } from '../core/jobs'
-import { recallSoon, startIndexing } from '../core/recall'
-import { setMeaning } from '../core/recall/meaning'
-import { macMeaning } from './meaning'
-import { setUsageSink, UsageMeter } from '../core/usage'
-import { MemorySentLog, record, setSentLog, SqliteSentLog } from '../core/sent'
-import { setLocalOnly } from '../core/net'
-import { activeProfile, activeProvider } from '../core/providers'
-import { MemoryLedger, setLedger, SqliteLedger } from '../core/ledger'
-import { MemoryRunCosts, MemoryRunLog, setRunLog, SqliteRunCosts, SqliteRunLog } from '../core/runs/log'
-import { createScheduler } from '../core/runs/scheduler'
-import { forgetHidden } from '../core/hiddenLines'
-import { forgetFiles } from '../core/files/library'
-import { parseChecklist } from '../shared/checklist'
-import { stepCard } from '../core/act/card'
-import { riskyLabel } from '../core/act/risk'
-import type { Pebble } from '../shared/pebbles'
-import { PEBBLE_REF } from '../shared/page'
+import { disk, recoverFiles } from '../chat/folders'
+import { prune as pruneFiles } from '../folders/changes'
+import { loadMath } from '../math'
+import { memoryStore } from '../memory'
+import { createRunner, jobCost } from '../jobs'
+import { recallSoon, startIndexing } from '../recall'
+import { setMeaning } from '../recall/meaning'
+import { setUsageSink, UsageMeter } from '../usage'
+import { MemorySentLog, record, setSentLog, SqliteSentLog } from '../sent'
+import { setLocalOnly } from '../net'
+import { activeProfile, activeProvider } from '../providers'
+import { MemoryLedger, setLedger, SqliteLedger } from '../ledger'
+import { MemoryRunCosts, MemoryRunLog, setRunLog, SqliteRunCosts, SqliteRunLog } from '../runs/log'
+import { createScheduler } from '../runs/scheduler'
+import { forgetHidden } from '../hiddenLines'
+import { forgetFiles } from '../files/library'
+import { parseChecklist } from '../../shared/checklist'
+import { stepCard } from '../act/card'
+import { riskyLabel } from '../act/risk'
+import type { Pebble } from '../../shared/pebbles'
+import { PEBBLE_REF } from '../../shared/page'
 import { pictureShelf } from './pictures'
-import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from '../core/pebbles'
-import { createDen, MemoryDen, setDen, SqliteDen } from '../core/den'
-import { eventStore } from '../core/calendar/hub'
-import { docStore, setDocsListener } from '../core/docs/hub'
-import { calendarRange } from '../core/calendar/range'
-import { canvasDeadlines, connected, readCalendars, setOttyCalendar } from '../core/connections/tools'
-import { capStatus } from '../shared/cap'
-import { retentionCutoff } from '../core/store/retention'
-import { signalOtty } from './mood'
-import { createGoals } from '../core/goals/review'
-import { SqliteGoals, MemoryGoals } from '../core/goals/store'
-import { createRecipes, type BriefLine } from '../core/recipes/run'
-import { nameOf } from '../core/care/replies'
-import { clock } from '../core/logbook/words'
-import { MemoryRecipes, SqliteRecipes, type RecipeStore } from '../core/recipes/store'
-import { askKey, countAsk, suggestion } from '../core/recipes/suggest'
-import { plansPage } from '../core/plans/page'
-import { readPageFromMac } from '../core/pageReader'
-import { onSites } from '../core/runs/scope'
-import { maskSecrets } from '../shared/secrets'
-import { LOOKUP_PLACES } from '../shared/services'
-import { t, uiLanguage } from '../shared/i18n'
-import type { Thread } from '../core/store'
-import { askedNow, askFromPool, busyAsking, celebrate, dropQuestion, featureNotify, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
-import { morningLine, reportLine } from '../core/say'
-import { createDoor } from '../core/attention'
-import { MemoryOffers, SqliteOffers } from '../core/attention/offers'
-import { createDay } from '../core/day'
-import { appleReminders } from '../core/connections/apple'
-import { macSignals } from './moment'
-import { updateAwake } from './awake'
-import { createMorning } from '../core/morning'
-import { createNudge } from '../core/nudge'
-import { createCare } from '../core/care'
-import { createPrepared } from '../core/care/prepared'
-import { draftReplies } from '../core/care/replies'
-import { mailDigest, mailFrom, writtenTo } from '../core/connections/digests'
-import { preparedDraft } from '../core/connections/mailTools'
-import { eventOf, moveEvent } from '../core/connections/writes'
-import { savedConnection } from '../core/connections/store'
-import { begin } from '../core/ledger'
-import type { CalendarEvent } from '../core/connections/types'
-import { careOn, type Lately } from '../shared/care'
-import { needsYouEntries } from '../core/logbook'
-import { localDay } from '../shared/morning'
-import type { LogSources } from '../core/logbook'
-import type { HomeSources } from '../core/home'
-import type { HomeWidget } from '../shared/homeWidgets'
-import type { CalendarItem, FeatureWidget } from '../shared/types'
-import { serviceAt, serviceById } from '../shared/services'
-import { getPanel, openPanel, sayLineNow, shownWindows, getBubble, getQuick } from './windows'
-import { refreshAll } from '../core/connections'
-import { setCalendarHelper } from '../core/connections/apple'
-import { setOpener } from '../core/connections/oauth'
-import { setHandsHelper } from '../core/hands'
-import { plugSandbox } from './sandboxOnMac'
-import { setVoiceHelper } from '../core/talk'
-import { createFeatureHost } from '../core/features/host'
-import { featureStore } from '../core/features/hub'
+import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from '../pebbles'
+import { createDen, MemoryDen, setDen, SqliteDen } from '../den'
+import { eventStore } from '../calendar/hub'
+import { docStore, setDocsListener } from '../docs/hub'
+import { calendarRange } from '../calendar/range'
+import { canvasDeadlines, connected, readCalendars, setOttyCalendar } from '../connections/tools'
+import { capStatus } from '../../shared/cap'
+import { retentionCutoff } from '../store/retention'
+import { createGoals } from '../goals/review'
+import { SqliteGoals, MemoryGoals } from '../goals/store'
+import { createRecipes, type BriefLine } from '../recipes/run'
+import { nameOf } from '../care/replies'
+import { clock } from '../logbook/words'
+import { MemoryRecipes, SqliteRecipes, type RecipeStore } from '../recipes/store'
+import { askKey, countAsk, suggestion } from '../recipes/suggest'
+import { plansPage } from '../plans/page'
+import { readPageFromMac } from '../pageReader'
+import { onSites } from '../runs/scope'
+import { maskSecrets } from '../../shared/secrets'
+import { LOOKUP_PLACES } from '../../shared/services'
+import { t, uiLanguage } from '../../shared/i18n'
+import type { Thread } from '../store'
+import { morningLine, reportLine } from '../say'
+import { createDoor } from '../attention'
+import { MemoryOffers, SqliteOffers } from '../attention/offers'
+import { createDay } from '../day'
+import { appleReminders } from '../connections/apple'
+import { createMorning } from '../morning'
+import { createNudge } from '../nudge'
+import { createCare } from '../care'
+import { createPrepared } from '../care/prepared'
+import { draftReplies } from '../care/replies'
+import { mailDigest, mailFrom, writtenTo } from '../connections/digests'
+import { preparedDraft } from '../connections/mailTools'
+import { eventOf, moveEvent } from '../connections/writes'
+import { savedConnection } from '../connections/store'
+import { begin } from '../ledger'
+import type { CalendarEvent } from '../connections/types'
+import { careOn, type Lately } from '../../shared/care'
+import { needsYouEntries } from '../logbook'
+import { localDay } from '../../shared/morning'
+import type { LogSources } from '../logbook'
+import type { HomeSources } from '../home'
+import type { HomeWidget } from '../../shared/homeWidgets'
+import type { CalendarItem, FeatureWidget } from '../../shared/types'
+import { serviceAt, serviceById } from '../../shared/services'
+import { refreshAll } from '../connections'
+import { setCalendarHelper } from '../connections/apple'
+import { setOpener } from '../connections/oauth'
+import { setHandsHelper } from '../hands'
+import { setVoiceHelper } from '../talk'
+import type { FromWorker } from '../sandbox/protocol'
+import { createFeatureHost } from '../features/host'
+import { processHost, setSandboxHost } from '../sandbox/host'
+import { plugFolders } from '../folders'
+import { shell } from './shell'
+import { askFromPool, dropAsk, state } from './asks'
+import { featureStore } from '../features/hub'
 
 // D-45: the chat, the jobs and the stores around them, made once. Windows, menus and IPC reach them from here.
-
-/** First, before anything reads a setting: the file, the Keychain and the login item are the Mac's. */
-settings.setSettingsBackend(macSettings)
-/** And where `otty.db` lives (D-90 stage 2). */
-setDataFolder(app.getPath('userData'))
 
 /** Opened at launch, once the database is. Null until then, so nothing waits on it. */
 let meter: UsageMeter | null = null
@@ -210,7 +198,7 @@ export function keepPebble(answerId: string, index: number, keep: boolean): bool
     if (!pebble) return false
     const look = found.ask && canRefresh(pebble.kind) ? { look: { ask: found.ask } } : {}
     pebbles().keep({ ...pebble, ...look, chatId: found.chatId, answerId, index, kept: Date.now(), chatTitle: found.title, chatAt: found.updatedAt })
-    signalOtty({ kind: 'pebble-kept' })
+    shell().signal({ kind: 'pebble-kept' })
   } else pebbles().drop(answerId, index)
   return true
 }
@@ -282,7 +270,7 @@ export function forgetPouch(): void {
 }
 
 // D-118: the panel hears when a document changes.
-setDocsListener((id) => getPanel()?.webContents.send('docs:changed', { id }))
+setDocsListener((id) => shell().send('panel', 'docs:changed', { id }))
 
 // D-73: Otty's own calendar, kept whatever "Remember my chats" says. Plugged in for the connections' reads and the chat.
 export { eventStore }
@@ -328,7 +316,7 @@ let loggedTimer: ReturnType<typeof setTimeout> | null = null
 function logged(): void {
   loggedTimer ??= setTimeout(() => {
     loggedTimer = null
-    tellLogbook()
+    shell().tellLogbook()
   }, 1_000)
 }
 
@@ -368,14 +356,14 @@ export async function logbookSources(): Promise<LogSources> {
 /** Home's widgets changed by Otty itself (the first saved word turns the phrasebook's on). */
 export function setHomeWidgets(homeWidgets: HomeWidget[]): void {
   settings.update({ homeWidgets })
-  tellSettings(settings.getPublic())
+  shell().tellSettings()
 }
 
 /** Something Otty is doing changed. `news` means there's something for the user to see. */
 export async function activityChanged(news: boolean): Promise<void> {
   const items = await activity()
-  updateAwake(items.some((i) => i.kind === 'job' && i.state === 'working'))
-  tellActivity(items, news)
+  shell().awake(items.some((i) => i.kind === 'job' && i.state === 'working'))
+  shell().tellActivity(items, news)
 }
 
 /** D-105: what was offered, kept in `otty.db`; memory only if it fails. */
@@ -392,8 +380,8 @@ export function offers() {
 
 /** D-105: everything Otty brings up by itself goes through here. */
 export const door = createDoor({
-  signals: macSignals,
-  busy: busyAsking,
+  signals: () => shell().signals(),
+  busy: () => state.busy,
   offers,
   scheduler,
   attention: () => settings.getStored().nudge?.attention,
@@ -401,22 +389,22 @@ export const door = createDoor({
   quieted: () => settings.getStored().quieted,
   setQuieted: (quieted) => {
     settings.update({ quieted })
-    tellSettings(settings.getPublic())
+    shell().tellSettings()
   }
 })
 
 /** A line that answers something the user asked for waits for a good moment, half an hour at most. */
 function speakWhenGood(chatId: string, line: string): void {
-  void door.whenGood(`line ${chatId}`, () => speak(chatId, line), 30 * 60_000)
+  void door.whenGood(`line ${chatId}`, () => shell().speak(chatId, line), 30 * 60_000)
 }
 
 /** "Always for this site", said on a card or taken back in Settings. */
 export function setGrant(tool: Grant['tool'], host: string, on: boolean): void {
   settings.saveGrant(tool, host, on)
-  tellSettings(settings.getPublic())
+  shell().tellSettings()
 }
 
-export const chat = new ChatSession(forward, {
+export const chat = new ChatSession((e) => shell().chatEvent(e, chat.threadId), {
   // Read on use: both are made just below.
   get plans() {
     return { recipes, goals }
@@ -433,9 +421,9 @@ export const chat = new ChatSession(forward, {
   withdrawJob: (id) => jobs.withdraw(id),
   onHomeUsed: () => {
     settings.update({ homeUsed: true })
-    tellSettings(settings.getPublic())
+    shell().tellSettings()
   },
-  onSpoken: (chatId, line) => speak(chatId, line),
+  onSpoken: (chatId, line) => shell().speak(chatId, line),
   onTeach: () => beginTeaching(),
   onUndone: (ref) => door.undone(ref)
 }, { ...liveDeps, grants: { has: settings.hasGrant, since: (tool, host) => settings.getStored().grants.find((g) => g.tool === tool && g.host === host)?.at, add: (tool, host) => setGrant(tool, host, true) } })
@@ -462,7 +450,7 @@ function planStores() {
 const recipeStore = (): RecipeStore => planStores().recipes
 
 function plansChanged(): void {
-  getPanel()?.webContents.send('plans:changed')
+  shell().send('panel', 'plans:changed')
   logged()
 }
 
@@ -552,9 +540,9 @@ export const goals = createGoals({
   language: inLanguage,
   offer: (offering) => door.offer(offering),
   ask: (question, answer, offered) => askFromPool(question, `${question.title}: ${question.detail}`, answer, offered),
-  open: (id) => openPanel({ context: null, notice: `open-plans:${id}` }, 'bubble'),
+  open: (id) => shell().open({ context: null, notice: `open-plans:${id}` }, 'bubble'),
   deliver: deliverTo,
-  onGoalDone: (goal) => sayLineNow(t('“{title}” is done. Nice one!', { title: goal.title })),
+  onGoalDone: (goal) => shell().sayLine(t('“{title}” is done. Nice one!', { title: goal.title })),
   moved: (stepId) => care.moved(stepId),
   spokenFor: (stepId) => care.speaksFor(stepId),
   onChange: plansChanged
@@ -575,7 +563,7 @@ function offerRecipe(typed: string, action?: string): void {
           react('taken')
           resetChat()
           chat.setDraft(t('Do this for me regularly: {words}', { words: typed.slice(0, 300) }))
-          openPanel({ context: null }, 'bubble')
+          shell().open({ context: null }, 'bubble')
         },
         { why: [t('You’ve asked this a few times lately')], less: () => react('less') }
       )
@@ -588,34 +576,27 @@ function offerRecipe(typed: string, action?: string): void {
 }
 
 // D-123: teaching Otty a routine. What the user sees while it watches is here; the menu bar's part is in `controls.ts`.
-let watchingShown: (count: number | null) => void = () => {}
-export function onWatching(fn: (count: number | null) => void): void {
-  watchingShown = fn
-}
-
 function showWatching(count: number | null): void {
-  getBubble()?.webContents.send('bubble:watching', count)
-  watchingShown(count)
+  shell().watching(count)
   const title = t('Watching')
-  if (count === null) {
-    if (askedNow()?.title === title) dropQuestion()
-  } else if (count === 0 || getBubble()?.isVisible()) {
+  if (count === null) dropAsk('watching')
+  else {
     // The bar with Done and Cancel. Closing it counts as Done: the steps are checked before anything is saved.
-    askFromPool({ title, detail: t('{n} steps', { n: count }), answers: [t('Done'), t('Cancel')] }, title, (index) => (index === 1 ? teach.cancel() : void teach.done()))
+    askFromPool({ title, detail: t('{n} steps', { n: count }), answers: [t('Done'), t('Cancel')] }, title, (index) => (index === 1 ? teach.cancel() : void teach.done()), undefined, 'watching', count > 0)
   }
 }
 
 export const teach = createTeach({
   store: routineStore,
-  record: (onClick, onEnd) => recordClicks(process.pid, PRIVATE_APPS.source, onClick, onEnd),
+  record: (onClick, onEnd) => recordClicks(shell().info.pid, PRIVATE_APPS.source, onClick, onEnd),
   name: async (app, list) => {
     if (webOff()) return null
     const provider = activeProvider({ kind: 'question', what: t('Naming a routine you showed Otty') })
     return readNames((await provider.complete({ messages: [{ role: 'user', content: namePrompt(app, list) }], maxTokens: 700, reasoning: 'least' })).text)
   },
   watching: showWatching,
-  review: () => openPanel({ context: null, notice: 'open-plans:' }, 'bubble'),
-  failed: (words) => sayLineNow(words),
+  review: () => shell().open({ context: null, notice: 'open-plans:' }, 'bubble'),
+  failed: (words) => shell().sayLine(words),
   changed: plansChanged
 })
 
@@ -623,8 +604,7 @@ export const teach = createTeach({
 export function beginTeaching(redo?: Redo): boolean {
   if (paused()) return false
   chat.stopShowing()
-  getPanel()?.hide()
-  getQuick()?.hide()
+  shell().hideWindows()
   teach.start(redo)
   return true
 }
@@ -687,7 +667,7 @@ export const morning = createMorning({
     return true
   },
   onMade: (chatId) => {
-    tellLogbook()
+    shell().tellLogbook()
     speakWhenGood(chatId, morningLine())
   }
 })
@@ -698,7 +678,7 @@ export const nudge = createNudge({
   // Looking out for the day covers deadlines too, with two days' notice unless more was chosen: one voice.
   days: () => settings.getStored().deadlineNudge ?? (settings.getStored().lookAfterMe?.day ? 2 : null),
   silent: () => settings.getStored().workPaused || settings.getStored().petMode === 'quiet',
-  busy: busyAsking,
+  busy: () => state.busy,
   state: () => settings.getStored().nudge ?? { told: [] },
   save: settings.saveNudge,
   deadlines: canvasDeadlines,
@@ -709,8 +689,8 @@ export const nudge = createNudge({
     const now = Date.now()
     const id = randomUUID()
     eventStore().save({ id, title, start, end, allDay: false, madeBy: 'otty', created: now, updated: now })
-    tellLogbook()
-    sayLineNow('It’s on your calendar')
+    shell().tellLogbook()
+    shell().sayLine('It’s on your calendar')
     return id
   }
 })
@@ -720,9 +700,9 @@ export const features = createFeatureHost({
   store: featureStore,
   scheduler,
   paused: () => Boolean(settings.getStored().workPaused),
-  notify: featureNotify,
-  cheer: () => celebrate(),
-  changed: () => getPanel()?.webContents.send('features:changed'),
+  notify: (id, name, text) => shell().featureNotify(id, name, text),
+  cheer: () => shell().celebrate(),
+  changed: () => shell().send('panel', 'features:changed'),
   calendarToday: async () => (await todaysEvents(Date.now())).map((e) => ({ title: e.title, start: e.start, end: e.end, allDay: e.allDay })),
   ask: async (question, name) => {
     if (overCap() || settings.getStored().workPaused) throw new Error('Otty can’t be asked right now.')
@@ -751,7 +731,7 @@ export const care = createCare({
   setting: () => settings.getStored().lookAfterMe,
   turnOn: (lookAfterMe) => {
     settings.update({ lookAfterMe })
-    tellSettings(settings.getPublic())
+    shell().tellSettings()
     care.check()
     nudge.check()
   },
@@ -764,14 +744,14 @@ export const care = createCare({
   offer: (offering) => door.offer(offering),
   ask: (question, answer, offered) => askFromPool(question, `${question.title}: ${question.detail}`, answer, offered),
   events: async (from, to) => (await readEvents(from, to, 'looking out for you')).events,
-  idleMs: () => powerMonitor.getSystemIdleTime() * 1000,
+  idleMs: () => shell().idleMs(),
   word: () =>
     overCap() !== null
       ? null
       : async (prompt) => (await activeProvider({ kind: 'job', what: t('Look after me') }).complete({ messages: [{ role: 'user', content: prompt }], maxTokens: 200, reasoning: 'least' })).text,
   goals: () => goals.list(),
   dropGoal: (id) => goals.setState(id, 'dropped'),
-  open: (where, goalId) => openPanel({ context: null, notice: where === 'goal' ? `open-plans:${goalId}` : 'open-calendar' }, 'bubble')
+  open: (where, goalId) => shell().open({ context: null, notice: where === 'goal' ? `open-plans:${goalId}` : 'open-calendar' }, 'bubble')
 })
 
 /** An event Otty may move: its own, or a connected one that may be changed and has nobody else in it. */
@@ -849,24 +829,21 @@ export function careLess(id: number): Lately[] {
     offers().settle(id, 'less', Date.now())
     const quieted = settings.getStored().quieted
     settings.update({ quieted: { ...quieted, [offer.kind]: (quieted[offer.kind] ?? 0) + 1 } })
-    tellSettings(settings.getPublic())
+    shell().tellSettings()
   }
   return careLately()
 }
 
-// The pool's speech box steps aside for the chat on show, whose card asks the same question (D-87).
-setShownChat(() => chat.threadId)
-
 export function resetChat(): void {
   chat.reset()
-  forward({ type: 'reset' })
+  shell().chatEvent({ type: 'reset' }, chat.threadId)
 }
 
 /** "Forget all chats", or turning off "Remember my chats": the open one goes too, even mid-answer. */
 export async function forgetAllChats(): Promise<void> {
   for (const { threadId } of chat.running()) chat.forget(threadId)
   chat.forget(chat.threadId)
-  forward({ type: 'reset' })
+  shell().chatEvent({ type: 'reset' }, chat.threadId)
   await jobs.forgetAll()
   await chatStore().clear()
   sentLog().clear()
@@ -900,7 +877,7 @@ export async function deleteChat(id: string): Promise<void> {
   runs().costs.forget(runs().log.forgetChat(id))
   pebbles().chatGone(id)
   pictureShelf.forgetChat(id)
-  if (open) forward({ type: 'reset' })
+  if (open) shell().chatEvent({ type: 'reset' }, chat.threadId)
 }
 
 /** The otter's snip of what's on screen, for "I'm stuck". Without Screen Recording, the words go alone. */
@@ -908,21 +885,55 @@ export async function stuckOnStep(answerId: string, index: number, check = false
   const question = check ? chat.checkQuestion(answerId, index) : chat.stuckQuestion(answerId, index)
   if (!question) return
   if (check) chat.tickStep(answerId, index, true)
-  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
-  const { context } = await withWindowsHidden(shownWindows(), () => captureWholeScreen(display))
+  const context = await shell().captureScreen()
   const captures: Capture[] = context ? [{ id: randomUUID(), context, app: null }] : []
   void chat.send(question, captures, null)
 }
 
 // D-54: the connections layer reaches the Mac only through these plug-ins.
-setCalendarHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-calendar') : join(app.getAppPath(), 'build/bin/otty-calendar')))
-setHandsHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-hands') : join(app.getAppPath(), 'build/bin/otty-hands')))
-setVoiceHelper(() => (app.isPackaged ? join(process.resourcesPath, 'otty-voice') : join(app.getAppPath(), 'build/bin/otty-voice')))
-setOpener((url) => shell.openExternal(url))
-// D-112: meaning is the Mac's here. Without it, recall searches words only.
-if (process.platform === 'darwin') setMeaning(macMeaning(() => activeProfile().web !== 'off'))
-plugSandbox()
-plugFolderShell()
+setCalendarHelper(() => shell().info.helpers.calendar)
+setHandsHelper(() => shell().info.helpers.hands)
+setVoiceHelper(() => shell().info.helpers.voice)
+setOpener((url) => shell().openExternal(url))
+
+/** The sandbox processes the shell runs for the brain, by id. */
+const sandboxes = new Map<number, { message: (m: FromWorker) => void; exit: () => void }>()
+let lastSandbox = 0
+export const sandboxMessage = (id: number, m: FromWorker): void => sandboxes.get(id)?.message(m)
+export function sandboxExit(id: number): void {
+  sandboxes.get(id)?.exit()
+  sandboxes.delete(id)
+}
+
+/** What needs to know the shell, once it's plugged in. */
+export function plugBrain(): void {
+  /** Where `otty.db` lives (D-90 stage 2). */
+  setDataFolder(shell().info.folder)
+  // D-112: meaning is the Mac's here. Without it, recall searches words only.
+  if (shell().info.platform === 'darwin') setMeaning({ embed: (texts, lang) => shell().meaning.embed(texts, lang, activeProfile().web !== 'off') })
+  setSandboxHost(
+    processHost(() => {
+      const id = ++lastSandbox
+      const heard: { message?: (m: FromWorker) => void; exit?: () => void } = {}
+      sandboxes.set(id, { message: (m) => heard.message?.(m), exit: () => heard.exit?.() })
+      shell().sandbox.open(id)
+      return {
+        post: (m) => shell().sandbox.post(id, m),
+        onMessage: (cb) => (heard.message = cb),
+        onExit: (cb) => (heard.exit = cb),
+        kill: () => shell().sandbox.kill(id)
+      }
+    })
+  )
+  plugFolders({
+    ...(shell().info.platform === 'darwin' ? { pick: () => shell().files.pickFolder(), pdf: (html: string) => shell().files.pdf(html) } : {}),
+    read: async (path, name, kind) => {
+      const reply = await shell().files.read(path, name, kind)
+      if (!reply.ok) throw new Error(reply.message ?? 'It may be damaged.')
+      return reply.result
+    }
+  })
+}
 
 /** Chats past the "Keep chats" setting, and the finished jobs from the same time. */
 export async function tidyOldChats(): Promise<void> {
@@ -938,6 +949,8 @@ export async function tidyOldChats(): Promise<void> {
   // Pictures go with their chats.
   for (const id of pictureShelf.chats()) if (!(await chatStore().get(id))) pictureShelf.forgetChat(id)
 }
+
+let pace: 'fast' | 'slow' = 'slow'
 
 /** Opens the database (and imports any chats.json) off the first click's path, then tidies and carries on. */
 export function startServices(): void {
@@ -963,9 +976,12 @@ export function startServices(): void {
   recipes.check()
   goals.check()
   void features.start()
+  const askPace = () => void shell().pace().then((p) => (pace = p))
+  askPace()
+  setInterval(askPace, 60_000).unref()
   startIndexing(
     scheduler,
     () => settings.getStored().rememberChats,
-    () => (settings.getStored().workPaused ? 'stop' : powerMonitor.getSystemIdleTime() >= 60 && !powerMonitor.isOnBatteryPower() ? 'fast' : 'slow')
+    () => (settings.getStored().workPaused ? 'stop' : pace)
   )
 }
