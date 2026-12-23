@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LogControl, LogDay, LogDetails, LogEntry, LogNow, LogPage, LogView } from '../../../../shared/types'
 import { findRanges, parseQuery } from '../../../../shared/match'
+import { t } from '../../../../shared/i18n'
 import { Icon } from '../../components/Icon'
 
 // The Logbook (D-63, Spec 04): what Otty has been doing, as views beside a ledger. Every word comes from main
@@ -188,6 +189,17 @@ function Details({ details, onBack, onPress, onOpenChat }: { details: LogDetails
         </Block>
       )}
       <Block label="Why">{details.why}</Block>
+      {details.parts && (
+        <Block label={t('Its parts')}>
+          <ul className="log-details__list">
+            {details.parts.map((p, i) => (
+              <li key={i}>
+                {p.title} · {p.state}
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
       {details.sent.length > 0 && (
         <Block label="What it sent">
           <ul className="log-details__list">

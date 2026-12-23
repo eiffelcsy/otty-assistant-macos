@@ -4,6 +4,8 @@ import { localDay, morningDue, untilNextMorning } from '../shared/morning'
 import type { Thread } from './store/types'
 import { clock } from './logbook/words'
 import { freeTime } from './connections/calendar'
+import { happened } from './runs/log'
+import { alarm, createScheduler, type Scheduler } from './runs/scheduler'
 
 // The morning note (D-93): once a day, at the time the user chose, Otty plans the day with them. The model reasons:
 // what matters most today, why, and a first step small enough to start. Code keeps the facts: every event, free block
@@ -182,12 +184,13 @@ export interface MorningDeps {
   save(thread: Thread): Promise<boolean>
   onMade(chatId: string): void
   now?: () => number
+  scheduler?: Scheduler
 }
 
-/** One timer for the next set time (no polling); a sleeping Mac stalls it, so wake and a changed time check again. */
+/** One alarm for the next set time (no polling); wake and a changed time check again. */
 export function createMorning(deps: MorningDeps) {
   const now = deps.now ?? Date.now
-  let timer: ReturnType<typeof setTimeout> | null = null
+  const set = alarm(deps.scheduler ?? createScheduler({ now }), 'morning', () => check())
   let making = false
 
   async function make(at: number): Promise<void> {
@@ -201,14 +204,13 @@ export function createMorning(deps: MorningDeps) {
     const thread = morningThread(noteText(plan, facts, lines), at, firstCard(plan))
     const kept = await deps.save(thread).catch(() => false)
     deps.markMade(day, kept ? thread.id : null)
+    happened({ kind: 'timer', runKind: 'morning', runId: thread.id, ...(kept ? { chatId: thread.id } : {}), detail: thread.title })
     if (kept) deps.onMade(thread.id)
   }
 
   function check(): void {
-    if (timer) clearTimeout(timer)
-    timer = null
     const time = deps.time()
-    if (!time) return
+    if (!time) return set(null)
     const at = now()
     if (morningDue(time, deps.made(), at) && !making) {
       making = true
@@ -218,7 +220,7 @@ export function createMorning(deps: MorningDeps) {
           making = false
         })
     }
-    timer = setTimeout(check, untilNextMorning(time, at))
+    set(at + untilNextMorning(time, at))
   }
 
   return { check, make }

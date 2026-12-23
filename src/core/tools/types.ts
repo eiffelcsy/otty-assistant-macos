@@ -39,6 +39,12 @@ export interface ToolContext extends PolicyRun {
   scheduleJob?(args: Args): Promise<ToolOutcome>
   /** What a change is written down against in the ledger (D-46). Left out, nothing is written. */
   cause?: { chatId?: string; answerId?: string; jobId?: string }
+  /** Splits a job's work into parts and waits for them (D-100). Only a top-level job can. */
+  delegate?(args: Args, callId: string): Promise<ToolOutcome>
+  /** The only hosts this run may read. Null or left out: any public one. */
+  sites?: string[] | null
+  /** The only connections this run may read. Left out: any that's on. */
+  sources?: ReadonlySet<string>
   /** Whose searches and pages these are, for "What left your Mac". */
   sent?: { chatId?: string; group?: string }
 }
@@ -104,6 +110,8 @@ export interface Setup {
   learn: boolean
   /** The connections that are on and working (D-54). */
   connections: ReadonlySet<ConnectionKind>
+  /** This work may split into parts (D-100). */
+  delegate?: boolean
 }
 
 export interface Tool {
@@ -113,7 +121,7 @@ export interface Tool {
   /** How the ledger can take its change back (D-46). Left out: it can't. */
   undo?: UndoKind
   /** Runs it. Throw only `ToolPause`; anything else thrown becomes a "Tool failed" result. */
-  run(args: Args, ctx: ToolContext): Promise<ToolOutcome> | ToolOutcome
+  run(args: Args, ctx: ToolContext, callId?: string): Promise<ToolOutcome> | ToolOutcome
 }
 
 /** A string argument from the model, which can send anything: a string or number as text, anything else as `fallback`. */

@@ -5,6 +5,7 @@ import { stripHistory } from '../store/images'
 import type { Job, JobChange, JobStatus, JobStore } from './types'
 import { readRepeat } from '../../shared/repeat'
 import { claimOnce } from '../toolSafety'
+import { cleanScope } from '../runs/scope'
 
 const FINISHED: JobStatus[] = ['done', 'failed']
 
@@ -31,9 +32,20 @@ interface Row {
   tokens: number
   repeat: string | null
   series_id: string | null
+  parent_id: string | null
+  cause: number | null
+  scope: string | null
   created_at: number
   updated_at: number
   seen_at: number | null
+}
+
+function readScope(json: string) {
+  try {
+    return cleanScope(JSON.parse(json))
+  } catch {
+    return null
+  }
 }
 
 const toJob = (r: Row): Job => {
@@ -61,6 +73,9 @@ const toJob = (r: Row): Job => {
     ...(r.ran_late ? { ranLate: true } : {}),
     ...(repeat ? { repeat } : {}),
     ...(r.series_id ? { seriesId: r.series_id } : {}),
+    ...(r.parent_id ? { parentId: r.parent_id } : {}),
+    ...(r.cause !== null ? { cause: r.cause } : {}),
+    ...(r.scope !== null ? { scope: readScope(r.scope) } : {}),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     ...(r.seen_at ? { seenAt: r.seen_at } : {})
@@ -81,7 +96,8 @@ const COLUMNS: Record<string, string> = {
   updatedAt: 'updated_at',
   seenAt: 'seen_at',
   dueAt: 'due_at',
-  tokens: 'tokens'
+  tokens: 'tokens',
+  cause: 'cause'
 }
 
 export class SqliteJobStore implements JobStore {
@@ -99,8 +115,8 @@ export class SqliteJobStore implements JobStore {
   async add(j: Job): Promise<void> {
     this.db
       .prepare(
-        `insert into jobs(id, title, brief, status, seed_urls, denied_urls, source_thread, language, due_at, ran_late, repeat, series_id, error, created_at, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `insert into jobs(id, title, brief, status, seed_urls, denied_urls, source_thread, language, due_at, ran_late, repeat, series_id, error, created_at, updated_at, parent_id, cause, scope)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         j.id,
@@ -117,7 +133,10 @@ export class SqliteJobStore implements JobStore {
         j.seriesId ?? null,
         j.error ?? null,
         j.createdAt,
-        j.updatedAt
+        j.updatedAt,
+        j.parentId ?? null,
+        j.cause ?? null,
+        j.scope === undefined ? null : JSON.stringify(j.scope)
       )
   }
 

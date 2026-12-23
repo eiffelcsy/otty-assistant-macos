@@ -5,6 +5,8 @@ import { describeWhen } from '../shared/when'
 import type { CalendarEvent } from './connections/types'
 import { freeTime } from './connections/calendar'
 import { clock } from './logbook/words'
+import { happened } from './runs/log'
+import { alarm, createScheduler, type Scheduler } from './runs/scheduler'
 
 // D-97: the deadline nudge. Once a day Otty looks at what's due on Canvas, and brings up the soonest thing once, with
 // free time from the calendars it can put aside. Titles are outside text: they're shown, and never choose what Otty
@@ -43,6 +45,7 @@ interface NudgeDeps {
   events(from: number, to: number): Promise<Pick<CalendarEvent, 'title' | 'start' | 'end' | 'allDay'>[]>
   ask(question: NonNullable<SayPage['ask']>, answer: (index: number | null) => void): void
   plan(title: string, start: number, end: number): void
+  scheduler?: Scheduler
 }
 
 /** The first free hour before it's due, or the first half hour when there's no whole one. */
@@ -57,18 +60,16 @@ export function timeFor(events: Pick<CalendarEvent, 'title' | 'start' | 'end' | 
 }
 
 export function createNudge(deps: NudgeDeps) {
-  let timer: ReturnType<typeof setTimeout> | null = null
+  const set = alarm(deps.scheduler ?? createScheduler({ now: () => Date.now() }), 'nudge', () => check())
   let looking = false
 
   function again(ms: number): void {
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(check, ms)
+    set(Date.now() + ms)
   }
 
-  /** Looks now if it's the time of day and Otty may bring something up. Otherwise one timer for when that could change. */
+  /** Looks now if it's the time of day and Otty may bring something up. Otherwise one alarm for when that could change. */
   function check(): void {
-    if (timer) clearTimeout(timer)
-    timer = null
+    set(null)
     const days = deps.days()
     if (days === null || deps.silent()) return
     const now = Date.now()
@@ -101,6 +102,7 @@ export function createNudge(deps: NudgeDeps) {
     if (deps.silent() || deps.busy() || deps.days() === null) return RETRY_MS
     const attention = broughtUp(deps.state().attention, now)
     deps.save({ attention, told: [...told, first.id].slice(-TOLD_MAX) })
+    happened({ kind: 'timer', runKind: 'nudge', detail: first.title })
     const name = first.title.length > 60 ? `${first.title.slice(0, 59).trim()}…` : first.title
     const detail = [
       `“${name}”${first.course ? `, ${first.course.slice(0, 40)}` : ''}.`,

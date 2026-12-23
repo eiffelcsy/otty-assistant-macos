@@ -180,10 +180,11 @@ export function htmlToText(html: string): { title: string; text: string } {
   return { title, text }
 }
 
-export async function readPageFromMac(address: string, fetchImpl: typeof fetch = send, resolve: Resolve = resolveHost): Promise<string> {
+/** `allowed` holds a run to its list of sites (D-100), at every hop. */
+export async function readPageFromMac(address: string, fetchImpl: typeof fetch = send, resolve: Resolve = resolveHost, allowed: (url: URL) => boolean = () => true): Promise<string> {
   const dispatcher = connectingVia(publicLookup(resolve))
   try {
-    return await readThrough(checkedUrl(address), dispatcher, fetchImpl, resolve)
+    return await readThrough(checkedUrl(address), dispatcher, fetchImpl, resolve, allowed)
   } finally {
     void dispatcher.close()
   }
@@ -196,10 +197,11 @@ export async function readPageFromMac(address: string, fetchImpl: typeof fetch =
 const SIGN_IN = /^(accounts?|login|signin|auth|sso|id)\.|\/(login|log-in|signin|sign-in|sign_in|servicelogin|auth\/|oauth)/i
 const signInPage = (url: URL): boolean => SIGN_IN.test(url.hostname) || SIGN_IN.test(url.pathname)
 
-async function readThrough(start: URL, dispatcher: ReturnType<typeof connectingVia>, fetchImpl: typeof fetch, resolve: Resolve): Promise<string> {
+async function readThrough(start: URL, dispatcher: ReturnType<typeof connectingVia>, fetchImpl: typeof fetch, resolve: Resolve, allowed: (url: URL) => boolean): Promise<string> {
   let url = start
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (refused(url.hostname)) throw new LocalOnlyError() // before the lookup, which would ask the network
+    if (!allowed(url)) throw new WebError('That site isn’t on this one’s list.', false)
     await assertPublic(url, resolve)
     let res: Response
     try {

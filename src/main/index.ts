@@ -5,8 +5,8 @@ import { offerMove } from './install'
 import { closeStore } from '../core/store'
 import { startMetrics } from './metrics'
 import { openChat } from './captureRoute'
-import { beside, checkPause, createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
-import { jobs, morning, nudge, startServices } from './core'
+import { createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
+import { jobs, scheduler, startServices } from './core'
 import { registerIpc } from './ipc'
 import type { PublicSettings } from '../shared/types'
 import { currentOttyMood, onOttyMoodChange, signalOtty } from './mood'
@@ -113,10 +113,7 @@ if (!app.requestSingleInstanceLock()) {
     setImmediate(startServices)
     powerMonitor.on('suspend', () => jobs.suspend())
     powerMonitor.on('resume', () => {
-      checkPause()
-      beside.check()
-      morning.check()
-      nudge.check()
+      scheduler.check()
       setTimeout(() => void jobs.wake(), WAKE_DELAY)
     })
 
@@ -131,6 +128,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', openRoomy)
   app.on('activate', openRoomy)
   app.on('will-quit', () => {
+    scheduler.stop()
     setBubblePetHooks(null)
     setPetActions(null)
     petController?.stop()

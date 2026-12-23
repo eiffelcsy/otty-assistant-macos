@@ -1,6 +1,7 @@
 import type { AnswerLanguage } from '../../shared/types'
 import type { Message } from '../providers'
 import type { Repeat } from '../../shared/repeat'
+import type { Scope } from '../runs/scope'
 
 // Background work (D-22). The truth about a job lives here, not in a process or a promise, so any of it can die and
 // the work carries on. Only the runner changes `status`.
@@ -44,12 +45,18 @@ export interface Job {
   repeat?: Repeat
   /** The series a run belongs to. */
   seriesId?: string
+  /** A part of another job (D-100). It has no card, row or report of its own. */
+  parentId?: string
+  /** The event that started this run of it, in the event log. */
+  cause?: number
+  /** What it may use. Left out: the public web, as ever. Null: saved, but it can't be read. */
+  scope?: Scope | null
   createdAt: number
   updatedAt: number
   seenAt?: number
 }
 
-export type JobChange = Partial<Omit<Job, 'id' | 'createdAt' | 'waitUrl' | 'error' | 'resultThread' | 'seenAt' | 'dueAt' | 'repeat' | 'seriesId'>> & {
+export type JobChange = Partial<Omit<Job, 'id' | 'createdAt' | 'waitUrl' | 'error' | 'resultThread' | 'seenAt' | 'dueAt' | 'repeat' | 'seriesId' | 'parentId' | 'scope'>> & {
   seenAt?: number | null
   dueAt?: number | null
   waitUrl?: string | null

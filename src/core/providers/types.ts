@@ -40,6 +40,8 @@ export interface Usage {
   input: number
   output: number
   cached?: number
+  /** And the part written to its cache, where the service says (D-100). */
+  written?: number
 }
 
 /** `paused` means a long server-side turn stopped part way, and sending the same chat again resumes it. */

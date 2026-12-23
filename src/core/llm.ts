@@ -27,6 +27,7 @@ import { ownToolNames } from './connections/tools'
 import { runLoop } from './loop'
 import { begin, canUndo, type Ledger } from './ledger'
 import { count } from './usage'
+import { happened, spent } from './runs/log'
 import { instantAnswer } from './math'
 import type { ActResult } from './act/types'
 import { isRisky } from './act/risk'
@@ -77,6 +78,8 @@ export interface JobRequest {
   dueAt?: number
   /** And again after that (D-34). Only ever from a card the user agreed to. */
   repeat?: Repeat
+  /** The question's event in the log (D-100). */
+  cause?: number
 }
 
 export interface SessionHooks {
@@ -539,6 +542,7 @@ export class ChatSession {
     const { prompt: text, captures, app, files, language, home, resend } = turn
     count('questions')
     const id = randomUUID()
+    const cause = happened({ kind: 'asked', runKind: 'chat', runId: id, chatId: thread.id, detail: '' })
     const abort = new AbortController()
     const history = thread.history
     const answer: Answer = {
@@ -605,7 +609,7 @@ export class ChatSession {
       outside: false
     }
 
-    const offers = { confirm: (card: ConfirmCard) => this.askConfirm(live, card), hooks: this.hooks, tell: (e: ChatEvent) => this.tell(thread, e) }
+    const offers = { cause, confirm: (card: ConfirmCard) => this.askConfirm(live, card), hooks: this.hooks, tell: (e: ChatEvent) => this.tell(thread, e) }
     try {
       const sent = { kind: 'question' as const, chatId: thread.id, group: id, what: turn.sent }
       // D-54: the user's own tools that are on, fixed for this turn.
@@ -644,6 +648,7 @@ export class ChatSession {
           this.tell(thread, { type: 'tool', id, ...chip })
         },
         onEvent: (e) => {
+          if (e.type === 'usage') spent(id, this.deps.settings().model, e.usage)
           if (e.type === 'text') {
             answer.text += e.text
             this.tell(thread, { type: 'delta', id, text: e.text })
