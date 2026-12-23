@@ -8,6 +8,8 @@ import type { PetMode, PetStateSnapshot } from './ottyPet'
 
 // Types shared by main, preload and renderer. Type-only: no runtime code here.
 
+import type { Change } from './docs/blocks'
+
 export type ScreenContext =
   | { kind: 'text'; text: string }
   /** `dataUrl` is empty for snips in saved chats: pictures are never written to disk. */
@@ -491,6 +493,8 @@ export type ChatMessage =
       worked?: Worked[]
       /** Looks this answer started or scheduled, so Try again can offer to stop them (D-36). */
       jobs?: { id: string; title: string }[]
+      /** Documents it made or suggested changes to (D-118), drawn as cards. */
+      docs?: DocRef[]
       /** A look-up's report, added by Otty at the end of the chat that asked for it (D-87). It has no question to try again. */
       report?: { jobId: string }
       /** What it did that can't be taken back, in words: a reminder added, a link opened (D-36). */
@@ -890,6 +894,8 @@ export type ChatEvent =
   | { type: 'guide'; id: string; on: boolean }
   /** The answer started a look-up, now drawn as its work card (D-87). */
   | { type: 'job'; id: string; job: { id: string; title: string } }
+  /** The answer made a document, or suggested changes to one (D-118). */
+  | { type: 'doc'; id: string; doc: DocRef }
   /** A chart of the user's data, worked out by Otty (D-35). */
   | { type: 'chart'; id: string; chart: ChartCard }
   /** Code was run over the user's tables (D-119). */
@@ -1058,6 +1064,27 @@ export interface PouchItem {
 }
 
 export interface OttyApi {
+  /** D-118: documents. Windows send ids; main looks each one up. */
+  listDocs(): Promise<DocSummary[]>
+  getDoc(id: string): Promise<DocView | null>
+  /** The user's own edit, measured from version `base`. `done`: they're leaving the page. Resolves to the version now on show. */
+  saveDoc(id: string, body: string, base: number, done?: boolean): Promise<number | null>
+  /** Keeps or leaves some of the changes of proposal `n`. */
+  decideDoc(id: string, n: number, changeIds: string[], keep: boolean): Promise<boolean>
+  docVersions(id: string): Promise<DocVersionInfo[]>
+  docVersion(id: string, n: number): Promise<DocVersion | null>
+  restoreDoc(id: string, n: number): Promise<boolean>
+  renameDoc(id: string, title: string): Promise<boolean>
+  /** A new empty one, or one made from the report that is Pebble `index` of an answer. Resolves to its id. */
+  createDoc(kind: DocKind, answerId?: string, index?: number): Promise<string | null>
+  removeDoc(id: string): Promise<boolean>
+  undoRemoveDoc(id: string): Promise<boolean>
+  exportDoc(id: string, how: DocExportKind, extras?: DocExtras): Promise<DrawingResult>
+  /** Shows the file last saved from a document in the Finder. */
+  revealExport(): Promise<void>
+  /** Shows the document's own chat. `create` starts one. Resolves to its id, or null when there's none yet. */
+  docChat(id: string, create: boolean, focus?: string): Promise<string | null>
+  onDocs(cb: (e: { id: string }) => void): () => void
   getSettings(): Promise<PublicSettings>
   saveSettings(update: SettingsUpdate): Promise<PublicSettings>
   /** Saves one setting as it changes (D-61). Null when main refused it. */
@@ -1324,4 +1351,73 @@ export interface Slip {
   now: string
   kind: string
   count: number
+}
+
+// D-118: Otty docs (and later slides and sheets).
+
+export type DocKind = 'doc' | 'slides' | 'sheet'
+
+export interface OttyDoc {
+  id: string
+  kind: DocKind
+  title: string
+  chatId?: string
+  /** The version on show: the last one the user made or accepted. */
+  current: number
+  createdAt: number
+  updatedAt: number
+}
+
+export interface DocVersionInfo {
+  n: number
+  madeBy: 'user' | 'otty'
+  status: 'current' | 'proposed' | 'accepted' | 'rejected'
+  note: string
+  at: number
+}
+
+export interface DocVersion extends DocVersionInfo {
+  docId: string
+  base: number
+  /** The document's text. */
+  body: string
+}
+
+export interface DocSummary extends OttyDoc {
+  /** Its first words, without Markdown marks. */
+  preview: string
+  /** How many of Otty's changes wait to be looked at. */
+  waiting: number
+}
+
+/** Changes Otty suggests, worked out against what's on show. `stale`: the document moved too far to place them. */
+export interface DocProposal {
+  n: number
+  note: string
+  changes: Change[]
+  stale: boolean
+}
+
+export interface DocView {
+  doc: OttyDoc
+  /** The text on show. */
+  body: string
+  proposal?: DocProposal
+}
+
+/** An answer made a document, or suggested changes to one. */
+export interface DocRef {
+  id: string
+  title: string
+  kind: DocKind
+  /** The proposed version; absent for a document it made. */
+  proposal?: number
+}
+
+export type DocExportKind = 'docx' | 'pdf' | 'md' | 'copy'
+
+/** What only the window can make: the page as HTML for the PDF, and drawn blocks as pictures for Word. */
+export interface DocExtras {
+  html?: string
+  pictures?: (DrawingExport | null)[]
 }

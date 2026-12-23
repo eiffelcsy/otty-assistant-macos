@@ -33,9 +33,12 @@ export function urlsIn(text: string): string[] {
 /** The model's own words, safe to put in a user message, where an address would count as the user's. */
 export const withoutUrls = (text: string): string => text.replace(URL_PATTERN, '(an address)')
 
+/** A document sent with a question (D-118) may hold Otty's own words, so its addresses never count as the user's. */
+const DOCUMENT = /^\[Document\]$[\s\S]*?^\[End of document\]$/gm
+
 function userText(content: Extract<Message, { role: 'user' }>['content']): string {
-  if (typeof content === 'string') return content
-  return content.map((part) => (part.type === 'text' ? part.text : '')).join('\n')
+  const said = typeof content === 'string' ? content : content.map((part) => (part.type === 'text' ? part.text : '')).join('\n')
+  return said.replace(DOCUMENT, '')
 }
 
 /** Addresses in a service's own search results. Only those blocks: the model's text in the same reply never counts. */

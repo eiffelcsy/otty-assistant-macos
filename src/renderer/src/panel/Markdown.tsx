@@ -242,7 +242,7 @@ function TipCard({ children }: { children?: ReactNode }) {
 }
 
 /** Answers never load remote pictures: the request alone would send whatever the address holds, with no click. */
-function NoRemoteImage({ alt }: { alt?: string }) {
+export function NoRemoteImage({ alt }: { alt?: string }) {
   return (
     <span className="md-picture">
       <Icon name="picture" /> Picture not shown, to keep you safe{alt ? `: ${alt}` : ''}

@@ -9,6 +9,7 @@ import { ConfirmCard, ReceiptLine } from '../components/ConfirmCard'
 import { useWorkContext } from '../lib/useWork'
 import { WorkCard } from './WorkCard'
 import { DrawingCard } from '../draw/DrawingCard'
+import { DocAnswerCard } from '../docs/DocAnswerCard'
 import { capturedText } from '../../../shared/captures'
 import { withoutFixedFence } from '../../../shared/diff'
 import type { Assistant, UiMessage } from '../lib/useChat'
@@ -499,6 +500,9 @@ export function AssistantMessage({
         <DrawingCard key={i} kind="mermaid" code={c.code} chart={{ table: c.table }} host={{ done: !m.streaming, ask: (text) => ask(text) }} pebble={{ answerId: m.id, index: i }} />
       ))}
       {m.worked?.length && !m.streaming ? <HowWorked worked={m.worked} /> : null}
+      {m.docs?.map((d) => (
+        <DocAnswerCard key={d.id} doc={d} />
+      ))}
       {m.steps && <StepCard answerId={m.id} card={m.steps} guiding={m.guiding} stuck={!m.streaming} />}
       {m.confirm && <ConfirmCard key={m.confirm.confirmId} {...m.confirm} />}
       {m.stopped && !m.error && <div className="msg__stopped">You stopped this answer.</div>}

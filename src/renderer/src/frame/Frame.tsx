@@ -68,6 +68,8 @@ export interface FrameProps {
   paused: boolean
   /** Extra items for the compact screen menu, for the screen on show (Find in this chat…). */
   menuExtras?: { label: string; icon: string; keys?: string; onClick: () => void }[]
+  /** In place of the title on a pushed page whose name can be changed. */
+  titleNode?: ReactNode
   /** The screen's own actions in the header, at most three 32 px icon buttons. */
   actions?: ReactNode
   onNewChat: () => void
@@ -321,7 +323,7 @@ function Header(p: FrameProps & { compact: boolean; scrolled: boolean; lead?: Re
           <button className="icon-btn frame__back" title="Back ⌘[" aria-label="Back" onClick={p.onBack}>
             <Icon name="angle-small-left" />
           </button>
-          <Title text={p.title} />
+          {p.titleNode ?? <Title text={p.title} />}
         </>
       ) : p.compact ? (
         <>
@@ -335,7 +337,7 @@ function Header(p: FrameProps & { compact: boolean; scrolled: boolean; lead?: Re
         {p.actions}
         {/* Pause has one place at each width: here when compact, at the foot of the rail or sidebar otherwise. */}
         {p.compact && <PauseButton paused={p.paused} />}
-        {(p.compact || (p.place === 'chat' && !p.list)) && (
+        {((p.compact && !p.titleNode) || (p.place === 'chat' && !p.list)) && (
           <button className="icon-btn" title="New chat ⌘N" aria-label="New chat" onClick={p.onNewChat}>
             <Icon name="comment-medical" />
           </button>

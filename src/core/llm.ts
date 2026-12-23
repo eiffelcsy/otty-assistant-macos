@@ -41,6 +41,8 @@ import { FriendlyError, type Message, type Profile, type Provider, type SentTag 
 import { cleanTitle, explainTerm } from './chat/background'
 import { hiddenNote, hideKeys, memoryNote, newThread, safely, titleFor, UNDO_NOTE, userContent, type Answer, type Turn } from './chat/turn'
 import { offerJob, planEvent } from './chat/offers'
+import { docTurn, editDocument, undoDocument, type DocAsk } from './chat/docs'
+import type { DocStore } from './docs/store'
 import { againTurn, askedAgain, keptCaptures, planOf, undoChosen } from './chat/rewind'
 import { habitLine, spokenLine } from './say'
 
@@ -124,6 +126,8 @@ export interface SessionDeps {
   mac: MacHands
   /** D-73: Otty's own calendar. Always the database's, whatever "Remember my chats" says. */
   eventStore(): EventStore
+  /** D-118: Otty docs. Left out, a chat has no documents. */
+  docs?(): DocStore
   /** "Always for this site". Left out, every card asks every time. */
   grants?: { has(tool: Grant['tool'], host: string): boolean; add(tool: Grant['tool'], host: string): void }
 }
@@ -151,6 +155,11 @@ export class ChatSession {
   private drafts = new Map<string, string>()
   /** A failed or stopped question, exactly as it was sent: it's out of the history, and Try again puts it back. */
   private dropped = new Map<string, Message>()
+
+  /** D-118: the document open beside a chat, by chat. */
+  private docAsk = new Map<string, DocAsk>()
+  /** Chats named after their document, so no title is written over it. */
+  private titled = new Set<string>()
 
   constructor(
     private emit: (e: ChatEvent) => void,
@@ -312,6 +321,27 @@ export class ChatSession {
     this.show(structuredClone(thread))
   }
 
+  /**
+   * D-118: shows a document's own chat and remembers the document is open beside it. `create` starts one, named after
+   * the document, for a first question. Returns the chat's id, or null when there's none yet.
+   */
+  async docChat(docId: string, create: boolean, focus?: string): Promise<string | null> {
+    const docs = this.deps.docs?.()
+    const doc = docs?.doc(docId)
+    if (!docs || !doc) return null
+    let id = doc.chatId && (await this.open(doc.chatId)) ? doc.chatId : null
+    if (!id && create) {
+      this.reset()
+      this.thread.title = doc.title
+      this.titled.add(this.thread.id)
+      id = this.thread.id
+      docs.setChat(docId, id)
+      this.show(this.thread)
+    }
+    if (id) this.docAsk.set(id, { id: docId, ...(focus ? { focus } : {}) })
+    return id
+  }
+
   private show(thread: Thread, focusMessageId?: string, turn?: LiveTurn): void {
     if (this.guiding && thread.id !== this.thread.id) this.stopShowing()
     this.thread = thread
@@ -462,7 +492,7 @@ export class ChatSession {
     // On the Mac only, for "Otty hid 1 key": never saved, never sent (D-40).
     this.deps.keepHidden(userMsg.id, hiddenAt)
     if (!thread.messages.length) {
-      thread.title = titleFor(text, captures, files[0]?.name)
+      if (!this.titled.has(thread.id)) thread.title = titleFor(text, captures, files[0]?.name)
       const where = captures[0]?.app ?? app
       if (where) thread.app = where.name
     }
@@ -580,6 +610,9 @@ export class ChatSession {
     // A retry's question is already the last message, so the turn starts there.
     const turnStart = resend ? history.length - 1 : history.length
     let used = resend?.used ?? []
+    // D-118: the document this chat is about goes with the question.
+    const docs = this.deps.docs?.()
+    const doc = docs ? safely(null, () => docTurn(docs, thread.id, this.docAsk.get(thread.id))) : null
     if (!resend) {
       // Saved as sent: nothing already sent may change, or DeepSeek's cache misses from that point on.
       const from = captures[0]?.app ?? app
@@ -592,7 +625,7 @@ export class ChatSession {
       // D-117: pages the answer can point to.
       const cite = files.some((f) => f.pages) ? '[When you use something from an attached file, cite its page like (p. 12).]' : ''
       const slips = turn.action === 'proofread' && this.learns(thread) ? safely('', () => slipNote(this.deps.slips?.() ?? new MemorySlips(), capturedText(captures))) : ''
-      const note = [turnNote(language, home), cite, memory.note, slips, hiddenNote(turn.hidden), ...hints, ...stepNotes].filter(Boolean).join('\n')
+      const note = [turnNote(language, home), cite, memory.note, slips, hiddenNote(turn.hidden), ...hints, ...stepNotes, doc?.note].filter(Boolean).join('\n')
       history.push({ role: 'user', content: withNote(userContent(text, captures, app, files), note) })
     }
     const system = systemPrompt(home, this.deps.profile().web !== 'off', Boolean(this.deps.settings().learn))
@@ -605,11 +638,11 @@ export class ChatSession {
     if (!resend) this.noticeHabits(thread, turn, answer)
 
     // What came in from outside this turn, so that nothing in it can become a memory.
-    const outside = resend ? resend.outside : [capturedText(captures), ...files.map((f) => f.text)].join('\n')
+    const outside = resend ? resend.outside : [capturedText(captures), ...files.map((f) => f.text), doc?.content ?? ''].join('\n')
     const heard: LearnTurn = {
       typed: turn.typed,
       outside,
-      hadOutside: captures.length > 0 || files.length > 0 || Boolean(resend && outside.trim())
+      hadOutside: captures.length > 0 || files.length > 0 || Boolean(doc) || Boolean(resend && outside.trim())
     }
     const place = { chatId: thread.id, messageId: id, inferred: 0 }
     const learning = (act: () => ReturnType<typeof remember>) => {
@@ -622,7 +655,7 @@ export class ChatSession {
 
     // D-41: the user's own data is in this turn's context: a capture or file in this chat, or a memory that matched.
     const taint: RunTaint = {
-      private: used.length > 0 || thread.messages.some((m) => m.role === 'user' && (m.captures.length > 0 || Boolean(m.files?.length))),
+      private: used.length > 0 || Boolean(doc) || thread.messages.some((m) => m.role === 'user' && (m.captures.length > 0 || Boolean(m.files?.length))),
       outside: false
     }
 
@@ -663,6 +696,7 @@ export class ChatSession {
           startJob: (args) => offerJob(offers, thread, answer, args, language),
           scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),
+          ...(docs ? { editDocument: (args: Record<string, unknown>) => editDocument({ store: docs, thread, answer, tell: offers.tell, seen: doc }, args) } : {}),
           learn: {
             remember: (args) => learning(() => remember(this.deps.memory(), args, heard, place)),
             forget: (args) => learning(() => forgetMemory(this.deps.memory(), args, heard))
@@ -738,7 +772,7 @@ export class ChatSession {
   private afterAnswer(thread: Thread, answer: Answer, first: boolean): void {
     // Past the month's limit, explanations are fetched when tapped, not ahead of time.
     if (!this.hooks.overCap?.()) for (const term of termsToWarm(answer.text)) void explainTerm(term, answer.text, answer.language ?? 'en')
-    if (first) void this.writeTitle(thread, answer.text)
+    if (first && !this.titled.has(thread.id)) void this.writeTitle(thread, answer.text)
   }
 
   /** The instant title stays if this fails. `thread` is the chat the turn ran on, which may not be the current one. */
@@ -793,8 +827,12 @@ export class ChatSession {
     this.tell(turn.thread, { type: 'receipt', id: turn.answerId, at, receipt })
   }
 
-  /** Takes back a reminder, look-up or event Otty made. False when it couldn't. */
-  private async takeBack(kind: 'reminder' | 'job' | 'event', ref: string): Promise<boolean> {
+  /** Takes back a reminder, look-up, event or document Otty made. False when it couldn't. */
+  private async takeBack(kind: 'reminder' | 'job' | 'event' | 'doc', ref: string): Promise<boolean> {
+    if (kind === 'doc') {
+      const docs = this.deps.docs?.()
+      return docs ? undoDocument(docs, ref) : false
+    }
     if (kind === 'event') return this.deps.eventStore().remove(ref)
     try {
       if (kind === 'job') await this.hooks.withdrawJob?.(ref)

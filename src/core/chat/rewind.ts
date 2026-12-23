@@ -2,6 +2,7 @@ import type { Capture, ChatMessage, HomeLanguage, RewindPlan, Twist } from '../.
 import type { Ledger } from '../ledger'
 import type { SessionDeps, SessionHooks } from '../llm'
 import { undo } from '../memory'
+import { undoDocument } from './docs'
 import { turnNote, withNote } from '../language'
 import type { Message } from '../providers'
 import { questionWhat } from '../sent'
@@ -20,9 +21,10 @@ export async function planOf(chatId: string, answers: Answer[], ledger: Ledger |
     const reminders = rows.filter((r) => r.undo === 'reminder' && r.ref).map((r) => ({ id: `reminder:${r.ref}`, label: r.undoLabel ?? r.summary }))
     const jobs = []
     for (const r of rows) if (r.undo === 'job' && r.ref && (await live(r.ref))) jobs.push({ id: `job:${r.ref}`, label: r.undoLabel ?? r.summary })
+    const docs = rows.filter((r) => r.undo === 'doc' && r.ref).map((r) => ({ id: `doc:${r.ref}`, label: r.undoLabel ?? r.summary }))
     const steps = rows.some((r) => r.tool.startsWith('step:')) ? ['Steps you ran from the card stay done.'] : []
     const lasting = rows.filter((r) => r.undo === 'none' && !r.tool.startsWith('step:')).map((r) => r.summary)
-    return { undo: [...memories, ...reminders, ...jobs], lasting: [...lasting, ...steps] }
+    return { undo: [...memories, ...reminders, ...jobs, ...docs], lasting: [...lasting, ...steps] }
   }
   const undo: RewindPlan['undo'] = []
   const lasting: string[] = []
@@ -48,6 +50,12 @@ export async function undoChosen({ deps, hooks }: { deps: SessionDeps; hooks: Se
       await hooks.withdrawJob?.(j.id).catch((err) => console.error('Could not stop a look', err))
       deps.ledger()?.markUndone(chatId, 'job', j.id)
     }
+  }
+  for (const r of deps.ledger()?.forAnswers(chatId, answers.map((a) => a.id)) ?? []) {
+    const store = deps.docs?.()
+    if (!store || r.undo !== 'doc' || !r.ref || r.undoneAt || !wanted.has(`doc:${r.ref}`)) continue
+    undoDocument(store, r.ref)
+    deps.ledger()?.markUndone(chatId, 'doc', r.ref)
   }
   const reminders = (deps.ledger()?.forAnswers(chatId, answers.map((a) => a.id)) ?? []).filter((r) => r.undo === 'reminder' && r.ref && !r.undoneAt)
   for (const ref of reminders.flatMap((r) => (wanted.has(`reminder:${r.ref}`) ? [r.ref!] : []))) {

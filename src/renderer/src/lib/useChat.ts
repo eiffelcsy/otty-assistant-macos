@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ConfirmCard, ErrorKind, FileAttachment, MemoryNote, Receipt, StepCard, ToolChipInfo, UsedMemory, ChartCard, Worked } from '../../../shared/types'
+import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ConfirmCard, ErrorKind, FileAttachment, MemoryNote, Receipt, StepCard, ToolChipInfo, UsedMemory, ChartCard, DocRef, Worked } from '../../../shared/types'
 
 export type ToolChip = ToolChipInfo
 
@@ -40,6 +40,8 @@ export type UiMessage =
       worked?: Worked[]
       /** Look-ups it started, drawn as work cards (D-87). */
       jobs?: { id: string; title: string }[]
+      /** Documents it made or changed (D-118). */
+      docs?: DocRef[]
       /** A look-up's report (D-87). */
       report?: { jobId: string }
     }
@@ -121,6 +123,9 @@ export function useChat(onReset?: () => void) {
             break
           case 'job':
             patch((m) => ({ ...m, jobs: [...(m.jobs ?? []).filter((j) => j.id !== e.job.id), e.job] }))
+            break
+          case 'doc':
+            patch((m) => ({ ...m, docs: [...(m.docs ?? []).filter((d) => d.id !== e.doc.id), e.doc] }))
             break
           case 'chart':
             patch((m) => ({ ...m, charts: [...(m.charts ?? []), e.chart] }))

@@ -33,7 +33,9 @@ beforeEach(() => {
     undoPutBack,
     setShelf: vi.fn(async () => structuredClone(items)),
     showDrawing: vi.fn(async () => undefined),
-    openChat: vi.fn(async () => undefined)
+    openChat: vi.fn(async () => undefined),
+    listDocs: vi.fn(async () => []),
+    onDocs: vi.fn(() => () => {})
   } as unknown as OttyApi
 })
 

@@ -9,6 +9,7 @@ import { copyTool, openUrlTool, reminderTool } from './mac'
 import { planEventTool } from './calendar'
 import { readFileTool } from './files'
 import { delegateTool } from './delegate'
+import { editDocumentTool } from './docs'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -45,7 +46,9 @@ export const TOOLS = {
   // D-119: questions over a table, at the end.
   run_data: runDataTool,
   // D-100: a job's alone, at the end.
-  delegate: delegateTool
+  delegate: delegateTool,
+  // D-118: Otty docs, at the end.
+  edit_document: editDocumentTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))

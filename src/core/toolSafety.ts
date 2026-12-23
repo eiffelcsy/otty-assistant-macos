@@ -57,7 +57,9 @@ export const SAFETY = {
   // out, so nothing is read or sent beyond what the turn holds.
   run_data: row('none', false, false, 'nothing'),
   // D-100: a background job splits its work into parts. The briefs go to the model, as the job's own words.
-  delegate: row('none', false, true, 'nothing')
+  delegate: row('none', false, true, 'nothing'),
+  // D-118: a document in Otty. A new one can be removed; a change waits until the user takes it. Nothing leaves.
+  edit_document: row('none', false, false, 'undoable')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

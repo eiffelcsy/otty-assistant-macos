@@ -24,6 +24,7 @@ import type {
   SentItem
 } from '../../src/shared/types'
 import { setUiLanguage } from '../../src/shared/i18n'
+import { DocStore, MemoryDocs } from '../../src/core/docs/store'
 import { searchThreads } from '../../src/core/store/search'
 import { draw } from '../../src/renderer/src/draw/render'
 import type { BubbleMood, BubbleState, DrawingView } from '../../src/shared/types'
@@ -34,7 +35,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -83,6 +84,12 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   'calendar-empty': [900, 720],
   'calendar-edit': [900, 720],
   'calendar-note': [900, 720],
+  doc: [900, 720],
+  'doc-changes': [900, 720],
+  'doc-compact': [420, 720],
+  'doc-ask': [1280, 720],
+  'doc-empty': [900, 720],
+  'doc-versions': [900, 720],
   pouch: [900, 720],
   'pouch-list': [420, 720],
   'pouch-empty': [900, 720],
@@ -759,7 +766,50 @@ const trayed = { panel: false, quick: false }
 const once = { tone: false, menu: false }
 // Main tells every window when settings change (`tellSettings`); the mock does the same so Pause shows its new state.
 const settingsSeen = new Set<(s: typeof settings) => void>()
+// D-118: documents, on the real store, so the page behaves as the app's does.
+const docListeners = new Set<(e: { id: string }) => void>()
+const docs = new DocStore(new MemoryDocs(), (id) => setTimeout(() => docListeners.forEach((cb) => cb({ id })), 0))
+const BRIEF =
+  '# Otter Week brief\n\n## The short of it\n\nWe are running a week of **talks and river walks** in March, to get more people who live nearby to care about the water. It needs three volunteers, a small budget and a room for two evenings.\n\n## Plan\n\n- [x] Book the community hall\n- [ ] Ask the school about posters\n- [ ] Print 200 leaflets\n\n| Day | What | Who |\n|---|---|---|\n| Mon | Opening talk | Mei |\n| Sat | River walk | Sam |\n\n> Bring boots. The bank is muddy until April.\n\n### Budget\n\nAbout $400, mostly printing. See the [last report](https://example.org/report).'
+const briefId = scene.startsWith('doc') || scene === 'pouch' ? docs.create({ kind: 'doc', title: scene === 'doc-empty' ? '' : 'Otter Week brief', content: scene === 'doc-empty' ? '' : BRIEF, madeBy: 'otty', ...(scene === 'doc-ask' || scene === 'doc-made' ? { chatId: 'c1' } : {}) })!.id : ''
+const SHORTER = BRIEF.replace('We are running a week of **talks and river walks** in March, to get more people who live nearby to care about the water. It needs three volunteers, a small budget and a room for two evenings.', 'A week of talks and river walks in March, so neighbours care about the water.')
+  .replace('\n\n## Plan', '\n\nIt needs three volunteers and about $400.\n\n## Plan')
+  .replace('\n\n> Bring boots. The bank is muddy until April.', '')
+if (scene === 'doc-changes' || scene === 'doc-made') docs.propose(briefId, SHORTER, 'made the intro shorter')
+if (scene === 'doc-versions') {
+  docs.save(briefId, `${BRIEF}\n\nAsk Sam about tea.`, 1, true)
+  docs.accept(briefId, docs.propose(briefId, SHORTER, 'made the intro shorter')!)
+}
+const docChatMessages = (): ChatMessage[] => [
+  { id: 'q1', role: 'user', text: scene === 'doc-made' ? 'Make the intro shorter' : 'Is the intro too long?', captures: [], app: null },
+  {
+    id: 'a1',
+    role: 'assistant',
+    tools: [],
+    text: scene === 'doc-made' ? 'I made it shorter. Keep what you like.' : 'A little. The first paragraph says the same thing twice. Want me to tighten it?',
+    ...(scene === 'doc-made' ? { docs: [{ id: briefId, title: 'Otter Week brief', kind: 'doc' as const, proposal: docs.proposal(briefId)!.n }] } : {})
+  }
+]
+
 const api: OttyApi = {
+  listDocs: async () => docs.list(),
+  getDoc: async (id) => docs.get(id) ?? null,
+  saveDoc: async (id, body, base, done) => docs.save(id, body, base, done) ?? null,
+  decideDoc: async (id, n, ids, keep) => (ids.length || keep ? docs.decide(id, n, ids, keep) : docs.reject(id, n)),
+  docVersions: async (id) => docs.versions(id),
+  docVersion: async (id, n) => docs.version(id, n) ?? null,
+  restoreDoc: async (id, n) => docs.restore(id, n),
+  renameDoc: async (id, title) => docs.rename(id, title),
+  createDoc: async () => docs.create({ kind: 'doc', title: '', content: '', madeBy: 'user' })!.id,
+  removeDoc: async (id) => docs.remove(id),
+  undoRemoveDoc: async (id) => docs.undoRemove(id),
+  exportDoc: async (_id, how) => (how === 'copy' ? 'copied' : 'saved'),
+  revealExport: async () => {},
+  docChat: async (_id, create) => (scene === 'doc-ask' || create ? 'c1' : null),
+  onDocs: (cb) => {
+    docListeners.add(cb)
+    return () => docListeners.delete(cb)
+  },
   getSettings: async () => settings,
   saveSettings: async (u) => {
     const now = { ...Object.assign(settings, u) }
@@ -1040,6 +1090,11 @@ const api: OttyApi = {
     // D-73: `calendar-edit` opens the card on Otty's first event once the week has loaded.
     if (scene === 'calendar-edit') setTimeout(() => clickWhenThere('.cal-block:not(.cal-block--ext)'), 400)
     // D-77: `pouch-card` opens the first stone; `pouch-search` searches "rain" and puts one back, so the Put back line shows.
+    if (scene === 'doc-made' || scene === 'doc-ask') setTimeout(() => cb({ type: 'load', messages: docChatMessages() }), 50)
+    if (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') {
+      setTimeout(() => clickWhenThere('.stone[title="' + (scene === 'doc-empty' ? 'Untitled' : 'Otter Week brief') + '"]'), 300)
+      if (scene === 'doc-versions') setTimeout(() => clickWhenThere('button[aria-label="Versions"][aria-expanded="false"]', 0), 900)
+    }
     if (scene === 'pouch-card') setTimeout(() => clickWhenThere('.stone'), 400)
     if (scene === 'pouch-search') {
       setTimeout(() => {
@@ -1271,7 +1326,7 @@ const api: OttyApi = {
   onFrameCommand: (cb) => {
     if (scene.startsWith('home')) setTimeout(() => cb('home'), 120)
     if (scene.startsWith('calendar')) setTimeout(() => cb('calendar'), 120)
-    if (scene.startsWith('pouch')) setTimeout(() => cb('pouch'), 120)
+    if (scene.startsWith('pouch') || (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card')) setTimeout(() => cb('pouch'), 120)
     return () => {}
   },
   setWindowState: noop

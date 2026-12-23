@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { docFacts, docMeta, docBody } from '../../../shared/doc'
 import type { DrawingResult } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
+import { DocsContext } from '../docs/context'
 import { Markdown } from '../panel/Markdown'
 import type { PebbleRef } from './DrawingCard'
 
@@ -18,6 +20,13 @@ export async function docHtml(code: string): Promise<string> {
 
 export function DocCard({ code, done, pebble }: { code: string; done: boolean; pebble?: PebbleRef }) {
   const facts = docFacts(code)
+  const openDoc = useContext(DocsContext)
+  /** D-118: the report as a document of the user's own. */
+  const edit = async () => {
+    if (!pebble || !openDoc) return
+    const id = await window.otty.createDoc('doc', pebble.answerId, pebble.index)
+    if (id) openDoc(id)
+  }
   const [kept, setKept] = useState(false)
   const [said, setSaid] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -76,6 +85,11 @@ export function DocCard({ code, done, pebble }: { code: string; done: boolean; p
           <button className="icon-btn icon-btn--sm" title="Save PDF" disabled={busy} onClick={() => void pdf()}>
             <Icon name="download" />
           </button>
+          {pebble && openDoc && (
+            <button className="icon-btn icon-btn--sm" title={t('Edit')} onClick={() => void edit()}>
+              <Icon name="pencil" />
+            </button>
+          )}
           {pebble && (
             <button className={`copy-btn drawing-card__keep${kept ? ' drawing-card__keep--on' : ''}`} aria-pressed={kept} onClick={() => void keep()}>
               <Icon name="pouch" solid={kept} />
