@@ -58,7 +58,10 @@ function Backup() {
     const done = await window.otty.backUpData(first).catch(() => ({ error: t('Otty couldn’t save the backup. Check there’s room, then try again.') }))
     setBusy(false)
     setResult(done)
-    if (done && 'id' in done) (setFirst(''), setAgain(''))
+    if (done && 'id' in done) {
+      setFirst('')
+      setAgain('')
+    }
   }
   return (
     <>
@@ -97,7 +100,9 @@ function Restore({ file }: { file: { id: string; name: string } }) {
   const replace = async () => {
     setBusy(true)
     const problem = await window.otty.restoreBackup(file.id, passphrase).catch(failed)
-    if (problem) (setLook(problem), setBusy(false))
+    if (!problem) return
+    setLook(problem)
+    setBusy(false)
   }
   return (
     <>

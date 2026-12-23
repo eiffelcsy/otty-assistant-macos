@@ -62,7 +62,7 @@ export class SqliteEventStore implements EventStore {
   }
 
   get(id: string): StoredEvent | undefined {
-    const row = this.db.prepare('select * from events where id = ?').get(id) as unknown as Row | undefined
+    const row = this.db.prepare('select * from events where id = ?').get(id) as Row | undefined
     return row ? fromRow(row) : undefined
   }
 

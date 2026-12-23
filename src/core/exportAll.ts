@@ -17,6 +17,7 @@ import type { Thread } from './store'
 export function fileName(title: string): string {
   // oxlint-disable-next-line no-control-regex -- control characters are what's being removed
   const clean = title.replace(/[/\\:\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[. ]+/, '')
+  // oxlint-disable-next-line typescript/no-misused-spread -- by code point, so a character is never cut in half
   return [...clean].slice(0, 80).join('').trim() || t('Untitled')
 }
 

@@ -47,7 +47,7 @@ export function openFile(file: string, key: string | null): Db {
       return {
         run: (...args) => s.run(bind(args)) as { changes: number; lastInsertRowid: number },
         get: (...args) => row(s.get(bind(args))),
-        all: (...args) => (s.all(bind(args)) as unknown[]).map(row)
+        all: (...args) => s.all(bind(args)).map(row)
       }
     },
     close: () => void db.close()

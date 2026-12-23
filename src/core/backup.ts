@@ -125,8 +125,8 @@ export interface BackupContents {
   notes: number
 }
 
-/** Unlocks a backup, checks everything in it, and hands its database to `use` as a temporary plain file. */
-async function opened<T>(path: string, passphrase: string, use: (db: string, found: BackupContents, settings: unknown) => T): Promise<T> {
+/** Unlocks a backup, checks everything in it, and hands its database to `then` as a temporary plain file. */
+async function opened<T>(path: string, passphrase: string, then: (db: string, found: BackupContents, settings: unknown) => T): Promise<T> {
   if (statSync(path).size > MAX_BYTES) throw damaged()
   const plain = await unseal(readFileSync(path), passphrase)
   const tmp = temporary()
@@ -143,7 +143,7 @@ async function opened<T>(path: string, passphrase: string, use: (db: string, fou
       writeFileSync(tmp, files.get('otty.db')!, { mode: 0o600 })
       chmodSync(tmp, 0o600)
       if (fileKind(tmp) !== 'plain') throw damaged()
-      return use(tmp, { made, ...counted(tmp) }, settings)
+      return then(tmp, { made, ...counted(tmp) }, settings)
     } catch (err) {
       if (err instanceof BackupError) throw err
       console.error('Could not read a backup', err)

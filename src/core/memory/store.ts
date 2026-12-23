@@ -137,7 +137,7 @@ export class MemoryStore {
       now,
       m.expiresAt ?? null,
       m.habit ?? null
-    ) as unknown as Row
+    ) as Row
     return toMemory(row)
   }
 

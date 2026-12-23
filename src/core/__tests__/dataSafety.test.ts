@@ -8,11 +8,13 @@ import { backupSettings, getPublic, getStored, restoreSettings, setDatabaseFaile
 import { chatStore, closeStore, database, forgetReplaced, setDataFolder } from '../store'
 import { SCHEMA_VERSION } from '../store/db'
 import { encryptDatabase, fileKind } from '../store/files'
+import { openFile } from '../store/sqlite'
 import { BackupError, lookAtBackup, makeBackup, restoreBackup, seal, unseal } from '../backup'
 import { exportAll, fileName } from '../exportAll'
 import { eventStore } from '../calendar/hub'
 import { zip } from '../files/zipWrite'
 import type { Thread } from '../store'
+import type * as storeFiles from '../store/files'
 
 vi.mock('../store/files', { spy: true })
 
@@ -142,7 +144,7 @@ describe('opening', () => {
   it('keeps using the plain file when the move fails, and tries again next launch', async () => {
     const dir = folder()
     await plainOtty(dir)
-    const files = await vi.importActual<typeof import('../store/files')>('../store/files')
+    const files = await vi.importActual<typeof storeFiles>('../store/files')
     vi.mocked(encryptDatabase).mockImplementationOnce(() => {
       throw new Error('disk full')
     })
@@ -208,7 +210,8 @@ describe('opening', () => {
   })
 })
 
-describe('backup and restore', () => {
+// Each passphrase is stretched on purpose, and several are in a test.
+describe('backup and restore', { timeout: 30_000 }, () => {
   /** A Mac with a chat, a note, an event, a key and a connection, backed up. */
   async function backedUp(version = '1.0') {
     const dir = folder()
@@ -268,7 +271,7 @@ describe('backup and restore', () => {
     here.text = JSON.stringify(mine)
     launch(dir, here)
     await restoreBackup(file, 'correct horse')
-    expect(JSON.parse(here.text!)).toMatchObject(mine)
+    expect(JSON.parse(here.text)).toMatchObject(mine)
   })
 
   it('never sends this Mac’s key for its own server to one a backup names', () => {
@@ -284,7 +287,7 @@ describe('backup and restore', () => {
     ['a changed byte', async (file: string) => (writeFileSync(file, flip(readFileSync(file))), file), 'correct horse', 'That passphrase doesn’t open it.'],
     ['a cut-off file', async (file: string) => (writeFileSync(file, readFileSync(file).subarray(0, 40)), file), 'correct horse', 'That file isn’t an Otty backup, or it’s damaged.'],
     ['some other file', async (file: string) => (writeFileSync(file, 'hello'.repeat(100)), file), 'correct horse', 'That file isn’t an Otty backup, or it’s damaged.'],
-    ['a damaged database inside', (file: string) => remade(file, { db: Buffer.from(`SQLite format 3\0${'junk'.repeat(2000)}`) }), 'correct horse', 'That file isn’t an Otty backup, or it’s damaged.'],
+    ['a damaged database inside', (file: string) => remade(file, { db: () => Buffer.from(`SQLite format 3\0${'junk'.repeat(2000)}`) }), 'correct horse', 'That file isn’t an Otty backup, or it’s damaged.'],
     ['a newer Otty', (file: string) => remade(file, { schema: SCHEMA_VERSION + 1 }), 'correct horse', 'This backup is from a newer Otty.']
   ])('changes nothing for %s', async (_n, spoil, passphrase, says) => {
     const { file } = await backedUp()
@@ -302,13 +305,27 @@ describe('backup and restore', () => {
 
   it('migrates an older backup', async () => {
     const { file } = await backedUp()
-    await remade(file, { schema: SCHEMA_VERSION - 1 })
+    // The database as it was before the last migration.
+    await remade(file, {
+      schema: SCHEMA_VERSION - 1,
+      db: (bytes) => {
+        const old = join(folder(), 'old.db')
+        writeFileSync(old, bytes)
+        const db = openFile(old, null)
+        for (const [table, column] of [['chats', 'taint'], ['pebbles', 'state'], ['actions', 'cause'], ['actions', 'agreed'], ['actions', 'because'], ['memories', 'because']]) db.exec(`alter table ${table} drop column ${column}`)
+        db.exec(`pragma user_version = ${SCHEMA_VERSION - 1}`)
+        db.prepare('pragma wal_checkpoint(truncate)').all()
+        db.close()
+        return readFileSync(old)
+      }
+    })
     const dir = folder()
     const here = mac('new')
     launch(dir, here)
     await restoreBackup(file, 'correct horse')
     launch(dir, here)
     expect(await ids()).toEqual(['c1'])
+    expect(database().prepare('pragma user_version').get()).toEqual({ user_version: SCHEMA_VERSION })
   })
 
   it('keeps the old database, the settings and no half restore when the settings can’t be saved', async () => {
@@ -406,7 +423,7 @@ const flip = (b: Buffer) => {
 }
 
 /** The backup again, with its database or its claimed schema changed. */
-async function remade(file: string, change: { db?: Buffer; schema?: number }): Promise<string> {
+async function remade(file: string, change: { db?: (was: Buffer) => Buffer; schema?: number }): Promise<string> {
   const { inflateRawSync } = await import('zlib')
   const inside = await unseal(readFileSync(file), 'correct horse')
   const entries: { name: string; data: Buffer }[] = []
@@ -414,8 +431,8 @@ async function remade(file: string, change: { db?: Buffer; schema?: number }): P
     const name = inside.toString('utf8', at + 30, at + 30 + inside.readUInt16LE(at + 26))
     const start = at + 30 + name.length
     const end = start + inside.readUInt32LE(at + 18)
-    let data = inflateRawSync(inside.subarray(start, end))
-    if (name === 'otty.db' && change.db) data = change.db
+    let data: Buffer = inflateRawSync(inside.subarray(start, end))
+    if (name === 'otty.db' && change.db) data = change.db(data)
     if (name === 'manifest.json' && change.schema !== undefined) data = Buffer.from(JSON.stringify({ ...JSON.parse(data.toString()), schema: change.schema }))
     entries.push({ name, data })
     at = end
@@ -447,6 +464,7 @@ describe('export', () => {
     expect(fileName('a/b:c')).toBe('a b c')
     expect(fileName('...hidden')).toBe('hidden')
     expect(fileName(' / ')).toBe('Untitled')
+    // oxlint-disable-next-line typescript/no-misused-spread -- counting code points is the point
     expect([...fileName('𠮷'.repeat(200))]).toHaveLength(80)
   })
 })
