@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import type { PouchItem } from '../../../shared/types'
+import type { DocSummary, PouchItem } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
+import { MenuButton } from '../components/MenuButton'
 import { KIND_LABELS } from '../../../shared/pebbles'
 import { findRanges, parseQuery } from '../../../shared/match'
 import type { Band } from '../frame/bands'
 import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
-import { Stone } from './Stone'
+import { DocStone, Stone } from './Stone'
 import { StoneCard } from './StoneCard'
 
 // The Pouch (D-77, Spec 12): what you kept, on shelves. It's a wall, not a file browser: no folders, no sort menu.
@@ -31,7 +33,17 @@ export function shelvesOf(items: PouchItem[]): { label: string | null; shelf: st
 const matches = (i: PouchItem, terms: string[]): boolean =>
   terms.every((t) => findRanges([i.title, KIND_LABELS[i.kind], i.shelf ?? '', i.chatTitle].join(' '), [t]).length > 0)
 
-export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: string, answerId: string) => void }) {
+export function Pouch({ band, onOpenChat, onOpenDoc }: { band: Band; onOpenChat: (chatId: string, answerId: string) => void; onOpenDoc?: (id: string) => void }) {
+  const [docs, setDocs] = useState<DocSummary[]>([])
+  useEffect(() => {
+    const load = () => void window.otty.listDocs().then(setDocs, () => setDocs([]))
+    load()
+    return window.otty.onDocs(load)
+  }, [])
+  const newDoc = async () => {
+    const id = await window.otty.createDoc('doc')
+    if (id) onOpenDoc?.(id)
+  }
   const compact = band === 'compact'
   const [all, setAll] = useState<PouchItem[] | null>(null)
   const [query, setQuery] = useState('')
@@ -70,7 +82,11 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
   const items = all ?? []
   const terms = parseQuery(query)
   const shown = terms.length ? items.filter((i) => matches(i, terms)) : items
+  const found = terms.length ? docs.filter((d) => terms.every((term) => findRanges(`${d.title} ${d.kind} ${d.preview}`, [term]).length > 0)) : docs
   const groups = shelvesOf(shown)
+  // Documents sit with the loose stones, ahead of them.
+  if (found.length && !groups.some((g) => g.shelf === null)) groups.push({ label: groups.length ? LOOSE : null, shelf: null, items: [] })
+  const total = items.length + docs.length
   const shelves = shelvesOf(items).flatMap((g) => (g.shelf ? [g.shelf] : []))
   const current = open ? items.find((i) => keyOf(i) === open) : undefined
 
@@ -79,7 +95,7 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
       <div className="pouch-bar">
         <h2 className="pouch-bar__title">
           Pouch
-          {items.length > 0 && <span className="pouch-bar__count"> · {items.length}</span>}
+          {total > 0 && <span className="pouch-bar__count"> · {total}</span>}
         </h2>
         <label className="set-find pouch-find">
           <Icon name="search" />
@@ -96,6 +112,13 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
             }}
           />
         </label>
+        <MenuButton glyph="plus" label={t('New')} className="pouch-new">
+          {(close) => (
+            <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc())}>
+              {t('Doc')}
+            </button>
+          )}
+        </MenuButton>
       </div>
       {ok && (
         <div className="ok-card pouch-ok">
@@ -105,18 +128,19 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
           </button>
         </div>
       )}
-      {all && items.length === 0 && (
+      {all && total === 0 && (
         <div className="pouch-empty">
           <Otter state="idle" size={64} />
           <p className="pouch-empty__line">Keep a chart, a diagram or slides from any answer, and it lands here.</p>
         </div>
       )}
-      {items.length > 0 && terms.length > 0 && shown.length === 0 && <div className="pouch-note">Nothing in your Pouch matches “{query.trim()}”.</div>}
+      {total > 0 && terms.length > 0 && shown.length + found.length === 0 && <div className="pouch-note">Nothing in your Pouch matches “{query.trim()}”.</div>}
       <div className="pouch-body">
         {groups.map((g, n) => (
           <section key={`${n}:${g.label ?? ''}`} className="pouch-group">
             {g.label && <div className="set-group__label">{g.label}</div>}
             <div className="pouch-grid">
+              {g.shelf === null && found.map((d) => <DocStone key={d.id} doc={d} onOpen={() => onOpenDoc?.(d.id)} />)}
               {g.items.map((i) => (
                 <Stone key={keyOf(i)} item={i} onOpen={() => setOpen(keyOf(i))} />
               ))}

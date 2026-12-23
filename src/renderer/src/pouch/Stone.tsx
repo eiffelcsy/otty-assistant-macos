@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { PouchItem } from '../../../shared/types'
+import type { DocSummary, PouchItem } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
 import { KIND_LABELS, type PebbleKind } from '../../../shared/pebbles'
 import { Icon } from '../components/Icon'
 import type { Drawn } from '../draw/render'
@@ -89,6 +90,26 @@ export function Stone({ item, onOpen }: { item: PouchItem; onOpen: () => void })
       </span>
       <span className="stone__title">{item.title}</span>
       <span className="stone__from">{fromLine(item)}</span>
+    </button>
+  )
+}
+
+/** A document (D-118): a tiny page of its first words. */
+export function DocStone({ doc, onOpen }: { doc: DocSummary; onOpen: () => void }) {
+  const kind = doc.kind === 'slides' ? t('Slides') : doc.kind === 'sheet' ? t('Sheet') : t('Doc')
+  const glyph = doc.kind === 'slides' ? 'presentation' : doc.kind === 'sheet' ? 'table' : 'document'
+  const title = doc.title || t('Untitled')
+  return (
+    <button className="stone" aria-label={`${title}, ${kind}`} title={title} onClick={onOpen}>
+      <span className="stone__pic">
+        <span className="stone__doc">{doc.preview}</span>
+      </span>
+      <span className="stone__kind">
+        <Icon name={glyph} />
+        {kind}
+      </span>
+      <span className="stone__title">{title}</span>
+      <span className="stone__from">{DATE(doc.updatedAt)}</span>
     </button>
   )
 }

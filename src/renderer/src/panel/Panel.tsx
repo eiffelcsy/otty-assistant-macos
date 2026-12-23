@@ -18,6 +18,7 @@ import { prettyKey } from '../lib/keys'
 import { useAttachments } from '../lib/useAttachments'
 import { useChat, type UiMessage } from '../lib/useChat'
 import { serviceAt, serviceById } from '../../../shared/services'
+import { t } from '../../../shared/i18n'
 import { AskContext, HomeContext } from './Markdown'
 import { Logbook } from './logbook/Logbook'
 import { WorkStrip } from './WorkCard'
@@ -33,9 +34,11 @@ import { Frame, useWidth, type Place } from '../frame/Frame'
 import { bandFor, columns } from '../frame/bands'
 import { Calendar } from '../calendar/Calendar'
 import { Pouch } from '../pouch/Pouch'
+import { DocPage } from '../docs/DocPage'
+import { DocsContext } from '../docs/context'
 import { loadSides, saveSides, toggleSides, type Sides } from '../frame/sides'
 
-type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'pouch'
+type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'doc'
 const VIEWS: readonly View[] = ['home', 'chat', 'settings', 'onboarding', 'history', 'logbook', 'notebook', 'calendar', 'pouch']
 /** The screen this window showed before Refresh Otty reloaded it (sessionStorage lasts a reload, not a quit). */
 const SHOWN_KEY = 'otty.shown'
@@ -170,6 +173,10 @@ export function Panel() {
   useEffect(() => {
     sideRef.current = { width, hasList: Boolean(settings?.rememberChats) && columns(width, true).list && (view === 'chat' || view === 'history') }
   })
+  /** D-118: the document whose page is pushed, and where its header's title and actions are drawn. */
+  const [docId, setDocId] = useState('')
+  const [docTitle, setDocTitle] = useState<HTMLElement | null>(null)
+  const [docActions, setDocActions] = useState<HTMLElement | null>(null)
   /** The Settings section on show; null is the list of sections. */
   const [settingsAt, setSettingsAt] = useState<SectionId | null>(null)
   /** Which Logbook view to open on; the header button opens Everything. */
@@ -251,6 +258,14 @@ export function Panel() {
     setView(stack.at(-1) ?? 'chat')
     setStack(stack.slice(0, -1))
   }
+  const openDoc = useCallback(
+    (id: string) => {
+      setDocId(id)
+      push('doc')
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- push only depends on the view
+    [view]
+  )
   const openSettings = (section: SectionId | null) => {
     push('settings')
     setSettingsAt(section)
@@ -390,7 +405,7 @@ export function Panel() {
         if (p.files?.length) return navRef.current.feed(p.files)
         take(p, !!p.add)
         setView((v) => {
-          if (v !== 'history' && v !== 'logbook') return v
+          if (v !== 'history' && v !== 'logbook' && v !== 'doc') return v
           setStack([])
           return 'chat'
         })
@@ -689,9 +704,9 @@ export function Panel() {
   const chatsAsColumn = settings.rememberChats && columns(width, true).list
   // Chats is a column beside the chat when there's room, and a page over it when there isn't.
   const shown = view === 'history' && chatsAsColumn ? 'chat' : view
-  const place: Place = shown === 'history' ? 'chats' : shown
+  const place: Place = shown === 'history' ? 'chats' : shown === 'doc' ? 'pouch' : shown
   const pushed = stack.length > 0 && shown !== 'chat'
-  const title = shown === 'chat' ? (messages.length ? 'Chat' : 'New chat') : TITLES[shown]!
+  const title = shown === 'chat' ? (messages.length ? 'Chat' : 'New chat') : shown === 'doc' ? t('Document') : TITLES[shown]!
   const onChat = shown === 'chat' && messages.length > 0
   const learnOff = onChat && settings.learn && !learn
   const toggleLearn = () => void window.otty.setChatLearn(!learn)
@@ -741,6 +756,7 @@ export function Panel() {
         }}
       >
       <HomeContext.Provider value={settings.homeLanguage}>
+      <DocsContext.Provider value={openDoc}>
         <div className={`panel${roomy ? ' panel--roomy' : ''}${moving ? ' panel--moving' : ''}`} ref={setFrameEl} {...drop}>
           {dragging && (
             <div className="drop-veil">
@@ -766,7 +782,8 @@ export function Panel() {
             onResize={() => void window.otty.setWindowState(roomy ? 'shrink' : 'expand')}
             noChats={!settings.rememberChats}
             menuExtras={menuExtras}
-            actions={chatActions}
+            actions={shown === 'doc' ? <div className="doc-head" ref={setDocActions} /> : chatActions}
+            titleNode={shown === 'doc' ? <div className="doc-head__title" ref={setDocTitle} /> : undefined}
             cove={shown === 'home' || (shown === 'chat' && messages.length === 0) ? 'full' : 'wash'}
             list={chatsAsColumn ? <History onOpen={() => go('chat')} focusSearch={searchFocus} keep={settings.keepChats} shown={shown === 'chat'} /> : undefined}
             listHere={shown === 'chat'}
@@ -936,7 +953,10 @@ export function Panel() {
               />
             )}
             {shown === 'calendar' && <Calendar band={bandFor(width)} />}
-            {shown === 'pouch' && <Pouch band={bandFor(width)} onOpenChat={(chatId, answerId) => void window.otty.openChat(chatId, answerId).then(() => go('chat'))} />}
+            {shown === 'pouch' && <Pouch band={bandFor(width)} onOpenDoc={openDoc} onOpenChat={(chatId, answerId) => void window.otty.openChat(chatId, answerId).then(() => go('chat'))} />}
+            {shown === 'doc' && (
+              <DocPage key={docId} id={docId} beside={width >= 980} titleSlot={docTitle} actionsSlot={docActions} messages={messages} busy={busy} paused={settings.workPaused} />
+            )}
             {shown === 'logbook' && (
               <Logbook key={`${logView}:${logEntry ?? ''}`} startView={logView} startEntry={logEntry} onOpenChat={(id) => void (id ? window.otty.openChat(id) : Promise.resolve()).then(() => go('chat'))} />
             )}
@@ -982,6 +1002,7 @@ export function Panel() {
             )}
           </Frame>
         </div>
+      </DocsContext.Provider>
       </HomeContext.Provider>
       </WorkContext.Provider>
     </AskContext.Provider>

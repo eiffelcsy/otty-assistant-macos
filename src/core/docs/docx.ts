@@ -45,11 +45,11 @@ export async function toDocx(markdown: string, pictures: (Picture | null)[] = []
         case 'html':
           return /^<br\s*\/?>$/i.test(n.value) ? [new d.TextRun({ break: 1 })] : [new d.TextRun({ ...look, text: n.value })]
         case 'link':
-          return /^(https?:|mailto:)/i.test(n.url) ? [new d.ExternalHyperlink({ link: n.url, children: inline(n.children, { ...look, style: 'Hyperlink' }) as InstanceType<typeof d.TextRun>[] })] : inline(n.children, look)
+          return /^(https?:|mailto:)/i.test(n.url) ? [new d.ExternalHyperlink({ link: n.url, children: inline(n.children, { ...look, style: 'Hyperlink' }) })] : inline(n.children, look)
         case 'image':
           return n.alt ? [new d.TextRun({ ...look, text: n.alt })] : []
         default:
-          return 'children' in n ? inline(n.children as PhrasingContent[], look) : []
+          return 'children' in n ? inline(n.children, look) : []
       }
     })
 

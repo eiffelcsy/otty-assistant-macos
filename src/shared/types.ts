@@ -8,6 +8,8 @@ import type { PetMode, PetStateSnapshot } from './ottyPet'
 
 // Types shared by main, preload and renderer. Type-only: no runtime code here.
 
+import type { Change } from './docs/blocks'
+
 export type ScreenContext =
   | { kind: 'text'; text: string }
   /** `dataUrl` is empty for snips in saved chats: pictures are never written to disk. */
@@ -1306,7 +1308,7 @@ export interface DocSummary extends OttyDoc {
 export interface DocProposal {
   n: number
   note: string
-  changes: import('./docs/blocks').Change[]
+  changes: Change[]
   stale: boolean
 }
 

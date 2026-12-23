@@ -13,7 +13,8 @@ export function registerDocs(): void {
   handle('docs:list', () => docStore().list())
   handle('docs:get', (_e, id: string) => docStore().get(id) ?? null)
   handle('docs:save', (_e, id: string, body: string, base: number, done?: boolean) => docStore().save(id, body, base, done === true) ?? null)
-  handle('docs:decide', (_e, id: string, n: number, changeIds: string[], keep: boolean) => docStore().decide(id, n, changeIds, keep) || (!keep && !docStore().proposal(id) && docStore().reject(id, n)))
+  // No ids with Leave: suggestions that can no longer be placed are put away.
+  handle('docs:decide', (_e, id: string, n: number, changeIds: string[], keep: boolean) => (changeIds.length || keep ? docStore().decide(id, n, changeIds, keep) : docStore().reject(id, n)))
   handle('docs:versions', (_e, id: string) => docStore().versions(id))
   handle('docs:version', (_e, id: string, n: number) => docStore().version(id, n) ?? null)
   handle('docs:restore', (_e, id: string, n: number) => docStore().restore(id, n))
