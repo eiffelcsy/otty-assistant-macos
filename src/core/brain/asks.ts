@@ -14,6 +14,7 @@ export function askFromPool(question: NonNullable<SayPage['ask']>, otherwise: st
   // The pool asks one thing at a time, so whatever was open before is gone.
   open.clear()
   open.set(id, { answer, offered })
+  if (!quietly) state.busy = true
   shell().ask(id, question, otherwise, offered?.why, quietly)
 }
 

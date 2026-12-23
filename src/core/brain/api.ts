@@ -1,6 +1,9 @@
 import type { SettingsUpdate } from '../../shared/types'
 import type { StoredEvent } from '../calendar/store'
-import * as settings from '../settings'
+import type { Channel, View } from '../../shared/api'
+import { handlers } from './channels'
+import './channels/index'
+import { pointEsc } from './sessionDeps'
 import { lookAtBackup, makeBackup, restoreBackup } from '../backup'
 import { exportAll } from '../exportAll'
 import { closeStore } from '../store'
@@ -18,7 +21,7 @@ const WAKE_DELAY = 5_000
 
 export const brainApi = {
   start: () => startServices(),
-  close: () => {
+  close: async () => {
     scheduler.stop()
     closeStore()
   },
@@ -80,5 +83,12 @@ export const brainApi = {
     restore: restoreBackup,
     exportAll
   },
-  paused: () => Boolean(settings.getStored().workPaused)
+  pointEsc,
+  /** A window's message on one of the brain's channels, already checked by the shell. */
+  channel: (name: Channel, view: View, args: unknown[]) => handlers.get(name)!.fn({ view, send: (channel, payload) => shell().send(view, channel, payload) }, ...(args as never[]))
 }
+
+export type BrainApi = typeof brainApi
+
+/** What the shell sends without waiting for an answer. */
+export const TOLD_BRAIN = new Set('start suspend woke recheck shellState answered sandboxMessage sandboxExit settingsApplied replay addToDraft addEvent teachDone teachCancel pointEsc'.split(' '))

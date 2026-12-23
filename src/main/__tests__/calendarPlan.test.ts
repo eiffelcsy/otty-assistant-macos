@@ -21,7 +21,7 @@ vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../../core/brain/sessionDeps')
-plugShell({ mac: (await import('../macHands')).macHands } as Shell)
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
 const { MemoryLedger, setLedger } = await import('../../core/ledger')
 const { MemoryEventStore } = await import('../../core/calendar/store')
 const { MemorySentLog, setSentLog } = await import('../../core/sent')

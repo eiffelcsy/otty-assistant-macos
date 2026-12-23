@@ -11,6 +11,8 @@ import { CHANNELS, plain, type Channel, type View } from '../../shared/api'
 export { CHANNELS, SETTABLE, type Channel, type View } from '../../shared/api'
 
 const views = new WeakMap<WebContents, View>()
+/** The channels the shell answers itself; the rest go to the brain. */
+export const registered = new Set<Channel>()
 
 /** Called as each window loads its page, so a message can be traced to the view that sent it. */
 export function setView(contents: WebContents, view: View): void {
@@ -33,6 +35,7 @@ export function refusal(channel: Channel, e: Pick<IpcMainEvent, 'sender' | 'send
 
 /** `ipcMain.handle`, checked first. A refused message resolves to undefined. */
 export function handle(channel: Channel, fn: (e: IpcMainInvokeEvent, ...args: never[]) => unknown): void {
+  registered.add(channel)
   ipcMain.handle(channel, (e, ...args: unknown[]) => {
     const why = refusal(channel, e, args)
     if (why) {
@@ -46,6 +49,7 @@ export function handle(channel: Channel, fn: (e: IpcMainInvokeEvent, ...args: ne
 
 /** `ipcMain.on`, checked first. */
 export function on(channel: Channel, fn: (e: IpcMainEvent, ...args: never[]) => unknown): void {
+  registered.add(channel)
   ipcMain.on(channel, (e, ...args: unknown[]) => {
     const why = refusal(channel, e, args)
     if (!why) (fn as (e: IpcMainEvent, ...a: unknown[]) => unknown)(e, ...args)

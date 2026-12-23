@@ -1,12 +1,13 @@
-import type { handlers } from '../../core/brain/channels'
-import { handle, on, viewOf } from './check'
+import { CHANNELS } from '../../shared/api'
+import { brain } from '../brain'
+import { handle, on, registered, viewOf, type Channel } from './check'
 
-// The brain's channels, registered like the shell's own: checked here, run there.
-export function registerBrain(brain: typeof handlers): void {
-  for (const [channel, { once, fn }] of brain) {
-    const run = (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent, ...args: never[]) =>
-      fn({ view: viewOf(e.sender)!, send: (name, payload) => e.sender.send(name, payload) }, ...args)
-    if (once) on(channel, run)
-    else handle(channel, run)
+// Every channel the shell didn't answer itself is the brain's: checked here, run there.
+export function registerBrain(): void {
+  for (const channel of Object.keys(CHANNELS) as Channel[]) {
+    if (registered.has(channel)) continue
+    const pass = (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent, ...args: never[]) => brain.channel(channel, viewOf(e.sender)!, args)
+    if ('send' in CHANNELS[channel]) on(channel, pass)
+    else handle(channel, pass)
   }
 }

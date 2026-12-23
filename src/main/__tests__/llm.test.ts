@@ -41,7 +41,7 @@ vi.mock('../../core/tools', () => ({webOff: () => false,
 const { ChatSession } = await import('../../core/llm')
 const { cleanTitle, explainTerm, testConnection } = await import('../../core/chat/background')
 const { liveDeps } = await import('../../core/brain/sessionDeps')
-plugShell({ mac: (await import('../macHands')).macHands } as Shell)
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
 const { isKnownUrl } = await import('../../core/knownUrls')
 const { MemorySentLog, setSentLog } = await import('../../core/sent')
 

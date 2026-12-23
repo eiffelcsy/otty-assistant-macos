@@ -139,6 +139,7 @@ export interface NotionHit {
  * (or a token as wrong), `network` is "can't reach", `denied` is macOS saying no, `bad` is an answer Otty can't use.
  */
 export class ConnectionError extends Error {
+  override name = 'ConnectionError'
   constructor(
     message: string,
     readonly kind: 'auth' | 'network' | 'denied' | 'bad' | 'cancelled' = 'bad'

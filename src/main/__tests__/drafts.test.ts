@@ -15,7 +15,7 @@ vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../../core/brain/sessionDeps')
-plugShell({ mac: (await import('../macHands')).macHands } as Shell)
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
 
 let reply: (signal?: AbortSignal | null) => Promise<Response>
 const say = (text: string) => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`)

@@ -9,6 +9,7 @@ import type { ReadRequest } from '../files/worker'
 import type { Embedded, MeaningLang } from '../recall/meaning'
 import type { OcrLine } from '../../shared/types'
 import type { MacHands } from '../tools'
+import type { FoundTarget } from '../../shared/types'
 
 // D-90 stages 2 and 5: everything the brain needs from the app it runs in. Arguments and answers survive structured
 // clone, with no callbacks inside them, so the two can be processes of their own.
@@ -48,7 +49,8 @@ export interface Shell {
   idleMs(): Promise<number>
   pace(): Promise<'fast' | 'slow'>
   awake(working: boolean): void
-  mac: MacHands
+  /** The paw stays when `esc`, and the brain hears `pointEsc` once Esc is pressed. */
+  mac: Omit<MacHands, 'point'> & { point(found: FoundTarget, words: string, risky: boolean, esc: boolean): void }
   meaning: { embed(texts: string[], lang: MeaningLang, download: boolean): Promise<Embedded | null> }
   captureScreen(): Promise<Capture['context'] | null>
   openExternal(url: string): Promise<void>
@@ -76,3 +78,8 @@ export function shell(): Shell {
   if (!plugged) throw new Error('No shell is plugged in')
   return plugged
 }
+
+/** What is sent without waiting for an answer when the shell is over a port. */
+export const TOLD_SHELL = new Set(
+  'send chatEvent open hideWindows sayLine speak tellActivity tellLogbook tellSettings celebrate signal featureNotify watching ask dropAsk awake sandbox.open sandbox.post sandbox.kill mac.point mac.unpoint mac.mark'.split(' ')
+)

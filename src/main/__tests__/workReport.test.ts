@@ -21,7 +21,7 @@ vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../../core/brain/sessionDeps')
-plugShell({ mac: (await import('../macHands')).macHands } as Shell)
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
 
 let requests: { messages: { role: string; content: unknown }[] }[] = []
 let replies: object[][] = []

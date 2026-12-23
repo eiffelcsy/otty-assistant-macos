@@ -20,6 +20,14 @@ import { routineStore } from '../routines/store'
 
 // D-45: what a chat session reaches outside itself, wired to the app's real settings, stores and model service.
 // `ChatSession` only ever goes through these, so a test or another kind of run can hand it its own.
+/** Esc while the paw is held: the shell can't be handed a function, so it says so afterwards. */
+let escaped: (() => void) | undefined
+export const pointEsc = (): void => escaped?.()
+const point: NonNullable<MacHands['point']> = (found, words, risky, onEsc) => {
+  escaped = onEsc
+  shell().mac.point(found, words, risky, Boolean(onEsc))
+}
+
 export const liveDeps: SessionDeps = {
   settings: getStored,
   chats: chatStore,
@@ -31,7 +39,7 @@ export const liveDeps: SessionDeps = {
   ledger: actions,
   keepHidden,
   recall: (question, q) => recallIndex().search(question, q),
-  mac: new Proxy({} as MacHands, { get: (_, name) => Reflect.get(shell().mac, name) }),
+  mac: new Proxy({} as MacHands, { get: (_, name) => (name === 'point' ? point : Reflect.get(shell().mac, name)) }),
   fileChanges,
   eventStore,
   features: featureStore,

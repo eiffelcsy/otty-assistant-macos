@@ -29,7 +29,7 @@ vi.mock('../../core/memory', async (original) => ({ ...(await original<typeof im
 
 const { ChatSession } = await import('../../core/llm')
 const { liveDeps } = await import('../../core/brain/sessionDeps')
-plugShell({ mac: (await import('../macHands')).macHands } as Shell)
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
 const { loadMath } = await import('../../core/math')
 const { MemoryLedger } = await import('../../core/ledger')
 const { MemoryKnowhow } = await import('../../core/knowhow')

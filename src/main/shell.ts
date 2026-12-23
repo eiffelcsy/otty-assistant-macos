@@ -1,6 +1,6 @@
 import { app, BrowserWindow, powerMonitor, screen, shell } from 'electron'
 import { join } from 'path'
-import type { brainApi } from '../core/brain/api'
+import type { BrainApi } from '../core/brain/api'
 import type { Shell, ShellInfo } from '../core/brain/shell'
 import { getPublic } from '../core/settings'
 import { updateAwake } from './awake'
@@ -12,10 +12,10 @@ import { macHands } from './macHands'
 import { macMeaning } from './meaning'
 import { macSignals } from './moment'
 import { signalOtty } from './mood'
-import { askedNow, askFromPool, celebrate, dropQuestion, featureNotify, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
+import { askedNow, askFromPool, busyAsking, celebrate, dropQuestion, featureNotify, forward, setShownChat, speak, tellActivity, tellLogbook, tellSettings } from './notify'
 import { readText } from './ocr'
 import { macSandbox } from './sandboxOnMac'
-import { getBubble, getPanel, getQuick, openPanel, sayLineNow, shownWindows } from './windows'
+import { getBubble, getPanel, getPickup, getQuick, openPanel, sayLineNow, shownWindows } from './windows'
 
 // D-90: the Mac, as the brain sees it (`core/brain/shell.ts`). Plugged in by `brain.ts`.
 
@@ -40,7 +40,10 @@ export function macInfo(): ShellInfo {
   }
 }
 
-export function macShell(brain: typeof brainApi): Shell {
+/** The window a view is in. */
+const windowOf = (view: string) => (view === 'panel' ? getPanel() : view === 'quick' ? getQuick() : view === 'bubble' ? getBubble() : view === 'pickup' ? getPickup() : null)
+
+export function macShell(brain: BrainApi): Shell {
   const info = macInfo()
   // The pool's speech box steps aside for the chat on show, whose card asks the same question (D-87).
   let shownChat: string | null = null
@@ -50,7 +53,7 @@ export function macShell(brain: typeof brainApi): Shell {
   return {
     info,
     send(to, channel, payload) {
-      if (to === 'panel') getPanel()?.webContents.send(channel, payload)
+      if (to !== 'all') windowOf(to)?.webContents.send(channel, payload)
       else for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(channel, payload)
     },
     chatEvent(e, threadId) {
@@ -76,9 +79,12 @@ export function macShell(brain: typeof brainApi): Shell {
       watchingShown(count)
     },
     ask(id, question, otherwise, why, quietly) {
-      if (quietly && !getBubble()?.isVisible()) return
-      lastAsk = { id, question }
-      askFromPool(question, otherwise, (index) => brain.answered(id, index), why && { why, less: () => brain.less(id) })
+      if (!quietly || getBubble()?.isVisible()) {
+        lastAsk = { id, question }
+        askFromPool(question, otherwise, (index) => brain.answered(id, index), why && { why, less: () => brain.less(id) })
+      }
+      // The brain took it that the pool is now asking; say how it really is.
+      brain.shellState({ busy: busyAsking() })
     },
     dropAsk(id) {
       if (id === undefined || (lastAsk?.id === id && askedNow() === lastAsk.question)) dropQuestion()
@@ -87,7 +93,7 @@ export function macShell(brain: typeof brainApi): Shell {
     idleMs: async () => powerMonitor.getSystemIdleTime() * 1000,
     pace: async () => (powerMonitor.getSystemIdleTime() >= 60 && !powerMonitor.isOnBatteryPower() ? 'fast' : 'slow'),
     awake: updateAwake,
-    mac: macHands,
+    mac: { ...macHands, point: (found, words, risky, esc) => macHands.point!(found, words, risky, esc ? () => brain.pointEsc() : undefined) },
     meaning: { embed: (texts, lang, download) => (meaning ??= macMeaning(info.helpers.meaning)).embed(texts, lang, download) },
     async captureScreen() {
       const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
