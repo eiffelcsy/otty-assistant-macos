@@ -11,6 +11,10 @@ import { installTooltips } from './lib/tooltips'
 import { MotionRoot } from './lib/motion'
 import { coveGlass, coveTime, untilNextCove } from './lib/cove'
 import './styles.css'
+import { setUiLanguage } from '../../shared/i18n'
+
+// The shared look is styles.css; a feature's own rules are in a file of its own under styles/.
+import.meta.glob('./styles/*.css', { eager: true })
 
 const view = new URLSearchParams(location.search).get('view') ?? 'panel'
 document.documentElement.dataset.view = view
@@ -37,10 +41,24 @@ if (view !== 'bubble') followHour()
 
 window.otty.onWindowVisible((visible) => document.documentElement.toggleAttribute('data-asleep', !visible))
 
-createRoot(document.getElementById('root')!).render(
+const draw = () => (
   <StrictMode>
-    <MotionRoot>
+    <MotionRoot key={document.documentElement.lang}>
       {view === 'bubble' ? <Bubble /> : view === 'quick' ? <Quick /> : view === 'pickup' ? <Pickup /> : view === 'viewer' ? <Viewer /> : view === 'say' ? <Say /> : view === 'point' ? <Point /> : <Panel />}
     </MotionRoot>
   </StrictMode>
 )
+
+/** The app's language (ROADMAP 5.5): a change draws the window again, so every word follows. */
+const speak = (shown: 'en' | 'zh-Hant') => {
+  setUiLanguage(shown)
+  document.documentElement.lang = shown === 'zh-Hant' ? 'zh-Hant-HK' : 'en'
+}
+speak(new URLSearchParams(location.search).get('ui') === 'zh' ? 'zh-Hant' : 'en')
+const root = createRoot(document.getElementById('root')!)
+root.render(draw())
+window.otty.onSettings?.((s) => {
+  if (document.documentElement.lang.startsWith('zh') === (s.uiShown === 'zh-Hant')) return
+  speak(s.uiShown)
+  root.render(draw())
+})

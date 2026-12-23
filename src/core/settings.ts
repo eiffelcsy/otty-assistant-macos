@@ -7,6 +7,7 @@ import { cleanPauseEnd } from '../shared/pauseUntil'
 import { HOME_WIDGETS } from '../shared/homeWidgets'
 import type { SavedConnection } from './connections/types'
 import type { NudgeState } from './nudge'
+import { setUiLanguage, uiLanguage, uiLanguageFor } from '../shared/i18n'
 
 // The settings and the keys, over a small backend (D-45 step 3). The Mac's, in `settingsOnMac.ts`, is plugged in by
 // `core.ts`, so this module, and the tool loop that reads it, never import electron.
@@ -56,7 +57,7 @@ interface SavedKey {
   plain?: boolean
 }
 
-export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain'> {
+export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown'> {
   /** One per service, so a key only ever goes to the service it belongs to. */
   apiKeys?: Partial<Record<ServiceId, SavedKey>>
   /** The single key from before 0.5, moved into `apiKeys` on load. */
@@ -89,6 +90,7 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   talkHotkey: 'Control+Alt+T',
   talkLanguage: 'en',
   textSize: 1,
+  uiLanguage: 'auto',
   grants: [],
   onboarded: false,
   shareAppContext: true,
@@ -137,6 +139,7 @@ function load(): StoredSettings {
   // Missing means "never chosen", so follow the Mac's languages. A saved null means the user picked "None".
   const homeLanguage = saved.homeLanguage !== undefined ? saved.homeLanguage : defaultHomeLanguage(using().systemLanguages())
   cache = { ...DEFAULTS, ...saved, homeLanguage }
+  setUiLanguage(uiLanguageFor(cache.uiLanguage, using().systemLanguages()))
   moveOldKey(cache)
   lockPlainKeys(cache)
   return cache
@@ -186,6 +189,7 @@ export function getPublic(): PublicSettings {
     databaseFailed,
     keychain: using().keychain.available(),
     ...loginItem(),
+    uiShown: uiLanguage(),
     savedKeys: Object.keys(apiKeys ?? {}) as ServiceId[]
   }
 }
@@ -218,6 +222,7 @@ export function update(u: SettingsUpdate): PublicSettings {
   if (u.workPaused === false) s.workPausedUntil = null
   if (openAtLogin !== undefined) using().loginItem?.set(openAtLogin)
   Object.assign(s, rest)
+  if (u.uiLanguage !== undefined) setUiLanguage(uiLanguageFor(s.uiLanguage, using().systemLanguages()))
   if (apiKey !== undefined) {
     const key = apiKey.trim()
     const service = serviceAt(s.baseUrl)

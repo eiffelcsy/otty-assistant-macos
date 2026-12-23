@@ -4,7 +4,7 @@ import { setView, type View } from './ipc/check'
 import { join } from 'path'
 import { getViewer } from './draw'
 import { readText } from './ocr'
-import { getStored, saveBubblePosition } from '../core/settings'
+import { getPublic, getStored, saveBubblePosition } from '../core/settings'
 import { closeRoomy, expand, floatingSize, FLOATING, remember, sendState, shrink, windowState, SPACES, prepareStandIn, LIGHTS } from './roomy'
 import { DEFAULT_PET_STATE, type PetStateSnapshot } from '../shared/ottyPet'
 import { currentOttyMood } from './mood'
@@ -45,8 +45,10 @@ export function load(win: BrowserWindow, view: View): void {
   setView(win.webContents, view)
   sizeText(win, view)
   const devUrl = process.env['ELECTRON_RENDERER_URL']
-  if (devUrl) win.loadURL(`${devUrl}?view=${view}`)
-  else win.loadFile(join(__dirname, '../renderer/index.html'), { query: { view } })
+  // The app's language comes with the address, so the first frame is already in it (ROADMAP 5.5).
+  const query = { view, ...(getPublic().uiShown === 'zh-Hant' ? { ui: 'zh' } : {}) }
+  if (devUrl) win.loadURL(`${devUrl}?${new URLSearchParams(query)}`)
+  else win.loadFile(join(__dirname, '../renderer/index.html'), { query })
 }
 
 /** How large Otty's words are. The otter and the paw keep their size, because theirs is measured on the screen. */

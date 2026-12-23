@@ -21,6 +21,7 @@ import type {
   PublicSettings,
   SentItem
 } from '../../src/shared/types'
+import { setUiLanguage } from '../../src/shared/i18n'
 import { searchThreads } from '../../src/core/store/search'
 import { draw } from '../../src/renderer/src/draw/render'
 import type { BubbleMood, BubbleState, DrawingView } from '../../src/shared/types'
@@ -116,6 +117,10 @@ const pickupSample = (() => {
   }
 })()
 
+// ROADMAP 5.5: `&ui=zh` draws any scene in Traditional Chinese.
+const uiShown = q.get('ui') === 'zh' ? 'zh-Hant' : 'en'
+setUiLanguage(uiShown)
+
 const settings: PublicSettings = {
   hasApiKey: scene !== 'settings-broken',
   needsKey: true,
@@ -135,6 +140,8 @@ const settings: PublicSettings = {
   talkHotkey: 'Control+Alt+T',
   talkLanguage: 'en',
   textSize: 1,
+  uiLanguage: uiShown === 'zh-Hant' ? 'zh-Hant' : 'auto',
+  uiShown,
   grants: scene === 'settings-privacy' ? [{ tool: 'read_page', host: 'www.nus.edu.sg', at: Date.now() }] : [],
   databaseFailed: false,
   takenHotkeys: q.get('taken') || scene === 'settings-keys' ? ['Command+Alt+Shift+Space'] : [],

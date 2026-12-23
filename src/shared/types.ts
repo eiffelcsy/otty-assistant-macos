@@ -1,3 +1,4 @@
+import type { UiLanguage, UiLanguageSetting } from './i18n'
 import type { ServiceId } from './services'
 import type { HotkeySetting } from './hotkeys'
 import type { MyTile } from './tiles'
@@ -247,6 +248,10 @@ export interface PublicSettings {
   grants: Grant[]
   /** How large Otty's words are, as a share of the usual size. */
   textSize: number
+  /** The app's own words: the Mac's language, English or Traditional Chinese (ROADMAP 5.5). */
+  uiLanguage: UiLanguageSetting
+  /** What `uiLanguage` came to. Main works it out. */
+  uiShown: UiLanguage
   /** The language Otty listens for: English, or Cantonese. */
   talkLanguage: 'en' | 'yue'
   /** Shortcuts another app already owns, so they do nothing. */
@@ -380,6 +385,7 @@ export type SettableKey =
   | HotkeySetting
   | 'talkLanguage'
   | 'textSize'
+  | 'uiLanguage'
   | 'monthlyCap'
   | 'capNoticed'
   | 'myTiles'

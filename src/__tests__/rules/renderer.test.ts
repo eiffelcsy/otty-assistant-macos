@@ -8,6 +8,8 @@ import { findIn, lineAt, read, sourceFiles, withoutComments } from './source'
 const CODE = sourceFiles('src/renderer', /\.(ts|tsx)$/)
 const CSS = sourceFiles('src/renderer', /\.css$/)
 const STYLES = 'src/renderer/src/styles.css'
+/** Every rule after the tokens: styles.css, then each feature's own file under styles/. */
+const everyRule = () => CSS.map((f) => withoutComments(read(f))).join('\n')
 
 describe('CLAUDE.md "Web safety": the renderer never loads anything remote', () => {
   it('has no remote address in an src, url(…) or @import', () => {
@@ -112,7 +114,7 @@ describe('CLAUDE.md "Idle budget (NFR-3)": every infinite animation is reviewed'
   }
 
   it('adds no infinite animation without measuring it', () => {
-    const css = withoutComments(read(STYLES))
+    const css = everyRule()
     const names = [...css.matchAll(/animation:\s*([\w-]+)[^;]*\binfinite\b/g)].map((m) => m[1])
     expect(
       names.filter((n) => !(n in REVIEWED)),
@@ -169,9 +171,10 @@ describe('DESIGN.md "Foundations": sizes, spaces, radii and weights come from th
     [/^border(-\w+)*-radius$/, RADIUS]
   ]
 
-  function offScale(): string[] {
-    const css = read(STYLES)
-    const end = tokenBlockEnd(css)
+  const offScale = () => CSS.flatMap((f) => offScaleIn(f))
+  function offScaleIn(file: string): string[] {
+    const css = read(file)
+    const end = file === STYLES ? tokenBlockEnd(css) : 0
     const body = withoutComments(css).slice(end)
     const found: string[] = []
     for (const rule of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -182,7 +185,7 @@ describe('DESIGN.md "Foundations": sizes, spaces, radii and weights come from th
         const parts = check[1] === RADIUS ? [value.trim()] : value.trim().split(/\s+(?![^(]*\))/)
         if (parts.every((v) => check[1].test(v))) continue
         if (OFF_SCALE.some((o) => o.selector === selector && prop.startsWith(o.prop))) continue
-        found.push(`${STYLES}:${lineAt(css, end + (rule.index ?? 0))}  ${selector} { ${prop}: ${value.trim()} }`)
+        found.push(`${file}:${lineAt(css, end + (rule.index ?? 0))}  ${selector} { ${prop}: ${value.trim()} }`)
       }
     }
     return found

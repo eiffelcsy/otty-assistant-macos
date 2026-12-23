@@ -285,6 +285,270 @@ const MIGRATIONS: string[] = [
   // receipts whichever window the question was answered from.
   `
   alter table jobs add column decisions text not null default '[]';
+  `,
+  // v15. ROADMAP 1.4 to 1.6: one kind of run. The log says what happened and what caused it; the costs say what each
+  // request used. A job keeps who asked for it (`parent_id`, `cause`), what it may use (`scope`, JSON, narrowed in
+  // code only) and what a second look found.
+  `
+  create table run_events(
+    id integer primary key,
+    at integer not null,
+    -- 'asked' | 'timer' | 'wake' | 'finished' | 'failed' | 'stopped' | 'waiting' | 'answered' | 'delegated'
+    kind text not null,
+    run_id text,
+    -- 'chat' | 'job' | 'series' | 'recipe' | 'goal' | 'morning' | 'nudge'
+    run_kind text,
+    -- The event that led to this one, so any row can be walked back to what the user did.
+    cause integer,
+    chat_id text,
+    detail text not null default ''
+  );
+  create index run_events_run on run_events(run_id);
+  create index run_events_at on run_events(at);
+  create table run_costs(
+    id integer primary key,
+    at integer not null,
+    run_id text not null,
+    model text not null,
+    cached integer not null default 0,
+    written integer not null default 0,
+    uncached integer not null default 0,
+    output integer not null default 0
+  );
+  create index run_costs_run on run_costs(run_id);
+  alter table jobs add column parent_id text;
+  alter table jobs add column cause integer;
+  alter table jobs add column scope text;
+  alter table jobs add column checked text;
+  `,
+  // v16. ROADMAP 4.2: Otty docs, slides and sheets. Every change is a version, proposed until the user takes it.
+  `
+  create table docs(
+    id text primary key,
+    -- 'doc' | 'slides' | 'sheet'
+    kind text not null,
+    title text not null,
+    chat_id text,
+    -- The version on show: the last one the user made or accepted.
+    current integer not null default 0,
+    created_at integer not null,
+    updated_at integer not null
+  );
+  create table doc_versions(
+    doc_id text not null references docs(id) on delete cascade,
+    n integer not null,
+    base integer not null default 0,
+    content text not null,
+    -- 'user' | 'otty'
+    made_by text not null,
+    -- 'current' | 'proposed' | 'accepted' | 'rejected'
+    status text not null,
+    note text not null default '',
+    at integer not null,
+    primary key (doc_id, n)
+  ) without rowid;
+  `,
+  // v17. ROADMAP 2.8 and 2.11: recipes and goals. A recipe's scope is what its card listed, and nothing else.
+  `
+  create table recipes(
+    id text primary key,
+    title text not null,
+    brief text not null,
+    trigger text not null,
+    scope text not null,
+    place text not null,
+    goal_id text,
+    -- 'on' | 'paused'
+    state text not null default 'on',
+    paused_why text not null default '',
+    misses integer not null default 0,
+    memory text not null default '',
+    next_at integer,
+    last_at integer,
+    created_at integer not null,
+    updated_at integer not null
+  );
+  create table goals(
+    id text primary key,
+    title text not null,
+    why text not null default '',
+    -- 'active' | 'paused' | 'done' | 'dropped'
+    state text not null default 'active',
+    due_at integer,
+    review_at integer,
+    chat_id text,
+    created_at integer not null,
+    updated_at integer not null
+  );
+  create table goal_steps(
+    id text primary key,
+    goal_id text not null references goals(id) on delete cascade,
+    n integer not null,
+    title text not null,
+    -- 'user' | 'otty'
+    who text not null default 'user',
+    due_at integer,
+    done_at integer,
+    note text not null default ''
+  );
+  create index goal_steps_goal on goal_steps(goal_id, n);
+  `,
+  // v18. ROADMAP 2.7: what Otty changed in the user's folders, with the copy it kept of what was there before.
+  `
+  create table file_changes(
+    id text primary key,
+    at integer not null,
+    folder text not null,
+    -- 'create' | 'change' | 'move' | 'trash'
+    kind text not null,
+    path text not null,
+    from_path text,
+    kept text,
+    -- The file as Otty left it, so Undo can tell whether the user has changed it since.
+    hash text,
+    undone_at integer
+  );
+  `,
+  // v19. ROADMAP 2.10: recall. Each passage of a chat, with its meaning as numbers. Rebuilt from messages at any time.
+  `
+  create table passages(
+    id integer primary key,
+    chat_id text not null references chats(id) on delete cascade,
+    message_id text not null,
+    n integer not null,
+    at integer not null,
+    lang text not null,
+    model text not null,
+    vector blob not null
+  );
+  create index passages_chat on passages(chat_id);
+  `,
+  // v20. ROADMAP 2.1 and 2.12: what Otty offered by itself, why, and what became of it, so what was turned down or
+  // undone isn't offered again.
+  `
+  create table offers(
+    id integer primary key,
+    at integer not null,
+    kind text not null,
+    key text not null,
+    title text not null,
+    because text not null default '[]',
+    -- 'shown' | 'taken' | 'later' | 'less' | 'undone'
+    outcome text not null default 'shown',
+    outcome_at integer
+  );
+  create index offers_kind on offers(kind, key);
+  `,
+  // v21. ROADMAP 5.6 and 4.11: the phrasebook, and the writing mistakes that keep coming back (counts and the pair
+  // only, never the sentence).
+  `
+  create table phrases(
+    id text primary key,
+    term text not null,
+    lang text not null,
+    meaning text not null,
+    example text not null default '',
+    source text not null default '',
+    due_at integer not null,
+    days real not null default 0,
+    ease real not null default 2.5,
+    seen integer not null default 0,
+    knew integer not null default 0,
+    created_at integer not null
+  );
+  create unique index phrases_term on phrases(term, lang);
+  create table slips(
+    id integer primary key,
+    lang text not null,
+    was text not null,
+    now text not null,
+    kind text not null default '',
+    count integer not null default 1,
+    last_at integer not null
+  );
+  create unique index slips_pair on slips(lang, was, now);
+  `,
+  // v22. ROADMAP 5.3: the den. Keepsakes and what's been done together; nothing that can run out or be lost.
+  `
+  create table keepsakes(
+    id text primary key,
+    at integer not null,
+    kind text not null,
+    title text not null,
+    body text not null default '',
+    ref text
+  );
+  create table promises(
+    id text primary key,
+    text text not null,
+    at integer not null,
+    due_at integer,
+    kept_at integer,
+    dropped_at integer
+  );
+  `,
+  // v23. ROADMAP 3.2 and 5.1: know-how by app and version, and routines the user showed Otty. Controls only, never
+  // typed words.
+  `
+  create table knowhow(
+    id integer primary key,
+    app text not null,
+    version text not null default '',
+    task text not null,
+    steps text not null,
+    source text not null default '',
+    worked integer not null default 0,
+    failed integer not null default 0,
+    at integer not null
+  );
+  create index knowhow_app on knowhow(app);
+  create table routines(
+    id text primary key,
+    title text not null,
+    app text not null default '',
+    steps text not null,
+    created_at integer not null,
+    last_at integer
+  );
+  `,
+  // v24. ROADMAP 5.2: features the user asked Otty to build. Removing one takes its versions and data with it.
+  `
+  create table features(
+    id text primary key,
+    name text not null,
+    icon text not null,
+    version integer not null default 1,
+    -- 'on' | 'off' | 'broken'
+    state text not null default 'on',
+    created_at integer not null,
+    updated_at integer not null
+  );
+  create table feature_versions(
+    feature_id text not null references features(id) on delete cascade,
+    n integer not null,
+    manifest text not null,
+    code text not null,
+    asked text not null default '',
+    at integer not null,
+    primary key (feature_id, n)
+  ) without rowid;
+  create table feature_data(
+    feature_id text not null references features(id) on delete cascade,
+    key text not null,
+    value text not null,
+    primary key (feature_id, key)
+  ) without rowid;
+  `,
+  // v25. ROADMAP 2.3, 3.4, 3.7: what a chat has read (`taint`), checklists ticked off a kept Pebble, and why each
+  // change was made: the event that led to it and the moment the user agreed.
+  `
+  alter table chats add column taint text;
+  alter table pebbles add column state text;
+  alter table actions add column cause integer;
+  alter table actions add column agreed text;
+  alter table actions add column because text;
+  -- The memories, actions and pages it rests on, as JSON, so Rewind can follow it both ways.
+  alter table memories add column because text;
   `
 ]
 

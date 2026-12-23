@@ -6,6 +6,7 @@ import { findRanges, parseQuery } from '../../../../shared/match'
 import { MORNING_TIMES } from '../../../../shared/morning'
 import { HOTKEYS, type HotkeySetting } from '../../../../shared/hotkeys'
 import { TEXT_SIZES } from '../../../../shared/textSize'
+import { t } from '../../../../shared/i18n'
 import { connectionReady, ConnectionFields } from '../../components/ConnectionFields'
 import { Icon } from '../../components/Icon'
 import { prettyKey } from '../../lib/keys'
@@ -50,6 +51,7 @@ const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
 /** Every row Find a setting can reach, with a few words people might use instead. */
 const FINDABLE: { id: string; section: SectionId; title: string; words?: string }[] = [
   { id: 'showBubble', section: 'you', title: 'Show the floating otter', words: 'bubble button' },
+  { id: 'uiLanguage', section: 'you', title: 'Otty’s language', words: 'chinese english traditional 中文 繁體 語言 interface menus' },
   { id: 'textSize', section: 'you', title: 'Text size', words: 'bigger larger zoom font small read' },
   { id: 'petMode', section: 'you', title: 'Desktop pet', words: 'roam swim pool screen perch' },
   { id: 'petCaretPeek', section: 'you', title: 'Peek while I type', words: 'cursor caret typing peek' },
@@ -329,6 +331,18 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
             />
           </Group>
           <Group label="Language">
+            <ChoiceRow
+              {...row('uiLanguage')}
+              title={t('Otty’s language')}
+              description={t('Menus, buttons and messages. Otty still answers in the language you write in.')}
+              value={shown.uiLanguage}
+              options={[
+                { value: 'auto', label: t('Follow my Mac') },
+                { value: 'en', label: 'English' },
+                { value: 'zh-Hant', label: '繁體中文' }
+              ]}
+              onChange={(v) => void save('uiLanguage', v)}
+            />
             <ChoiceRow
               {...row('homeLanguage')}
               title="Help in my own language"

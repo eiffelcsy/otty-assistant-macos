@@ -107,6 +107,9 @@ describe('SqliteChatStore', () => {
     const file = join(tmpDir(), 'otty.db')
     const old = openDatabase(file)
     old.exec(`
+      drop table run_events; drop table run_costs; drop table doc_versions; drop table docs; drop table recipes; drop table goal_steps; drop table goals; drop table file_changes;
+      drop table passages; drop table offers; drop table phrases; drop table slips; drop table keepsakes; drop table promises; drop table knowhow; drop table routines;
+      drop table feature_data; drop table feature_versions; drop table features; alter table chats drop column taint; alter table memories drop column because;
       drop table events; drop table pebbles; drop table actions; drop table claims; drop table sent; drop table job_steps; drop table jobs; drop index memories_habit; drop table memory_optouts; alter table memories drop column habit;
       pragma user_version = 1;
       insert into memories(text, origin, created_at, updated_at) values ('Likes tea', 'told', 1, 1);
