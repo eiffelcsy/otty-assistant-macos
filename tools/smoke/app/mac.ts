@@ -138,6 +138,16 @@ function calendarHelper(args: string[]): Promise<{ stdout: string; stderr: strin
     const answer = () => ok(JSON.stringify({ events: shown }))
     return cal.delayMs ? new Promise((r) => setTimeout(r, cal.delayMs)).then(answer) : answer()
   }
+  // D-107: reminders Otty adds and takes back again. The one argument is JSON.
+  if (verb === 'add-reminder') {
+    const r = JSON.parse(from) as { title: string; list: string }
+    cal.reminders = [...cal.reminders, { id: 'r-new', title: r.title, list: r.list || 'Reminders' }]
+    return ok(JSON.stringify({ id: 'r-new', list: r.list || 'Reminders' }))
+  }
+  if (verb === 'remove-reminder') {
+    cal.reminders = cal.reminders.filter((r) => (r as { id?: string }).id !== (JSON.parse(from) as { id: string }).id)
+    return ok('{}')
+  }
   return Promise.reject(new Error(`unknown helper command: ${verb}`))
 }
 

@@ -55,7 +55,7 @@ export const AREAS = [
   [['src/core/home/**', 'src/renderer/src/home/**', 'src/shared/homeWidgets.ts'], ['home', 'flow', 'quiet']],
   [['src/core/jobs/**', 'src/core/runs/**', 'src/core/tools/delegate.ts', 'src/shared/repeat.ts', 'src/shared/cap.ts'], ['engine', 'jobs', 'schedule', 'logbook', 'activity', 'long', 'home', 'work']],
   [['src/core/attention/**', 'src/core/day.ts', 'src/core/nudge.ts', 'src/core/ownWords.ts', 'src/shared/moment.ts', 'src/shared/awake.ts', 'src/main/awake.ts', 'src/main/moment.ts'], ['day', 'nudge', 'home', 'ruleOfTwo']],
-  [['src/core/connections/**', 'src/main/ipc/connections.ts', 'src/renderer/src/components/ConnectForm.tsx', 'src/shared/connectionDraft.ts'], ['connections', 'calendar']],
+  [['src/core/connections/**', 'src/main/ipc/connections.ts', 'src/renderer/src/components/ConnectForm.tsx', 'src/shared/connectionDraft.ts', 'tools/otty-calendar/**'], ['connections', 'calendar', 'connect']],
   [['src/main/files/**', 'src/core/files/**', 'src/main/ocr.ts', 'src/renderer/src/components/FileChips.tsx', 'src/renderer/src/lib/useAttachments.ts'], ['files', 'office', 'keys']],
   [['src/core/memory/**'], ['memory', 'rewind']],
   [['src/core/slips.ts', 'src/core/phrases.ts', 'src/main/ipc/writing.ts', 'src/renderer/src/panel/Phrasebook.tsx', 'src/shared/reasons.ts'], ['writing', 'proofread', 'memory']],
