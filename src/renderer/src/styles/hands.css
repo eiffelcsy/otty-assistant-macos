@@ -54,8 +54,9 @@
   position: absolute;
   top: 0;
   left: 0;
+  transform: translate(-50%, -50%);
   padding: 0 var(--s-1);
-  border-radius: var(--r-xs) 0;
+  border-radius: var(--r-xs);
   background: var(--straw);
   color: var(--fur);
   font-size: var(--fs-meta);
@@ -95,4 +96,8 @@
 .pouch-card__step input:checked + span {
   color: var(--text-2);
   text-decoration: line-through;
+}
+
+.pouch-card__buttons {
+  flex-wrap: wrap;
 }

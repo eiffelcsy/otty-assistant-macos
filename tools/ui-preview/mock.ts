@@ -32,7 +32,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|math|code|drawing|chart|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers) (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -367,6 +367,13 @@ let pouchStore: PouchItem[] = structuredClone(POUCH_SAMPLE)
 let lastDropped: PouchItem | null = null
 const pouchView = (): PouchItem[] => structuredClone(pouchStore)
 
+// D-113: a kept checklist, first in the Pouch for `steps-kept`.
+if (scene === 'steps-kept')
+  pouchStore.unshift({ answerId: 'k1', index: 0, kind: 'checklist', title: 'Export the budget as a PDF', drawing: 'checklist', state: [true, false, false], code: JSON.stringify({ title: 'Export the budget as a PDF', steps: [{ text: 'Open the File menu', target: { label: 'File' } }, { text: 'Choose Export To, then PDF' }, { text: 'Save it somewhere you’ll find it again, such as the Documents folder' }] }), chatId: 'c1', chatTitle: 'Trip budget', chatAt: Date.now() - 86_400_000, kept: Date.now() })
+
+/** A stand-in for a snip of a spreadsheet, with one button to find on it. */
+const SNIP = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#fff"/><rect width="640" height="56" fill="#eee"/><rect x="330" y="14" width="96" height="28" rx="6" fill="#ddd"/><text x="340" y="33" font-family="sans-serif" font-size="14">Wrap Text</text></svg>')}`
+
 /** D-73: the Calendar screen's sample week, on this week's Monday, so the now line and today show whichever day it is. */
 const CAL_MONDAY = (() => {
   const d = new Date()
@@ -542,12 +549,13 @@ const stepsSample: ChatMessage[] = [
     text: 'Here’s how. Press a button and Otty does that step for you.',
     steps: {
       title: 'Add up and export',
+      ...(scene === 'steps-knowhow' ? { from: { kind: 'knowhow' as const, app: 'Excel', version: '16.89', now: '16.92' } } : {}),
       app: { name: 'Excel', bundleId: 'com.microsoft.Excel' },
       steps: [
         { text: 'Click the empty cell under column B', done: true },
         // D-94: `steps-show` gives a step a target, so its card has Show me.
         // `steps-guide` has two, and Otty is guiding.
-        ...(scene === 'steps-show' || scene === 'steps-guide' ? [{ text: 'Turn on Wrap Text', target: { label: 'Wrap Text', role: 'button' as const, near: 'Home tab' } }] : []),
+        ...(scene === 'steps-show' || scene === 'steps-guide' || scene === 'steps-snip' ? [{ text: 'Turn on Wrap Text', target: { label: 'Wrap Text', role: 'button' as const, near: 'Home tab' } }] : []),
         { text: 'Paste the formula', action: { kind: 'paste', text: '=SUM(B:B)', mode: 'replace' } },
         { text: 'Export the sheet', ...(scene === 'steps-guide' ? { target: { label: 'PDF…', menu: ['File', 'Export To', 'PDF…'] } } : {}), action: { kind: 'menu', path: ['File', 'Export To', 'PDF…'] } },
         { text: 'Take a screenshot of the result', action: { kind: 'keys', combo: '⌘⇧4' } },
@@ -844,6 +852,11 @@ const api: OttyApi = {
     lastDropped = null
     return true
   },
+  checkKept: async (answerId, index, step, on) => {
+    pouchStore = pouchStore.map((i) => (i.answerId === answerId && i.index === index ? { ...i, state: step < 0 ? undefined : Array.from({ length: Math.max(step + 1, i.state?.length ?? 0) }, (_, k) => (k === step ? on : i.state?.[k] === true)) } : i))
+    return pouchView()
+  },
+  doKept: async () => ({ chatId: 'c1', answerId: 'a1' }),
   forgetPouch: async () => {
     pouchStore = []
   },
@@ -945,7 +958,7 @@ const api: OttyApi = {
     chatCbs.add(cb)
     if (scene === 'proofread') setTimeout(() => cb({ type: 'load', messages: proofreadSample }), 50)
     if (scene === 'connect-card') setTimeout(() => cb({ type: 'load', messages: connectSample } as unknown as ChatEvent), 50)
-    if (scene === 'steps' || scene === 'steps-show' || scene === 'steps-guide') setTimeout(() => cb({ type: 'load', messages: stepsSample, ...(scene === 'steps-guide' ? { guiding: stepsSample.at(-1)!.id } : {}) }), 50)
+    if (['steps', 'steps-show', 'steps-guide', 'steps-snip', 'steps-knowhow'].includes(scene)) setTimeout(() => cb({ type: 'load', messages: stepsSample, ...(scene === 'steps-guide' ? { guiding: stepsSample.at(-1)!.id } : {}) }), 50)
     if (scene === 'math') setTimeout(() => cb({ type: 'load', messages: mathSample }), 50)
     if (scene === 'code') setTimeout(() => cb({ type: 'load', messages: codeSample }), 50)
     if (scene === 'drawing') setTimeout(() => cb({ type: 'load', messages: drawingSample }), 50)
@@ -959,6 +972,7 @@ const api: OttyApi = {
     if (scene === 'calendar-edit') setTimeout(() => clickWhenThere('.cal-block:not(.cal-block--ext)'), 400)
     // D-77: `pouch-card` opens the first stone; `pouch-search` searches "rain" and puts one back, so the Put back line shows.
     if (scene === 'pouch-card') setTimeout(() => clickWhenThere('.stone'), 400)
+    if (scene === 'steps-kept') setTimeout(() => clickWhenThere('.stone[title="Export the budget as a PDF"]'), 400)
     if (scene === 'pouch-search') {
       setTimeout(() => {
         const input = document.querySelector<HTMLInputElement>('.pouch-find input')
@@ -1096,7 +1110,11 @@ const api: OttyApi = {
     const later = (f: () => void, ms: number) => timers.push(setTimeout(f, ms))
     const play = () => {
       // `point-edge`: a control at the screen's right edge, where the speech box is held by its own right edge.
-      if (scene === 'point-edge') cb({ x: innerWidth - 74, y: 300, width: 60, height: 26, words: 'Click Share to send it to someone', from: { x: 200, y: 700 } })
+      // D-113: `steps-numbers`, the paw on the first of three numbered controls.
+      if (scene === 'steps-numbers') {
+        const at = { x: 220, y: 200, width: 90, height: 30, words: 'Open the Format menu', from: { x: 900, y: 600 } }
+        cb({ ...at, marks: [{ n: 1, x: 220, y: 200, w: 90, h: 30 }, { n: 2, x: 420, y: 200, w: 80, h: 30 }, { n: 3, x: 600, y: 320, w: 120, h: 30 }] })
+      } else if (scene === 'point-edge') cb({ x: innerWidth - 74, y: 300, width: 60, height: 26, words: 'Click Share to send it to someone', from: { x: 200, y: 700 } })
       else if (scene === 'point-risky') cb({ x: 520, y: 300, width: 120, height: 28, words: 'Choose Finder › Empty Trash…', risky: true, from: { x: 1100, y: 700 } })
       else if (scene === 'point-menu') {
         cb({ x: 140, y: 4, width: 36, height: 22, words: 'Open File', from: { x: 1100, y: 700 } })
@@ -1112,6 +1130,8 @@ const api: OttyApi = {
     }
   },
   showStep: async () => 'press',
+  lookStep: async () => null,
+  stepSpots: async () => (scene === 'steps-snip' ? [{ index: 1, src: SNIP, width: 640, height: 360, box: { x: 330, y: 14, width: 96, height: 28 } }] : []),
   pressStep: async () => {},
   stopShowing: async () => {},
   sayDecide: noop,
@@ -1177,7 +1197,7 @@ const api: OttyApi = {
   onFrameCommand: (cb) => {
     if (scene.startsWith('home')) setTimeout(() => cb('home'), 120)
     if (scene.startsWith('calendar')) setTimeout(() => cb('calendar'), 120)
-    if (scene.startsWith('pouch')) setTimeout(() => cb('pouch'), 120)
+    if (scene.startsWith('pouch') || scene === 'steps-kept') setTimeout(() => cb('pouch'), 120)
     return () => {}
   },
   setWindowState: noop

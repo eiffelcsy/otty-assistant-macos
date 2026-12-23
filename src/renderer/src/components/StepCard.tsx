@@ -58,6 +58,8 @@ function StepRow({ answerId, step, index, current, app, stuck, spot }: { answerI
   /** After Show me: whether Otty can press what the paw is on, and whether it asks first. */
   const [offer, setOffer] = useState<PressOffer>(null)
   const [offerSure, setOfferSure] = useState(false)
+  /** When the look was asked for, for the card's "waiting since". */
+  const [asked, setAsked] = useState(0)
   const label = buttonLabel(step, app)
 
   const press = async () => {
@@ -71,7 +73,9 @@ function StepRow({ answerId, step, index, current, app, stuck, spot }: { answerI
   const show = async () => {
     setOffer(null)
     setOfferSure(false)
-    setOffer(await window.otty.showStep(answerId, index))
+    const next = await window.otty.showStep(answerId, index)
+    setAsked(Date.now())
+    setOffer(next)
   }
 
   const pressIt = async () => {
@@ -133,7 +137,7 @@ function StepRow({ answerId, step, index, current, app, stuck, spot }: { answerI
           <ConfirmCard
             confirmId={`look-${answerId}-${index}`}
             card={offer.look}
-            since={Date.now()}
+            since={asked}
             onAnswer={async (yes) => {
               setOffer(await window.otty.lookStep(answerId, index, yes))
             }}

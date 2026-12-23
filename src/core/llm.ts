@@ -936,7 +936,7 @@ export class ChatSession {
     return (
       Boolean(this.deps.settings().pointPicture) &&
       this.deps.profile().web !== 'off' &&
-      Boolean(this.deps.mac.windowPicture) &&
+      this.deps.mac.windowPicture !== undefined &&
       !window.secure &&
       !isPrivateApp({ name: window.app, bundleId: window.bundleId })
     )
@@ -981,11 +981,11 @@ export class ChatSession {
   /** D-113: the step's control on a picture the question carried, read on this Mac. One match, or nothing. */
   async stepSpots(answerId: string): Promise<StepSpot[]> {
     const card = this.card(answerId, 0)
-    const read = this.deps.mac.readWords
-    if (!card || !read || !card.card.steps.some((s) => s.target)) return []
+    const mac = this.deps.mac
+    if (!card || mac.readWords === undefined || !card.card.steps.some((s) => s.target)) return []
     const asked = this.thread.messages.slice(0, card.at).findLast((m) => m.role === 'user')
     const pictures = asked?.role === 'user' ? asked.captures.flatMap((c) => (c.context.kind === 'image' && c.context.dataUrl ? [c.context] : [])) : []
-    const words = await Promise.all(pictures.map((p) => read(p.dataUrl).catch(() => null)))
+    const words = await Promise.all(pictures.map((p) => mac.readWords!(p.dataUrl).catch(() => null)))
     return card.card.steps.flatMap((step, index) => {
       if (!step.target) return []
       const hits = pictures.flatMap((p, i) => {
