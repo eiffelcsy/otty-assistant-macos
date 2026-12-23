@@ -19,6 +19,7 @@ on:
       - package-lock.json
       - tools/otty-ocr/**
       - tools/otty-calendar/**
+      - tools/otty-meaning/**
       - tools/smoke/packaged.mjs
       - tools/release/**
       - src/main/update.ts

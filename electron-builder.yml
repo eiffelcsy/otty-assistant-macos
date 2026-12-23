@@ -11,6 +11,8 @@ files:
 extraResources:
   - from: build/bin/otty-ocr
     to: otty-ocr
+  - from: build/bin/otty-meaning
+    to: otty-meaning
   - from: build/bin/otty-calendar
     to: otty-calendar
   - from: build/bin/otty-hands

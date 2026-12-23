@@ -9,7 +9,7 @@
     "postinstall": "install-electron",
     "predev": "npm run build:helpers --silent",
     "build:sensor": "node tools/otty-pet-sensor/build.mjs",
-    "build:helpers": "node tools/otty-ocr/build.mjs && node tools/otty-calendar/build.mjs && node tools/otty-hands/build.mjs && node tools/otty-voice/build.mjs && node tools/otty-pet-sensor/build.mjs",
+    "build:helpers": "node tools/otty-ocr/build.mjs && node tools/otty-meaning/build.mjs && node tools/otty-calendar/build.mjs && node tools/otty-hands/build.mjs && node tools/otty-voice/build.mjs && node tools/otty-pet-sensor/build.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "build:smoke": "npm run build:helpers --silent && electron-vite build && vite build -c tools/smoke/vite.entry.config.mts --logLevel warn",
