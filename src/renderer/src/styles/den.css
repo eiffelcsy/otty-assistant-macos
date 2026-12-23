@@ -399,11 +399,11 @@
 
 /* On the glass, whichever it is: the paper field would show as a grey block on dark glass in the light theme. */
 .den .check:not(:checked) {
-  background: color-mix(in srgb, currentColor 6%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 45%, transparent);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 45%, transparent);
 }
 .den .check:not(:checked):focus-visible {
-  box-shadow: inset 0 0 0 1.5px currentColor, var(--ring);
+  box-shadow: inset 0 0 0 1.5px var(--text), var(--ring);
 }
 
 @container den (min-width: 700px) {
