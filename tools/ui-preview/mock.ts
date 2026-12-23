@@ -25,6 +25,8 @@ import type {
 } from '../../src/shared/types'
 import { setUiLanguage } from '../../src/shared/i18n'
 import { DocStore, MemoryDocs } from '../../src/core/docs/store'
+import { emptyDeck, parseDeck } from '../../src/shared/docs/deck'
+import { pageHtml, slidePages } from '../../src/renderer/src/docs/deck/parts'
 import { searchThreads } from '../../src/core/store/search'
 import { draw } from '../../src/renderer/src/draw/render'
 import type { BubbleMood, BubbleState, DrawingView } from '../../src/shared/types'
@@ -35,7 +37,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers) (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrow (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers) (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -90,6 +92,11 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   'doc-ask': [1280, 720],
   'doc-empty': [900, 720],
   'doc-versions': [900, 720],
+  deck: [1340, 720],
+  'deck-changes': [1340, 720],
+  'deck-compact': [720, 720],
+  'deck-ask': [1340, 720],
+  'deck-narrow': [420, 720],
   pouch: [900, 720],
   'pouch-list': [420, 720],
   'pouch-empty': [900, 720],
@@ -789,6 +796,23 @@ if (scene === 'doc-versions') {
   docs.save(briefId, `${BRIEF}\n\nAsk Sam about tea.`, 1, true)
   docs.accept(briefId, docs.propose(briefId, SHORTER, 'made the intro shorter')!)
 }
+// D-118b: a deck, `deck*` scenes.
+const EDIT_DECK = {
+  theme: scene === 'deck-compact' ? 'water' : 'paper',
+  slides: [
+    { id: 's1', layout: 'title', title: 'Otter Week', sub: 'Talks and river walks in March' },
+    { id: 's2', layout: 'bullets', title: 'What we need', body: ['**Three** volunteers', 'A room for two evenings', '  The community hall is free', 'About $400, mostly printing'], notes: 'Ask who can help.' },
+    { id: 's3', layout: 'chart', title: 'Visitors by month', chart: { type: 'bar', labels: ['Jan', 'Feb', 'Mar', 'Apr'], series: [{ name: 'Visitors', values: [120, 180, 260, 210] }] } },
+    { id: 's4', layout: 'table', title: 'The week', table: { columns: ['Day', 'What', 'Who'], rows: [['Mon', 'Opening talk', 'Mei'], ['Sat', 'River walk', 'Sam']] } },
+    { id: 's5', layout: 'two', title: '帶甚麼', left: ['水靴', '雨衣'], right: ['水壺', '小吃'] },
+    { id: 's6', layout: 'quote', title: '', body: ['Bring boots. The bank is muddy until April.'], sub: 'Sam' }
+  ]
+}
+const deckId = scene.startsWith('deck') ? docs.create({ kind: 'slides', title: 'Otter Week', content: JSON.stringify(EDIT_DECK), madeBy: 'otty', ...(scene === 'deck-ask' ? { chatId: 'c1' } : {}) })!.id : ''
+if (scene === 'deck-changes') {
+  const [a, b, c, d, e] = EDIT_DECK.slides
+  docs.propose(deckId, JSON.stringify({ ...EDIT_DECK, slides: [a, { ...b, body: ['**Four** volunteers', 'A room for two evenings', '  The community hall is free'] }, d, c, { id: 's7', layout: 'section', title: 'Thank you', sub: 'Questions welcome' }, e] }), 'added a closing slide')
+}
 const docChatMessages = (): ChatMessage[] => [
   { id: 'q1', role: 'user', text: scene === 'doc-made' ? 'Make the intro shorter' : 'Is the intro too long?', captures: [], app: null },
   {
@@ -809,12 +833,12 @@ const api: OttyApi = {
   docVersion: async (id, n) => docs.version(id, n) ?? null,
   restoreDoc: async (id, n) => docs.restore(id, n),
   renameDoc: async (id, title) => docs.rename(id, title),
-  createDoc: async () => docs.create({ kind: 'doc', title: '', content: '', madeBy: 'user' })!.id,
+  createDoc: async (kind) => docs.create({ kind, title: '', content: kind === 'slides' ? emptyDeck() : '', madeBy: 'user' })!.id,
   removeDoc: async (id) => docs.remove(id),
   undoRemoveDoc: async (id) => docs.undoRemove(id),
   exportDoc: async (_id, how) => (how === 'copy' ? 'copied' : 'saved'),
   revealExport: async () => {},
-  docChat: async (_id, create) => (scene === 'doc-ask' || create ? 'c1' : null),
+  docChat: async (_id, create) => (scene === 'doc-ask' || scene === 'deck-ask' || create ? 'c1' : null),
   onDocs: (cb) => {
     docListeners.add(cb)
     return () => docListeners.delete(cb)
@@ -1047,6 +1071,10 @@ const api: OttyApi = {
     ;(window as any).__shown = v
   },
   viewerContent: async (): Promise<DrawingView | null> => {
+    if (scene === 'deck-present') {
+      const deck = parseDeck(JSON.stringify(EDIT_DECK))
+      return { kind: 'slides', pages: (await slidePages(deck)).map(pageHtml), notes: deck.slides.map((x) => (x.notes ? [x.notes] : [])), present: true }
+    }
     if (scene === 'doc') return { kind: 'doc', title: 'Trains from Tokyo to Sendai on Saturday', text: DOC_REPORT.slice(DOC_REPORT.indexOf('```doc\n') + 7, -3) }
     const d = await draw(scene === 'picture' ? 'mermaid' : 'slides', scene === 'picture' ? FLOW : DECK)
     if (d.kind === 'picture') return { kind: 'picture', dataUrl: d.dataUrl, width: d.width, height: d.height }
@@ -1104,7 +1132,11 @@ const api: OttyApi = {
     // D-73: `calendar-edit` opens the card on Otty's first event once the week has loaded.
     if (scene === 'calendar-edit') setTimeout(() => clickWhenThere('.cal-block:not(.cal-block--ext)'), 400)
     // D-77: `pouch-card` opens the first stone; `pouch-search` searches "rain" and puts one back, so the Put back line shows.
-    if (scene === 'doc-made' || scene === 'doc-ask') setTimeout(() => cb({ type: 'load', messages: docChatMessages() }), 50)
+    if (scene.startsWith('deck')) {
+      setTimeout(() => clickWhenThere('.stone[title="Otter Week"]'), 300)
+      if (scene === 'deck-compact' || scene === 'deck-narrow') setTimeout(() => clickWhenThere('.deck-thumb:nth-child(2) button'), 900)
+    }
+    if (scene === 'doc-made' || scene === 'doc-ask' || scene === 'deck-ask') setTimeout(() => cb({ type: 'load', messages: docChatMessages() }), 50)
     if (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') {
       setTimeout(() => clickWhenThere('.stone[title="' + (scene === 'doc-empty' ? 'Untitled' : 'Otter Week brief') + '"]'), 300)
       if (scene === 'doc-versions') setTimeout(() => clickWhenThere('button[aria-label="Versions"][aria-expanded="false"]', 0), 900)
@@ -1347,7 +1379,7 @@ const api: OttyApi = {
   onFrameCommand: (cb) => {
     if (scene.startsWith('home')) setTimeout(() => cb('home'), 120)
     if (scene.startsWith('calendar')) setTimeout(() => cb('calendar'), 120)
-    if (scene.startsWith('pouch') || (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') || scene === 'steps-kept') setTimeout(() => cb('pouch'), 120)
+    if (scene.startsWith('pouch') || scene.startsWith('deck') || (scene.startsWith('doc') && scene !== 'doc-made' && scene !== 'doc-card') || scene === 'steps-kept') setTimeout(() => cb('pouch'), 120)
     return () => {}
   },
   setWindowState: noop

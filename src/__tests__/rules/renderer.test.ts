@@ -35,7 +35,9 @@ describe('CLAUDE.md "Web safety": the renderer never loads anything remote', () 
       // the cove's visitors (D-84): a dragonfly, birds and a leaf, cut from paintings (the fish ring is the ripple above)
       'dragonflyArt', 'birdsArt', 'leafArt',
       // Show me's painted paw (D-94)
-      'pawArt'])
+      'pawArt',
+      // a slide's kept drawing, drawn on this Mac (D-118b)
+      'picture'])
     const found = CODE.flatMap((f) =>
       [...withoutComments(read(f)).matchAll(/<img\b[^>]*\bsrc=\{([^}]+)\}/g)].filter((m) => !OK.has(m[1].trim())).map((m) => `${f}  src={${m[1]}}`)
     )

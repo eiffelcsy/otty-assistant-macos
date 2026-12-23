@@ -3,6 +3,9 @@ import type { DocSummary, PouchItem } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { KIND_LABELS, type PebbleKind } from '../../../shared/pebbles'
 import { parseChecklist } from '../../../shared/checklist'
+import { parseDeck } from '../../../shared/docs/deck'
+import { Scaled, usePictures } from '../docs/deck/parts'
+import { SlideFace } from '../docs/deck/SlideFace'
 import { Icon } from '../components/Icon'
 import type { Drawn } from '../draw/render'
 import { SlideView } from '../draw/SlideView'
@@ -104,6 +107,17 @@ export function Stone({ item, onOpen }: { item: PouchItem; onOpen: () => void })
   )
 }
 
+function DeckStone({ face }: { face: string }) {
+  const deck = parseDeck(face)
+  const pictures = usePictures(deck)
+  const [first] = deck.slides
+  return first ? (
+    <Scaled>
+      <SlideFace slide={first} theme={deck.theme} picture={first.picture && pictures[first.picture.pebble]} />
+    </Scaled>
+  ) : null
+}
+
 /** A document (D-118): a tiny page of its first words. */
 export function DocStone({ doc, onOpen }: { doc: DocSummary; onOpen: () => void }) {
   const kind = doc.kind === 'slides' ? t('Slides') : doc.kind === 'sheet' ? t('Sheet') : t('Doc')
@@ -112,7 +126,7 @@ export function DocStone({ doc, onOpen }: { doc: DocSummary; onOpen: () => void 
   return (
     <button className="stone" aria-label={`${title}, ${kind}`} title={title} onClick={onOpen}>
       <span className="stone__pic">
-        <span className="stone__doc">{doc.preview}</span>
+        {doc.face ? <DeckStone face={doc.face} /> : <span className="stone__doc">{doc.preview}</span>}
       </span>
       <span className="stone__kind">
         <Icon name={glyph} />

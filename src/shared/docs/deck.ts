@@ -285,7 +285,7 @@ export const SIZES = [
 ]
 
 /** A character's share of the font size: Chinese fills it, Latin about half. */
-const widthOf = (s: string, size: number): number => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2e7f ? size : size * 0.52), 0)
+const widthOf = (s: string, size: number): number => Array.from(s).reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2e7f ? size : size * 0.52), 0)
 
 function heightOf(texts: string[], width: number, size: number, line: number): number {
   return texts.reduce((h, t) => h + Math.max(1, Math.ceil(widthOf(t.trim(), size) / Math.max(1, width - (t.startsWith('  ') ? 64 : 32)))) * line + 8, 0)

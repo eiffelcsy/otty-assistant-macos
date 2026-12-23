@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, m } from 'motion/react'
 import type { DocExportKind, DocExtras, DocVersion, DocVersionInfo, DocView } from '../../../shared/types'
@@ -12,6 +12,9 @@ import { Otter } from '../components/Otter'
 import { T, ebb } from '../lib/motion'
 import type { UiMessage } from '../lib/useChat'
 import { AssistantMessage, UserText } from '../panel/Messages'
+import { parseDeck } from '../../../shared/docs/deck'
+import { DeckEditor } from './deck/DeckEditor'
+import { drawingOf, pageHtml, slidePages } from './deck/parts'
 import { DocBlock, keptPebble } from './DocMarkdown'
 import { Editor } from './Editor'
 
@@ -39,6 +42,18 @@ async function picture(block: string): Promise<{ dataUrl: string; width: number;
   if (!kind) return null
   const d = await render.draw(kind, code)
   return d.kind === 'picture' ? { dataUrl: d.dataUrl, width: d.width, height: d.height } : null
+}
+
+/** A deck's pages for the PDF, or its pictures (in slide order) for PowerPoint. */
+async function deckExtras(how: DocExportKind, body: string): Promise<DocExtras> {
+  const deck = parseDeck(body)
+  if (how === 'pdf') return { html: pageHtml((await slidePages(deck)).join('')) }
+  const pictures = []
+  for (const s of deck.slides.filter((s) => s.picture)) {
+    const p = await drawingOf(s.picture!.pebble)
+    pictures.push(p && { kind: 'picture' as const, svg: p.dataUrl, width: p.width, height: p.height, background: 'rgb(255, 255, 255)', name: 'picture' })
+  }
+  return { pictures }
 }
 
 /** What main can't make itself: the page as HTML for the PDF, and the drawn blocks as pictures for Word. */
@@ -72,6 +87,7 @@ const versionName = (v: DocVersionInfo): string => [v.madeBy === 'otty' ? 'Otty'
 
 interface Props {
   id: string
+  width: number
   /** From 980 px Otty sits beside the page; narrower, its box is docked under it. */
   beside: boolean
   /** Where the header's title and actions go. */
@@ -83,7 +99,7 @@ interface Props {
   paused: boolean
 }
 
-export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, paused }: Props) {
+export function DocPage({ id, width, beside, titleSlot, actionsSlot, messages, busy, paused }: Props) {
   const [view, setView] = useState<DocView | null | undefined>(undefined)
   const [body, setBody] = useState('')
   const [version, setVersion] = useState<DocVersion | null>(null)
@@ -193,12 +209,14 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
 
   const share = async (how: DocExportKind) => {
     await flush()
-    const result = await window.otty.exportDoc(id, how, await extrasFor(how, stored.current.body))
+    const result = await window.otty.exportDoc(id, how, await (view?.doc.kind === 'slides' ? deckExtras : extrasFor)(how, stored.current.body))
     if (result === 'saved') setSaved(true)
   }
 
   const proposal = view?.proposal
-  const changes = proposal?.changes ?? []
+  const changes = useMemo(() => proposal?.changes ?? [], [proposal])
+  const deck = view?.doc.kind === 'slides'
+  const setFocus = useCallback((text: string) => (focus.current = text), [])
   const step = useRef(-1)
   const walk = (by: number) => {
     const all = [...(page.current?.querySelectorAll<HTMLElement>('[data-change]') ?? [])]
@@ -232,7 +250,7 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
       busy={busy}
       onStop={() => void window.otty.stop()}
       paused={paused}
-      placeholder={t('Ask Otty about this document')}
+      placeholder={deck ? t('Ask Otty about these slides') : t('Ask Otty about this document')}
       label={t('Ask Otty')}
     />
   )
@@ -255,12 +273,17 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
             <MenuButton glyph="share" label={t('Share out')} className="doc-menu-btn">
               {(close) =>
                 (
-                  [
-                    ['docx', t('Save as Word')],
-                    ['pdf', t('Save as PDF')],
-                    ['md', t('Save as Markdown')],
-                    ['copy', t('Copy')]
-                  ] as const
+                  view.doc.kind === 'slides'
+                    ? ([
+                        ['pptx', t('Save as PowerPoint')],
+                        ['pdf', t('Save as PDF')]
+                      ] as const)
+                    : ([
+                        ['docx', t('Save as Word')],
+                        ['pdf', t('Save as PDF')],
+                        ['md', t('Save as Markdown')],
+                        ['copy', t('Copy')]
+                      ] as const)
                 ).map(([how, label]) => (
                   <button key={how} className="menu__item" role="menuitem" onClick={() => (close(), void share(how))}>
                     {label}
@@ -275,7 +298,7 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
           actionsSlot
         )}
       <div className="doc-main">
-        <div className="doc-scroll" ref={page}>
+        <div className={`doc-scroll${deck ? ' doc-scroll--deck' : ''}`} ref={page}>
           <AnimatePresence initial={false}>
             {proposal && !version && (
               <m.div key="bar" className="doc-bar" role="region" aria-label={t('Otty’s changes')} exit={{ opacity: 0, y: -8, transition: { duration: T.quick, ease: ebb } }}>
@@ -327,6 +350,18 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
               </button>
             </div>
           )}
+          {deck ? (
+            <DeckEditor
+              key={version ? `v${version.n}` : id}
+              body={version ? version.body : body}
+              onChange={version ? () => {} : type}
+              changes={version ? undefined : changes}
+              onDecide={(ids, keep) => void decide(ids, keep)}
+              onFocusSlide={setFocus}
+              readOnly={Boolean(version)}
+              width={width}
+            />
+          ) : (
           <article className="doc-page">
             {version ? (
               <Editor key={`v${version.n}`} body={version.body} onChange={() => {}} readOnly />
@@ -334,6 +369,7 @@ export function DocPage({ id, beside, titleSlot, actionsSlot, messages, busy, pa
               <Editor key={id} body={body} onChange={type} changes={changes} onDecide={(ids, keep) => void decide(ids, keep)} onFocusBlock={(text) => (focus.current = text)} />
             )}
           </article>
+          )}
         </div>
         {saved && (
           <div className="ok-card doc-saved" role="status">
