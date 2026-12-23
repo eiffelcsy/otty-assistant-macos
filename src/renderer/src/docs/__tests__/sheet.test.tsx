@@ -66,6 +66,6 @@ describe('the sheet grid', () => {
     expect(document.querySelector('.sheet__sum')!.textContent).toContain('Sum 280')
     press('Delete')
     expect(stored('B2')).toBeUndefined()
-    expect(stored('B4')!.f).toBe('=SUM(B2:B3)')
+    expect(stored('B4').f).toBe('=SUM(B2:B3)')
   })
 })
