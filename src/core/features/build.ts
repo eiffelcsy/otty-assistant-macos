@@ -69,9 +69,11 @@ export async function checkFeature(manifest: unknown, code: string, state?: stri
   const runner = await open()
   try {
     let tree!: Node
-    await step('start and view', async () => void (tree = await runner.view()))
+    await step('start and view', async () => {
+      tree = await runner.view()
+    })
     const began = Date.now()
-    await step('view', async () => void (await runner.view()))
+    await step('view', () => runner.view())
     if (Date.now() - began > SLOW_VIEW) throw new Error(`view takes over ${SLOW_VIEW} ms. Make it cheaper.`)
     for (const need of ['start', 'view', 'on', ...(m.uses.includes('home') ? ['home'] : []), ...(m.timers ? ['tick'] : [])])
       if (!(await runner.has(need))) throw new Error(`exports.${need} is missing.`)
@@ -94,12 +96,12 @@ export async function checkFeature(manifest: unknown, code: string, state?: stri
       const event = random() < 0.2 || !known.length ? { event: 'nonsense', value: pick(values) } : { event: pick(known).event, value: random() < 0.5 ? pick(known).value : pick(values) }
       await press(event)
     }
-    for (const t of [...(m.timers ?? []).map((x) => x.id), 'unknown']) await step(`tick("${t}")`, async () => void (await runner.tick(t), await runner.view()))
-    if (m.uses.includes('home')) await step('home', async () => void (await runner.home()))
+    for (const t of [...(m.timers ?? []).map((x) => x.id), 'unknown']) await step(`tick("${t}")`, () => runner.tick(t).then(() => runner.view()))
+    if (m.uses.includes('home')) await step('home', () => runner.home())
     if (state !== undefined) {
       const carried = await open(state)
       try {
-        await step('view with the state it already holds', async () => void (await carried.view()))
+        await step('view with the state it already holds', () => carried.view())
       } finally {
         carried.dispose()
       }
@@ -124,7 +126,7 @@ async function tried(built: Built, events: unknown): Promise<string> {
   const runner = await Runner.open(built.manifest, built.code, pretendFns(notes), notes, Date.now)
   try {
     await runner.view()
-    for (const e of Array.isArray(events) ? events.slice(0, 20) : []) await runner.on(String((e as { event?: unknown }).event), ((e as { value?: Json }).value ?? null) as Json)
+    for (const e of Array.isArray(events) ? events.slice(0, 20) : []) await runner.on(String((e as { event?: unknown }).event), (e as { value?: Json }).value ?? null)
     return outline(await runner.view()).slice(0, 4_000)
   } finally {
     runner.dispose()
@@ -159,7 +161,7 @@ export async function buildFeature({ request, current, provider, signal }: Build
       else if (name === 'write_feature') {
         if (++writes > TRIES) return good
         try {
-          const code = String(args.code ?? '')
+          const code = typeof args.code === 'string' ? args.code : ''
           const { manifest, tree } = await checkFeature(args.manifest, code, current?.state)
           good = { manifest, code }
           result = `It passed every check. It shows:\n${outline(tree).slice(0, 4_000)}\nCall done if that is what was asked for.`

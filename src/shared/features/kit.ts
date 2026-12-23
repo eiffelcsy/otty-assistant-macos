@@ -64,7 +64,7 @@ export const MAX_NODES = 500
 const MAX_DEPTH = 12
 
 // Controls, and the characters that reorder or hide text: a name can't be made to read as another.
-const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g
+const HIDDEN = /(?![\t\n])[\p{Cc}\p{Cf}\u2028\u2029]/gu
 export const plain = (s: string, max: number): string => s.replace(HIDDEN, '').slice(0, max)
 
 const RESERVED = [
@@ -256,8 +256,7 @@ export function eventsIn(tree: Node): { event: string; value: Json }[] {
 
 /** The tree in words, for the builder to read what its code draws. */
 export function outline(n: Node, depth = 0): string {
-  const { type, ...rest } = n as Node & { children?: Node[] }
-  const { children, ...own } = rest as { children?: Node[] }
+  const { type, children, ...own } = n as Node & { children?: Node[] }
   const line = `${'  '.repeat(depth)}${type} ${Object.keys(own).length ? JSON.stringify(own) : ''}`.trimEnd()
   return [line, ...(children ?? []).map((c) => outline(c, depth + 1))].join('\n')
 }

@@ -75,7 +75,10 @@ export interface Notes {
 
 export function memoryNotes(): Notes {
   const kept = new Map<string, string>()
-  return { data: (k) => kept.get(k), setData: (k, v) => void (v === null ? kept.delete(k) : kept.set(k, v)), keys: () => [...kept.keys()] }
+  return { data: (k) => kept.get(k), setData: (k, v) => {
+      if (v === null) kept.delete(k)
+      else kept.set(k, v)
+    }, keys: () => [...kept.keys()] }
 }
 
 const json = <T>(text: string | undefined, fallback: T): T => {
@@ -87,13 +90,15 @@ const json = <T>(text: string | undefined, fallback: T): T => {
 }
 
 const arg = (a: Json): Record<string, Json> => (a && typeof a === 'object' && !Array.isArray(a) ? a : {})
+/** What a feature handed over as text; anything else is nothing. */
+const words = (v: Json | undefined): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
 
 /** The feature's own notes, which is all `otty.store` can see: a key is never more than a name under `k:`. */
 function storeFns(notes: Notes): HostFns {
   return {
-    storeGet: (a) => json<Json>(notes.data(`k:${String(arg(a).key)}`), null),
+    storeGet: (a) => json<Json>(notes.data(`k:${words(arg(a).key).slice(0, 80)}`), null),
     storeSet: (a) => {
-      const key = `k:${String(arg(a).key).slice(0, 80)}`
+      const key = `k:${words(arg(a).key).slice(0, 80)}`
       const value = arg(a).value === undefined ? null : arg(a).value
       const text = JSON.stringify(value)
       if (text.length > STATE_MAX) throw new Error('That is too much to keep.')
@@ -195,7 +200,7 @@ export class Runner {
 
 export function createFeatureHost(deps: HostDeps) {
   const now = deps.now ?? Date.now
-  const store = deps.store
+  const store = (): FeatureStore => deps.store()
   const live = new Map<string, { runner: Promise<Runner>; idle?: ReturnType<typeof setTimeout> }>()
   const queues = new Map<string, Promise<unknown>>()
   const failures = new Map<string, number[]>()
@@ -236,7 +241,7 @@ export function createFeatureHost(deps: HostDeps) {
   const realFns = (row: FeatureRow): HostFns => {
     const { id } = row
     const timer = (a: Json): string => {
-      const t = String(arg(a).id)
+      const t = words(arg(a).id)
       if (!/^[\w-]{1,40}$/.test(t)) throw new Error('A timer needs a short id.')
       return t
     }
@@ -261,14 +266,14 @@ export function createFeatureHost(deps: HostDeps) {
         return null
       },
       notify: (a) => {
-        const text = plain(String(arg(a).text ?? ''), 80).trim()
+        const text = plain(words(arg(a).text), 80).trim()
         if (!text) return null
         spend(id, 'notified', NOTIFY_A_DAY)
         deps.notify(id, row.name, text)
         return null
       },
       ask: async (a) => {
-        const question = String(arg(a).question ?? '').slice(0, 2_000)
+        const question = words(arg(a).question).slice(0, 2_000)
         if (!question.trim()) return ''
         spend(id, 'asked', ASK_A_DAY)
         return (await deps.ask(question, row.name)).slice(0, 4_000)
@@ -374,6 +379,11 @@ export function createFeatureHost(deps: HostDeps) {
       }
   }
 
+  async function view(id: string): Promise<FeatureView> {
+    const tree = await inTurn(id, (r) => r.view())
+    return tree ? { tree } : { broken: store().get(id)?.state ?? 'gone' }
+  }
+
   return {
     store,
     manifestOf,
@@ -383,14 +393,11 @@ export function createFeatureHost(deps: HostDeps) {
     recheck: () => ring(),
     runDue,
 
-    async view(id: string): Promise<FeatureView> {
-      const tree = await inTurn(id, (r) => r.view())
-      return tree ? { tree } : { broken: store().get(id)?.state ?? 'gone' }
-    },
+    view,
 
     async event(id: string, event: string, value: Json): Promise<FeatureView> {
       await inTurn(id, (r) => r.on(event, value))
-      return this.view(id)
+      return view(id)
     },
 
     async home(id: string): Promise<Node | null> {
@@ -471,8 +478,8 @@ export function createFeatureHost(deps: HostDeps) {
     },
 
     close(): void {
-      for (const id of [...live.keys()]) dispose(id)
-      for (const id of [...previews.keys()]) endPreviews(id.split('@')[0])
+      for (const id of live.keys()) dispose(id)
+      for (const key of previews.keys()) endPreviews(key.split('@')[0])
     }
   }
 }

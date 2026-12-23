@@ -214,8 +214,12 @@ function useTick(until: number | undefined): number {
       setNow(at)
       if (at >= until) clearInterval(timer)
     }, 1000)
-    setNow(Date.now())
-    return () => clearInterval(timer)
+    // At once too, so a timer just started doesn't count from when the page opened.
+    const first = setTimeout(() => setNow(Date.now()))
+    return () => {
+      clearTimeout(first)
+      clearInterval(timer)
+    }
   }, [until])
   return now
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FeatureCard as Card } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
@@ -16,8 +16,9 @@ export function FeatureCard({ card, onChangeIt }: { card: Card; onChangeIt?: (na
   // A version set aside, or a newer one now running, leaves only a line.
   const stale = card.state === 'ready' && list !== null && !offered && !done
   const { view, press } = usePage(card.id, card.version, card.state === 'ready' && !stale && list !== null)
-  const [skipped, setSkipped] = useState(false)
-  useEffect(() => setSkipped(false), [card.version])
+  // By version, so a newer one is offered again.
+  const [skippedAt, setSkipped] = useState<number | null>(null)
+  const skipped = skippedAt === card.version
   const change = (action: 'add' | 'dismiss') => void window.otty.changeFeature(card.id, action, card.version).then((l) => l && setList(l), () => {})
 
   if (card.state === 'building')
@@ -68,7 +69,7 @@ export function FeatureCard({ card, onChangeIt }: { card: Card; onChangeIt?: (na
           <button
             className="btn btn--quiet btn--small"
             onClick={() => {
-              setSkipped(true)
+              setSkipped(card.version)
               change('dismiss')
             }}
           >
