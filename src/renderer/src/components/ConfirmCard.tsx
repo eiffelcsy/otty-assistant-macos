@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import type { ConfirmCard as Card, Receipt, Unusual } from '../../../shared/types'
 import { Icon } from './Icon'
+import { Why } from './Why'
+import { t } from '../../../shared/i18n'
 
 // Confirm cards and the receipts they leave (D-60, docs/design/specs/01-decisions.md). Main sends each card already
 // split into its parts; this only lays them out. A card can't be approved by a stray click: its buttons ignore the
@@ -224,8 +226,10 @@ export function ConfirmCard({
 /** What a card was answered with, kept in the chat. Undo shows only when main recorded how to take it back. */
 export function ReceiptLine({ answerId, at, receipt, fresh = false }: { answerId: string; at: number; receipt: Receipt; fresh?: boolean }) {
   const [failed, setFailed] = useState(false)
+  const [why, setWhy] = useState(false)
   const undo = async () => setFailed(!(await window.otty.undoReceipt(answerId, at).catch(() => false)))
   return (
+    <>
     <div className={`receipt${receipt.allowed ? '' : ' receipt--skipped'}${fresh ? ' receipt--fresh' : ''}`}>
       <Icon name={receipt.allowed ? 'check' : 'minus-small'} />
       <span className="receipt__text">
@@ -242,6 +246,17 @@ export function ReceiptLine({ answerId, at, receipt, fresh = false }: { answerId
         )}
         {failed && ' · Couldn’t undo that.'}
       </span>
+      {receipt.undo && (
+        <button type="button" className="icon-btn icon-btn--sm receipt__why" title={t('Why?')} aria-label={`${t('Why?')} ${receipt.what}`} aria-expanded={why} onClick={() => setWhy(!why)}>
+          <Icon name="interrogation" />
+        </button>
+      )}
     </div>
+    {why && receipt.undo && (
+      <div className="why-inline">
+        <Why kind="action" id={`${receipt.undo.kind}:${receipt.undo.ref}`} />
+      </div>
+    )}
+    </>
   )
 }

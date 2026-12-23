@@ -1,3 +1,4 @@
+import type { Agreed, Because } from '../ledger'
 import type { RecallHit } from '../recall'
 import type { PolicyRun } from '../policy'
 import type { UndoKind } from '../ledger'
@@ -51,7 +52,9 @@ export interface ToolContext extends PolicyRun {
   /** Asks to run a read-only job later. Only a chat turn can, and always with a card. */
   scheduleJob?(args: Args): Promise<ToolOutcome>
   /** What a change is written down against in the ledger (D-46). Left out, nothing is written. */
-  cause?: { chatId?: string; answerId?: string; jobId?: string }
+  cause?: { chatId?: string; answerId?: string; jobId?: string; cause?: number }
+  /** D-116: filled in as the turn goes: what it has read, and the yes the next change rests on. */
+  record?: { because: Because; agreed?: Agreed }
   /** Splits a job's work into parts and waits for them (D-100). Only a top-level job can. */
   delegate?(args: Args, callId: string): Promise<ToolOutcome>
   /** The only hosts this run may read. Null or left out: any public one. */

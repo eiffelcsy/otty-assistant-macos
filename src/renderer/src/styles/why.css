@@ -1,0 +1,173 @@
+/* D-116: Why, a short chain read top to bottom. */
+.why {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.why__step {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-1) 0 var(--s-1) var(--s-4);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+/* The dot, and the line on to the next one. */
+.why__step::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(var(--s-1) + var(--lh-small) / 2 - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-2);
+}
+.why__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 2.5px;
+  top: calc(var(--s-1) + var(--lh-small) / 2 + 3px);
+  bottom: calc(-1 * (var(--s-1) + var(--lh-small) / 2 - 3px));
+  width: 1px;
+  background: var(--text-2);
+  opacity: 0.4;
+}
+.why__line {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.why__when {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.why__open {
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--brand-text);
+  cursor: pointer;
+}
+
+/* Why, inline under a Noted line, a receipt or a memory. */
+.why-inline {
+  padding: var(--s-1) 0 var(--s-2) var(--s-2);
+}
+.memory--why {
+  flex-wrap: wrap;
+}
+.memory__why {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+
+.log-day__bar .log-day__rewind {
+  margin: calc(-1 * var(--s-2)) 0 calc(-1 * var(--s-2)) auto;
+}
+
+/* Rewind: a card over the window, solid like a menu. */
+.rewind-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-4);
+  background: rgb(0 0 0 / 0.35);
+  -webkit-app-region: no-drag;
+}
+.rewind-sheet__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: min(420px, 100%);
+  max-height: 100%;
+  padding: var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--elev-3);
+}
+.rewind-sheet__head,
+.rewind-sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.rewind-sheet__foot {
+  justify-content: flex-end;
+}
+.rewind-sheet__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+}
+.rewind-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-height: 0;
+  overflow-y: auto;
+}
+.rewind-sheet__heading {
+  margin: 0 0 var(--s-1);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.rewind-sheet__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+.rewind-sheet__list li,
+.rewind-sheet__tick {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.rewind-sheet__tick span {
+  min-width: 0;
+}
+.rewind-sheet__group--cannot li > i {
+  color: var(--danger-ink);
+}
+.rewind-sheet__done,
+.rewind-sheet__failed,
+.rewind-sheet__hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+.rewind-sheet__hint {
+  color: var(--text-2);
+}
+.rewind-sheet__failed {
+  color: var(--danger-ink);
+}
+
+.log-details__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { t } from '../../../shared/i18n'
 import type { Memory, MemoryKind, Phrase, Slip } from '../../../shared/types'
 import { Icon } from '../components/Icon'
+import { Why } from '../components/Why'
+import { RewindSheet } from '../components/RewindSheet'
 import { Phrasebook } from './Phrasebook'
 import { m } from 'motion/react'
 import { glide, T } from '../lib/motion'
@@ -36,6 +38,8 @@ function Source({ memory: m, onOpenChat }: { memory: Memory; onOpenChat: () => v
 function Row({ memory: m, onChange, onOpenChat }: { memory: Memory; onChange: (list: Memory[]) => void; onOpenChat: () => void }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(m.text)
+  const [why, setWhy] = useState(false)
+  const [rewinding, setRewinding] = useState(false)
   const paused = m.status === 'paused'
 
   const save = async () => {
@@ -45,7 +49,7 @@ function Row({ memory: m, onChange, onOpenChat }: { memory: Memory; onChange: (l
   }
 
   return (
-    <li className={`memory${paused ? ' memory--paused' : ''}`}>
+    <li className={`memory${paused ? ' memory--paused' : ''}${why ? ' memory--why' : ''}`}>
       <div className="memory__body">
         {editing ? (
           <input
@@ -71,6 +75,9 @@ function Row({ memory: m, onChange, onOpenChat }: { memory: Memory; onChange: (l
         <Source memory={m} onOpenChat={onOpenChat} />
       </div>
       <div className="memory__actions">
+        <button className="icon-btn icon-btn--sm" title={t('Why Otty knows this')} aria-label={t('Why Otty knows this')} aria-expanded={why} onClick={() => setWhy(!why)}>
+          <Icon name="interrogation" />
+        </button>
         <button className="icon-btn icon-btn--sm" title="Edit" onClick={() => setEditing(true)}>
           <Icon name="pencil" />
         </button>
@@ -85,6 +92,24 @@ function Row({ memory: m, onChange, onOpenChat }: { memory: Memory; onChange: (l
           <Icon name="trash" />
         </button>
       </div>
+      {why && (
+        <div className="memory__why why-inline">
+          <Why kind="memory" id={String(m.id)} onOpenChat={onOpenChat} />
+          <button className="btn btn--quiet btn--small" onClick={() => setRewinding(true)}>
+            {t('Remove it and what rests on it')}
+          </button>
+        </div>
+      )}
+      {rewinding && (
+        <RewindSheet
+          kind="memory"
+          id={String(m.id)}
+          onClose={(changed) => {
+            setRewinding(false)
+            if (changed) void window.otty.listMemories().then(onChange)
+          }}
+        />
+      )}
     </li>
   )
 }

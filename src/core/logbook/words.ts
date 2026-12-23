@@ -151,6 +151,7 @@ const MEMORY_TOOLS = new Set(['remember', 'forget'])
 export const isNote = (r: ActionRow): boolean => MEMORY_TOOLS.has(r.tool)
 
 export function changeGlyph(r: ActionRow): string {
+  if (r.tool === 'rewind') return 'time-past'
   if (isNote(r)) return 'notebook'
   if (r.tool === 'create_reminder') return 'alarm-clock'
   if (r.tool === 'start_job' || r.tool === 'schedule_job') return 'lookup'
@@ -170,6 +171,7 @@ export function changeState(r: ActionRow): string {
 
 export function changeWhy(r: ActionRow, chat?: string): string {
   const where = chat ? ` in “${chat}”` : ''
+  if (r.tool === 'rewind') return t('You pressed Rewind.')
   if (isNote(r)) return `Otty kept this from what you said${where}. It never keeps what only a page or a file said.`
   if (r.tool.startsWith('step:')) return `You pressed a step’s button${where}.`
   return `You said yes on a card${where}.`
