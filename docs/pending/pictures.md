@@ -9,7 +9,7 @@
 1165. With a model on this Mac, ask for a picture → it says nothing goes online, and nothing is sent
 
 ## CLAUDE.md
-- Pictures and pages (D-120): a ` ```page ` block is cleaned by `draw/pageSanitize.ts` (allowlist, `cleanPageCss` in `shared/page.ts`; its hostile table comes first when anything loosens) and drawn only by main's hidden window through the DevTools protocol, never in a window's DOM. `make_picture` (`core/chat/picture.ts`, `core/images/`) goes through `send`, can change only pictures Otty made in that chat, and keeps them encrypted (with a key made from the database’s) in `pictures/<chat>/` (memory only with chats off or no Keychain); they go with the chat, and a kept one is copied into its Pebble. A custom picture address has its own key, pinned to its host.
+- Pictures and pages (D-120): a ` ```page ` block is cleaned by `draw/pageSanitize.ts` (allowlist, `cleanPageCss` in `shared/page.ts`; its hostile table comes first when anything loosens) and drawn only by main's hidden window through the DevTools protocol, never in a window's DOM. `make_picture` (`core/chat/picture.ts`, `core/images/`) goes through `send`, can change only pictures Otty made in that chat, and keeps them encrypted (with a key made from the database’s) in the `pictures` folder, one folder per chat (memory only with chats off or no Keychain); they go with the chat, and a kept one is copied into its Pebble. A custom picture address has its own key, pinned to its host.
 
 ## Requirements
 - New: picture making is off until the user picks a service; the description is all that is sent, and attached photos are never sent for editing.

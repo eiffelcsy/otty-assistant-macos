@@ -10,7 +10,7 @@
 
 ## CLAUDE.md
 
-- Sealed code (D-119, `src/core/sandbox/`): QuickJS is bundled only into `sandboxWorker.js` (a utility process, `main/sandboxOnMac.ts`); brain code imports `host.ts` (`runSealed`, `createSealed`), never `engine.ts`, which would pull QuickJS into main. Each run gets a new WebAssembly module, the only globals are `GLOBALS` plus `input` and `print` (`host`, `exports` in an instance), and host functions are the only way out, with plain JSON both ways. QuickJS’s own memory limit doesn’t count in WebAssembly, so the cap is the module’s maximum memory. Some native loops never check the time, so the parent’s kill is part of the limit, not a spare. `run_data` reads only this chat’s tables and is offered only once there is one; a new way out needs attack tests first.
+- Sealed code (D-119, `src/core/sandbox/`): QuickJS is bundled only into the `sandboxWorker` entry (a utility process, `main/sandboxOnMac.ts`); brain code imports `host.ts` (`runSealed`, `createSealed`), never `engine.ts`, which would pull QuickJS into main. Each run gets a new WebAssembly module, the only globals are `GLOBALS` plus `input` and `print` (`host`, `exports` in an instance), and host functions are the only way out, with plain JSON both ways. QuickJS’s own memory limit doesn’t count in WebAssembly, so the cap is the module’s maximum memory. Some native loops never check the time, so the parent’s kill is part of the limit, not a spare. `run_data` reads only this chat’s tables and is offered only once there is one; a new way out needs attack tests first.
 
 ## Requirements
 
