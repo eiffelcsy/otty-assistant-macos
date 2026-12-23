@@ -46,9 +46,11 @@ test('playing it: Guide me, and one press for one control; a changed one isn’t
   await otty.mac({ hands: [found('Share'), '', '{"state":"done"}', found('Export a Copy'), '', '{"state":"timeout"}'] })
   await panel.getByRole('button', { name: 'Guide me' }).click()
   await expect(panel.getByRole('checkbox', { name: 'Step 2: done' })).toBeVisible()
-  await panel.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(panel.getByText('Otty is guiding you. You do the steps.')).toHaveCount(0)
 
-  await otty.mac({ hands: [found('Export a Copy'), '{"pressed":true}', found('Save'), '{"pressed":false,"why":"changed"}'] })
+  // Show me also waits for the user to use the control, which is the answer in between.
+  const waited = '{"state":"timeout"}'
+  await otty.mac({ hands: [found('Export a Copy'), waited, '{"pressed":true}', found('Save'), waited, '{"pressed":false,"why":"changed"}'] })
   const before = (await calls(otty)).filter((c) => c.detail[0] === 'press').length
   await panel.getByRole('button', { name: 'Do the next step' }).click()
   await expect(panel.getByRole('checkbox', { name: 'Step 3: done' })).toBeVisible()
