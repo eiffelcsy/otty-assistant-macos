@@ -3,7 +3,9 @@ import { LANGUAGE_SHORT } from '../../../shared/languages'
 import { looksLikeCode } from '../../../shared/code'
 import { isMostlyHan, isShortPhrase } from '../../../shared/script'
 import { tilesFor, type MyTile } from '../../../shared/tiles'
+import { t } from '../../../shared/i18n'
 import { Icon } from './Icon'
+import { ToneMenu } from './ToneMenu'
 
 export interface ActionItem {
   /** A built-in action. The user's own tiles (D-56) have none: they send `prompt` as if typed. */
@@ -12,6 +14,8 @@ export interface ActionItem {
   label: string
   icon: string
   prompt?: string
+  /** Opens the tones instead of asking. */
+  tones?: true
 }
 
 /** The user's tiles that fit this tray, after the built-in ones. */
@@ -50,6 +54,7 @@ export function actionsFor(ctx: ScreenContext, home: HomeLanguage | null, app?: 
     ...(short ? [] : [{ action: 'summarize' as const, label: 'Summarize', icon: 'list' }]),
     { action: 'translate', label: `Translate to ${translateTo}`, icon: 'language' },
     ...(short ? [] : [{ action: 'proofread' as const, label: 'Check my writing', icon: 'pencil' }]),
+    ...(short ? [] : [{ label: t('Change how it sounds'), icon: 'text-check', tones: true as const }]),
     ...(short ? [] : [{ action: 'next-step' as const, label: 'What should I do?', icon: 'interrogation' }])
   ]
 }
@@ -103,13 +108,29 @@ export function QuickActions({
 }) {
   return (
     <div className="quick-actions">
-      {items.map((a, i) => (
+      {items.map((a, i) =>
+        a.tones ? (
+          <ToneMenu
+            key="tones"
+            onPick={(action, label) => onPick({ action, label, icon: a.icon })}
+            trigger={{
+              className: 'action',
+              content: (
+                <>
+                  <Icon name={a.icon} />
+                  <span className="action__label">{a.label}</span>
+                </>
+              )
+            }}
+          />
+        ) : (
         <button key={a.action ?? `my-${a.label}`} className={`action${i === 0 ? ' action--default' : ''}`} disabled={disabled} onClick={() => onPick(a)}>
           <Icon name={a.icon} />
           <span className="action__label">{a.label}</span>
           {i === 0 && <kbd className="action__key">↵</kbd>}
         </button>
-      ))}
+        )
+      )}
     </div>
   )
 }

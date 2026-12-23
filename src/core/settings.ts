@@ -109,7 +109,8 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   deadlineNudge: null,
   languageSwitch: null,
   myTiles: [],
-  homeWidgets: [...HOME_WIDGETS]
+  // The phrasebook's widget turns on when the first word is saved.
+  homeWidgets: HOME_WIDGETS.filter((w) => w !== 'phrases')
 }
 
 let cache: StoredSettings | null = null

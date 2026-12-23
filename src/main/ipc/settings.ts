@@ -14,6 +14,7 @@ import { getPermissions, openPermissionSettings } from '../permissions'
 import { chatStore } from '../../core/store'
 import { retentionCutoff } from '../../core/store/retention'
 import { memoryStore } from '../../core/memory'
+import { phraseStore } from '../../core/phrases'
 import { handle, SETTABLE } from './check'
 
 /** The build's feedback address (D-79). Unset means the sheet offers Copy it. */
@@ -57,7 +58,7 @@ export function registerSettings(): void {
       const cutoff = retentionCutoff(keep)
       return cutoff === null ? 0 : chats.filter((c) => c.updatedAt < cutoff).length
     }
-    return { chats: chats.length, olderThan: { '30d': older('30d'), '1y': older('1y'), forever: 0 }, notes: memoryStore().list().length, pebbles: pebbles().count() }
+    return { chats: chats.length, olderThan: { '30d': older('30d'), '1y': older('1y'), forever: 0 }, notes: memoryStore().list().length, pebbles: pebbles().count(), phrases: phraseStore().all().length }
   })
   handle('settings:test', () => testConnection())
   handle('permissions:get', () => getPermissions())

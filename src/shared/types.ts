@@ -194,6 +194,12 @@ export type QuickAction =
   | 'read-text'
   | 'read-page'
   | 'proofread'
+  /** Change how writing sounds. */
+  | 'tone-shorter'
+  | 'tone-warmer'
+  | 'tone-firmer'
+  | 'tone-formal'
+  | 'tone-plain'
   /** "Explain the working" on an instant answer. */
   | 'working'
   | 'explain-home'
@@ -374,6 +380,8 @@ export interface SettingsCounts {
   notes: number
   /** D-77: Pebbles in the Pouch. */
   pebbles: number
+  /** Words in the phrasebook. */
+  phrases: number
 }
 
 /** A setting Settings saves on its own as it changes (`SETTABLE` in main checks each). */
@@ -440,6 +448,8 @@ export type ChatMessage =
       files?: FileAttachment[]
       /** When it was sent (ms since epoch). Absent in chats saved before 0.4. */
       at?: number
+      /** A proofread, the only kind of answer whose fixes count as mistakes. */
+      action?: 'proofread'
       /** Keys or passwords in the typed words or highlighted text, hidden before anything was sent or saved (D-32). */
       hidden?: number
     }
@@ -448,6 +458,8 @@ export type ChatMessage =
       role: 'assistant'
       text: string
       tools: ToolChipInfo[]
+      /** Its fixes are already counted, so copying twice doesn't count them twice. */
+      learned?: boolean
       error?: string
       /** What kind of failure, so its card offers the one button that helps (D-62). */
       errorKind?: ErrorKind
@@ -1123,6 +1135,16 @@ export interface OttyApi {
   noteJob(id: string, text: string): Promise<boolean>
   /** Home's page, every word from main (D-66). */
   home(): Promise<HomePage>
+  /** The fixed text of a proofread was copied; `kept` are the changes left as they were. */
+  learnSlips(answerId: string, kept: number[]): Promise<void>
+  /** Fixes made more than once. */
+  listSlips(): Promise<Slip[]>
+  removeSlip(id: number): Promise<Slip[]>
+  listPhrases(): Promise<Phrase[]>
+  /** Main takes the meaning and example from what it showed, never from the window. */
+  savePhrase(term: string, lang: AnswerLanguage): Promise<Phrase[]>
+  removePhrase(id: string): Promise<Phrase[]>
+  answerPhrase(id: string, answer: PracticeAnswer): Promise<Phrase[]>
   /** What Try again or Edit on the latest turn would undo (D-36). Null when it isn't the latest turn. */
   rewindPlan(messageId: string): Promise<RewindPlan | null>
   /** Takes the latest turn back, undoing the ticked items. `retry` asks again; `edit` returns the question. */
@@ -1248,4 +1270,34 @@ export interface OttyApi {
   sayAnswer(index: number | null): Promise<void>
   /** The box's height, so the window fits its words. */
   sayHeight(height: number): void
+}
+
+/** A word or phrase saved to practise. */
+export interface Phrase {
+  id: string
+  term: string
+  lang: AnswerLanguage
+  meaning: string
+  example: string
+  /** The app it came from, '' when unknown. */
+  source: string
+  dueAt: number
+  /** Days until the next practice after the last answer; 0 before the first. */
+  days: number
+  ease: number
+  seen: number
+  knew: number
+  createdAt: number
+}
+
+export type PracticeAnswer = 'again' | 'good' | 'easy'
+
+/** A fix made to the user's writing more than once: the words only, never the sentence. */
+export interface Slip {
+  id: number
+  lang: string
+  was: string
+  now: string
+  kind: string
+  count: number
 }

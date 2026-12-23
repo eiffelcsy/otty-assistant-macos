@@ -4685,6 +4685,7 @@ html[data-view='quick'] body {
   padding: 0 var(--s-0);
 }
 .quick__key {
+  white-space: nowrap;
   border: none;
   background: none;
   display: inline-flex;

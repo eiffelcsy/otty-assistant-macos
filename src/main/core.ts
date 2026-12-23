@@ -33,6 +33,7 @@ import { needsYouEntries } from '../core/logbook'
 import { localDay } from '../shared/morning'
 import type { LogSources } from '../core/logbook'
 import type { HomeSources } from '../core/home'
+import type { HomeWidget } from '../shared/homeWidgets'
 import type { CalendarItem } from '../shared/types'
 import { serviceAt, serviceById } from '../shared/services'
 import { sayLineNow, shownWindows } from './windows'
@@ -208,6 +209,12 @@ export async function logbookSources(): Promise<LogSources> {
     chats,
     cards: chat.asking()
   }
+}
+
+/** Home's widgets changed by Otty itself (the first saved word turns the phrasebook's on). */
+export function setHomeWidgets(homeWidgets: HomeWidget[]): void {
+  settings.update({ homeWidgets })
+  tellSettings(settings.getPublic())
 }
 
 /** Something Otty is doing changed. `news` means there's something for the user to see. */

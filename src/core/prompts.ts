@@ -118,6 +118,13 @@ Question: ${question.slice(0, 500)}
 Answer: ${answer.slice(0, 500)}`
 }
 
+function tonePrompt(tone: string, language: AnswerLanguage): string {
+  return `Change how my writing sounds: make it ${tone}. Reply in this shape:
+1. The whole text, rewritten, in a code block that starts with \`\`\`fixed. Change only what the new tone needs. Keep my meaning, names and line breaks. Keep it in the language I wrote it in, and never translate it. Chinese stays written Chinese (書面語), in the same characters.
+2. Then a code block that starts with \`\`\`why, with one line per change, exactly like this: “old words” → “new words”: reason. Copy the old and new words exactly as they appear. Write the reasons in ${LANGUAGE_NAMES[language]}, short and plain.
+Say nothing else. If it already sounds that way, leave out both blocks and say so.`
+}
+
 /** The prompt a quick action sends in place of its chip label. `language` is the answer's resolved language. */
 export function actionPrompt(action: QuickAction, language: AnswerLanguage, home: HomeLanguage | null): string {
   switch (action) {
@@ -153,6 +160,16 @@ export function actionPrompt(action: QuickAction, language: AnswerLanguage, home
 1. The whole text, corrected, in a code block that starts with \`\`\`fixed. Fix mistakes in spelling, grammar and word choice, and change as little as you can. Keep my meaning, my voice and my line breaks. Keep it in the language I wrote it in, and never translate it.
 2. Then one short bullet for each fix, saying what changed and why in plain words.
 If nothing needs fixing, leave out the block and just say it reads well. If I later ask for this in another language, translate the bullets only and keep the block exactly as it is.`
+    case 'tone-shorter':
+      return tonePrompt('shorter, keeping every point that matters', language)
+    case 'tone-warmer':
+      return tonePrompt('warmer and friendlier, without gushing', language)
+    case 'tone-firmer':
+      return tonePrompt('firmer and more direct, while staying polite', language)
+    case 'tone-formal':
+      return tonePrompt('more formal', language)
+    case 'tone-plain':
+      return tonePrompt('plainer, in short everyday words', language)
     case 'working':
       return 'Explain the working for that, step by step.'
     case 'read-page':

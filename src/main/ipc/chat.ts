@@ -5,6 +5,8 @@ import { explainTerm } from '../../core/chat/background'
 import { hiddenLines } from '../../core/hiddenLines'
 import { memoryStore } from '../../core/memory'
 import { isSecret } from '../../core/memory/guard'
+import { phraseStore } from '../../core/phrases'
+import { slipStore } from '../../core/slips'
 import { chat, deleteChat, forgetAllChats, keepPebble, pebbles, resetChat, stuckOnStep } from '../core'
 import { chatReady } from '../controls'
 import { getPanel, getQuick, showPanelByBubble } from '../windows'
@@ -65,7 +67,12 @@ export function registerChat(): void {
     memoryStore().remove(id)
     return memoryStore().list()
   })
-  handle('memory:clear', () => memoryStore().clear())
+  // "Forget everything" covers what else Otty keeps about the user's words.
+  handle('memory:clear', () => {
+    memoryStore().clear()
+    slipStore().clear()
+    phraseStore().clear()
+  })
   handle('memory:undo', (_e, answerId: string, memoryId: number) => chat.undoMemory(answerId, memoryId))
   handle('memory:open', () => {
     getQuick()?.hide()

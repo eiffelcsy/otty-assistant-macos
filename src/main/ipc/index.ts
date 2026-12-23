@@ -5,6 +5,7 @@ import { registerPouch } from './pouch'
 import { registerConnections } from './connections'
 import { registerSettings } from './settings'
 import { registerWindows } from './windows'
+import { registerWriting } from './writing'
 
 /** Every channel, each checked against `CHANNELS` in `check.ts` before its handler runs (D-44). */
 export function registerIpc(): void {
@@ -14,5 +15,6 @@ export function registerIpc(): void {
   registerConnections()
   registerCalendar()
   registerPouch()
+  registerWriting()
   registerWindows()
 }

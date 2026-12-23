@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
 import type { CalendarItem, HomeNeed, HomePage, LogControl, Words } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
 import { flipWidget, HOME_WIDGETS, WIDGET_NAMES, type HomeWidget } from '../../../shared/homeWidgets'
 import type { MyTile } from '../../../shared/tiles'
 import { MenuButton } from '../components/MenuButton'
@@ -215,6 +216,27 @@ function CalendarWidget({ onOpen }: { onOpen: () => void }) {
   )
 }
 
+/** Words due to practise (ROADMAP 5.6): one line, and nothing at all when none are. */
+function PhrasesWidget({ onPractise }: { onPractise: () => void }) {
+  const [due, setDue] = useState(0)
+  useEffect(() => {
+    void window.otty.listPhrases().then((all) => setDue(all.filter((p) => p.dueAt <= Date.now()).length), () => {})
+  }, [])
+  if (!due) return null
+  return (
+    <Block label={t('Phrasebook')} glyph="bookmark" order={4}>
+      <ul className="home-after">
+        <li>
+          <button className="home-after__row" onClick={onPractise}>
+            <Icon name="arrow-small-right" />
+            <span className="home-after__title">{due === 1 ? t('1 word to practise') : t('{n} words to practise', { n: due })}</span>
+          </button>
+        </li>
+      </ul>
+    </Block>
+  )
+}
+
 /** The user's own tiles that need no capture (D-86): one tap starts a new chat with the tile's question. */
 function TilesWidget({ tiles, onAsk, onMake }: { tiles: MyTile[]; onAsk: (text: string) => void; onMake: () => void }) {
   const mine = tiles.filter((t) => t.when === 'any')
@@ -256,12 +278,13 @@ export interface HomeProps {
   onAsk: (text: string) => void
   onOpenCalendar: () => void
   onMakeTile: () => void
+  onPractise: () => void
 }
 
 /** The last page shown, so Home opens on it instead of an empty frame while the next one loads (Spec 09). */
 let lastPage: HomePage | null = null
 
-export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onMakeTile }: HomeProps) {
+export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onMakeTile, onPractise }: HomeProps) {
   const on = (w: HomeWidget) => widgets.includes(w)
   const [page, setPage] = useState<HomePage | null>(lastPage)
   // Spec 09: taking over from the empty chat, what mounts with Home skips its arrival; anything that appears later arrives.
@@ -332,6 +355,7 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
             <div className="home__side">
               <AnimatePresence initial={!calm}>
                 {on('after') && page.after.total > 0 && <After key="after" page={page} onOpenEntry={onOpenEntry} onOpenComingUp={() => onOpenLogbook('next')} />}
+                {on('phrases') && <PhrasesWidget key="phrases" onPractise={onPractise} />}
                 {on('tiles') && <TilesWidget key="tiles" tiles={tiles} onAsk={onAsk} onMake={onMakeTile} />}
               </AnimatePresence>
               <m.section layout="position" {...arrive(4, calm)} className="home-left" aria-label="What left your Mac">
@@ -366,7 +390,7 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
               HOME_WIDGETS.map((w) => (
                 <button key={w} className="menu__item home-custom__item" role="menuitemcheckbox" aria-checked={on(w)} onClick={() => onWidgets(flipWidget(widgets, w))}>
                   <Icon name={on(w) ? 'check' : 'minus-small'} />
-                  {WIDGET_NAMES[w]}
+                  {w === 'phrases' ? t('Phrasebook') : WIDGET_NAMES[w]}
                 </button>
               ))
             }

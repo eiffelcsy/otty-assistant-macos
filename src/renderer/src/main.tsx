@@ -11,10 +11,8 @@ import { installTooltips } from './lib/tooltips'
 import { MotionRoot } from './lib/motion'
 import { coveGlass, coveTime, untilNextCove } from './lib/cove'
 import './styles.css'
+import './styles/all'
 import { setUiLanguage } from '../../shared/i18n'
-
-// The shared look is styles.css; a feature's own rules are in a file of its own under styles/.
-import.meta.glob('./styles/*.css', { eager: true })
 
 const view = new URLSearchParams(location.search).get('view') ?? 'panel'
 document.documentElement.dataset.view = view
