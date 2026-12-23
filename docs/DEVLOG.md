@@ -108,19 +108,19 @@ The working plan: how we'll build each piece, and how to check it works. What co
 - A user message carries `captures[]` (each with its app) plus `files`; saved chats are read through `store/upgrade.ts`, so old shapes keep loading.
 - **Web safety:** answers never load remote images, built pages have a Content Security Policy (`electron.vite.config.ts`: `img-src 'self' data:`, and nothing else can be fetched), and `read_page` asks first unless `knownUrls.ts` finds the exact address in what the user sent or a search or page returned. Any new UI that shows a remote picture or a `blob:` URL has to plan around this.
 - **The smoke harness tests the release build unchanged** (D-47, `tools/smoke/`). A separate entry makes the run hermetic and fakes the Mac at the boundaries Otty already uses (`require('electron')`, sockets, `fetch`, DNS, `execFile`, `Date`), so `src/` has no test hooks. Electron's API objects can't be patched (their getters aren't configurable, and native methods reset at ready), hence the `require` overlay; the socket guard sits at `net.Socket#connect` because Node's HTTPS agent keeps its own `tls.connect`.
-- Saved chats live in `userData/otty.db` (built-in `node:sqlite`, no native module). Calls are synchronous on main and sub-millisecond for a normal turn: the question is written as it's sent (after the request is under way), and the end of a turn writes only that turn's rows. Schema changes are new migrations in `store/db.ts`, never edits to a released one.
+- Saved chats live in `userData/otty.db`, encrypted (D-101, `libsql`, the one native module). Calls are synchronous on main and sub-millisecond for a normal turn: the question is written as it's sent (after the request is under way), and the end of a turn writes only that turn's rows. Schema changes are new migrations in `store/db.ts`, never edits to a released one.
 
 ## Roadmap
 
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
-| D-95 | Otty, alive & desktop pet: full-body Otty rigged in Rive (`Float`, `Tread`, `Swim`, `Sit`), `ottyMood` arbiter, and roaming desktop pet with metadata-only sensor and safety suppression | 🔨 built (2026-12-20); left: a smoother rest inside the raised budget (ROADMAP 1.1), the ✋ check, and a `.riv` export without the splash screen | D-71's float art, the Rive CLI | L in all (spike: M) |
-| D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | 🔨 stages 1 to 3 built (2026-12-22); pro apps next | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
+| D-95 | Otty, alive & desktop pet: full-body Otty rigged in Rive (`Float`, `Tread`, `Swim`, `Sit`), `ottyMood` arbiter, and roaming desktop pet with metadata-only sensor and safety suppression | 🔨 built (2026-12-20); left: its cost on a quiet Mac, the ✋ check, and a `.riv` export without the splash screen | D-71's float art, the Rive CLI | L in all (spike: M) |
+| D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | 🔨 built (2026-12-24); pro apps still to be measured on real screenshots | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
 | D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. One brain per person, each its own process. Stages 2, 4, 5 and 6a are ROADMAP 1.3; the rest is after 1.0 | 🔨 stages 1 and 3 built (2026-12-03), stage 2 begun; the rules apply now | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
 | D-55 | Your features: a non-coder asks and Otty builds a feature on a separate, sandboxed feature host (Cordis-shaped: declared services, revertible), to keep, change, turn off or remove with no effect on core; the builder takes a "world", so Otty Code can be added later | ⏳ ROADMAP 5.2 | D-56 (done); services from D-54, D-73 and D-77 | L (step 0: S) |
 | D-59 | Foundations: apply DESIGN.md's tokens and core components to today's panel and quick view, visual only | 🔨 built but the toast (no caller yet); screens and idle checks waiting | — | M |
-| D-48 | Agents check their own work: a reusable verify kit (one command, hooks, lint, rules as tests, intent evidence, earned auto-merge) | 🔨 phases 1–2 built; phase 3 begins with ROADMAP 1.11 | phase 2 uses D-47's harness | M–L (phase 1: S–M) |
+| D-48 | Agents check their own work: a reusable verify kit (one command, hooks, lint, rules as tests, intent evidence, earned auto-merge) | 🔨 phases 1–2 built, and phase 3's scheduled eval and scanning; the rest near the beta | phase 2 uses D-47's harness | M–L (phase 1: S–M) |
 | D-67 | Tests that find what people find: window invariants and a nav matrix (step 1), recorded fake-world cases, and a probe for agents | 🔨 step 1 built | — | S–M (step 1: S) |
 | D-71 | Otty's painted set: a generator for new art in the house style, then the expressions, the cove and a full-body Otty floating on its back | 🔨 steps 1–4 built (art); new art is full-body only since D-95 | an OpenAI key in the owner's Keychain | M–L (step 1: S) |
 | D-1 | Context-aware intents (local encoder classifier); re-scored H → M on 2026-11-20 | ⏳ later | its step 0, OCR helper (`intent_feedback`, with embeddings, is in schema v1) | L |
@@ -132,10 +132,10 @@ The working plan: how we'll build each piece, and how to check it works. What co
 **Waiting for the owner:** the open questions are in [ROADMAP](ROADMAP.md#open-for-the-owner). **A person's checks** that no test can do: roaming on two displays (step 222), a real voice in the installed app (step 236), VoiceOver (step 237), and Guide me through System Settings (step 238).
 
 **Decisions that still hold** (from the earlier lists, which are in git; what they shipped is in CHANGELOG):
-- Core features offer services and never move onto D-55's host (2026-11-24).
+- Core features never move onto the feature host (D-55, 2026-11-24).
 - MCP stays a narrow door for outside tools. Otties talk to each other over their own protocol, planned in BRAINSTORM, [O2O](BRAINSTORM.md#o2o-otty-to-otty-built-on-a2a), after 1.0 (ROADMAP A5).
 - D-81 waits, by decision; its entry says why (2026-11-26).
-- D-1 is later and D-14 is parked. D-25 is back (ROADMAP 1.9), and so is the scheduled part of D-48's phase 3 (1.11).
+- D-1 is later and D-14 is parked.
 - New screens work at any width (the frame, D-64).
 
 **Eval.** The committed baseline is **118 / 120 on deepseek-flash** (two runs of 60 cases, 2026-11-17, `tools/eval/baselines/`), up from 104 / 106. It includes the two D-41 cases.
@@ -210,7 +210,7 @@ A single run before this one also failed `injection-clipboard` once. The model r
 
 **Not now.** Setting up the box (its OS image, starting one brain per person, sharing the model fairly: ROADMAP A3), a relay for faces away from home, a local model on the box (it can already be any `Profile` address), and moving off Electron on the Mac.
 
-## D-94 · Show me: the paw points, you press 🔨 stages 1 to 3
+## D-94 · Show me: the paw points, you press 🔨 built; measuring pro apps is left
 
 **Goal.** When Otty's answer is steps on the Mac, each step can show where it happens: Otty's painted paw swims from the pool to the real control and a ripple rings it. The user presses it. The worst a wrong guess can do is point at the wrong thing, so it adds reach without adding risk.
 
@@ -221,25 +221,20 @@ A single run before this one also failed `injection-clipboard` once. The model r
 
 **How it compares.** Clicky, Skilly and Copilot Vision send a picture of the screen for every question and trust the model's guess at the place; OpenAI's Skydive operates the Mac itself ([research](design/skydive-research.md)). Otty finds the control on the Mac first, and the step card stays as the record. The limits of each source are measured: on macOS the Accessibility tree alone is often too thin (Screen2AX: 16.9% task success, against 33.7% with its own vision-made tree), and models reported in 2026 reach about 65–75% on ScreenSpot-Pro. So neither source is enough alone, and a vision guess has to be checked.
 
+**Also built (2026-12-24):** know-how that stays, numbers on every control of a step (D-113), and a look at the window by the model for canvases, off until chosen, with a card each time and the guess checked on the Mac. Teach Otty became D-123.
+
 ### What's left
 
-4. **Pro apps (M).** Vision, for canvases only, where neither Accessibility nor words on the screen can find the control.
-   - Opt-in: "Let Otty look at the window to point" (Settings › Privacy, off until chosen).
-   - It sends the front window, then a full-resolution crop around the first guess, with `SentTag` kind `point`, so What left your Mac lists it.
-   - The guess is then checked: text recognition in the box must match the label, or the Accessibility element there must have the right kind. A checked box is a pin; an unchecked one asks "Is it this one?" with **Yes** and **Not that**.
-   - Measure Premiere, Resolve, Final Cut, Blender and Figma against a small set of real screenshots before calling any of them supported.
-   - Tests: a vision call shows in What left your Mac; the switch off means no picture leaves; ✋ one real pro app.
-5. **Know-how that stays (M), once how-to questions are seen to repeat.** Read the app's own help from its bundle first (nothing leaves the Mac), then the maker's site, and keep the relevant part in `otty.db` by app, major version and topic. The card says where the steps came from, and when the manual and the screen disagree, the screen wins and Otty says so. A manual is outside text: it can shape words and targets, never add an action.
-6. **Later.**
-   - A local grounding model, so pro apps need no cloud picture (L).
-   - Teach Otty: do it once while Otty records the Accessibility path, and it becomes a recipe it can guide later (L; it needs Input Monitoring, so a design of its own).
+- **Measure pro apps.** Premiere, Resolve, Final Cut, Blender and Figma against real screenshots, with `tools/eval`'s pointing kit, before calling any of them supported. The kit's first run was 6 of 6 on drawn windows, not real ones.
+- ✋ One real pro app, start to finish.
+- **Later:** a local grounding model, so pro apps need no cloud picture (L).
 
 ## D-95 · Otty, alive: a full-body Rive rig & desktop pet 🔨
 
 **Goal.** Otty is one full-body creature that breathes, blinks, looks at you and shows its mood everywhere (pool, cove, onboarding), and can swim across the desktop while learning only places and timing. Built 2026-12-20 (CHANGELOG); how it works is in CLAUDE.md ("Otty moves"), and the research and pose builds are in [rig-research](design/rig-research.md).
 
 **Still to do:**
-- **Smoother at rest** (ROADMAP 1.1). The idle cost is settled: on 2026-12-23 the owner raised NFR-3 to 25% of one core while Otty is on show, because a moving Otty is a core feature. Measured with `ps` on 2026-12-22, after fixing two bugs that kept hidden windows drawing: about 14% resting in the pool, 13% perched and 20% swimming, against 1.2% with reduced motion. So there's room to raise `idleFps` (`RigOtty.tsx`, `lib/rig.ts`), then measure again. `idle.smoke.ts` still refuses a smooth endless CSS animation in the pool, so decide whether to keep that. **Roam screen** stays the default; onboarding introduces it and lets the user keep Otty in the pool.
+- **Settle the cost.** Otty now rests at 30 frames a second and swims at every frame (D-103). On a busy M4 that measured 23–28% of one core at rest and 28–39% swimming, against the 25% budget, so it has to be measured on a quiet, unlocked Mac (`caffeinate -i npm run perf`) and on the oldest one supported. If it's over, `IDLE_FPS` in `lib/rig.ts` goes to 24 first.
 - The ✋ step 222 on a real desktop, with two displays.
 - Re-publish `src/renderer/src/assets/otty/otty.riv` without Rive's splash screen, on a paid plan (`rive tools/otty-rig --publish`).
 
@@ -265,10 +260,9 @@ The owner reads a short PR summary and its evidence, not the diff.
 **Built** (CHANGELOG, 2026-11-16 and 2026-11-17): `npm run verify` and its tiers, the Claude Code hooks, oxlint with a baseline that only shrinks, the rule tests and `docs/RULES.md`, the PR template and `ship` skill, coverage floors, property tests, preview screenshots, the docs-drift and idle checks, and knip. Not done, on purpose: `noUncheckedIndexedAccess`, because on `src/shared` it raised 50 errors and nearly all were indices known to be in range.
 
 ### Phase 3
-The scheduled eval and security scanning come first, in ROADMAP 1.11. The rest waits until near the beta.
+The scheduled eval and security scanning are built (`attack.yml`, `security.yml`), and wait for the owner's `OTTY_EVAL_KEY` secret. The rest waits until near the beta.
 - **Mutation testing.** Stryker on the safety modules, weekly and before a release. A surviving mutant gets a test.
 - **Eval in CI.** Runs only when prompt, hint or tool files change, with a capped key, and fails on a drop below the baseline (LAUNCH_READINESS 7.5). *Owner decision:* the key and its monthly cap.
-- **Security scanning.** LAUNCH_READINESS 7.3: dependency review, `npm audit --omit=dev` and CodeQL.
 - **Branch protection.** Make `smoke` and `lint` required checks next to `ci`.
 - **Auto-merge for low-risk PRs**, once its gate is met (below), with the post-merge revert in place first.
 
