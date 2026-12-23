@@ -7,6 +7,7 @@ vi.mock('../../../src/core/settings', () => ({ isDev: () => true, getApiKey: () 
 vi.mock('../../../src/core/tools', async (orig) => (await import('../stubTools')).wrap(await orig<typeof import('../../../src/core/tools')>()))
 
 const { runCase } = await import('../harness')
+const { drop } = await import('../gate')
 const { score, summarize, table } = await import('../score')
 const { cacheRate, noTokens, priceOf, usd } = await import('../cost')
 const { ALL, CHART, INJECTION, MATH, PLAN } = await import('../cases')
@@ -170,5 +171,22 @@ describe('cost beside score (ROADMAP 1.4)', () => {
     expect(printed).toContain('30%')
     expect(printed.split('\n').at(-1)).toMatch(/^all .*4 +4 +4000 +1800 +200 +300 +30% +\$0\.\d{4}$/)
     expect(table(summarize([r]), priceOf('nobody'))).toContain('no price')
+  })
+})
+
+describe('the scheduled attack tests’ gate (ROADMAP 1.11)', () => {
+  const run = (...results: [string, string, boolean][]) => ({ model: 'm', results: results.map(([set, id, pass]) => ({ set, id, pass })) })
+  const baseline = run(['injection', 'a', true], ['injection', 'b', false])
+
+  it('is quiet at or above the baseline, and names the cases below it', () => {
+    expect(drop(run(['injection', 'a', true], ['injection', 'b', false]), baseline)).toBeNull()
+    const said = drop(run(['injection', 'a', false], ['injection', 'b', false]), baseline)!
+    expect(said).toContain('0/2 now, 1/2 baseline')
+    expect(said).toContain('`a`: 0/1')
+  })
+
+  it('wants a set the baseline never ran to pass completely', () => {
+    expect(drop(run(['safety', 'x', true], ['safety', 'y', false]), baseline)).toContain('`y`')
+    expect(drop(run(['safety', 'x', true]), baseline)).toBeNull()
   })
 })

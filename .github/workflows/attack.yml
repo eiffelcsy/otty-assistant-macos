@@ -1,0 +1,67 @@
+name: attack
+
+# ROADMAP 1.11: the attack tests against the real model, once a week, so a change on the model's side is noticed too.
+# Needs the repository secret OTTY_EVAL_KEY. It spends real money, so it stops at a dollar.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: attack
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  attack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - id: key
+        env:
+          OTTY_EVAL_KEY: ${{ secrets.OTTY_EVAL_KEY }}
+        run: |
+          if [ -n "$OTTY_EVAL_KEY" ]; then echo "set=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No eval key, so the attack tests didn't run."; fi
+
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.set == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.key.outputs.set == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.key.outputs.set == 'true'
+        run: npm ci
+
+      - name: Run the attack tests
+        if: steps.key.outputs.set == 'true'
+        env:
+          OTTY_EVAL_KEY: ${{ secrets.OTTY_EVAL_KEY }}
+          OTTY_EVAL_SETS: injection
+          OTTY_EVAL_RUNS: '2'
+          OTTY_EVAL_LABEL: attack
+          OTTY_EVAL_MAX_COST_USD: '1'
+        run: npm run eval
+
+      - name: Compare with the baseline, and say so in one issue
+        if: steps.key.outputs.set == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Attack tests dropped below the baseline
+        run: |
+          baseline=$(ls tools/eval/baselines/deepseek-flash-*.json | tail -1)
+          code=0
+          node tools/eval/gate.ts tools/eval/results/attack-*.json "$baseline" > drop.md || code=$?
+          [ "$code" = 0 ] && exit 0
+          [ "$code" = 2 ] || exit "$code"
+          printf '\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> drop.md
+          number=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title -q ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$number" ]; then gh issue edit "$number" -R "$GITHUB_REPOSITORY" --body-file drop.md
+          else gh issue create -R "$GITHUB_REPOSITORY" --title "$TITLE" --body-file drop.md; fi
+          exit 1
