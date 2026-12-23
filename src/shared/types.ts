@@ -491,6 +491,8 @@ export interface ToolChipInfo {
   status: 'running' | 'done' | 'denied' | 'error'
   /** What tapping the chip copies. */
   copy?: string
+  /** An earlier chat the answer drew on: tapping the chip opens it at that message (D-112). */
+  open?: { chatId: string; messageId: string }
 }
 
 /** D-101: how a backup or an export went. `null` is the user closing the Mac's panel. Only ids cross, never paths. */
@@ -1202,6 +1204,8 @@ export interface OttyApi {
   listChats(): Promise<ChatSummary[]>
   /** Reopens a chat; `focusMessageId` scrolls to (and briefly highlights) that message. */
   openChat(id: string, focusMessageId?: string): Promise<void>
+  /** Chats close in meaning to the words, for under History's word results (D-112). */
+  searchMeaning(query: string): Promise<ChatSearchHit[]>
   searchChats(q: string): Promise<ChatSearchHit[]>
   deleteChat(id: string): Promise<void>
   clearChats(): Promise<void>

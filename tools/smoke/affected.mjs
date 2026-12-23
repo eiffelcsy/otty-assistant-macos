@@ -60,6 +60,7 @@ export const AREAS = [
   [['src/core/memory/**'], ['memory', 'rewind']],
   [['src/core/slips.ts', 'src/core/phrases.ts', 'src/main/ipc/writing.ts', 'src/renderer/src/panel/Phrasebook.tsx', 'src/shared/reasons.ts'], ['writing', 'proofread', 'memory']],
   [['src/core/providers/**', 'src/shared/services.ts', 'src/renderer/src/components/ConnectionFields.tsx'], ['providers', 'bestModel', 'web', 'language', 'long']],
+  [['src/core/recall/**', 'src/core/tools/recall.ts', 'src/main/meaning.ts', 'tools/otty-meaning/**'], ['recall', 'history']],
   [['src/core/store/**', 'src/shared/match.ts'], ['history', 'privacy', 'find', 'sent', 'data']],
   [['src/core/backup.ts', 'src/core/exportAll.ts', 'src/core/files/zipWrite.ts', 'src/main/ipc/backup.ts', 'src/renderer/src/panel/settings/YourData.tsx'], ['data', 'settings']],
   [['src/main/act/**', 'src/main/macHands.ts', 'src/core/tools/mac.ts', 'src/renderer/src/components/StepCard.tsx'], ['steps', 'showMe', 'basics']],

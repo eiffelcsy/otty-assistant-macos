@@ -35,7 +35,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers) (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|home|home-quiet|home-first|home-morning|home-running|home-paused|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers) (pickup: reading|nowords|failed; viewer: picture|slides|doc; say: say|say-unusual|say-several|say-line|say-pick|say-why)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -730,6 +730,20 @@ const saved = [
   thread('2', '點樣 upgrade 我嘅 plan？', 'Safari', 864e5, sample.slice(2))
 ]
 
+const recalledSample: ChatMessage[] = [
+  { id: 'r1', role: 'user', text: 'What did I decide about the sofa?', captures: [], app: null },
+  {
+    id: 'r2',
+    role: 'assistant',
+    text: 'In “Sofa for the living room” on 12 March, you settled on the grey three-seat linen one, and meant to measure the door first.',
+    tools: [
+      { callId: 'a', label: 'Looked through your chats', icon: 'search', status: 'done' },
+      { callId: 'a-0', label: 'Sofa for the living room · 12 Mar', icon: 'comment', status: 'done', open: { chatId: '1', messageId: 'x' } },
+      { callId: 'a-1', label: 'Moving flat: what to buy, what to sell and who to tell before June · 2 May 2025', icon: 'comment', status: 'done', open: { chatId: '2', messageId: 'y' } }
+    ]
+  }
+]
+
 /** Every window part that listens, as the real preload has it: the chat and the health line both do (D-67 found one lost). */
 const chatCbs = new Set<(e: ChatEvent) => void>()
 const pressed = new Set<string>()
@@ -775,7 +789,7 @@ function fakeAnswer(text: string, captures: Capture[], language: AnswerLanguage 
 const noop = async () => {}
 const trayed = { panel: false, quick: false }
 // A scene's clicks happen once, however often a view subscribes (React's strict mode subscribes twice).
-const once = { tone: false, menu: false }
+const once = { tone: false, menu: false, meaning: false }
 // Main tells every window when settings change (`tellSettings`); the mock does the same so Pause shows its new state.
 const settingsSeen = new Set<(s: typeof settings) => void>()
 // D-118: documents, on the real store, so the page behaves as the app's does.
@@ -909,6 +923,13 @@ const api: OttyApi = {
     if (t) emit({ type: 'load', messages: t.messages, focusMessageId })
   },
   searchChats: async (q) => searchThreads(saved, q),
+  searchMeaning: async () =>
+    scene === 'history-meaning'
+      ? [
+          { chatId: 'm1', title: 'Cheap flights to Japan', updatedAt: Date.now() - 90 * 864e5, snippet: { text: 'Budget airline tickets to Osaka are lowest if you fly midweek and book about two months ahead, outside Golden Week.', ranges: [] } },
+          { chatId: 'm2', title: '沖繩行程：機票、酒店同租車，仲有每日要去邊度玩嘅詳細計劃', app: 'Safari', updatedAt: Date.now() - 400 * 864e5, snippet: { text: '平機票通常喺星期二、三出發最抵。', ranges: [] } }
+        ]
+      : [],
   deleteChat: noop,
   clearChats: noop,
   respondConfirm: noop,
@@ -1109,6 +1130,17 @@ const api: OttyApi = {
       once.menu = true
       setTimeout(() => clickWhenThere('.quick-actions .tone-menu button'), 500)
     }
+    if (scene === 'history-meaning' && !once.meaning) {
+      once.meaning = true
+      setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'f', metaKey: true })), 120)
+      setTimeout(() => {
+        const box = document.querySelector<HTMLInputElement>('input[placeholder="Search your chats"]')
+        if (!box) return
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'plan')
+        box.dispatchEvent(new Event('input', { bubbles: true }))
+      }, 350)
+    }
+    if (scene === 'recalled') setTimeout(() => cb({ type: 'load', messages: recalledSample }), 50)
     if (scene === 'connect-card') setTimeout(() => cb({ type: 'load', messages: connectSample } as unknown as ChatEvent), 50)
     if (['steps', 'steps-show', 'steps-guide', 'steps-snip', 'steps-knowhow'].includes(scene)) setTimeout(() => cb({ type: 'load', messages: stepsSample, ...(scene === 'steps-guide' ? { guiding: stepsSample.at(-1)!.id } : {}) }), 50)
     if (scene === 'math') setTimeout(() => cb({ type: 'load', messages: mathSample }), 50)

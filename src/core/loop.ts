@@ -15,7 +15,7 @@ export type LoopEvent =
   | { type: 'text'; text: string }
   /** The service is searching by itself. `round` tells one search's chip from the next. */
   | { type: 'search'; status: 'running' | 'done'; round: number }
-  | { type: 'tool'; callId: string; label: string; icon: string; status: 'running' | ToolOutcome['status']; copy?: string }
+  | { type: 'tool'; callId: string; label: string; icon: string; status: 'running' | ToolOutcome['status']; copy?: string; open?: { chatId: string; messageId: string } }
   /** A tool ran. `outcome` is the whole result, for anything that needs more than the chip. */
   | { type: 'tool-result'; name: string; outcome: ToolOutcome }
   /** What one request used, for whoever keeps a tally (a job keeps its own). */
@@ -101,6 +101,7 @@ export async function runLoop(o: LoopOptions): Promise<void> {
       const out = await (safety?.changes === 'nothing' ? orAborted(running, o.signal) : running)
       if (o.signal.aborted) throw aborted()
       if (show !== 'never') o.onEvent({ type: 'tool', callId: call.id, label: out.chip?.label ?? label, icon, status: out.status, ...(out.chip?.copy ? { copy: out.chip.copy } : {}) })
+      out.sources?.forEach(({ label, ...open }, i) => o.onEvent({ type: 'tool', callId: `${call.id}-${i}`, label, icon: 'comment', status: 'done', open }))
       if (out.status === 'done' && call.function.name === 'search_web') count('searches')
       if (out.status === 'done' && call.function.name === 'read_page') count('pages')
       // D-54: a connection's result is the user's own data and someone else's words at once.

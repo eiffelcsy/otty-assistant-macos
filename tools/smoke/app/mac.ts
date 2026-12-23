@@ -53,6 +53,24 @@ function bytes(dataUrl: string): Buffer {
   return Buffer.from(dataUrl.replace(/^data:[^,]*,/, ''), 'base64')
 }
 
+/** Words that mean the same share a place in the fake meaning's vector (D-112). */
+const CONCEPTS = [['sofa', 'couch', 'settee'], ['flight', 'airline', 'plane'], ['bread', 'loaf', 'sourdough'], ['insurance']]
+
+/** The fake `otty-meaning`: a line of texts in, a line of vectors out, until Otty quits. */
+function meaningHelper(): ChildProcess {
+  const stdin = new PassThrough()
+  const stdout = new PassThrough()
+  const child = Object.assign(new EventEmitter(), { stdin, stdout })
+  stdin.on('data', (chunk) => {
+    for (const line of String(chunk).split('\n').filter(Boolean)) {
+      const { id, texts } = JSON.parse(line) as { id: number; texts: string[] }
+      const vectors = texts.map((text) => Buffer.from(new Float32Array(CONCEPTS.map((c) => (c.some((w) => text.toLowerCase().includes(w)) ? 1 : 0))).buffer).toString('base64'))
+      stdout.write(`${JSON.stringify({ id, model: 'fake:1', floor: 0.5, vectors })}\n`)
+    }
+  })
+  return child as unknown as ChildProcess
+}
+
 /** The fake text reader, for `spawn`: it takes the picture on stdin and prints the scripted lines. */
 function ocrProcess(): ChildProcess | null {
   if (!mac.ocr) return null
@@ -129,6 +147,7 @@ const momentLine = () => `${JSON.stringify({ t: 'moment', ...mac.moment, shared:
 
 export function macSpawn(file: string): ChildProcess | null {
   if (file.endsWith('/otty-ocr')) return ocrProcess()
+  if (file.endsWith('/otty-meaning')) return meaningHelper()
   if (!file.endsWith('/otty-pet-sensor')) return null
   const stdout = new PassThrough()
   sensors.add(stdout)

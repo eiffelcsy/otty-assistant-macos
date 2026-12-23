@@ -10,6 +10,7 @@ import { planEventTool } from './calendar'
 import { readFileTool } from './files'
 import { delegateTool } from './delegate'
 import { editDocumentTool } from './docs'
+import { recallChatsTool } from './recall'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -48,14 +49,16 @@ export const TOOLS = {
   // D-100: a job's alone, at the end.
   delegate: delegateTool,
   // D-118: Otty docs, at the end.
-  edit_document: editDocumentTool
+  edit_document: editDocumentTool,
+  // D-112: at the end.
+  recall_chats: recallChatsTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))
 
 /** What decides which tools are offered right now. Read per request, so a settings change applies at once. */
 export function currentSetup(files = false): Setup {
-  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), files }
+  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), files, recall: Boolean(getStored().rememberChats) }
 }
 
 /** The tools offered to the model: the allowed ones this setup offers. */

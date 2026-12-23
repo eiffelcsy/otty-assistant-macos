@@ -30,6 +30,7 @@ import { resolveLanguage, turnNote, withNote } from './language'
 import { actionPrompt, systemPrompt, titlePrompt } from './prompts'
 import { termsToWarm } from './explainCache'
 import { MemorySlips, pairsFrom, slipLang, slipNote, type SlipStore } from './slips'
+import type { RecallHit, RecallQuery } from './recall'
 import { currentSetup, text as textArg, toolDefs, type MacHands, type ToolOutcome } from './tools'
 import { CHAT_TOOLS, isLasting, isOutside, type RunTaint } from './toolSafety'
 import { onlyOwnWords } from './ownWords'
@@ -131,6 +132,8 @@ export interface SessionDeps {
   provider(sent: SentTag, opts?: { hard?: boolean }): Provider
   /** What Otty changed (D-46), or null when nothing keeps it. */
   ledger(): Ledger | null
+  /** Looks through earlier chats (D-112). Left out, `recall_chats` can't. */
+  recall?(question: string, q: RecallQuery): Promise<RecallHit[]>
   /** Keeps a message's hidden lines in memory, for "Otty hid 1 key" (D-40). */
   keepHidden(id: string, lines: string[]): void
   /** How this chat's tools reach the Mac: open a page, copy, add a reminder. */
@@ -714,6 +717,7 @@ export class ChatSession {
               this.tell(thread, { type: 'worked', id, worked })
             }
           ),
+          recall: this.deps.recall && ((question, between) => this.deps.recall!(question, { ...between, limit: 6, exclude: thread.id })),
           startJob: (args) => offerJob(offers, thread, answer, args, language),
           scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),

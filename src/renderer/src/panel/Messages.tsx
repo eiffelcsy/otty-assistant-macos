@@ -224,24 +224,31 @@ export function sourceFor(messages: UiMessage[], id: string): string {
   return asked?.role === 'user' ? capturedText(asked.captures) : ''
 }
 
-function ToolChip({ tool: t }: { tool: ToolChipInfo }) {
+function ToolChip({ tool }: { tool: ToolChipInfo }) {
   const [copied, setCopied] = useState(false)
   const words = (
     <>
-      <Icon name={copied ? 'check' : (t.icon ?? 'tools')} />
-      {copied ? 'Copied' : t.label}
-      {t.status === 'running' && '…'}
-      {t.status === 'denied' && ' (skipped)'}
-      {t.status === 'error' && ' (didn’t work)'}
+      <Icon name={copied ? 'check' : (tool.icon ?? 'tools')} />
+      {copied ? 'Copied' : tool.label}
+      {tool.status === 'running' && '…'}
+      {tool.status === 'denied' && ' (skipped)'}
+      {tool.status === 'error' && ' (didn’t work)'}
     </>
   )
-  if (!t.copy) return <span className={`tool-chip tool-chip--${t.status}`}>{words}</span>
+  if (tool.open)
+    return (
+      <button className="tool-chip tool-chip--tap tool-chip--source" title={t('Open that chat')} onClick={() => void window.otty.openChat(tool.open!.chatId, tool.open!.messageId)}>
+        <Icon name={tool.icon ?? 'tools'} />
+        <span>{tool.label}</span>
+      </button>
+    )
+  if (!tool.copy) return <span className={`tool-chip tool-chip--${tool.status}`}>{words}</span>
   return (
     <button
-      className={`tool-chip tool-chip--${t.status} tool-chip--tap`}
+      className={`tool-chip tool-chip--${tool.status} tool-chip--tap`}
       title="Copy the result"
       onClick={() => {
-        void window.otty.copyText(t.copy!)
+        void window.otty.copyText(tool.copy!)
         setCopied(true)
         setTimeout(() => setCopied(false), 1500)
       }}

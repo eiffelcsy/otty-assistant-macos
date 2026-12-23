@@ -1,3 +1,4 @@
+import type { RecallHit } from '../recall'
 import type { PolicyRun } from '../policy'
 import type { UndoKind } from '../ledger'
 import type { ConfirmCard, ConnectionKind, FoundTarget, OcrLine, StepAction, StepApp, StepTarget } from '../../shared/types'
@@ -35,6 +36,8 @@ export interface ToolContext extends PolicyRun {
   readFile?(args: Args): ToolOutcome
   /** Runs code over this chat's tables, sealed off (D-119). Only a chat turn has them. */
   runData?(args: Args): Promise<ToolOutcome>
+  /** Looks through earlier chats (D-112). Only a chat turn can. */
+  recall?(question: string, between: { from?: number; to?: number }): Promise<RecallHit[]>
   /** Asks to start a background job. Only a chat turn can, so a job can never start another. */
   startJob?(args: Args): Promise<ToolOutcome>
   /** D-73: adds an event to Otty's own calendar, after a card. Only a chat turn can. */
@@ -95,6 +98,8 @@ export interface ToolOutcome {
   status: 'done' | 'denied' | 'error'
   /** Replaces the chip's words once the result is known. `copy` is what tapping the chip copies. */
   chip?: { label: string; copy?: string }
+  /** Chats the answer draws on, each shown as a chip that opens it (D-112). */
+  sources?: { chatId: string; messageId: string; label: string }[]
   /** How the change can be taken back: the memory or job it made, and what Undo would say (D-46). */
   undo?: { ref: string; label: string }
 }
@@ -127,6 +132,8 @@ export interface Setup {
   files: boolean
   /** This work may split into parts (D-100). */
   delegate?: boolean
+  /** "Remember my chats" is on, so there are earlier chats to look through. */
+  recall?: boolean
 }
 
 export interface Tool {
