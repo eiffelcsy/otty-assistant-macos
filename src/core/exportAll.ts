@@ -24,7 +24,7 @@ export function fileName(title: string): string {
 }
 
 /** Writes files into `dir`, numbering names that match (as a Mac's disk does, ignoring case). */
-function writer(dir: string): (title: string, ext: string, text: string) => void {
+function writer(dir: string): (title: string, ext: string, text: string | Buffer) => void {
   mkdirSync(dir, { recursive: true })
   const used = new Set<string>()
   return (title, ext, text) => {
@@ -89,7 +89,7 @@ export function icsFile(events: StoredEvent[]): string {
 
 const checklistFile = (code: string) => `${parseChecklist(code)?.steps.map((s) => `- [ ] ${s.text}`).join('\n') ?? ''}\n`
 
-const PEBBLE_EXT = { mermaid: 'mmd', svg: 'svg', slides: 'md', doc: 'md', checklist: 'md' } as const
+const PEBBLE_EXT = { mermaid: 'mmd', svg: 'svg', slides: 'md', doc: 'md', checklist: 'md', page: 'txt', image: 'png' } as const
 
 /** Writes everything into a new folder inside `parent`, and returns it. */
 export async function exportAll(parent: string, now = Date.now()): Promise<string> {
@@ -125,7 +125,12 @@ export async function exportAll(parent: string, now = Date.now()): Promise<strin
   top('calendar', 'ics', icsFile(events))
   top('everything', 'json', JSON.stringify({ chats: chats.map(({ history: _h, ...c }) => c), notes, events, pouch, documents: docs }, null, 2))
   const pouchOut = writer(join(dir, 'pouch'))
-  for (const p of pouch) pouchOut(p.title, PEBBLE_EXT[p.drawing], p.drawing === 'checklist' ? checklistFile(p.code) : p.code)
+  for (const p of pouch) {
+    // A kept picture is its bytes and who made it, as JSON (D-120).
+    const made = p.drawing === 'image' ? /"src":"data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)"/.exec(p.code) : null
+    if (made) pouchOut(p.title, made[1], Buffer.from(made[2], 'base64'))
+    else pouchOut(p.title, PEBBLE_EXT[p.drawing], p.drawing === 'checklist' ? checklistFile(p.code) : p.code)
+  }
   const docOut = writer(join(dir, 'documents'))
   for (const { doc, body } of docs) docOut(doc.title, doc.kind === 'doc' ? 'md' : 'json', body)
   return dir

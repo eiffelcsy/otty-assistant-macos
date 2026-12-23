@@ -1,3 +1,5 @@
+import type { PageSize } from './page'
+import type { MadePicture, PictureData, PictureService } from './pictures'
 import type { UiLanguage, UiLanguageSetting } from './i18n'
 import type { ServiceId } from './services'
 import type { HotkeySetting } from './hotkeys'
@@ -31,12 +33,16 @@ export type DrawingExport =
   | { kind: 'slides'; html: string; name: string }
   /** A look-up's report (D-87): HTML React made from its Markdown, printed by main with no scripts. */
   | { kind: 'doc'; html: string; name: string }
+  /** A poster or one-pager (D-120): the cleaned HTML, drawn by the hidden window at its page's size. */
+  | { kind: 'page'; html: string; size: PageSize; name: string }
+  /** A picture a service made (D-120): the bytes as a data address, and who made it, written into the file. */
+  | { kind: 'image'; src: string; by: string; name: string }
 
 export type DrawingResult = 'copied' | 'saved' | 'cancelled' | 'failed'
 
 /** What the bigger view shows: a picture, or one HTML page per slide with its speaker notes. */
 export type DrawingView =
-  | { kind: 'picture'; dataUrl: string; width: number; height: number; screenshot?: boolean }
+  | { kind: 'picture'; dataUrl: string; width: number; height: number; screenshot?: boolean; made?: boolean }
   | { kind: 'slides'; pages: string[]; notes: string[][]; present?: boolean }
   /** A doc (D-87), shown as Markdown in a reading column. */
   | { kind: 'doc'; title: string; text: string }
@@ -292,6 +298,12 @@ export interface PublicSettings {
   baseUrl: string
   model: string
   thinking: boolean
+  /** D-120: who makes pictures, the model ('' for the service's usual one), and their own address. */
+  picturesService: PictureService
+  picturesModel: string
+  picturesAddress: string
+  /** Whether a picture could be asked for right now. */
+  picturesReady: boolean
   /** For harder work (D-25). Null: everything goes to the usual model. */
   bestModel: BestModel | null
   showBubble: boolean
@@ -398,7 +410,7 @@ export interface UsageReport {
 }
 
 /** Why something left the Mac (D-31). */
-export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning'
+export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning' | 'picture'
 
 /** One row of "What Otty changed" (D-46): a change Otty made, in plain words. */
 /** One row of "What left your Mac". Built in code from what was sent, never the text itself. */
@@ -420,7 +432,7 @@ export interface SentItem {
   group?: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'canOpenAtLogin' | 'keychain'>> {
+export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'canOpenAtLogin' | 'keychain' | 'picturesReady'>> {
   /** A key for the Best model's service, saved with it. */
   bestApiKey?: string
   /** Plaintext key from the settings form; main encrypts it. Empty string clears it. */
@@ -451,6 +463,9 @@ export type SettableKey =
   | 'openAtLogin'
   | 'thinking'
   | 'bestModel'
+  | 'picturesService'
+  | 'picturesModel'
+  | 'picturesAddress'
   | 'shareAppContext'
   | 'pointPicture'
   | 'rememberChats'
@@ -541,6 +556,8 @@ export type ChatMessage =
       steps?: StepCard
       /** Charts drawn from the user's own data, with every number worked out by Otty (D-35). */
       charts?: ChartCard[]
+      /** Pictures a service made for this answer (D-120). */
+      pictures?: MadePicture[]
       /** Code run over the user's tables to work numbers out (D-119), for "How this was worked out". */
       worked?: Worked[]
       /** Looks this answer started or scheduled, so Try again can offer to stop them (D-36). */
@@ -958,6 +975,8 @@ export type ChatEvent =
   | { type: 'doc'; id: string; doc: DocRef }
   /** A chart of the user's data, worked out by Otty (D-35). */
   | { type: 'chart'; id: string; chart: ChartCard }
+  /** A picture was asked for, made, or couldn't be (D-120). Replaces the one with the same id. */
+  | { type: 'picture'; id: string; picture: MadePicture }
   /** Code was run over the user's tables (D-119). */
   | { type: 'worked'; id: string; worked: Worked }
   /** "Don't learn from this chat" changed. */
@@ -1110,10 +1129,10 @@ export interface PouchItem {
   state?: boolean[]
   answerId: string
   index: number
-  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'checklist'
+  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'checklist' | 'page'
   title: string
   /** The fence language and source, drawn by Otty's own renderer. */
-  drawing: 'mermaid' | 'svg' | 'slides' | 'doc' | 'checklist'
+  drawing: 'mermaid' | 'svg' | 'slides' | 'doc' | 'checklist' | 'page' | 'image'
   code: string
   /** Absent when no shelf. */
   shelf?: string
@@ -1328,6 +1347,12 @@ export interface OttyApi {
 
   /** Copy a drawing as a picture, or save it as PNG or PDF (through the Mac's save dialog). */
   exportDrawing(d: DrawingExport, how: 'copy' | 'png' | 'pdf'): Promise<DrawingResult>
+  /** A made picture in the chat on show (D-120), or null when it's gone. */
+  picture(answerId: string, pictureId: string): Promise<PictureData | null>
+  /** Saves the key for whoever makes pictures. */
+  savePictureKey(key: string): Promise<PublicSettings>
+  /** A page drawn in the hidden window, as a PNG, or null when it couldn't be (D-120). */
+  drawPage(html: string, size: PageSize): Promise<{ dataUrl: string; width: number; height: number } | null>
   /** Opens the bigger view: a picture, or slides (full screen when `present`). */
   showDrawing(v: DrawingView): Promise<void>
   /** Keep (or put back) a chart or drawing from an answer in the chat on show, by its place (Pebbles, step 1). */

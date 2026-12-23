@@ -1,11 +1,12 @@
 import { BrowserWindow, Menu, shell } from 'electron'
+import type { PageSize } from '../../shared/page'
 import type { PanelOpenPayload, QuickState } from '../../shared/types'
 import { captureScreenshot, captureSelection, frontmostApp, MAX_TEXT } from '../capture'
 import { askAboutSelection, practiceAsk, setPracticing } from '../captureRoute'
 import { signalOtty } from '../mood'
 import { answerPool, dismissSay, poolOpens, sayFits, sayMenu } from '../notify'
 import { menuTemplate, recallPet } from '../controls'
-import { closeViewer, exportDrawing, showDrawing, viewerContent } from '../draw'
+import { closeViewer, drawPage, exportDrawing, showDrawing, viewerContent } from '../draw'
 import { pendingFiles } from '../files'
 import { copyText } from '../macHands'
 import {
@@ -30,7 +31,9 @@ import {
   webPreferences
 } from '../windows'
 import { glideReady } from '../roomy'
-import { jobs } from '../core'
+import { chat, jobs } from '../core'
+import { savePictureKey } from '../../core/settings'
+import { tellSettings } from '../notify'
 import { handle, on } from './check'
 
 export function registerWindows(): void {
@@ -79,6 +82,14 @@ export function registerWindows(): void {
   handle('pickup:close', () => getPickup()?.close())
 
   handle('drawing:export', (e, d: unknown, how: 'copy' | 'png' | 'pdf') => exportDrawing(d, how, BrowserWindow.fromWebContents(e.sender)))
+  // D-120: a page may name a picture from another answer, so an unknown answer id finds it anywhere in the chat.
+  handle('pictures:get', (_e, answerId: string, pictureId: string) => chat.pictureAt(answerId, pictureId) ?? chat.pictureAnywhere(pictureId))
+  handle('pictures:key', (_e, key: string) => {
+    const next = savePictureKey(key)
+    tellSettings(next)
+    return next
+  })
+  handle('drawing:page', (_e, html: string, size: PageSize) => drawPage(html, size))
   handle('drawing:show', (_e, v: unknown) => showDrawing(v, (win) => load(win, 'viewer'), webPreferences))
   handle('viewer:content', () => viewerContent())
   handle('viewer:close', () => closeViewer())

@@ -26,6 +26,9 @@ import { forgetFiles } from '../core/files/library'
 import { parseChecklist } from '../shared/checklist'
 import { stepCard } from '../core/act/card'
 import { riskyLabel } from '../core/act/risk'
+import type { Pebble } from '../shared/pebbles'
+import { PEBBLE_REF } from '../shared/page'
+import { pictureShelf } from './pictures'
 import { MemoryPebbles, SqlitePebbles, putBack as putBackPebble, undoPutBack as undoPutBackPebble, pouchItems } from '../core/pebbles'
 import { eventStore } from '../core/calendar/hub'
 import { docStore, setDocsListener } from '../core/docs/hub'
@@ -148,10 +151,22 @@ export function keepPebble(answerId: string, index: number, keep: boolean): bool
   const found = chat.pebbleAt(answerId, index)
   if (!found) return false
   if (keep) {
-    pebbles().keep({ ...found.pebble, chatId: found.chatId, answerId, index, kept: Date.now(), chatTitle: found.title, chatAt: found.updatedAt })
+    // What's kept must stand on its own: a picture, and any a page names, go in with it.
+    const pebble = selfContained(found.pebble, answerId)
+    if (!pebble) return false
+    pebbles().keep({ ...pebble, chatId: found.chatId, answerId, index, kept: Date.now(), chatTitle: found.title, chatAt: found.updatedAt })
     signalOtty({ kind: 'pebble-kept' })
   } else pebbles().drop(answerId, index)
   return true
+}
+
+function selfContained(pebble: Pebble, answerId: string): Pebble | null {
+  if (pebble.drawing === 'image') {
+    const data = chat.pictureAt(answerId, pebble.code)
+    return data && { ...pebble, code: JSON.stringify(data) }
+  }
+  if (pebble.drawing !== 'page') return pebble
+  return { ...pebble, code: pebble.code.replace(PEBBLE_REF, (all, id: string) => chat.pictureAnywhere(id)?.src ?? all) }
 }
 
 /** D-77: the Pouch screen's reads and changes. Main looks every item up by its answer and place. */
@@ -442,6 +457,7 @@ export async function forgetAllChats(): Promise<void> {
   forgetHidden()
   forgetFiles()
   forgetReplaced()
+  pictureShelf.clear()
 }
 
 /** One chat deleted: its jobs, its rows in what left the Mac, and the chat itself. */
@@ -454,6 +470,7 @@ export async function deleteChat(id: string): Promise<void> {
   ledger().forgetChat(id)
   runs().costs.forget(runs().log.forgetChat(id))
   pebbles().chatGone(id)
+  pictureShelf.forgetChat(id)
   if (open) forward({ type: 'reset' })
 }
 
@@ -488,6 +505,8 @@ export async function tidyOldChats(): Promise<void> {
     runs().log.prune(cutoff)
     runs().costs.prune(cutoff)
   }
+  // Pictures go with their chats.
+  for (const id of pictureShelf.chats()) if (!(await chatStore().get(id))) pictureShelf.forgetChat(id)
 }
 
 /** Opens the database (and imports any chats.json) off the first click's path, then tidies and carries on. */

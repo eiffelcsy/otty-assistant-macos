@@ -7,6 +7,7 @@ import { MORNING_TIMES } from '../../../../shared/morning'
 import { HOTKEYS, type HotkeySetting } from '../../../../shared/hotkeys'
 import { TEXT_SIZES } from '../../../../shared/textSize'
 import { t } from '../../../../shared/i18n'
+import { PICTURE_PRESETS } from '../../../../shared/pictures'
 import { connectionReady, ConnectionFields } from '../../components/ConnectionFields'
 import { Icon } from '../../components/Icon'
 import { prettyKey } from '../../lib/keys'
@@ -88,6 +89,7 @@ const FINDABLE: { id: string; section: SectionId; title: string; words?: string 
   { id: 'usage', section: 'usage', title: 'This month', words: 'questions cost usage' },
   { id: 'service', section: 'conn', title: 'Your AI service', words: 'api key model deepseek claude openai' },
   { id: 'bestModel', section: 'conn', title: 'Best model', words: 'harder work reports smarter' },
+  { id: 'pictures', section: 'conn', title: 'Pictures', words: 'images painting who makes openai gemini draw' },
   { id: 'thinking', section: 'conn', title: 'Always think deeper', words: 'reasoning' },
   { id: 'connections', section: 'links', title: 'Connections', words: 'calendar canvas notion google mcp connector app' },
   { id: 'addOwn', section: 'links', title: 'Add your own connection', words: 'mcp server custom connector address' },
@@ -593,6 +595,9 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
               : 'Nothing leaves this Mac.'
           }
         />
+        {settings.picturesReady && settings.picturesService !== 'off' && settings.readsPages && (
+          <ValueRow title={t('Pictures')} description={t('Your description of a picture goes to {service}.', { service: PICTURE_PRESETS[settings.picturesService].label })} />
+        )}
         {settings.bestModel && settings.readsPages && (
           <ValueRow title={t('Harder work')} description={t('It also goes to {service}.', { service: serviceById(serviceAt(settings.bestModel.baseUrl)).label })} />
         )}
@@ -735,6 +740,7 @@ function Conn({ settings, shown, row, save, onSaved }: { settings: PublicSetting
         <SwitchRow {...row('thinking')} title="Always think deeper" description="Slower, and uses more of your plan, but better on hard questions." on={shown.thinking} onChange={(v) => void save('thinking', v)} />
       </Group>
       <BestModelGroup settings={settings} {...row('bestModel')} onSaved={onSaved} />
+      <PicturesGroup settings={settings} shown={shown} row={row} save={save} onSaved={onSaved} />
     </>
   )
 }
@@ -794,6 +800,69 @@ function BestModelGroup({ settings, onSaved, found, failed }: { settings: Public
         </div>
       )}
     </Group>
+  )
+}
+
+/** D-120: who makes pictures. Each control saves as it changes; the key has its own button. */
+function PicturesGroup({ settings, shown, row, save, onSaved }: { settings: PublicSettings; shown: PublicSettings; row: Row; save: Save; onSaved: (s: PublicSettings) => void }) {
+  const service = shown.picturesService
+  const preset = service === 'off' ? null : PICTURE_PRESETS[service]
+  const shared = service === 'openai' && settings.savedKeys.includes('openai')
+  const [key, setKey] = useState('')
+  const saveKey = async () => {
+    const next = await window.otty.savePictureKey(key.trim()).catch(() => null)
+    if (!next) return
+    setKey('')
+    onSaved(next)
+  }
+  return (
+    <Group label={t('Pictures')}>
+      <ChoiceRow
+        {...row('pictures')}
+        title={t('Who makes pictures')}
+        description={settings.readsPages ? t('When you ask for a picture, your description goes to them, and they may charge for each one.') : t('Your model runs on this Mac, so no picture can be made.')}
+        value={service}
+        options={[
+          { value: 'off', label: t('Off') },
+          { value: 'openai', label: PICTURE_PRESETS.openai.label },
+          { value: 'gemini', label: PICTURE_PRESETS.gemini.label },
+          { value: 'custom', label: t('My own address') }
+        ]}
+        onChange={(v) => void save('picturesService', v)}
+      />
+      {preset && (
+        <div className="set-conn">
+          {service === 'custom' && <TextSetting label={t('Address')} placeholder="https://example.com/v1" value={shown.picturesAddress} onSave={(v) => void save('picturesAddress', v)} />}
+          <TextSetting key={service} label={t('Model')} placeholder={preset.model} value={shown.picturesModel || preset.model} onSave={(v) => void save('picturesModel', v === preset.model ? '' : v)} />
+          {shared ? (
+            <p className="hint">{t('Uses your OpenAI key.')}</p>
+          ) : (
+            <>
+              <label className="label">
+                {t('Key')}
+                <input className="field" type="password" autoComplete="off" value={key} placeholder={settings.picturesReady && service !== 'custom' ? t('Key saved') : ''} onChange={(e) => setKey(e.target.value)} />
+              </label>
+              <button className="btn btn--primary btn--small" disabled={!key.trim() || !settings.keychain} onClick={() => void saveKey()}>
+                {t('Save key')}
+              </button>
+              {!settings.keychain && <p className="hint hint--warn">{t('Your Keychain isn’t available, so a key can’t be saved.')}</p>}
+            </>
+          )}
+        </div>
+      )}
+    </Group>
+  )
+}
+
+/** A text field saved when left, or on Enter. */
+function TextSetting({ label, value, placeholder, onSave }: { label: string; value: string; placeholder: string; onSave: (v: string) => void }) {
+  const [text, setText] = useState(value)
+  const commit = () => text.trim() !== value && onSave(text.trim())
+  return (
+    <label className="label">
+      {label}
+      <input className="field" value={text} placeholder={placeholder} spellCheck={false} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} />
+    </label>
   )
 }
 

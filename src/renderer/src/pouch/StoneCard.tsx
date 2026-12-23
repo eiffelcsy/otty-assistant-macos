@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { PouchItem } from '../../../shared/types'
 import type { Drawn } from '../draw/render'
 import { SlideView } from '../draw/SlideView'
-import { ChoiceRow } from '../panel/settings/rows'
 import { t } from '../../../shared/i18n'
+import { ChoiceRow } from '../panel/settings/rows'
 import { parseChecklist } from '../../../shared/checklist'
 import { docLines, drawOne, fromLine } from './Stone'
 
@@ -55,7 +55,7 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
   }
   const bigView = () => {
     if (item.drawing === 'doc') void window.otty.showDrawing({ kind: 'doc', title: item.title, text: item.code })
-    else if (picture?.kind === 'picture') void window.otty.showDrawing({ kind: 'picture', dataUrl: picture.dataUrl, width: picture.width, height: picture.height })
+    else if (picture?.kind === 'picture') void window.otty.showDrawing({ kind: 'picture', dataUrl: picture.dataUrl, width: picture.width, height: picture.height, ...(picture.page || picture.by ? { made: true } : {}) })
     else if (picture?.kind === 'slides') void window.otty.showDrawing({ kind: 'slides', pages: picture.pages, notes: picture.deck.slides.map((s) => s.notes) })
   }
 
@@ -83,6 +83,7 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
       )}
       <h3 className="pouch-card__title">{item.title}</h3>
       <div className="pouch-card__from">{fromLine(item)}</div>
+      {picture?.kind === 'picture' && picture.by && <div className="pouch-card__from">{t('Made by {who}', { who: picture.by })}</div>}
       {adding ? (
         <div className="pouch-card__new">
           <label className="label">

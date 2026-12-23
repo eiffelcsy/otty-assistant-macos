@@ -61,7 +61,9 @@ export const SAFETY = {
   // D-118: a document in Otty. A new one can be removed; a change waits until the user takes it. Nothing leaves.
   edit_document: row('none', false, false, 'undoable'),
   // D-112: earlier chats. The user's own words, and whatever outside words were quoted in them; nothing leaves.
-  recall_chats: row('private', true, false, 'nothing')
+  recall_chats: row('private', true, false, 'nothing'),
+  // D-120: the description goes to whoever makes pictures, and a picture comes back.
+  make_picture: row('none', false, true, 'nothing', 'mixed')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

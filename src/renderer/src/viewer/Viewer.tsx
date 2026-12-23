@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { SlideView } from '../draw/SlideView'
 import { Markdown } from '../panel/Markdown'
 import { docFacts } from '../../../shared/doc'
+import { t } from '../../../shared/i18n'
 
 /**
  * The bigger view for a drawing (D-30): a picture filling the window, or slides one at a time. Present opens it
@@ -13,6 +14,8 @@ export function Viewer() {
   const [view, setView] = useState<DrawingView | null>(null)
   const [at, setAt] = useState(0)
   const [notes, setNotes] = useState(false)
+  /** A made picture or a page: a click shows it at its full size, to scroll over (D-120). */
+  const [zoomed, setZoomed] = useState(false)
 
   useEffect(() => {
     void window.otty.viewerContent().then(setView)
@@ -65,8 +68,14 @@ export function Viewer() {
 
   if (view.kind === 'picture') {
     return (
-      <div className="viewer viewer--picture">
-        <img src={view.dataUrl} alt={view.screenshot ? 'Your screenshot' : 'Drawing by Otty'} />
+      <div className={`viewer viewer--picture${zoomed ? ' viewer--zoomed' : ''}`}>
+        {view.made ? (
+          <button className="viewer__zoom" title={zoomed ? t('Fit the window') : t('Zoom in')} aria-pressed={zoomed} onClick={() => setZoomed((z) => !z)}>
+            <img src={view.dataUrl} alt={t('A picture Otty made')} />
+          </button>
+        ) : (
+          <img src={view.dataUrl} alt={view.screenshot ? 'Your screenshot' : 'Drawing by Otty'} />
+        )}
         <button className="viewer__close" title="Close (Esc)" onClick={() => void window.otty.closeViewer()}>
           <Icon name="cross-small" />
         </button>

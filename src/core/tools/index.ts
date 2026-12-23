@@ -11,6 +11,7 @@ import { readFileTool } from './files'
 import { delegateTool } from './delegate'
 import { editDocumentTool } from './docs'
 import { recallChatsTool } from './recall'
+import { makePictureTool } from './picture'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -51,7 +52,9 @@ export const TOOLS = {
   // D-118: Otty docs, at the end.
   edit_document: editDocumentTool,
   // D-112: at the end.
-  recall_chats: recallChatsTool
+  recall_chats: recallChatsTool,
+  // D-120: pictures, at the end.
+  make_picture: makePictureTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))

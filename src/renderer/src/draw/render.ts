@@ -1,6 +1,8 @@
 import { cleanMermaid, shortError, svgDataUrl, type DrawingKind } from '../../../shared/drawing'
 import { deckDiagrams, deckHtml, parseSlides, type Deck, type SlideTheme } from '../../../shared/slides'
 import { sanitizeSvg, svgSize } from './sanitize'
+import { sanitizePage } from './pageSanitize'
+import { MAX_PAGE_CHARS, parsePage, type PageSize } from '../../../shared/page'
 
 // Turns a drawing block into something to show (D-30). Mermaid is loaded the first time a diagram appears, so
 // nobody pays for it until then. Results are cached by their text and theme: a re-render while an answer
@@ -11,6 +13,10 @@ export interface Picture {
   dataUrl: string
   width: number
   height: number
+  /** A page's cleaned HTML, which is what gets saved. */
+  page?: { html: string; size: PageSize }
+  /** A made picture's service and model. */
+  by?: string
 }
 
 export interface Slides {
@@ -152,7 +158,24 @@ async function slides(code: string, t: DrawTheme): Promise<Slides | { kind: 'err
 
 const cache = new Map<string, Promise<Drawn>>()
 
-export function draw(kind: DrawingKind, code: string): Promise<Drawn> {
+/** A picture a service made (D-120): the bytes as a data address. Anything else is refused. */
+function image(code: string): Picture | { kind: 'error'; error: string } {
+  const { src, by, width, height } = JSON.parse(code) as { src: string; by: string; width: number; height: number }
+  if (!/^data:image\/(png|jpeg|webp);base64,/.test(src)) return { kind: 'error', error: 'it isn’t a picture' }
+  return { kind: 'picture', dataUrl: src, width, height, by }
+}
+
+/** Cleaned here, then drawn by main's hidden window: the page's HTML never enters this one. */
+async function page(code: string): Promise<Picture | { kind: 'error'; error: string }> {
+  const { size, html } = parsePage(code)
+  if (code.length > MAX_PAGE_CHARS) return { kind: 'error', error: 'it is too long' }
+  const clean = sanitizePage(html)
+  if (!clean) return { kind: 'error', error: 'there was nothing on the page' }
+  const shot = await window.otty.drawPage(clean, size)
+  return shot ? { kind: 'picture', ...shot, page: { html: clean, size } } : { kind: 'error', error: 'it could not be drawn' }
+}
+
+export function draw(kind: DrawingKind | 'image', code: string): Promise<Drawn> {
   const t = theme()
   const key = `${kind}\u0000${t.bg}\u0000${code}`
   let hit = cache.get(key)
@@ -161,6 +184,8 @@ export function draw(kind: DrawingKind, code: string): Promise<Drawn> {
       try {
         if (kind === 'svg') return picture(code)
         if (kind === 'mermaid') return picture(await mermaidSvg(code, t))
+        if (kind === 'page') return await page(code)
+        if (kind === 'image') return image(code)
         return await slides(code, t)
       } catch (err) {
         return { kind: 'error', error: shortError(err) }

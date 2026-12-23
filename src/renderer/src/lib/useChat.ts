@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { MadePicture } from '../../../shared/pictures'
 import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ConfirmCard, ErrorKind, FileAttachment, MemoryNote, Receipt, StepCard, ToolChipInfo, UsedMemory, ChartCard, DocRef, Worked } from '../../../shared/types'
 
 export type ToolChip = ToolChipInfo
@@ -36,6 +37,8 @@ export type UiMessage =
       /** Guide me is following its step card. */
       guiding?: boolean
       charts?: ChartCard[]
+      /** Pictures a service made (D-120). */
+      pictures?: MadePicture[]
       /** Code run over the user's tables (D-119). */
       worked?: Worked[]
       /** Look-ups it started, drawn as work cards (D-87). */
@@ -132,6 +135,9 @@ export function useChat(onReset?: () => void) {
             break
           case 'worked':
             patch((m) => ({ ...m, worked: [...(m.worked ?? []), e.worked].slice(-3) }))
+            break
+          case 'picture':
+            patch((m) => ({ ...m, pictures: [...(m.pictures ?? []).filter((p) => p.id !== e.picture.id), e.picture] }))
             break
           case 'memory-used':
             patch((m) => ({ ...m, used: e.used }))

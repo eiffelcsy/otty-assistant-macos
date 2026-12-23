@@ -132,6 +132,13 @@ export function Quick() {
   }
 
   const close = () => window.otty.closeQuick()
+  // D-120: "Change it…" on a picture puts words in the follow-up box.
+  useEffect(() => {
+    const fill = (e: Event) => setFollowUp((e as CustomEvent<string>).detail)
+    addEventListener('otty:fill', fill)
+    return () => removeEventListener('otty:fill', fill)
+  }, [])
+
   const expand = useCallback(() => {
     // The follow-up's words go with the chat, so the panel's box has them.
     if (followUp.trim()) keep.flush(followUp)

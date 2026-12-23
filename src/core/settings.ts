@@ -1,10 +1,12 @@
-import { randomBytes } from 'crypto'
 import type { Grant, PublicSettings, SettingsUpdate, WindowState } from '../shared/types'
 import { SETTABLE } from '../shared/api'
 import { defaultHomeLanguage } from './language'
 import { profileFor } from './providers/profiles'
 import { serviceAt, type ServiceId } from '../shared/services'
 import { cleanCap } from '../shared/cap'
+import type { PictureService } from '../shared/pictures'
+import { PICTURE_PRESETS } from '../shared/pictures'
+import { createHmac, randomBytes } from 'crypto'
 import { cleanPauseEnd } from '../shared/pauseUntil'
 import { HOME_WIDGETS } from '../shared/homeWidgets'
 import type { SavedConnection } from './connections/types'
@@ -59,9 +61,11 @@ interface SavedKey {
   plain?: boolean
 }
 
-export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown'> {
+export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown' | 'picturesReady'> {
   /** One per service, so a key only ever goes to the service it belongs to. */
   apiKeys?: Partial<Record<ServiceId, SavedKey>>
+  /** D-120: keys for who makes pictures, apart from OpenAI's, which is shared. `host` pins one to its own address. */
+  pictureKeys?: Partial<Record<'gemini' | 'custom', SavedKey & { host?: string }>>
   /** The single key from before 0.5, moved into `apiKeys` on load. */
   apiKeyEnc?: string
   apiKeyPlain?: boolean
@@ -90,6 +94,9 @@ const DEFAULTS: Omit<StoredSettings, 'homeLanguage'> = {
   model: 'deepseek-flash',
   thinking: false,
   bestModel: null,
+  picturesService: 'off',
+  picturesModel: '',
+  picturesAddress: '',
   showBubble: true,
   petMode: 'roam',
   petCaretPeek: false,
@@ -221,7 +228,7 @@ export function getStored(): StoredSettings {
 
 export function getPublic(): PublicSettings {
   const s = load()
-  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, dbKey: _d, oldDbKeys: _o, dueWidgetAdded: _dw, ...rest } = s
+  const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, dbKey: _d, oldDbKeys: _o, dueWidgetAdded: _dw, pictureKeys: _pk, ...rest } = s
   return {
     ...rest,
     hasApiKey: Boolean(apiKeys?.[serviceAt(s.baseUrl)]) || Boolean(envKey(s)),
@@ -233,7 +240,8 @@ export function getPublic(): PublicSettings {
     keychain: using().keychain.available(),
     ...loginItem(),
     uiShown: uiLanguage(),
-    savedKeys: Object.keys(apiKeys ?? {}) as ServiceId[]
+    savedKeys: Object.keys(apiKeys ?? {}) as ServiceId[],
+    picturesReady: Boolean(pictureSetup())
   }
 }
 
@@ -252,6 +260,50 @@ export function getApiKey(baseUrl?: string): string | null {
   }
 }
 
+/** Who makes pictures, ready to be asked (D-120), or null when nobody is, or a key or address is still missing. */
+export function pictureSetup(): { service: Exclude<PictureService, 'off'>; baseUrl: string; model: string; key: string | null } | null {
+  const s = load()
+  const service = s.picturesService
+  if (service === 'off' || !Object.hasOwn(PICTURE_PRESETS, service)) return null
+  const preset = PICTURE_PRESETS[service]
+  const baseUrl = service === 'custom' ? s.picturesAddress.trim() : preset.baseUrl
+  if (!URL.canParse(baseUrl)) return null
+  const saved = service === 'openai' ? s.apiKeys?.openai : s.pictureKeys?.[service]
+  let key: string | null = null
+  if (saved && (service !== 'custom' || s.pictureKeys?.custom?.host === new URL(baseUrl).host)) {
+    try {
+      key = saved.plain ? Buffer.from(saved.enc, 'base64').toString('utf8') : using().keychain.unlock(saved.enc)
+    } catch (err) {
+      console.error('Could not unlock the saved key', err)
+    }
+  }
+  return key || service === 'custom' ? { service, baseUrl, model: s.picturesModel.trim() || preset.model, key } : null
+}
+
+/** Saves the key for whoever makes pictures now. OpenAI's is the same one the chat would use. */
+export function savePictureKey(apiKey: string): PublicSettings {
+  const s = load()
+  const service = s.picturesService
+  const key = apiKey.trim()
+  if (service === 'openai') saveKey(s, PICTURE_PRESETS.openai.baseUrl, key)
+  else if (service !== 'off') {
+    const keys = (s.pictureKeys ??= {})
+    if (!key) delete keys[service]
+    else if (using().keychain.available()) {
+      const host = service === 'custom' && URL.canParse(s.picturesAddress) ? new URL(s.picturesAddress).host : undefined
+      keys[service] = { enc: using().keychain.lock(key), ...(host ? { host } : {}) }
+    }
+  }
+  persist()
+  return getPublic()
+}
+
+/** What the made pictures are locked with (D-120): made from the database's key, so there's only one to lose. */
+export function pictureShelfKey(): Buffer | null {
+  const got = databaseKey()
+  return 'key' in got ? createHmac('sha256', Buffer.from(got.key, 'hex')).update('pictures').digest() : null
+}
+
 /** Whether Otty opens at login. macOS is the source of truth, so it's read each time rather than saved. */
 function loginItem(): { openAtLogin: boolean; canOpenAtLogin: boolean } {
   const item = using().loginItem
@@ -267,6 +319,8 @@ export function update(u: SettingsUpdate): PublicSettings {
   if (workPausedUntil !== undefined) s.workPausedUntil = cleanPauseEnd(workPausedUntil)
   if (u.workPaused === false) s.workPausedUntil = null
   if (openAtLogin !== undefined) using().loginItem?.set(openAtLogin)
+  // A model name belongs to the service it was typed for.
+  if (rest.picturesService !== undefined && rest.picturesService !== s.picturesService) s.picturesModel = ''
   Object.assign(s, rest)
   if (u.uiLanguage !== undefined) setUiLanguage(uiLanguageFor(s.uiLanguage, using().systemLanguages()))
   if (apiKey !== undefined) saveKey(s, s.baseUrl, apiKey)
@@ -398,7 +452,7 @@ export function restoreKey(): { key: string | null; commit: () => void } {
 
 /** The settings as a backup carries them: no key, no connection, nothing about where windows are. */
 export function backupSettings(): Partial<StoredSettings> {
-  const { apiKeys: _a, apiKeyEnc: _e, apiKeyPlain: _p, connections: _c, dbKey: _d, oldDbKeys: _o, windowBounds: _w, bubblePosition: _b, ...rest } = load()
+  const { apiKeys: _a, apiKeyEnc: _e, apiKeyPlain: _p, connections: _c, pictureKeys: _pk, dbKey: _d, oldDbKeys: _o, windowBounds: _w, bubblePosition: _b, ...rest } = load()
   // A custom address can carry a password of its own.
   if (URL.canParse(rest.baseUrl)) {
     const url = new URL(rest.baseUrl)

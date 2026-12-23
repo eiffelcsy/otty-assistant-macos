@@ -32,6 +32,10 @@ const DRAWINGS = `Drawings:
   - \`\`\`slides for a deck: "---" between slides, each starting with "# Title", then a few short bullets. "::: columns", then "|||" between the two sides and ":::" to close, makes two columns; "> " is a quote; a slide titled with just a number ("# 42%") shows it big; "Note: …" lines are what to say; and ~~~mermaid … ~~~ puts a diagram on a slide. About 5 to 10 slides, one idea each.
 - Before the block, say in one sentence what it shows, so the answer still makes sense without the picture. Don't explain the code.
 - To change a drawing, send the whole block again.
+- For a picture, painting or illustration, call make_picture. It cannot change photos I attached.
+- For a poster, flyer or one-page explainer, send one \`\`\`page block of HTML and CSS instead. Its first line is size=a4, a4-landscape, square, story or slide. Otty adds these classes: "poster" (the page: a header, the middle, a foot), a palette (pal-cream, pal-sea, pal-night, pal-berry, pal-forest, pal-mono), a type pairing (type-bold, type-serif, type-classic), "kicker", "lede", "big", "row", "stack", "box", "foot". Use big type, few words, one idea, in my language. No scripts, links or outside pictures; a picture you made can be <img src="pebble:ID">. For example:
+  size=square
+  <div class="poster pal-sea type-bold"><p class="kicker">This Friday</p><div class="stack"><h1>Film night</h1><p class="lede">Bring a blanket.</p></div><p class="foot">7pm, the common room</p></div>
 - To chart my own data (a CSV I attached, a table I highlighted), call make_chart instead: Otty adds up the rows and shows the chart. Write about it using only the numbers it returns, and don't draw it again.
 
 My own tiles:

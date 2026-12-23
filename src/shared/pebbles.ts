@@ -2,14 +2,15 @@ import { drawingKind, type DrawingKind } from './drawing'
 import { docFacts } from './doc'
 import type { ChartCard, StepCard } from './types'
 import { checklistCode, parseChecklist, taskList } from './checklist'
+import type { MadePicture } from './pictures'
 
 // Pebbles, step 1 (BRAINSTORM, "Pebbles and the Pouch"): what Otty made in an answer, as a thing you can keep. Today
 // that's its charts and drawings, wrapped, not rewritten. A Pebble is data Otty draws, never code that runs.
 
-export type PebbleKind = 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'checklist'
+export type PebbleKind = 'chart' | 'deck' | 'diagram' | 'picture' | 'doc' | 'checklist' | 'page'
 
 /** A drawing's fence language, or `doc` for a report (D-87), which is shown as text rather than drawn. */
-export type PebbleSource = DrawingKind | 'doc' | 'checklist'
+export type PebbleSource = DrawingKind | 'doc' | 'checklist' | 'image'
 
 export interface Pebble {
   kind: PebbleKind
@@ -36,15 +37,16 @@ export interface KeptPebble extends Pebble {
   state?: boolean[]
 }
 
-export const KIND_LABELS: Record<PebbleKind, string> = { chart: 'Chart', deck: 'Slides', diagram: 'Diagram', picture: 'Picture', doc: 'Doc', checklist: 'Checklist' }
+export const KIND_LABELS: Record<PebbleKind, string> = { chart: 'Chart', deck: 'Slides', diagram: 'Diagram', picture: 'Picture', doc: 'Doc', checklist: 'Checklist', page: 'Page' }
 
 const TITLE_MAX = 80
 
-type Answered = { text: string; charts?: ChartCard[]; steps?: StepCard }
+type Answered = { text: string; charts?: ChartCard[]; steps?: StepCard; pictures?: MadePicture[] }
 
 function kindOf(drawing: DrawingKind, code: string): PebbleKind {
   if (drawing === 'slides') return 'deck'
   if (drawing === 'svg') return 'picture'
+  if (drawing === 'page') return 'page'
   return /^\s*(pie|xychart|xychart-beta|quadrantChart)\b/m.test(code) ? 'chart' : 'diagram'
 }
 
@@ -89,7 +91,8 @@ export function pebblesOf(answer: Answered): Pebble[] {
     const list = code ? parseChecklist(code) : null
     return list ? [{ kind: 'checklist', title: list.title.slice(0, TITLE_MAX), drawing: 'checklist', code: code! }] : []
   })
-  return [...charts, ...drawn, ...docs, ...lists]
+  const made = (answer.pictures ?? []).filter((p) => p.state === 'ready').map((p): Pebble => ({ kind: 'picture', title: p.caption.slice(0, TITLE_MAX) || 'Picture', drawing: 'image', code: p.id }))
+  return [...charts, ...drawn, ...docs, ...lists, ...made]
 }
 
 /** Which Pebble a drawing card is, by its source. -1 for one that isn't there. */

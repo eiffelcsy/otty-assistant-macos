@@ -9,6 +9,8 @@ import { getStored } from '../core/settings'
 import { chatStore, pruneOldChats } from '../core/store'
 import { eventStore } from '../core/calendar/hub'
 import { docStore } from '../core/docs/hub'
+import { pictureSetup } from '../core/settings'
+import { pictureShelf } from './pictures'
 import type { SessionDeps } from '../core/llm'
 import { knowhowStore } from '../core/knowhow'
 
@@ -28,5 +30,6 @@ export const liveDeps: SessionDeps = {
   mac: macHands,
   eventStore,
   docs: docStore,
-  knowhow: knowhowStore
+  knowhow: knowhowStore,
+  pictures: { setup: () => pictureSetup(), shelf: pictureShelf }
 }

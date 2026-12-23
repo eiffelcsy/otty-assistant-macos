@@ -10,7 +10,7 @@ import { SlideView } from '../draw/SlideView'
 // One kept Pebble on the wall (D-77, Spec 12 Part 3). It's drawn when it scrolls into view, and one drawing runs at a
 // time, so a long Pouch never draws everything at once.
 
-export const GLYPH: Record<PebbleKind, string> = { chart: 'chart-histogram', diagram: 'diagram-project', deck: 'presentation', picture: 'picture', doc: 'doc', checklist: 'list-check' }
+export const GLYPH: Record<PebbleKind, string> = { chart: 'chart-histogram', diagram: 'diagram-project', deck: 'presentation', picture: 'picture', doc: 'doc', checklist: 'list-check', page: 'document' }
 
 /** Every drawing waits its turn: one at a time, like Mermaid itself (draw/render.ts). */
 let queue: Promise<unknown> = Promise.resolve()

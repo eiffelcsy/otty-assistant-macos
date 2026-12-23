@@ -171,7 +171,10 @@ describe('one setting at a time (D-61)', () => {
     ],
     homeWidgets: [null, 'calendar', ['needs'], ['calendar', 'calendar'], [{ id: 'feature:x' }]],
     petMode: ['walk', null, 1],
-    petCaretPeek: ['yes', 1, null]
+    petCaretPeek: ['yes', 1, null],
+    picturesService: ['dalle', 1, null],
+    picturesModel: [1, null, 'x'.repeat(101)],
+    picturesAddress: [1, null]
   }
   const GOOD: Record<keyof typeof SETTABLE, unknown> = {
     showBubble: false,
@@ -203,7 +206,10 @@ describe('one setting at a time (D-61)', () => {
     myTiles: [{ id: 'a', name: 'Make flashcards', icon: 'layers', prompt: 'Turn this into flashcards.', when: 'text' }],
     homeWidgets: ['calendar', 'tiles'],
     petMode: 'roam',
-    petCaretPeek: true
+    petCaretPeek: true,
+    picturesService: 'gemini',
+    picturesModel: 'gpt-image-2.6-flare',
+    picturesAddress: 'https://pictures.example/v1'
   }
 
   it.each(Object.keys(SETTABLE) as (keyof typeof SETTABLE)[])('%s refuses what isn’t one, and takes what is', (key) => {

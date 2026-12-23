@@ -38,6 +38,10 @@ export interface ToolContext extends PolicyRun {
   runData?(args: Args): Promise<ToolOutcome>
   /** Looks through earlier chats (D-112). Only a chat turn can. */
   recall?(question: string, between: { from?: number; to?: number }): Promise<RecallHit[]>
+  /** Has a picture made and shows it under the answer (D-120). Only a chat turn can. */
+  makePicture?(args: Args): Promise<ToolOutcome>
+  /** Who a picture would be asked of, for the card; null when nothing would be sent. Only a chat turn knows. */
+  pictureService?: () => string | null
   /** Asks to start a background job. Only a chat turn can, so a job can never start another. */
   startJob?(args: Args): Promise<ToolOutcome>
   /** D-73: adds an event to Otty's own calendar, after a card. Only a chat turn can. */

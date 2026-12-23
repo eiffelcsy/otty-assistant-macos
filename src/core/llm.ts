@@ -3,7 +3,7 @@ import { pebblesOf, type Pebble } from '../shared/pebbles'
 import type { AnswerLanguage, AppInfo, Capture, ChatEvent, ChatMessage, ConfirmCard, EditDraft, FoundTarget, Grant, MemoryNote, PressOffer, RewindPlan, SendOptions, Step, StepApp, StepCard, StepSpot, StepTarget, Twist } from '../shared/types'
 import { capturedText } from '../shared/captures'
 import { questionWhat } from './sent'
-import { pictureCard, receiptFor } from './cards'
+import { windowPictureCard, receiptFor } from './cards'
 import { guide } from './guide'
 import { grantFor } from './policy'
 import { pictureBox, picturePrompt, riskyTarget, showMe } from './showMe'
@@ -15,6 +15,8 @@ import type { EventStore } from './calendar/store'
 import { tablesIn, type Table } from '../shared/table'
 import { buildChart } from './chart'
 import { dataRunner } from './sandbox/data'
+import { makePicture, pictureService, type Pictures } from './chat/picture'
+import type { PictureData } from '../shared/pictures'
 import { mathTier } from '../shared/math'
 import { t } from '../shared/i18n'
 import { serviceAt, serviceById } from '../shared/services'
@@ -126,6 +128,8 @@ export interface SessionDeps {
   chats(): ChatStore
   pruneChats(): Promise<number>
   memory(): MemoryStore
+  /** Who makes pictures, and where they're kept (D-120). Left out, none can be made. */
+  pictures?: Pictures
   /** Mistakes that keep coming back. Left out, none are kept. */
   slips?(): SlipStore
   profile(): Profile
@@ -718,6 +722,23 @@ export class ChatSession {
             }
           ),
           recall: this.deps.recall && ((question, between) => this.deps.recall!(question, { ...between, limit: 6, exclude: thread.id })),
+          ...(this.deps.pictures
+            ? {
+                pictureService: () => pictureService(this.deps.pictures!, this.deps.profile().web === 'off'),
+                makePicture: (args) =>
+                  makePicture(
+                    {
+                      pictures: this.deps.pictures!,
+                      offline: this.deps.profile().web === 'off',
+                      chatId: thread.id,
+                      answer,
+                      signal: abort.signal,
+                      show: (picture) => this.tell(thread, { type: 'picture', id, picture })
+                    },
+                    args
+                  )
+              }
+            : {}),
           startJob: (args) => offerJob(offers, thread, answer, args, language),
           scheduleJob: (args) => offerJob(offers, thread, answer, args, language, true),
           planEvent: (args) => planEvent((card) => this.askConfirm(live, card), this.deps.eventStore(), thread, answer, args),
@@ -785,6 +806,8 @@ export class ChatSession {
         this.tell(thread, { type: 'error', id, message, kind })
       }
     } finally {
+      // Stopped while painting: there's no picture, so there's no card for one.
+      if (answer.pictures?.some((p) => p.state === 'making')) answer.pictures = answer.pictures.filter((p) => p.state !== 'making')
       if (this.live.get(thread.id) === live) this.live.delete(thread.id)
       this.hooks.onTurn?.(finished && thread.id !== this.thread.id)
       if (taint.private || taint.outside) thread.taint = { ...taint }
@@ -981,6 +1004,20 @@ export class ChatSession {
     return { messages: this.thread.messages, app: this.thread.app ?? '' }
   }
 
+  /** A picture from any answer of the chat on show, for a page that names it. */
+  pictureAnywhere(pictureId: string): PictureData | null {
+    const answer = this.thread.messages.find((m) => m.role === 'assistant' && m.pictures?.some((p) => p.id === pictureId))
+    return answer ? this.pictureAt(answer.id, pictureId) : null
+  }
+
+  /** A made picture in an answer of the chat on show (D-120). */
+  pictureAt(answerId: string, pictureId: string): PictureData | null {
+    const answer = this.thread.messages.find((m) => m.id === answerId)
+    if (answer?.role !== 'assistant' || !answer.pictures?.some((p) => p.id === pictureId && p.state === 'ready')) return null
+    const held = this.deps.pictures?.shelf.get(this.thread.id, pictureId)
+    return held ? { src: `data:${held.mime};base64,${held.data}`, by: held.by, width: held.width, height: held.height } : null
+  }
+
   /** A Pebble in an answer of the chat on show (charts, then drawings), for Keep. */
   pebbleAt(answerId: string, index: number): { chatId: string; title: string; updatedAt: number; pebble: Pebble } | null {
     const answer = this.thread.messages.find((m) => m.id === answerId)
@@ -1062,7 +1099,7 @@ export class ChatSession {
     this.look = { answerId, index, window }
     if (this.lookedAt.has(window.bundleId ?? window.app ?? '')) return this.lookStep(answerId, index, true)
     const label = this.card(answerId, index)?.card.steps[index].target?.label ?? ''
-    return Promise.resolve({ look: pictureCard(window.app || t('this app'), label, serviceById(serviceAt(this.deps.settings().baseUrl)).label) })
+    return Promise.resolve({ look: windowPictureCard(window.app || t('this app'), label, serviceById(serviceAt(this.deps.settings().baseUrl)).label) })
   }
 
   /** The user's yes (or no) to one picture. Only the window Show me just looked through can be pictured. */
