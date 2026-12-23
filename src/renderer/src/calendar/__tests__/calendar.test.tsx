@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CalendarItem, EventFields, OttyApi } from '../../../../shared/types'
 import { Calendar } from '../Calendar'
 import { EventCard } from '../EventCard'
-import { layoutLanes, snapMinutes } from '../Week'
+import { HOUR, layoutLanes, snapMinutes } from '../Week'
 import { addDays, atMinute, dayStart, longDay, mondayOf, monthOf, monthTitle } from '../time'
 
 const MON = mondayOf(Date.now())
@@ -126,6 +126,18 @@ describe('the month', () => {
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${longDay(first)},`) }))
     expect(container.querySelector('.cal-week')).toBeTruthy()
     expect(range).toHaveBeenLastCalledWith(mondayOf(first), addDays(mondayOf(first), 7))
+  })
+
+  it('comes back to a week scrolled for its own events, not before they are in', async () => {
+    const early: CalendarItem = { id: 'e', title: 'Airport', start: at(0, 3), end: at(0, 4), allDay: false, source: 'Otty', madeBy: 'you', readOnly: false }
+    window.otty.calendarRange = vi.fn(async () => ({ items: [early] }))
+    const { container } = render(<Calendar band="medium" />)
+    await screen.findByRole('button', { name: /^Airport,/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Month' }))
+    await screen.findByRole('button', { name: /^Airport,/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Week' }))
+    await screen.findByRole('button', { name: /^Airport,/ })
+    expect(container.querySelector('.cal-scroll')?.scrollTop).toBe(2 * HOUR)
   })
 
   it('moves a month at a time', async () => {
