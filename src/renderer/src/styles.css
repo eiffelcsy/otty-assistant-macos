@@ -2009,6 +2009,16 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   --cove-sub: var(--cv-night-sub);
   --cove-halo-solid: var(--cv-night-surface);
 }
+/* On the sky the words keep the page's roles, so its glass follows the theme too, not the hour: at night in light mode
+   dark glass left dark words on it. */
+.frame__main--cove.frame__main--wash:has(> .cove[data-time]) {
+  --cove-glass: var(--cv-glass-day);
+}
+@media (prefers-color-scheme: dark) {
+  .frame__main--cove.frame__main--wash:has(> .cove[data-time]) {
+    --cove-glass: var(--cv-glass-dark-day);
+  }
+}
 /* Text on glass: the paper roles a step darker (light glass), or the dark set (dark glass), wherever words sit over the
    cove. On the sky (wash) everything, the header included, sits on the reading sheet, so it keeps the page's roles. */
 .frame__main--full {

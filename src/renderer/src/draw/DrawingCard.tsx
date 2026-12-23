@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { t } from '../../../shared/i18n'
+import { DocsContext } from '../docs/context'
 import { retryPrompt, type DrawingKind } from '../../../shared/drawing'
 import type { DrawingExport, DrawingResult } from '../../../shared/types'
-import { t } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
 import type { Drawn } from './render'
 import { SlideView } from './SlideView'
@@ -68,6 +69,13 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
   const keep = async () => {
     if (!pebble) return
     if (await window.otty.keepPebble(pebble.answerId, pebble.index, !kept)) setKept(!kept)
+  }
+  // D-118b: a deck in an answer can be made into slides of the user's own.
+  const openDoc = useContext(DocsContext)
+  const edit = async () => {
+    const id = pebble && (await window.otty.createDoc('slides', pebble.answerId, pebble.index))
+    if (id) openDoc?.(id)
+    else flash(SAID.failed)
   }
   const [showText, setShowText] = useState(false)
   const [said, setSaid] = useState<string | null>(null)
@@ -160,6 +168,11 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
           ) : (
             <button className="icon-btn icon-btn--sm" title="Show big" onClick={() => big()}>
               <Icon name="expand" />
+            </button>
+          )}
+          {drawn.kind === 'slides' && pebble && openDoc && (
+            <button className="icon-btn icon-btn--sm" title={t('Edit these slides')} aria-label={t('Edit these slides')} onClick={() => void edit()}>
+              <Icon name="pencil" />
             </button>
           )}
           {drawn.kind === 'picture' && (

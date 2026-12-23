@@ -1,5 +1,6 @@
 import type { Db } from '../store/sqlite'
 import { applyChanges, diffBlocks, docPreview, rebase } from '../../shared/docs/blocks'
+import { applyDeck, deckFace, deckPreview, diffDecks, rebaseDeck } from '../../shared/docs/deck'
 import type { DocKind, DocProposal, DocSummary, DocVersion, DocVersionInfo, DocView, OttyDoc } from '../../shared/types'
 
 // Otty docs, slides and sheets (D-118). Every change is a version; Otty's are proposals until the user takes them.
@@ -13,6 +14,10 @@ const KEEP = 100
 const UNDO_MS = 30_000
 
 type DocHead = Omit<DocVersion, 'body'>
+
+/** How each kind of document is compared, merged and shown in a list. */
+const PROSE = { diff: diffBlocks, apply: applyChanges, rebase, preview: (body: string): { preview: string; face?: string } => ({ preview: docPreview(body) }) }
+const kindOf = (kind: DocKind): typeof PROSE => (kind === 'slides' ? { diff: diffDecks, apply: applyDeck, rebase: rebaseDeck, preview: (body) => ({ preview: deckPreview(body), face: deckFace(body) }) } : PROSE)
 
 export interface DocRows {
   all(): OttyDoc[]
@@ -55,7 +60,7 @@ export class DocStore {
     return this.rows
       .all()
       .sort((a, b) => b.updatedAt - a.updatedAt)
-      .map((d) => ({ ...d, preview: docPreview(this.content(d)), waiting: this.proposal(d.id)?.changes.length ?? 0 }))
+      .map((d) => ({ ...d, ...kindOf(d.kind).preview(this.content(d)), waiting: this.proposal(d.id)?.changes.length ?? 0 }))
   }
 
   doc(id: string): OttyDoc | undefined {
@@ -129,9 +134,10 @@ export class DocStore {
     const p = open && this.version(id, open.n)
     if (!doc || !p) return undefined
     const current = this.content(doc)
-    const placed = p.base === doc.current ? p.body : rebase(this.version(id, p.base)?.body ?? '', current, p.body)
+    const ops = kindOf(doc.kind)
+    const placed = p.base === doc.current ? p.body : ops.rebase(this.version(id, p.base)?.body ?? '', current, p.body)
     if (placed === null) return { n: p.n, note: p.note, changes: [], stale: true }
-    const changes = diffBlocks(current, placed)
+    const changes = ops.diff(current, placed)
     return changes.length ? { n: p.n, note: p.note, changes, stale: false } : undefined
   }
 
@@ -158,6 +164,7 @@ export class DocStore {
     const p = this.version(id, n)
     if (!doc || !p || !open || open.n !== n || open.stale) return false
     const current = this.content(doc)
+    const { apply } = kindOf(doc.kind)
     const chosen = new Set(open.changes.filter((c) => changeIds.includes(c.id)).map((c) => c.id))
     if (!chosen.size) return false
     const rest = new Set(open.changes.filter((c) => !chosen.has(c.id)).map((c) => c.id))
@@ -165,9 +172,9 @@ export class DocStore {
     const part = this.kept.get(id)?.proposal === n ? this.kept.get(id)!.n : undefined
     if (!keep) {
       if (!rest.size) return this.reject(id, n)
-      this.rows.putVersion({ ...p, base: doc.current, body: applyChanges(current, open.changes, rest) })
+      this.rows.putVersion({ ...p, base: doc.current, body: apply(current, open.changes, rest) })
     } else {
-      const now = content ?? applyChanges(current, open.changes, chosen)
+      const now = content ?? apply(current, open.changes, chosen)
       const holds = part !== undefined && part === doc.current ? this.version(id, part) : undefined
       if (holds) this.rows.putVersion({ ...holds, body: now, at: this.now() })
       else if (rest.size) {
@@ -179,7 +186,7 @@ export class DocStore {
         doc.current = n
       }
       // What's left is Otty's whole version, now measured from what was just kept.
-      if (rest.size) this.rows.putVersion({ ...p, base: doc.current, body: applyChanges(current, open.changes, new Set(open.changes.map((c) => c.id))) })
+      if (rest.size) this.rows.putVersion({ ...p, base: doc.current, body: apply(current, open.changes, new Set(open.changes.map((c) => c.id))) })
       else if (holds) this.rows.putVersion({ ...p, status: 'rejected' })
       if (!rest.size) this.kept.delete(id)
     }

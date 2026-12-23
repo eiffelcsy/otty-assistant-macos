@@ -22,6 +22,15 @@ export function Viewer() {
   }, [])
 
   const count = view?.kind === 'slides' ? view.pages.length : 0
+  // Presenting: the counter goes once the pointer and the slides have been still a moment.
+  const [still, setStill] = useState(false)
+  const [moved, setMoved] = useState(0)
+  useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect -- shown again for the move that just happened
+    setStill(false)
+    const gone = setTimeout(() => setStill(true), 2500)
+    return () => clearTimeout(gone)
+  }, [at, moved])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -85,8 +94,11 @@ export function Viewer() {
 
   const note = view.notes[at] ?? []
   return (
-    <div className={`viewer viewer--slides${notes ? ' viewer--notes' : ''}`}>
-      <SlideView page={view.pages[at]} className="viewer__slide" />
+    <div className={`viewer viewer--slides${notes ? ' viewer--notes' : ''}${view.present ? ' viewer--present' : ''}${still ? ' viewer--still' : ''}`} onMouseMove={() => setMoved((n) => n + 1)}>
+      {/* A click moves on, as in any slide show; the keys and the arrows below do the same. */}
+      <div className="viewer__stage" onClick={() => view.present && setAt((i) => Math.min(count - 1, i + 1))}>
+        <SlideView page={view.pages[at]} className="viewer__slide" />
+      </div>
       {notes && (
         <div className="viewer__notes">{note.length ? note.map((n, i) => <p key={i}>{n}</p>) : <p className="viewer__muted">No notes for this slide.</p>}</div>
       )}

@@ -4,6 +4,8 @@ import { join } from 'path'
 import type { DocExportKind, DocExtras, DocView, DrawingResult } from '../shared/types'
 import { richFormats } from '../core/copyFormats'
 import { toDocx, type Picture } from '../core/docs/docx'
+import { toPptx } from '../core/docs/pptx'
+import { parseDeck } from '../shared/docs/deck'
 import { exportDrawing, png, validExport } from './draw'
 
 // A document leaving Otty (D-118): Word, PDF, Markdown or the clipboard. The user's click and the save panel are the OK.
@@ -34,7 +36,8 @@ export async function exportDoc({ doc, body }: DocView, how: DocExportKind, extr
       await clipboard.write([new ClipboardItem({ 'text/plain': text, 'text/html': html })])
       return 'copied'
     }
-    if (how === 'pdf') return await exportDrawing({ kind: 'doc', html: extras.html ?? '', name }, 'pdf', parent, saved)
+    if (how === 'pptx') return await save(parent, name, 'pptx', 'PowerPoint', async () => toPptx(parseDeck(body), await pictures(extras.pictures)), saved)
+    if (how === 'pdf') return await exportDrawing({ kind: doc.kind === 'slides' ? 'slides' : 'doc', html: extras.html ?? '', name }, 'pdf', parent, saved)
     if (how === 'md') return await save(parent, name, 'md', 'Markdown', async () => `${body}\n`, saved)
     return await save(parent, name, 'docx', 'Word', async () => toDocx(body, await pictures(extras.pictures)), saved)
   } catch (err) {
