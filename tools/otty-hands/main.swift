@@ -11,6 +11,9 @@
 //   otty-hands locate-many '<json>'   targets: [{ label, role?, near? }], with app, pid?, skipPid; one JSON line for each
 //                                  one found, { i, found }, within 300 ms in all. It never brings an app forward.
 //   A `window` also says `secure: true` when it holds a password field, or when it couldn't all be looked through.
+//   otty-hands read '<json>'      { pid?, skipPid, peek? }: the focused window of that app, or of the one in front:
+//                                  { app, bundle, title, pid, windowId?, text?, url?, secure? }. `peek` reads no text.
+//                                  It brings nothing forward, and never reads a password field (`walk.swift`).
 //   json: { label, role?, menu?, near?, app?, pid?, skipPid?, wait?, timeoutMs? }
 //   answer: { found: { x, y, width, height, how, name?, role?, pid?, press?, shortcut?, level? } } or { found: null, why, window? }, where
 //   `press` says it can be pressed; or, for press, { pressed: true } or { pressed: false, why }; or, for watch,
@@ -33,9 +36,11 @@ let pressing = args.count > 1 && args[1] == "press"
 let many = args.count > 1 && args[1] == "locate-many"
 let watching = args.count > 1 && args[1] == "watch"
 
+let reading = args.count > 1 && args[1] == "read"
+
 func fail(_ why: String) -> Never { emit(watching ? ["state": why] : pressing ? ["pressed": false, "why": why] : ["found": NSNull(), "why": why]) }
 
-guard args.count > 2, pressing || watching || many || args[1] == "locate", let input = args[2].data(using: .utf8),
+guard args.count > 2, pressing || watching || many || reading || args[1] == "locate", let input = args[2].data(using: .utf8),
   let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any]
 else { fail("failed") }
 
@@ -67,6 +72,7 @@ func frontmostOther() -> NSRunningApplication? {
 func pickApp() -> NSRunningApplication? {
   // Only the very app the paw was on: never one picked by name.
   if pressing || watching { return wantedPid.flatMap { $0 == skipPid ? nil : NSRunningApplication(processIdentifier: $0) } }
+  if reading { return wantedPid.flatMap { $0 == skipPid ? nil : NSRunningApplication(processIdentifier: $0) } ?? frontmostOther() }
   if let name = appName?.lowercased(), !name.isEmpty {
     let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
     if let app = apps.first(where: { $0.localizedName?.lowercased() == name || $0.bundleIdentifier?.lowercased() == name }) { return app }
@@ -77,7 +83,7 @@ func pickApp() -> NSRunningApplication? {
 
 guard let app = pickApp() else { fail("no-app") }
 let appPid = app.processIdentifier
-if !app.isActive && !watching && !many {
+if !app.isActive && !watching && !many && !reading {
   app.activate(options: [.activateIgnoringOtherApps])
   // The menu bar and the focused window switch over a moment after activation.
   Thread.sleep(forTimeInterval: 0.25)
@@ -312,6 +318,50 @@ func search(until: Date? = nil) -> Candidate? {
   if seen < queue.count { sawSecure = true }
   // Only a match on the words counts; role and place just break ties.
   return top.flatMap { $0.score >= 4 ? $0 : nil }
+}
+
+// MARK: Reading a window
+
+struct AXNode: Node {
+  let el: AXUIElement
+  var role: String { (attr(el, kAXRoleAttribute) as? String) ?? "" }
+  var subrole: String { (attr(el, kAXSubroleAttribute) as? String) ?? "" }
+  var roleName: String { (attr(el, kAXRoleDescriptionAttribute) as? String) ?? "" }
+  var labels: [String] {
+    var out = [kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute].compactMap { string(el, $0) }
+    if let titled = attr(el, kAXTitleUIElementAttribute), CFGetTypeID(titled) == AXUIElementGetTypeID() {
+      let t = titled as! AXUIElement
+      if let v = string(t, kAXValueAttribute) ?? string(t, kAXTitleAttribute) { out.append(v) }
+    }
+    return out
+  }
+  var value: String? { string(el, kAXValueAttribute) }
+  var url: String? { (attr(el, "AXURL") as? URL)?.absoluteString }
+  var kids: [AXNode] { children(el).map { AXNode(el: $0) } }
+}
+
+if reading {
+  let focused = attr(root, kAXFocusedWindowAttribute).flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
+  let window = focused ?? (attr(root, kAXWindowsAttribute) as? [AXUIElement])?.first
+  let onNow = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+  let id = onNow.first { ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowOwnerPID as String] as? Int32) == appPid }?[kCGWindowNumber as String] as? Int
+  var out: [String: Any] = ["app": app.localizedName ?? "", "bundle": app.bundleIdentifier ?? "", "title": window.flatMap { string($0, kAXTitleAttribute) } ?? "", "pid": Int(appPid)]
+  if let id { out["windowId"] = id }
+  if (request["peek"] as? Bool) != true, let window {
+    let until = Date().addingTimeInterval(3)
+    var walker = Walker(until: until)
+    walker.walk(AXNode(el: window))
+    // A browser's page shows up a moment after its tree is asked for.
+    while (browser || electron) && !walker.page.sawWeb && Date().addingTimeInterval(0.3) < until {
+      Thread.sleep(forTimeInterval: 0.3)
+      walker = Walker(until: until)
+      walker.walk(AXNode(el: window))
+    }
+    out["text"] = walker.page.text
+    if let url = walker.page.url { out["url"] = url }
+    if walker.page.secure { out["secure"] = true }
+  }
+  emit(out)
 }
 
 // MARK: Watching

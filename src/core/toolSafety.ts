@@ -63,7 +63,10 @@ export const SAFETY = {
   // D-112: earlier chats. The user's own words, and whatever outside words were quoted in them; nothing leaves.
   recall_chats: row('private', true, false, 'nothing'),
   // D-120: the description goes to whoever makes pictures, and a picture comes back.
-  make_picture: row('none', false, true, 'nothing', 'mixed')
+  make_picture: row('none', false, true, 'nothing', 'mixed'),
+  // D-115: the words in the window in front, read on the Mac. The user's own data and someone else's words at once;
+  // nothing is changed, and it always asks.
+  read_window: row('private', true, false, 'nothing', 'always')
 } as const satisfies Record<string, Safety>
 
 export type ToolName = keyof typeof SAFETY

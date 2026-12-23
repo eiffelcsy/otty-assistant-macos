@@ -2,7 +2,7 @@ import type { RecallHit } from '../recall'
 import type { PolicyRun } from '../policy'
 import type { UndoKind } from '../ledger'
 import type { ConfirmCard, ConnectionKind, FoundTarget, OcrLine, StepAction, StepApp, StepTarget } from '../../shared/types'
-import type { LocateResult, WatchState } from '../hands'
+import type { LocateResult, WatchState, WindowRead } from '../hands'
 import type { ActResult } from '../act/types'
 
 // What every tool is made of. A tool is one entry in `TOOLS` (`index.ts`), next to its row in `toolSafety.ts`: the
@@ -28,6 +28,8 @@ export interface ToolContext extends PolicyRun {
   }
   /** How tools reach the Mac. Only a chat turn is given them, so a job can never change the Mac. */
   mac?: MacHands
+  /** The app the user was in when they asked, for `read_window`. */
+  app?: { pid?: number } | null
   /** Shows a step card under the answer. Only a chat turn can. */
   showSteps?(args: Args): ToolOutcome
   /** Charts a table the user attached or highlighted in this chat. Only a chat turn has one. */
@@ -92,6 +94,8 @@ export interface MacHands {
   readWords?(dataUrl: string): Promise<OcrLine[] | null>
   /** One window's picture, only for the look the user agreed to (`pointPicture`). */
   windowPicture?(id: number): Promise<string | null>
+  /** D-115: the window of the app the user asked from, or the one in front. `peek` reads no words. */
+  window?(pid?: number, peek?: boolean): Promise<WindowRead | null>
 }
 
 /** Calls already made by work that can be resumed. `claim` is true only the first time for a run and call. */
@@ -142,6 +146,8 @@ export interface Setup {
   delegate?: boolean
   /** "Remember my chats" is on, so there are earlier chats to look through. */
   recall?: boolean
+  /** This is a Mac, whose window in front can be read. */
+  window?: boolean
 }
 
 export interface Tool {

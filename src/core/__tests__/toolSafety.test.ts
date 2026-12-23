@@ -25,11 +25,11 @@ function offered(): Set<string> {
 describe('tool safety labels', () => {
   it('labels every tool the model can be offered, and nothing else', () => {
     // Connection tools are offered only with a connection saved (D-54), and none is in these tests.
-    expect([...offered()].sort()).toEqual(Object.keys(SAFETY).filter((n) => !CONNECTION_TOOLS.includes(n) && !KEPT_TOOLS.includes(n) && n !== 'delegate').sort())
+    expect([...offered()].sort()).toEqual(Object.keys(SAFETY).filter((n) => !CONNECTION_TOOLS.includes(n) && !KEPT_TOOLS.includes(n) && n !== 'delegate' && (n !== 'read_window' || process.platform === 'darwin')).sort())
   })
 
   it('works out the lists from the table, and they match what Otty has always done', () => {
-    expect([...OUTSIDE_TOOLS].sort()).toEqual(['calendar_events', 'calendar_free', 'canvas_announcements', 'canvas_due', 'notion_page', 'notion_search', 'read_file', 'read_page', 'recall_chats', 'reminders_due', 'search_web'])
+    expect([...OUTSIDE_TOOLS].sort()).toEqual(['calendar_events', 'calendar_free', 'canvas_announcements', 'canvas_due', 'notion_page', 'notion_search', 'read_file', 'read_page', 'read_window', 'recall_chats', 'reminders_due', 'search_web'])
     expect([...JOB_TOOLS].sort()).toEqual(['read_page', 'search_web'])
   })
 
@@ -46,7 +46,7 @@ describe('the Rule of Two', () => {
 
   it('allows a chat turn’s whole set, which the user watches, only without private reading', () => {
     // D-73: Otty’s own calendar tools are offered to every chat, so they’re left out of this check; a chat turn is watched.
-    const connections = new Set([...CONNECTION_TOOLS, ...KEPT_TOOLS, 'calendar_events', 'calendar_free'])
+    const connections = new Set([...CONNECTION_TOOLS, ...KEPT_TOOLS, 'calendar_events', 'calendar_free', 'read_window'])
     expect(() => ruleOfTwo(Object.keys(SAFETY).filter((n) => !connections.has(n)))).not.toThrow()
   })
 

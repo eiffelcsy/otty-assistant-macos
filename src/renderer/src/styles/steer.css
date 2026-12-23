@@ -5,3 +5,8 @@
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
 }
+
+/* “This window’s text”, under the page's quick action. */
+.tray-window {
+  align-self: flex-start;
+}

@@ -795,6 +795,7 @@ export class ChatSession {
           ownWords: (words) => onlyOwnWords(words, thread.messages.flatMap((m) => (m.role === 'user' ? [m.text] : [])).join('\n')),
           knownUrl: (url) => isKnownUrl(url, history),
           mac: this.deps.mac,
+          app: captures[0]?.app ?? app,
           showSteps: (args) => this.showSteps(thread, answer, args, captures[0]?.app ?? app, knows),
           makeChart: (args) => this.makeChart(thread, answer, args),
           readFile: (args) => {

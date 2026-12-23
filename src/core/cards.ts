@@ -61,7 +61,12 @@ export function pictureCard(service: string, description: string): ConfirmCard {
   return { kind: 'use', title: `Send this to ${service}?`, yes: 'Make it', service, item: 'A description for a picture', query: cut(description, 500), unusual: 'private' }
 }
 
-const DONE: Record<ConfirmCard['kind'], string> = { read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar' }
+/** D-115: before the words in a window are read. No "always": each window is its own yes. */
+export function windowCard(app: string, title: string): ConfirmCard {
+  return { kind: 'window', title: t('Read your {app} window?', { app }), yes: t('Read it'), item: cut(title || app, 60) }
+}
+
+const DONE: Record<ConfirmCard['kind'], string> = { window: 'Read', read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar' }
 
 /** A tool of a connection of the user's own, or a built-in that sends words out (D-54). `reads`: a read, not a change. */
 export function connectionCard(service: string, item: string, args: string, reads = false): ConfirmCard {

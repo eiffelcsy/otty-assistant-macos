@@ -12,6 +12,7 @@ import { delegateTool } from './delegate'
 import { editDocumentTool } from './docs'
 import { recallChatsTool } from './recall'
 import { makePictureTool } from './picture'
+import { readWindowTool } from './window'
 import { readPageTool, searchWebTool, webSetup } from './web'
 import type { Args, Setup, Tool, ToolContext, ToolDef, ToolLabel, ToolOutcome } from './types'
 
@@ -54,14 +55,16 @@ export const TOOLS = {
   // D-112: at the end.
   recall_chats: recallChatsTool,
   // D-120: pictures, at the end.
-  make_picture: makePictureTool
+  make_picture: makePictureTool,
+  // D-115: the window in front, at the end.
+  read_window: readWindowTool
 } as const satisfies Record<ToolName, Tool>
 
 const toolNamed = (name: string): Tool | undefined => (Object.hasOwn(TOOLS, name) ? TOOLS[name as ToolName] : ownTool(name))
 
 /** What decides which tools are offered right now. Read per request, so a settings change applies at once. */
 export function currentSetup(files = false): Setup {
-  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), files, recall: Boolean(getStored().rememberChats) }
+  return { web: webSetup(), learn: Boolean(getStored().learn), connections: connectedKinds(), files, recall: Boolean(getStored().rememberChats), window: process.platform === 'darwin' }
 }
 
 /** The tools offered to the model: the allowed ones this setup offers. */

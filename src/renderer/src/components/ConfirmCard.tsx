@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import type { ConfirmCard as Card, Receipt, Unusual } from '../../../shared/types'
 import { Icon } from './Icon'
+import { t } from '../../../shared/i18n'
 
 // Confirm cards and the receipts they leave (D-60, docs/design/specs/01-decisions.md). Main sends each card already
 // split into its parts; this only lays them out. A card can't be approved by a stray click: its buttons ignore the
@@ -13,7 +14,7 @@ const WAITING_MS = 10 * 60_000
 /** Coming back to a card older than this draws one slow ring around it. */
 const RING_MS = 60_000
 
-const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus' }
+const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', window: 'browser' }
 
 const UNUSUAL: Record<Unusual, string> = {
   alphabet: 'This address uses letters from another alphabet.',
@@ -110,6 +111,8 @@ function Detail({ card }: { card: Card }) {
       )
     case 'job':
       return <div className="ask__long">{card.detail}</div>
+    case 'window':
+      return <div className="ask__sub">{card.item}</div>
   }
 }
 
@@ -205,7 +208,7 @@ export function ConfirmCard({
             {card.yes}
           </button>
           <button className="btn btn--soft" aria-busy={pressed === 'no'} disabled={pressed !== null && pressed !== 'no'} onClick={answer('no')}>
-            Skip
+            {card.kind === 'window' ? t('Not now') : 'Skip'}
           </button>
           {card.always && (
             <button className="btn btn--soft" title={`Otty won’t ask before ${card.kind === 'open' ? 'opening' : 'reading'} pages on ${card.host}. Take it back in Settings.`} aria-busy={pressed === 'always'} disabled={pressed !== null && pressed !== 'always'} onClick={answer('always')}>

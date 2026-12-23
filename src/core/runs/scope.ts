@@ -21,8 +21,9 @@ export const PUBLIC_SCOPE: Scope = { tools: [...JOB_TOOLS], sites: null, sources
 export const PRIVATE_TOOLS: ReadonlySet<string> = new Set(
   (Object.keys(SAFETY) as ToolName[]).filter((n) => {
     const s = SAFETY[n]
-    // A kept file belongs to its chat, and earlier chats are only a chat's to look through; a run has neither.
-    return n === 'calculate' || (n !== 'read_file' && n !== 'recall_chats' && s.reads === 'private' && !s.leaves && s.changes === 'nothing')
+    // A kept file belongs to its chat, and earlier chats are only a chat's to look through; a run has neither. Nor has
+    // it anyone to ask about the window in front.
+    return n === 'calculate' || (n !== 'read_file' && n !== 'recall_chats' && n !== 'read_window' && s.reads === 'private' && !s.leaves && s.changes === 'nothing')
   })
 )
 

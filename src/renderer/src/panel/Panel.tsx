@@ -606,6 +606,8 @@ export function Panel() {
       ? withMyTiles(actionsForTray(captures, att.ready, settings.homeLanguage, { app, readsPages: settings.readsPages }), settings.myTiles, captures, att.ready, app)
       : []
 
+  /** In a browser with nothing selected, the page in front can be read from its window (D-115). */
+  const pageText = Boolean(app?.url) && !captures.length && !att.chips.length
   /** An empty box with captures or attached files runs the first quick action. `tray` false sends the text alone. */
   const send = useCallback(
     (raw: string, tray = true, picked?: ActionItem, own?: Capture[]) => {
@@ -878,7 +880,7 @@ export function Panel() {
               {app && <AppTag app={app} onRemove={() => setApp(null)} />}
               <MessageBox
                 tray={
-                  (captures.length > 0 || att.chips.length > 0 || actions.length > 0) && (
+                  (captures.length > 0 || att.chips.length > 0 || actions.length > 0 || pageText) && (
                     <div className="context-card">
                       {captures.length > 0 && (
                         <CaptureList
@@ -906,6 +908,11 @@ export function Panel() {
                         </div>
                       )}
                       {actions.length > 0 && <QuickActions items={actions} disabled={busy} onPick={(a) => send('', true, a)} />}
+                      {pageText && (
+                        <button className="icon-btn tray-window" title={t('This window’s text')} aria-label={t('This window’s text')} disabled={busy} onClick={() => send(t('Tell me about this page, from this window’s text.'))}>
+                          <Icon name="browser" />
+                        </button>
+                      )}
                     </div>
                   )
                 }

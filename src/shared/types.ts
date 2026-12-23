@@ -595,9 +595,9 @@ export interface Grant {
 
 export interface ConfirmCard {
   /** `use`: a tool of a connection of the user's own (D-54). */
-  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event'
+  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'window'
   title: string
-  /** The primary button's words; the other is always Skip. */
+  /** The primary button's words; the other is Skip, or Not now for a window. */
   yes: string
   /** read, open: the host as the tool will reach it (`xn--` form for another alphabet), and the rest of the address, cut short. */
   host?: string

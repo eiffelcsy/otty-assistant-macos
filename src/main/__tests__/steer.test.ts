@@ -30,7 +30,7 @@ beforeEach(() => {
   requests = []
   streams = []
   vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-    requests.push(JSON.parse(String(init.body)))
+    requests.push(JSON.parse(init.body as string) as Sent)
     let out!: ReadableStreamDefaultController<Uint8Array>
     const body = new ReadableStream<Uint8Array>({ start: (c) => void (out = c) })
     const push = (s: string) => out.enqueue(new TextEncoder().encode(s))
