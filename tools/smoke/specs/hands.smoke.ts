@@ -28,6 +28,7 @@ async function cardIn(otty: Otty, question: string, steps: Record<string, unknow
   await otty.mac({ selection: 'My report', front: PAGES })
   await trayClick(otty, 'Ask about highlighted text')
   const panel = await otty.view('panel')
+  await expect(panel.getByText('In Pages').last()).toBeVisible()
   await otty.ask(panel, question)
   await expect(panel.getByText('Here you go.').last()).toBeVisible()
   return panel

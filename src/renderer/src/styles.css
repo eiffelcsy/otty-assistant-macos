@@ -2603,6 +2603,10 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .frame__main--full .frame__screen:has(> .health) .cove-hero {
   height: calc(var(--horizon) + var(--hero-gap) - var(--header-h));
 }
+/* The scroller already starts below the header, so only its own edge fades. */
+.frame__main--full .frame__screen:has(> .health) .cove-scroll {
+  mask-image: linear-gradient(transparent, black var(--s-3));
+}
 .frame__main--full .frame__screen:has(> .health) .cove-hero__words {
   margin-top: var(--hero-top);
 }
