@@ -427,7 +427,7 @@ export function Panel() {
         if (p.notice === 'open-activity') return navRef.current.go('logbook')
         if (p.notice?.startsWith('open-plans:')) {
           navRef.current.go('plans')
-          return setGoalId(p.notice.slice('open-plans:'.length))
+          return setGoalId(p.notice.slice('open-plans:'.length) || null)
         }
         if (p.notice?.startsWith('open-work:')) return void window.otty.openWork(p.notice.slice('open-work:'.length)).then(() => navRef.current.go('chat'))
         if (p.notice === 'open-memory') return navRef.current.go('notebook')

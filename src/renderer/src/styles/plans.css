@@ -361,13 +361,17 @@ button.plan-recipe__main {
   align-items: center;
   gap: var(--s-1);
 }
+.goal-edit__step {
+  padding-bottom: var(--s-1);
+}
+/* The name on its own line, its date and buttons under it. */
 .goal-edit__name {
-  flex: 1 1 160px;
-  width: auto;
+  flex: 1 0 100%;
 }
 .goal-edit__date {
   flex: 0 0 auto;
   width: auto;
+  height: 28px;
 }
 .goal-edit__who {
   width: var(--i-lg);

@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto'
 import type { RecipeDraft } from '../../shared/plans'
 import type { AnswerLanguage, CalendarItem } from '../../shared/types'
 import { nextRun, type Repeat } from '../../shared/repeat'
@@ -63,7 +62,7 @@ export interface RecipeDeps {
   /** Something to see on screen; `line` is also said. */
   onChange(): void
   told(chatId: string | undefined, title: string): void
-  now?(): number
+  now?: () => number
   scheduler?: Scheduler
 }
 
@@ -251,7 +250,7 @@ export function createRecipes(deps: RecipeDeps) {
       const steps = stepsFor(d)
       if (!steps || !stepsAllowed(steps) || onList().length >= RECIPES_ON) return null
       const at = now()
-      const r: Recipe = { id: randomUUID(), title: d.title, brief: d.brief, trigger: d.trigger, steps, place: d.place, ...(goalId ? { goalId } : {}), state: 'on', pausedWhy: '', misses: 0, memory: '', nextAt: firstAt(d.trigger), createdAt: at, updatedAt: at }
+      const r: Recipe = { id: crypto.randomUUID(), title: d.title, brief: d.brief, trigger: d.trigger, steps, place: d.place, ...(goalId ? { goalId } : {}), state: 'on', pausedWhy: '', misses: 0, memory: '', nextAt: firstAt(d.trigger), createdAt: at, updatedAt: at }
       store().put(r)
       // A watched page is read once now, so the first change after today is seen.
       if (r.trigger.kind === 'page' && !deps.paused()) void watch(r)

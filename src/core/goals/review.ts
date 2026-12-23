@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto'
 import type { GoalDraft } from '../../shared/plans'
 import type { AnswerLanguage, SayPage } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -42,7 +41,7 @@ export interface GoalDeps {
   /** The cheer, and a keepsake's hook (the den, later). */
   onGoalDone(goal: Goal): void
   onChange(): void
-  now?(): number
+  now?: () => number
   scheduler?: Scheduler
 }
 
@@ -181,14 +180,14 @@ export function createGoals(deps: GoalDeps) {
       const at = now()
       const due = dayAt(d.due)
       return save({
-        id: randomUUID(),
+        id: crypto.randomUUID(),
         title: d.title,
         why: d.why,
         state: 'active',
         ...(due !== null ? { dueAt: due } : {}),
         reviewAt: at + untilNextMorning(deps.morning(), at),
         ...(chatId ? { chatId } : {}),
-        steps: d.steps.map((s) => ({ id: randomUUID(), title: s.title, who: s.who, ...(dayAt(s.due) !== null ? { dueAt: dayAt(s.due)! } : {}), note: '' })),
+        steps: d.steps.map((s) => ({ id: crypto.randomUUID(), title: s.title, who: s.who, ...(dayAt(s.due) !== null ? { dueAt: dayAt(s.due)! } : {}), note: '' })),
         createdAt: at,
         updatedAt: at
       })
@@ -199,7 +198,7 @@ export function createGoals(deps: GoalDeps) {
       const words = line(title, TITLE)
       if (!g || !words || g.steps.length >= STEPS_MAX) return
       const at = dayAt(due)
-      save({ ...g, steps: [...g.steps, { id: randomUUID(), title: words, who: 'user', ...(at !== null ? { dueAt: at } : {}), note: '' }] })
+      save({ ...g, steps: [...g.steps, { id: crypto.randomUUID(), title: words, who: 'user', ...(at !== null ? { dueAt: at } : {}), note: '' }] })
     },
 
     /** Puts a goal back as it was: a change card's Undo. */

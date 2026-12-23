@@ -228,7 +228,7 @@ function GoalPage({ goal, set, onOpenChat, onDropped }: { goal: GoalView; set: (
         )}
         <HoldButton label={t('Drop')} onDone={() => void goalAct('drop').then(onDropped)} />
         {goal.chatId && (
-          <button className="link plan-page__chat" onClick={() => onOpenChat(goal.chatId!)}>
+          <button className="link-btn plan-page__chat" onClick={() => onOpenChat(goal.chatId!)}>
             {t('Open its chat')}
           </button>
         )}
