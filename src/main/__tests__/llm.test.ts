@@ -308,7 +308,7 @@ describe('talking to the model', () => {
 
   it('names the model when the connection works', async () => {
     vi.stubGlobal('fetch', async () => Response.json({ model: 'deepseek-x', choices: [{ message: { content: 'Hi' } }] }))
-    expect(await testConnection()).toEqual({ ok: true, message: 'Connected to deepseek-x! Otty is ready to help.' })
+    expect(await testConnection()).toEqual({ ok: true, message: 'Connected to deepseek-x. Otty is ready to help.' })
   })
 
   it('warns when the model can’t see pictures', async () => {
@@ -317,7 +317,7 @@ describe('talking to the model', () => {
     )
     const result = await testConnection()
     expect(result.ok).toBe(true)
-    expect(result.message).toBe('Connected to m! Heads up: this model can’t look at screen snips, but questions about text work fine.')
+    expect(result.message).toBe('Connected to m. Heads up: this model can’t look at screen snips, but questions about text work fine.')
   })
 
   it('says why the connection failed', async () => {

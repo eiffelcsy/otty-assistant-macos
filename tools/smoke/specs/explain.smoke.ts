@@ -24,7 +24,7 @@ test('a dotted term opens a warmed card, Ask more follows up, and a failed tap w
   world.reply(explainsTerm('JSON'), { say: 'JSON is a tidy way to write lists of facts.' })
   world.reply(explainsTerm('HTTP'), { say: 'HTTP is the postal service of the web.' })
   world.reply(explainsTerm('webhook'), { say: 'A webhook is a doorbell one app rings for another.' })
-  world.reply('Tell me more about "API".', { say: 'Sure — an API is a menu of things one program can ask another to do.' })
+  world.reply('Tell me more about “API”.', { say: 'Sure — an API is a menu of things one program can ask another to do.' })
   const panel = await otty.openPanel()
   await otty.ask(panel, 'What is an API?')
   await expect(term(panel, 'API')).toBeVisible()
@@ -38,7 +38,7 @@ test('a dotted term opens a warmed card, Ask more follows up, and a failed tap w
 
   await card(panel).getByRole('button', { name: /Ask more about this/ }).click()
   await expect(card(panel)).toHaveCount(0)
-  await expect(panel.getByText('Tell me more about "API".')).toBeVisible()
+  await expect(panel.getByText('Tell me more about “API”.')).toBeVisible()
   await expect(lastAnswer(panel)).toContainText('a menu of things')
 
   // Wi-Fi off: a friendly line, not an error. Back on, the next tap fetches it.

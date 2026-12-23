@@ -12,7 +12,7 @@ const FOR_APP: { match: RegExp; items: Suggestion[] }[] = [
   { match: /excel|numbers|sheets/i, items: [{ text: 'How do I freeze the top row?', icon: 'list' }] },
   { match: /word|pages|docs/i, items: [{ text: 'How do I add page numbers?', icon: 'list' }] },
   { match: /mail|outlook|gmail/i, items: [{ text: 'Help me write a polite reply saying no', icon: 'pencil' }] },
-  { match: /safari|chrome|firefox|arc|edge/i, items: [{ text: 'Summarise this page in 3 points', icon: 'text' }] },
+  { match: /safari|chrome|firefox|arc|edge/i, items: [{ text: 'Summarize this page in 3 points', icon: 'text' }] },
   { match: /finder/i, items: [{ text: 'How do I find the biggest files on my Mac?', icon: 'search' }] },
   { match: /zoom|teams|facetime|meet/i, items: [{ text: 'How do I share just one window?', icon: 'list' }] }
 ]

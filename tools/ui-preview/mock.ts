@@ -1207,7 +1207,7 @@ const api: OttyApi = {
   testConnection: async () =>
     scene.startsWith('onboarding-key-error')
       ? { ok: false, message: 'Otty’s key doesn’t look right. Check that you copied all of it.' }
-      : { ok: true, message: 'Connected to deepseek-flash! Otty is ready to help.' },
+      : { ok: true, message: 'Connected to deepseek-flash. Otty is ready to help.' },
   copiedKey: async () => (/^onboarding-key-(found|error)/.test(scene) ? 'sk-0123456789abcdef0123456789abcdef' : null),
   getPermissions: async () => ({ platform: 'darwin', accessibility: !scene.startsWith('onboarding-permission'), screen: scene === 'near' || scene === 'cap' }),
   openPermissionSettings: noop,

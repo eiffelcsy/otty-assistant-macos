@@ -24,7 +24,7 @@ function configFor(target: () => Target) {
     const { baseUrl, apiFormat, model } = target()
     const profile = profileFor(baseUrl, apiFormat)
     const key = getApiKey(baseUrl) ?? ''
-    if (profile.needsKey && !key) throw new FriendlyError(`Otty needs ${profile.keyLabel} first — open Settings (the gear button) to add one.`, 'key')
+    if (profile.needsKey && !key) throw new FriendlyError(`Otty needs ${profile.keyLabel} first. Add one in Settings.`, 'key')
     // The saved key belongs to a service online, so it's never handed to something running on this Mac.
     return { baseUrl, model, thinking: getStored().thinking, key: profile.id === 'local' ? '' : key, profile, measure: isDev() }
   }

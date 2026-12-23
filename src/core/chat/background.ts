@@ -13,7 +13,7 @@ async function fetchExplanation(term: string, around: string, language: AnswerLa
     maxTokens: 300,
     reasoning: 'least'
   })
-  if (!text) throw new FriendlyError('Hmm, Otty couldn’t think of a simple explanation. Try asking in the chat!')
+  if (!text) throw new FriendlyError('Hmm, Otty couldn’t think of a simple explanation. Try asking in the chat.')
   return text
 }
 
@@ -75,10 +75,10 @@ export async function testConnection(): Promise<{ ok: boolean; message: string }
     const vision = await canSeeImages()
     const message =
       vision === false
-        ? `Connected to ${model}! Heads up: this model can’t look at screen snips, but questions about text work fine.`
-        : `Connected to ${model}! Otty is ready to help.`
+        ? `Connected to ${model}. Heads up: this model can’t look at screen snips, but questions about text work fine.`
+        : `Connected to ${model}. Otty is ready to help.`
     return { ok: true, message }
   } catch (err) {
-    return { ok: false, message: err instanceof FriendlyError ? err.message : 'Could not connect.' }
+    return { ok: false, message: err instanceof FriendlyError ? err.message : 'Couldn’t connect. Try again.' }
   }
 }
