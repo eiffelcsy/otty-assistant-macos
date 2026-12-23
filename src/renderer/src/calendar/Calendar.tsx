@@ -236,7 +236,7 @@ export function Calendar({ band }: { band: Band }) {
             waiting={waiting}
             pending={pending}
             today={today}
-            loaded={range !== null}
+            loaded={!behind}
             onOpen={openItem}
             onNew={(draft) => setEditing({ kind: 'new', draft: { ...draft, allDay: false } })}
             onMove={(item, s, e) => void move(item, s, e)}
