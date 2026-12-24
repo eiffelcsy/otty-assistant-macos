@@ -454,7 +454,8 @@ export function sortByColumn(content: SheetContent, index: number, row: number, 
     const all = Array.from({ length: cols }, (_, c) => calc.value(index, r, c)).filter((v) => v !== null)
     return all.length > 0 && all.every((v) => typeof v === 'string')
   }
-  if (top < bottom && words(top) && typeof calc.value(index, top + 1, col) !== 'string') top++
+  // A column of names says nothing by itself, so a number anywhere in the row below also marks the header.
+  if (top < bottom && words(top) && (!words(top + 1) || typeof calc.value(index, top + 1, col) !== 'string')) top++
   const key = (r: number) => calc.value(index, r, col)
   const said = (v: Value) => (v instanceof CellError ? v.code : String(v))
   const rank = (v: Value) => (v === null ? 3 : typeof v === 'number' ? 0 : typeof v === 'string' ? 1 : 2)

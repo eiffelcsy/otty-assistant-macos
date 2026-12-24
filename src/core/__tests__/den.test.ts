@@ -98,7 +98,7 @@ describe('den: kind words only, and no model', () => {
     'src/shared/den.ts',
     'src/shared/zh/den.ts',
     'src/core/brain/channels/den.ts',
-    ...readdirSync('src/renderer/src/den').map((f) => `src/renderer/src/den/${f}`)
+    ...readdirSync('src/renderer/src/den', { withFileTypes: true }).filter((f) => f.isFile()).map((f) => `src/renderer/src/den/${f.name}`)
   ]
 
   it('never guilts or charges, in either language', () => {

@@ -42,6 +42,12 @@ describe('sheets', () => {
     expect(rows(series).slice(2)).toEqual([['5', 'x', '5'], ['7', 'y', '7']])
   })
 
+  it('keeps the header on top when sorting by a column of names', () => {
+    const sorted = sortByColumn(csv('Item,Cost\nTea,40\nHall,240'), 0, 2, 0, -1)
+    expect(rows(sorted).map((r) => r.join(' '))).toEqual(['Item Cost', 'Tea 40', 'Hall 240'])
+    expect(rows(sortByColumn(sorted, 0, 1, 0, 1)).map((r) => r[0])).toEqual(['Item', 'Hall', 'Tea'])
+  })
+
   it('splits Otty’s changes into areas that can be kept or left', () => {
     const before = writeSheet(csv('a,1\nb,2\n,\nc,3'))
     const after = writeSheet(csv('a,10\nb,20\n,\nc,30'))

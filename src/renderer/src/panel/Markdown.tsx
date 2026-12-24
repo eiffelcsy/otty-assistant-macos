@@ -75,9 +75,10 @@ function ExplainTerm({
     wanted.current = l
     setLang(l)
     setText(null)
-    window.otty.explain(term, around, l).then((t) => {
-      if (wanted.current === l) setText(t)
-    })
+    const show = (words: string) => {
+      if (wanted.current === l) setText(words)
+    }
+    window.otty.explain(term, around, l).then(show, () => show(t('Otty couldn’t fetch that explanation right now.')))
   }
 
   const toggle = () => {
