@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, nativeImage, screen, session } from 'electron'
 import { writeFile } from 'fs/promises'
 import { join } from 'path'
@@ -48,7 +49,7 @@ function size(d: Extract<DrawingExport, { kind: 'picture' }>): { w: number; h: n
 export function validExport(d: unknown): DrawingExport | null {
   if (!d || typeof d !== 'object') return null
   const x = d as Record<string, unknown>
-  const name = typeof x.name === 'string' ? x.name.replace(/[/\\:]/g, ' ').slice(0, 80).trim() || 'Otty drawing' : 'Otty drawing'
+  const name = typeof x.name === 'string' ? x.name.replace(/[/\\:]/g, ' ').slice(0, 80).trim() || t('Otty drawing') : t('Otty drawing')
   if (x.kind === 'picture') {
     if (typeof x.svg !== 'string' || !x.svg.startsWith('data:image/svg+xml') || x.svg.length > MAX_HTML) return null
     const width = Number(x.width)
@@ -187,9 +188,9 @@ export async function exportDrawing(raw: unknown, how: 'copy' | 'png' | 'pdf', p
     if (how === 'png' ? !hasPicture : d.kind === 'image') return 'failed'
     const ext = how === 'png' ? 'png' : 'pdf'
     const options: Electron.SaveDialogOptions = {
-      title: how === 'png' ? 'Save picture' : 'Save as PDF',
+      title: how === 'png' ? t('Save picture') : t('Save as PDF'),
       defaultPath: join(app.getPath('downloads'), `${d.name}.${ext}`),
-      filters: [{ name: how === 'png' ? 'PNG picture' : 'PDF', extensions: [ext] }]
+      filters: [{ name: how === 'png' ? t('PNG picture') : 'PDF', extensions: [ext] }]
     }
     const { canceled, filePath } = parent ? await dialog.showSaveDialog(parent, options) : await dialog.showSaveDialog(options)
     if (canceled || !filePath) return 'cancelled'
@@ -222,7 +223,7 @@ export function validView(v: unknown): DrawingView | null {
     return { kind: 'slides', pages: x.pages as string[], notes, present: x.present === true }
   }
   if (x.kind === 'doc' && typeof x.text === 'string' && x.text.length <= MAX_HTML) {
-    return { kind: 'doc', title: typeof x.title === 'string' ? x.title.slice(0, 80) : 'Report', text: x.text }
+    return { kind: 'doc', title: typeof x.title === 'string' ? x.title.slice(0, 80) : t('Report'), text: x.text }
   }
   return null
 }
@@ -239,7 +240,7 @@ export function showDrawing(raw: unknown, load: (win: BrowserWindow) => void, we
     ...(present
       ? { x: display.bounds.x, y: display.bounds.y, width: display.bounds.width, height: display.bounds.height, simpleFullscreen: true }
       : { width: Math.round(wa.width * 0.8), height: Math.round(wa.height * 0.8), center: true }),
-    title: v.kind === 'slides' ? 'Otty slides' : v.kind === 'doc' ? v.title : v.screenshot ? 'Otty snip' : v.made ? 'Otty picture' : 'Otty drawing',
+    title: v.kind === 'slides' ? t('Otty slides') : v.kind === 'doc' ? v.title : v.screenshot ? t('Otty snip') : v.made ? t('Otty picture') : t('Otty drawing'),
     backgroundColor: '#1f1c1d',
     show: false,
     webPreferences

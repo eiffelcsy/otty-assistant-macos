@@ -17,14 +17,10 @@ export interface DrawingHost {
 /** The renderer, the sanitiser and Mermaid load the first time a drawing appears, so most chats never pay for them. */
 const renderer = () => import('./render')
 
-const NAMES: Record<DrawingKind | 'image', string> = { mermaid: 'Otty diagram', svg: 'Otty picture', slides: 'Otty slides', page: 'Otty page', image: 'Otty picture' }
+/** The name an export is saved under. */
+const names = (): Record<DrawingKind | 'image', string> => ({ mermaid: t('Otty diagram'), svg: t('Otty picture'), slides: t('Otty slides'), page: t('Otty page'), image: t('Otty picture') })
 
-const SAID: Record<DrawingResult, string | null> = {
-  copied: 'Copied',
-  saved: 'Saved',
-  cancelled: null,
-  failed: 'Otty couldn’t do that'
-}
+const saidWords = (r: DrawingResult): string | null => ({ copied: t('Copied'), saved: t('Saved'), cancelled: null, failed: t('Otty couldn’t do that') })[r]
 
 /** A chart of the user's data (D-35): Otty wrote the Mermaid from its own numbers, so See the text shows those. */
 export interface ChartInfo {
@@ -76,7 +72,7 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
   const edit = async () => {
     const id = pebble && (await window.otty.createDoc('slides', pebble.answerId, pebble.index))
     if (id) openDoc?.(id)
-    else flash(SAID.failed)
+    else flash(saidWords('failed'))
   }
   const [showText, setShowText] = useState(false)
   const [said, setSaid] = useState<string | null>(null)
@@ -106,10 +102,10 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
     if (!drawn || drawn.kind === 'error' || busy) return
     setBusy(true)
     try {
-      const name = chart ? 'Otty chart' : NAMES[kind]
+      const name = chart ? t('Otty chart') : names()[kind]
       const d = await exportOf(drawn, name)
       if (!d) return
-      flash(SAID[await window.otty.exportDrawing(d, how)])
+      flash(saidWords(await window.otty.exportDrawing(d, how)))
     } finally {
       setBusy(false)
     }
@@ -124,32 +120,33 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
     )
   }
 
-  const label = kind === 'slides' ? 'slides' : chart ? 'chart' : 'drawing'
-  const alt = kind === 'image' ? picture?.caption || t('A picture Otty made') : kind === 'svg' ? 'Picture drawn by Otty' : kind === 'page' ? t('A page Otty made') : 'Diagram drawn by Otty'
+  const wrong =
+    kind === 'page' || kind === 'image' ? t('This one didn’t come out right.') : kind === 'slides' ? t('This slides didn’t come out right.') : chart ? t('This chart didn’t come out right.') : t('This drawing didn’t come out right.')
+  const alt = kind === 'image' ? picture?.caption || t('A picture Otty made') : kind === 'svg' ? t('Picture drawn by Otty') : kind === 'page' ? t('A page Otty made') : t('Diagram drawn by Otty')
   return (
     <div className={`drawing-card drawing-card--${kind}`}>
       <div className="drawing-card__stage">
         {!drawn ? (
           <div className="drawing-card__wait">
             <Icon name="pencil" />
-            <span className="dots">Otty is drawing</span>
+            <span className="dots">{t('Otty is drawing')}</span>
           </div>
         ) : drawn.kind === 'error' ? (
           <div className="drawing-card__error">
-            <span>{kind === 'page' || kind === 'image' ? t('This one didn’t come out right.') : `This ${label} didn’t come out right.`}</span>
+            <span>{wrong}</span>
             <button className="copy-btn drawing-card__retry" onClick={() => host.ask(chart ? CHART_RETRY : retryPrompt(kind === 'image' ? 'svg' : kind, drawn.error))}>
               <Icon name="refresh" />
-              Try again
+              {t('Try again')}
             </button>
           </div>
         ) : drawn.kind === 'picture' ? (
-          <button className="drawing-card__picture" onClick={() => big()} title="Show big">
+          <button className="drawing-card__picture" onClick={() => big()} title={t('Show big')}>
             <img src={drawn.dataUrl} alt={alt} />
           </button>
         ) : (
-          <button className="drawing-card__deck" onClick={() => big(true)} title="Present">
+          <button className="drawing-card__deck" onClick={() => big(true)} title={t('Present')}>
             <SlideView page={drawn.pages[0]} />
-            <span className="drawing-card__count">{drawn.pages.length === 1 ? '1 slide' : `${drawn.pages.length} slides`}</span>
+            <span className="drawing-card__count">{drawn.pages.length === 1 ? t('1 slide') : t('{count} slides', { count: drawn.pages.length })}</span>
           </button>
         )}
       </div>
@@ -157,11 +154,11 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
         <div className="drawing-card__bar">
           {/* D-85: icon buttons named by their tooltips; Keep, the card's one primary, keeps its word. */}
           {drawn.kind === 'slides' ? (
-            <button className="icon-btn icon-btn--sm" title="Present" onClick={() => big(true)}>
+            <button className="icon-btn icon-btn--sm" title={t('Present')} onClick={() => big(true)}>
               <Icon name="play" />
             </button>
           ) : (
-            <button className="icon-btn icon-btn--sm" title="Show big" onClick={() => big()}>
+            <button className="icon-btn icon-btn--sm" title={t('Show big')} onClick={() => big()}>
               <Icon name="expand" />
             </button>
           )}
@@ -171,17 +168,17 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
             </button>
           )}
           {drawn.kind === 'picture' && (
-            <button className="icon-btn icon-btn--sm" title="Copy as picture" disabled={busy} onClick={() => void out('copy')}>
+            <button className="icon-btn icon-btn--sm" title={t('Copy as picture')} disabled={busy} onClick={() => void out('copy')}>
               <Icon name="copy-image" />
             </button>
           )}
           {drawn.kind === 'picture' && (
-            <button className="icon-btn icon-btn--sm" title="Save PNG" disabled={busy} onClick={() => void out('png')}>
+            <button className="icon-btn icon-btn--sm" title={t('Save PNG')} disabled={busy} onClick={() => void out('png')}>
               <Icon name="picture" />
             </button>
           )}
           {kind !== 'image' && (
-            <button className="icon-btn icon-btn--sm" title="Save PDF" disabled={busy} onClick={() => void out('pdf')}>
+            <button className="icon-btn icon-btn--sm" title={t('Save PDF')} disabled={busy} onClick={() => void out('pdf')}>
               <Icon name="file-pdf" />
             </button>
           )}
@@ -192,7 +189,7 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
           )}
           {kind !== 'image' && <button
             className={`icon-btn icon-btn--sm drawing-card__text-btn${showText ? ' icon-btn--on' : ''}`}
-            title={showText ? (chart ? 'Hide the numbers' : 'Hide the text') : chart ? 'See the numbers' : 'See the text'}
+            title={showText ? (chart ? t('Hide the numbers') : t('Hide the text')) : chart ? t('See the numbers') : t('See the text')}
             aria-pressed={showText}
             onClick={() => setShowText((v) => !v)}
           >
@@ -201,7 +198,7 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
           {pebble && (
             <button className={`copy-btn drawing-card__keep${kept ? ' drawing-card__keep--on' : ''}`} aria-pressed={kept} onClick={() => void keep()}>
               <Icon name="pouch" solid={kept} />
-              {kept ? 'Kept' : 'Keep'}
+              {kept ? t('Kept') : t('Keep')}
             </button>
           )}
           {said && <span className="drawing-card__said">{said}</span>}

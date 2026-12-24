@@ -23,30 +23,23 @@ interface NavItem {
 }
 
 /** “1 needs you”, “4 need you”. */
-export const needYou = (n: number): string => `${n} ${n === 1 ? 'needs' : 'need'} you`
+export const needYou = (n: number): string => (n === 1 ? t('{n} needs you', { n }) : t('{n} need you', { n }))
 
 /** The screens, in the order of their shortcuts. Narrow, the chat list is a page of its own, so it's on the menu too. */
-export const NAV: NavItem[] = [
-  { place: 'home', label: 'Home', icon: 'home', keys: '⌘1' },
-  { place: 'chat', label: 'Chat', icon: 'comment-alt', keys: '⌘2' },
-  { place: 'chats', label: 'Chats', icon: 'time-past', keys: '⇧⌘F' },
-  { place: 'logbook', label: 'Logbook', icon: 'logbook', keys: '⌘3' },
-  { place: 'notebook', label: 'Notebook', icon: 'notebook', keys: '⌘4' },
-  { place: 'calendar', label: 'Calendar', icon: 'calendar', keys: '⌘5' },
-  { place: 'pouch', label: 'Pouch', icon: 'pouch', keys: '⌘6' },
-  { place: 'plans', label: 'Plans', icon: 'bullseye', keys: '⌘7' },
-  {
-    place: 'den',
-    get label() {
-      return t('Den')
-    },
-    icon: 'den',
-    keys: '⌘8'
-  }
+export const screens = (): NavItem[] => [
+  { place: 'home', label: t('Home'), icon: 'home', keys: '⌘1' },
+  { place: 'chat', label: t('Chat'), icon: 'comment-alt', keys: '⌘2' },
+  { place: 'chats', label: t('Chats'), icon: 'time-past', keys: '⇧⌘F' },
+  { place: 'logbook', label: t('Logbook'), icon: 'logbook', keys: '⌘3' },
+  { place: 'notebook', label: t('Notebook'), icon: 'notebook', keys: '⌘4' },
+  { place: 'calendar', label: t('Calendar'), icon: 'calendar', keys: '⌘5' },
+  { place: 'pouch', label: t('Pouch'), icon: 'pouch', keys: '⌘6' },
+  { place: 'plans', label: t('Plans'), icon: 'bullseye', keys: '⌘7' },
+  { place: 'den', label: t('Den'), icon: 'den', keys: '⌘8' }
 ]
 
 /** The rail and sidebar: Chats is the chat screen there, with its list beside it (Spec 05). */
-const RAIL: NavItem[] = NAV.filter((n) => n.place !== 'chats').map((n) => (n.place === 'chat' ? { ...n, label: 'Chats' } : n))
+const rail = (): NavItem[] => screens().filter((n) => n.place !== 'chats').map((n) => (n.place === 'chat' ? { ...n, label: t('Chats') } : n))
 
 /** True for the one render that swaps Home and the empty chat (Spec 09, Part 2): a screen mounting in it skips its arrival. */
 export const StillMove = createContext(false)
@@ -222,8 +215,8 @@ export function Frame(p: FrameProps) {
   const toggleButton = toggle && (
     <button
       className="icon-btn frame__side-toggle"
-      title={open ? 'Hide sidebar ⌃⌘S' : 'Show sidebar ⌃⌘S'}
-      aria-label={open ? 'Hide sidebar' : 'Show sidebar'}
+      title={open ? t('Hide sidebar ⌃⌘S') : t('Show sidebar ⌃⌘S')}
+      aria-label={open ? t('Hide sidebar') : t('Show sidebar')}
       aria-expanded={open}
       onClick={() => p.onSides(toggleSides(p.width, hasList, p.sides))}
     >
@@ -277,7 +270,7 @@ export function Frame(p: FrameProps) {
           edge={
             navEdge && (
               <Edge
-                label="Sidebar width"
+                label={t('Sidebar width')}
                 width={s.navW}
                 min={NAV_MIN}
                 max={NAV_MAX}
@@ -298,18 +291,18 @@ export function Frame(p: FrameProps) {
         />
       )}
       {listColumn && (
-        <section className="frame__list" data-column data-shut={(!s.list && !drag) || undefined} inert={!s.list || undefined} aria-label="Chats" tabIndex={-1} onScrollCapture={onListScroll}>
+        <section className="frame__list" data-column data-shut={(!s.list && !drag) || undefined} inert={!s.list || undefined} aria-label={t('Chats')} tabIndex={-1} onScrollCapture={onListScroll}>
           {/* The header splits at the column line: the list's own title and its one action over it (Spec 05). */}
           <header className={`panel__header frame__list-head${listScrolled ? ' panel__header--scrolled' : ''}`}>
             {toggleLeads && s.list && toggleButton}
-            <h2 className="panel__title">Chats</h2>
-            <button className="icon-btn" title="New chat ⌘N" aria-label="New chat" onClick={p.onNewChat}>
+            <h2 className="panel__title">{t('Chats')}</h2>
+            <button className="icon-btn" title={t('New chat ⌘N')} aria-label={t('New chat')} onClick={p.onNewChat}>
               <Icon name="comment-medical" />
             </button>
           </header>
           {p.list}
           <Edge
-            label="Chat list width"
+            label={t('Chat list width')}
             width={s.listW}
             min={LIST_MIN}
             max={LIST_MAX}
@@ -340,7 +333,7 @@ function Header(p: FrameProps & { compact: boolean; scrolled: boolean; lead?: Re
       {p.lead}
       {p.pushed ? (
         <>
-          <button className="icon-btn frame__back" title="Back ⌘[" aria-label="Back" onClick={p.onBack}>
+          <button className="icon-btn frame__back" title={t('Back ⌘[')} aria-label={t('Back')} onClick={p.onBack}>
             <Icon name="angle-small-left" />
           </button>
           {p.titleNode ?? <Title text={p.title} />}
@@ -358,23 +351,23 @@ function Header(p: FrameProps & { compact: boolean; scrolled: boolean; lead?: Re
         {/* Pause has one place at each width: here when compact, at the foot of the rail or sidebar otherwise. */}
         {p.compact && <PauseButton paused={p.paused} />}
         {((p.compact && !p.titleNode) || (p.place === 'chat' && !p.list)) && (
-          <button className="icon-btn" title="New chat ⌘N" aria-label="New chat" onClick={p.onNewChat}>
+          <button className="icon-btn" title={t('New chat ⌘N')} aria-label={t('New chat')} onClick={p.onNewChat}>
             <Icon name="comment-medical" />
           </button>
         )}
         {p.onResize &&
           (p.roomy ? (
-            <button className="icon-btn" title="Shrink to floating ⇧⌘E" aria-label="Shrink to floating" onClick={p.onResize}>
+            <button className="icon-btn" title={t('Shrink to floating ⇧⌘E')} aria-label={t('Shrink to floating')} onClick={p.onResize}>
               <Icon name="compress" />
             </button>
           ) : (
-            <button className="icon-btn frame__expand" title="Expand ⇧⌘E" aria-label="Expand" onClick={p.onResize}>
+            <button className="icon-btn frame__expand" title={t('Expand ⇧⌘E')} aria-label={t('Expand')} onClick={p.onResize}>
               <Icon name="expand" />
             </button>
           ))}
         {/* The floating window has no traffic lights, so it needs its own way out (Esc does the same). */}
         {!p.roomy && (
-          <button className="icon-btn" title="Close (Esc)" aria-label="Close" onClick={() => void window.otty.closePanel()}>
+          <button className="icon-btn" title={t('Close (Esc)')} aria-label={t('Close')} onClick={() => void window.otty.closePanel()}>
             <Icon name="cross-small" />
           </button>
         )}
@@ -421,12 +414,12 @@ function ScreenMenu(p: FrameProps) {
         className="screen-menu__btn"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`${p.title}, switch screen${p.needsYou ? `, ${needYou(p.needsYou)}` : ''}`}
+        aria-label={p.needsYou ? t('{title}, switch screen, {waiting}', { title: p.title, waiting: needYou(p.needsYou) }) : t('{title}, switch screen', { title: p.title })}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon
           className="screen-menu__icon"
-          name={NAV.find((n) => n.place === p.place)?.icon ?? p.made?.find((f) => `feature:${f.id}` === p.place)?.icon ?? (p.place === 'settings' ? 'settings' : 'home')}
+          name={screens().find((n) => n.place === p.place)?.icon ?? p.made?.find((f) => `feature:${f.id}` === p.place)?.icon ?? (p.place === 'settings' ? 'settings' : 'home')}
         />
         <span className="screen-menu__title">{p.title}</span>
         <Icon className="screen-menu__chev" name="angle-small-down" />
@@ -437,13 +430,13 @@ function ScreenMenu(p: FrameProps) {
           <m.div
             className="menu screen-menu__list"
             role="menu"
-            aria-label="Screens"
+            aria-label={t('Screens')}
             style={{ transformOrigin: '24px 0' }}
             initial={{ opacity: 0, scale: 0.97, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: T.quick, ease: glide } }}
             exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.16, ease: ebb } }}
           >
-            {NAV.filter((n) => !(p.noChats && n.place === 'chats') && !(p.noDen && n.place === 'den')).map((n) => (
+            {screens().filter((n) => !(p.noChats && n.place === 'chats') && !(p.noDen && n.place === 'den')).map((n) => (
               <button
                 key={n.place}
                 role="menuitem"
@@ -483,7 +476,7 @@ function ScreenMenu(p: FrameProps) {
             <div className="menu__sep" role="separator" />
             <button role="menuitem" className="menu__item screen-menu__item" aria-current={p.place === 'settings' || undefined} onClick={() => go('settings')}>
               <Icon name="settings" />
-              <span className="screen-menu__label">Settings</span>
+              <span className="screen-menu__label">{t('Settings')}</span>
               <span className="screen-menu__keys">⌘,</span>
             </button>
           </m.div>
@@ -499,7 +492,7 @@ function Nav({ kind, edge, ...p }: FrameProps & { kind: 'rail' | 'sidebar'; edge
   return (
     <nav className={`frame__nav frame__nav--${kind}`} aria-label="Otty" data-column>
       <div className="frame__nav-top" />
-      <button className="frame__otty" title={wide ? undefined : p.status} aria-label={`Otty: ${p.status}`} onClick={() => p.onGo('home')}>
+      <button className="frame__otty" title={wide ? undefined : p.status} aria-label={t('Otty: {status}', { status: p.status })} onClick={() => p.onGo('home')}>
         <Otter state={p.busy ? 'thinking' : 'idle'} size={40} />
         {wide && (
           <span className="frame__otty-text">
@@ -509,7 +502,7 @@ function Nav({ kind, edge, ...p }: FrameProps & { kind: 'rail' | 'sidebar'; edge
         )}
       </button>
       <div className="frame__nav-items">
-        {RAIL.filter((n) => !(p.noDen && n.place === 'den')).map((n) => (
+        {rail().filter((n) => !(p.noDen && n.place === 'den')).map((n) => (
           <NavButton
             key={n.place}
             item={n}
@@ -534,7 +527,7 @@ function Nav({ kind, edge, ...p }: FrameProps & { kind: 'rail' | 'sidebar'; edge
             <div className="pause-card__line">
               <span className={`pause-card__dot${p.paused ? ' pause-card__dot--paused' : p.busy ? ' pause-card__dot--busy' : ''}`} />
               <span>
-                <b>{p.paused ? 'Paused' : p.busy ? 'Working' : 'All quiet'}</b>
+                <b>{p.paused ? t('Paused') : p.busy ? t('Working') : t('All quiet')}</b>
               </span>
             </div>
             <PauseCardButton paused={p.paused} />
@@ -543,7 +536,7 @@ function Nav({ kind, edge, ...p }: FrameProps & { kind: 'rail' | 'sidebar'; edge
           <PauseButton paused={p.paused} />
         )}
         <NavButton
-          item={{ place: 'settings', label: 'Settings', icon: 'settings', keys: '⌘,' }}
+          item={{ place: 'settings', label: t('Settings'), icon: 'settings', keys: '⌘,' }}
           wide={wide}
           selected={p.place === 'settings'}
           count={0}
@@ -559,12 +552,12 @@ function PauseCardButton({ paused }: { paused: boolean }) {
   if (paused)
     return (
       <button className="btn btn--primary btn--small btn--wide" onClick={() => void window.otty.saveSettings({ workPaused: false })}>
-        Carry on
+        {t('Carry on')}
       </button>
     )
   return (
     <button className="btn btn--soft btn--small btn--wide" onClick={() => void window.otty.saveSettings({ workPaused: true, workPausedUntil: null })}>
-      Pause everything
+      {t('Pause everything')}
     </button>
   )
 }
@@ -587,7 +580,7 @@ function NavButton({
       className={`nav-btn${wide ? ' nav-btn--row' : ''}`}
       aria-current={selected || undefined}
       title={wide ? undefined : item.label}
-      aria-label={count ? `${item.label}, ${needYou(count)}` : item.label}
+      aria-label={count ? t('{label}, {waiting}', { label: item.label, waiting: needYou(count) }) : item.label}
       onClick={() => onGo(item.place)}
     >
       {/* W5: one highlight that glides to the item chosen, across the rail or sidebar and its foot. */}

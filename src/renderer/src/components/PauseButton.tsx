@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { pauseEnd, type PauseChoice } from '../../../shared/pauseUntil'
 import { Icon } from './Icon'
@@ -5,10 +6,10 @@ import { Icon } from './Icon'
 // Pause everything (D-39), as a 32 px icon button with its three lengths in a menu. Once paused it says so and lets
 // Otty carry on in one press. The same control as the otter's menu and the menu bar, which main keeps in step.
 
-const CHOICES: [PauseChoice, string][] = [
-  ['hour', 'For an hour'],
-  ['morning', 'Until tomorrow morning'],
-  ['manual', 'Until I say']
+const choices = (): [PauseChoice, string][] => [
+  ['hour', t('For an hour')],
+  ['morning', t('Until tomorrow morning')],
+  ['manual', t('Until I say')]
 ]
 
 export function PauseButton({ paused }: { paused: boolean }) {
@@ -33,7 +34,7 @@ export function PauseButton({ paused }: { paused: boolean }) {
 
   if (paused) {
     return (
-      <button className="icon-btn icon-btn--on" title="Let Otty carry on" aria-label="Let Otty carry on" onClick={() => void window.otty.saveSettings({ workPaused: false })}>
+      <button className="icon-btn icon-btn--on" title={t('Let Otty carry on')} aria-label={t('Let Otty carry on')} onClick={() => void window.otty.saveSettings({ workPaused: false })}>
         <Icon name="play" />
       </button>
     )
@@ -44,12 +45,12 @@ export function PauseButton({ paused }: { paused: boolean }) {
   }
   return (
     <div className="pause-btn" ref={ref}>
-      <button className="icon-btn" title="Pause everything" aria-label="Pause everything" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button className="icon-btn" title={t('Pause everything')} aria-label={t('Pause everything')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <Icon name="pause" />
       </button>
       {open && (
-        <div className="menu pause-btn__menu" role="menu" aria-label="Pause everything">
-          {CHOICES.map(([choice, label]) => (
+        <div className="menu pause-btn__menu" role="menu" aria-label={t('Pause everything')}>
+          {choices().map(([choice, label]) => (
             <button key={choice} role="menuitem" className="menu__item" onClick={() => choose(choice)}>
               {label}
             </button>

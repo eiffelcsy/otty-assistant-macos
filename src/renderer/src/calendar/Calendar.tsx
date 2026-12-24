@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CalendarItem, CalendarRange, EventFields } from '../../../shared/types'
 import type { Band } from '../frame/bands'
@@ -14,12 +15,6 @@ import { addDays, dayStart, mondayOf, monthOf, monthTitle, rangeTitle } from './
 // frame; a compact band shows the list, anything wider the week, and either can switch to the month. Every save and
 // removal goes through main.
 
-const SAVE_FAILED = 'That didn’t save. Try again.'
-const MOVE_FAILED = 'Couldn’t move that. Try again.'
-const LOAD_FAILED = 'Couldn’t read your calendar. Try again.'
-const QUIET = 'Nothing this week. Add something, or ask Otty to plan it.'
-const QUIET_MONTH = 'Nothing this month. Add something, or ask Otty to plan it.'
-const READING = 'Reading your calendars…'
 const OK_MS = 6000
 /** D-89: a read slower than this shows the skeleton; a cached or local one never flickers. */
 const WAIT_MS = 250
@@ -72,7 +67,7 @@ export function Calendar({ band }: { band: Band }) {
       },
       () => {
         if (mine !== seq.current) return
-        setRange({ items: [], note: LOAD_FAILED })
+        setRange({ items: [], note: t('Couldn’t read your calendar. Try again.') })
         setHeld(`${from}:${end}`)
         setPending(null)
       }
@@ -161,7 +156,7 @@ export function Calendar({ band }: { band: Band }) {
     setOk(null)
     const back = await window.otty.saveEvent({ title: item.title, start: item.start, end: item.end, allDay: item.allDay, notes: item.notes }).catch(() => null)
     if (back) load()
-    else setMoveNote(SAVE_FAILED)
+    else setMoveNote(t('That didn’t save. Try again.'))
   }
 
   const move = async (item: CalendarItem, s: number, e: number) => {
@@ -171,7 +166,7 @@ export function Calendar({ band }: { band: Band }) {
     if (saved) load()
     else {
       setPending(null)
-      setMoveNote(MOVE_FAILED)
+      setMoveNote(t('Couldn’t move that. Try again.'))
     }
   }
 
@@ -179,51 +174,50 @@ export function Calendar({ band }: { band: Band }) {
   // (Otty's own events first, the connected ones after) can pass what it has and keep the skeleton for the rest.
   const items = behind ? [] : range?.items ?? []
   const note = moveNote ?? (behind ? undefined : range?.note)
-  const title = monthly ? monthTitle(month) : compact && start === today ? 'Next 7 days' : rangeTitle(start)
-  const span = monthly ? 'month' : 'week'
+  const title = monthly ? monthTitle(month) : compact && start === today ? t('Next 7 days') : rangeTitle(start)
   const openItem = (item: CalendarItem) => setEditing({ kind: 'item', item })
 
   return (
     <div className={`frame__screen cal${compact ? ' cal--list' : ''}`}>
       <div className="cal-bar">
         <h2 className="cal-bar__title">{title}</h2>
-        <div className="lang-pill cal-mode" role="group" aria-label="Show">
+        <div className="lang-pill cal-mode" role="group" aria-label={t('Show')}>
           {(['week', 'month'] as const).map((x) => (
             <button key={x} type="button" className="lang-pill__opt" aria-pressed={mode === x} onClick={() => setMode(x)}>
               {mode === x && <m.span layoutId="cal-mode" className="lang-pill__mark" transition={{ duration: T.quick, ease: glide }} />}
-              {x === 'week' ? (compact ? 'List' : 'Week') : 'Month'}
+              {x === 'week' ? (compact ? t('List') : t('Week')) : t('Month')}
             </button>
           ))}
         </div>
-        <button className="icon-btn" aria-label="Earlier" title={`Previous ${span} ⌘←`} onClick={() => shift(-1)}>
+        <button className="icon-btn" aria-label={t('Earlier')} title={monthly ? t('Previous month ⌘←') : t('Previous week ⌘←')} onClick={() => shift(-1)}>
           <Icon name="angle-small-left" />
         </button>
-        <button className="btn btn--soft btn--small" disabled={todayInView} aria-label="Today" onClick={goToday}>
-          Today
+        <button className="btn btn--soft btn--small" disabled={todayInView} aria-label={t('Today')} onClick={goToday}>
+          {t('Today')}
         </button>
-        <button className="icon-btn" aria-label="Later" title={`Next ${span} ⌘→`} onClick={() => shift(1)}>
+        <button className="icon-btn" aria-label={t('Later')} title={monthly ? t('Next month ⌘→') : t('Next week ⌘→')} onClick={() => shift(1)}>
           <Icon name="angle-small-right" />
         </button>
-        <button className="btn btn--primary btn--small" aria-label="Add an event" title="Add an event ⌘N" onClick={add}>
+        <button className="btn btn--primary btn--small" aria-label={t('Add an event')} title={t('Add an event ⌘N')} onClick={add}>
           <Icon name="plus" />
-          Add
+          {t('Add')}
         </button>
       </div>
       {ok && (
         <div className="ok-card cal-ok">
-          <span className="cal-ok__text">Deleted “{ok.title}”</span>
-          <button className="btn btn--quiet btn--small" aria-label="Undo" onClick={() => void undo()}>
-            Undo
+          <span className="cal-ok__text">{t('Deleted “{title}”', { title: ok.title })}</span>
+          <button className="btn btn--quiet btn--small" aria-label={t('Undo')} onClick={() => void undo()}>
+            {t('Undo')}
           </button>
         </div>
       )}
       {note && <div className="cal-note">{note}</div>}
       {waiting && (
         <div className="cal-note cal-note--quiet" role="status">
-          {READING}
+          {t('Reading your calendars…')}
         </div>
       )}
-      {!behind && !note && items.length === 0 && <div className="cal-note cal-note--quiet">{monthly ? QUIET_MONTH : QUIET}</div>}
+      {!behind && !note && items.length === 0 && <div className="cal-note cal-note--quiet">{monthly ? t('Nothing this month. Add something, or ask Otty to plan it.') : t('Nothing this week. Add something, or ask Otty to plan it.')}</div>}
       <div className="cal-body" aria-busy={waiting}>
         {monthly ? (
           <Month start={from} month={month} items={items} today={today} compact={compact} waiting={waiting} onOpen={openItem} onDay={openDay} />

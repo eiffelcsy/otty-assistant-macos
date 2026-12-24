@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { PouchItem } from '../../../shared/types'
 import type { Drawn } from '../draw/render'
 import { SlideView } from '../draw/SlideView'
-import { t } from '../../../shared/i18n'
+import { t, uiLocale } from '../../../shared/i18n'
 import { ChoiceRow } from '../panel/settings/rows'
 import { parseChecklist } from '../../../shared/checklist'
 import { Icon } from '../components/Icon'
@@ -108,12 +108,12 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
       {adding ? (
         <div className="pouch-card__new">
           <label className="label">
-            New shelf
+            {t('New shelf')}
             <input
               className="field"
               autoFocus
               maxLength={SHELF_MAX}
-              placeholder="Trips"
+              placeholder={t('Trips')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), shelveAs())}
@@ -121,18 +121,18 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
           </label>
           <div className="pouch-card__buttons">
             <button className="btn btn--primary btn--small" disabled={!name.trim()} onClick={shelveAs}>
-              Save
+              {t('Save')}
             </button>
             <button className="btn btn--soft btn--small" onClick={() => setAdding(false)}>
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
         </div>
       ) : (
         <ChoiceRow
-          title="Shelf"
+          title={t('Shelf')}
           value={item.shelf ?? NONE}
-          options={[{ value: NONE, label: 'Not on a shelf' }, ...shelves.map((s) => ({ value: s, label: s })), { value: NEW, label: 'New shelf…' }]}
+          options={[{ value: NONE, label: t('Not on a shelf') }, ...shelves.map((s) => ({ value: s, label: s })), { value: NEW, label: t('New shelf…') }]}
           onChange={choose}
         />
       )}
@@ -143,7 +143,7 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
       )}
       <div className="pouch-card__buttons">
         <button className="btn btn--warn btn--small pouch-card__put" onClick={onPutBack}>
-          Put back
+          {t('Put back')}
         </button>
         <span className="pouch-card__spacer" />
         <button className="icon-btn icon-btn--sm" title={t('Ask Otty')} aria-label={t('Ask Otty')} onClick={ask}>
@@ -159,7 +159,7 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
         )}
         {item.chatId && (
           <button className="btn btn--soft" onClick={() => onOpenChat(item.chatId!, item.answerId)}>
-            Go to the chat
+            {t('Go to the chat')}
           </button>
         )}
         {item.drawing === 'checklist' ? (
@@ -168,7 +168,7 @@ export function StoneCard({ item, shelves, onClose, onShelf, onOpenChat, onPutBa
           </button>
         ) : (
           <button className="btn btn--primary" onClick={bigView} disabled={!written && (!picture || picture.kind === 'error')}>
-          Open big
+          {t('Open big')}
         </button>
         )}
       </div>
@@ -198,7 +198,7 @@ function KeptSteps({ item, onCheck }: { item: PouchItem; onCheck: (step: number,
 
 /** The new version beside the old one, to take or leave. */
 function Versions({ item, fresh, onTake }: { item: PouchItem; fresh: { code: string; at: number }; onTake: (use: boolean) => void }) {
-  const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const day = (ms: number) => new Date(ms).toLocaleDateString(uiLocale() ?? 'en-GB', { day: 'numeric', month: 'short' })
   const [now] = useState(() => Date.now())
   const today = day(fresh.at) === day(now)
   return (

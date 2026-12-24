@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { FileAttachment, PendingFile } from '../../../shared/types'
 
@@ -36,9 +37,9 @@ export function useAttachments() {
       ? [
           {
             id: extra[0].id,
-            name: extra.length === 1 ? extra[0].name : `${extra.length} more files`,
+            name: extra.length === 1 ? extra[0].name : t('{n} more files', { n: extra.length }),
             state: 'error',
-            message: `Otty can take up to ${MAX_FILES} files at a time.`
+            message: t('Otty can take up to {n} files at a time.', { n: MAX_FILES })
           }
         ]
       : []

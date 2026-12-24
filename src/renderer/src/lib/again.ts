@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import type { AnswerLanguage, HomeLanguage } from '../../../shared/types'
 import { LANGUAGE_SHORT } from '../../../shared/languages'
 import type { AgainOffer } from '../panel/Messages'
@@ -12,7 +13,7 @@ export function againOffer(messages: UiMessage[], home: HomeLanguage | null, bus
   return {
     id: last.id,
     offer: {
-      label: `In ${LANGUAGE_SHORT[target]}`,
+      label: t('In {language}', { language: LANGUAGE_SHORT[target] }),
       onClick: () => window.otty.sendMessage(text, [], { language: target, action: 'again' })
     }
   }

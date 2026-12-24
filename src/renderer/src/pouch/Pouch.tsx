@@ -14,7 +14,6 @@ import { StoneCard } from './StoneCard'
 // The Put back line stays for six seconds, and Undo puts the stone back.
 
 const OK_MS = 6000
-const LOOSE = 'Not on a shelf'
 
 export const keyOf = (i: PouchItem): string => `${i.answerId}:${i.index}`
 
@@ -25,7 +24,7 @@ export function shelvesOf(items: PouchItem[]): { label: string | null; shelf: st
   const names = [...first.keys()].sort((a, b) => first.get(a)! - first.get(b)!)
   const groups: { label: string | null; shelf: string | null; items: PouchItem[] }[] = names.map((shelf) => ({ label: shelf, shelf, items: items.filter((i) => i.shelf === shelf) }))
   const loose = items.filter((i) => !i.shelf)
-  if (loose.length) groups.push({ label: names.length ? LOOSE : null, shelf: null, items: loose })
+  if (loose.length) groups.push({ label: names.length ? t('Not on a shelf') : null, shelf: null, items: loose })
   return groups
 }
 
@@ -118,7 +117,7 @@ export function Pouch({ band, onOpenChat, onOpenDoc, onAsk }: Props) {
   const kinds = [...new Set([...items.map((i) => i.kind), ...docs.map(docKind)])]
   const groups = shelvesOf(shown)
   // Documents sit with the loose stones, ahead of them.
-  if (found.length && !groups.some((g) => g.shelf === null)) groups.push({ label: groups.length ? LOOSE : null, shelf: null, items: [] })
+  if (found.length && !groups.some((g) => g.shelf === null)) groups.push({ label: groups.length ? t('Not on a shelf') : null, shelf: null, items: [] })
   const total = items.length + docs.length
   const shelves = shelvesOf(items).flatMap((g) => (g.shelf ? [g.shelf] : []))
   const current = open ? items.find((i) => keyOf(i) === open) : undefined
@@ -127,14 +126,14 @@ export function Pouch({ band, onOpenChat, onOpenDoc, onAsk }: Props) {
     <div className={`frame__screen pouch${compact ? ' pouch--list' : ''}`}>
       <div className="pouch-bar">
         <h2 className="pouch-bar__title">
-          Pouch
+          {t('Pouch')}
           {total > 0 && <span className="pouch-bar__count"> · {total}</span>}
         </h2>
         <label className="set-find pouch-find">
           <Icon name="search" />
           <input
-            placeholder="Find in your Pouch"
-            aria-label="Find in your Pouch"
+            placeholder={t('Find in your Pouch')}
+            aria-label={t('Find in your Pouch')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -188,19 +187,19 @@ export function Pouch({ band, onOpenChat, onOpenDoc, onAsk }: Props) {
       </div>
       {ok && (
         <div className="ok-card pouch-ok">
-          <span className="pouch-ok__text">Put back “{ok.title}”</span>
-          <button className="btn btn--quiet btn--small" aria-label="Undo" onClick={() => void undo()}>
-            Undo
+          <span className="pouch-ok__text">{t('Put back “{title}”', { title: ok.title })}</span>
+          <button className="btn btn--quiet btn--small" aria-label={t('Undo')} onClick={() => void undo()}>
+            {t('Undo')}
           </button>
         </div>
       )}
       {all && total === 0 && (
         <div className="pouch-empty">
           <Otter state="idle" size={64} />
-          <p className="pouch-empty__line">Keep a chart, a diagram or slides from any answer, and it lands here.</p>
+          <p className="pouch-empty__line">{t('Keep a chart, a diagram or slides from any answer, and it lands here.')}</p>
         </div>
       )}
-      {total > 0 && terms.length > 0 && shown.length + found.length === 0 && <div className="pouch-note">Nothing in your Pouch matches “{query.trim()}”.</div>}
+      {total > 0 && terms.length > 0 && shown.length + found.length === 0 && <div className="pouch-note">{t('Nothing in your Pouch matches “{query}”.', { query: query.trim() })}</div>}
       {only && !terms.length && shown.length + found.length === 0 && <div className="pouch-note">{t('Nothing of this kind is in your Pouch.')}</div>}
       <div className="pouch-body">
         {groups.map((g, n) => (

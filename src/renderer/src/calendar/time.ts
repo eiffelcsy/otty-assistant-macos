@@ -1,9 +1,26 @@
-// Local-time helpers for the Calendar (D-73, Spec 11). Every word is English, so the copy reads the same on any Mac.
+// Local-time helpers for the Calendar (D-73, Spec 11). English words are spelled here, so they read the same on any
+// Mac; in Chinese the dates come from Intl (`uiLocale`).
 // Days are local midnights; `addDays` and `atMinute` go through the Date constructor so a DST change keeps the wall clock.
+import { t, uiLocale } from '../../../shared/i18n'
 
-export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** The date in the app's language, or null in English. */
+const local = (ms: number, options: Intl.DateTimeFormatOptions): string | null => {
+  const locale = uiLocale()
+  return locale ? new Intl.DateTimeFormat(locale, options).format(ms) : null
+}
+
+/** "Mon" (or "M" when narrow) / 「週一」(「一」). */
+export const weekday = (ms: number, narrow = false): string => {
+  const en = WEEKDAYS[new Date(ms).getDay()]
+  return local(ms, { weekday: narrow ? 'narrow' : 'short' }) ?? en.slice(0, narrow ? 1 : 3)
+}
+
+/** Between the parts of a spoken label. */
+export const comma = (): string => (uiLocale() ? '，' : ', ')
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -45,22 +62,22 @@ export const clock = (ms: number): string => {
 /** "Thursday 4 December". */
 export function longDay(ms: number): string {
   const d = new Date(ms)
-  return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`
+  return local(ms, { weekday: 'long', day: 'numeric', month: 'long' }) ?? `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`
 }
 
 /** "Thu 4 Dec". */
 export function shortDay(ms: number): string {
   const d = new Date(ms)
-  return `${WEEKDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`
+  return local(ms, { weekday: 'short', day: 'numeric', month: 'short' }) ?? `${WEEKDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`
 }
 
 /** "Thu 4 Dec, 14:00–16:00" or "Fri 5 Dec, all day" (Spec 11, Part 6). */
-export const whenWords = (start: number, end: number, allDay: boolean): string => `${shortDay(start)}, ${allDay ? 'all day' : `${clock(start)}–${clock(end)}`}`
+export const whenWords = (start: number, end: number, allDay: boolean): string => `${shortDay(start)}${comma()}${allDay ? t('all day') : `${clock(start)}–${clock(end)}`}`
 
 /** The day's group label on the list: "Today", "Tomorrow", or "Wednesday 3 December". */
 export function dayLabel(day: number, today: number): string {
-  if (day === today) return 'Today'
-  if (day === addDays(today, 1)) return 'Tomorrow'
+  if (day === today) return t('Today')
+  if (day === addDays(today, 1)) return t('Tomorrow')
   return longDay(day)
 }
 
@@ -68,6 +85,12 @@ export function dayLabel(day: number, today: number): string {
 export function rangeTitle(start: number): string {
   const first = new Date(start)
   const last = new Date(addDays(start, 6))
+  if (uiLocale()) {
+    const sameYear = first.getFullYear() === last.getFullYear()
+    const day: Intl.DateTimeFormatOptions = { day: 'numeric', ...(sameYear && first.getMonth() === last.getMonth() ? {} : { month: 'long' }) }
+    const from = local(start, { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) })!
+    return t('{from} to {to}', { from, to: local(last.getTime(), sameYear ? day : { ...day, month: 'long', year: 'numeric' })! })
+  }
   if (first.getMonth() === last.getMonth()) return `${first.getDate()} – ${last.getDate()} ${MONTHS[last.getMonth()]}`
   if (first.getFullYear() === last.getFullYear()) return `${first.getDate()} ${SHORT_MONTHS[first.getMonth()]} – ${last.getDate()} ${SHORT_MONTHS[last.getMonth()]}`
   return `${first.getDate()} ${SHORT_MONTHS[first.getMonth()]} ${first.getFullYear()} – ${last.getDate()} ${SHORT_MONTHS[last.getMonth()]} ${last.getFullYear()}`
@@ -75,11 +98,12 @@ export function rangeTitle(start: number): string {
 
 /** The label a block or row says to assistive tech: "Title, Thursday 4 December, 14:00 to 16:00". */
 export function eventLabel(title: string, start: number, end: number, allDay: boolean): string {
-  return allDay ? `${title}, ${longDay(start)}, all day` : `${title}, ${longDay(start)}, ${clock(start)} to ${clock(end)}`
+  const when = allDay ? t('all day') : t('{from} to {to}', { from: clock(start), to: clock(end) })
+  return [title, longDay(start), when].join(comma())
 }
 
 /** The time column of a row: "All day" or "14:00–16:00". */
-export const timeRange = (start: number, end: number, allDay: boolean): string => (allDay ? 'All day' : `${clock(start)}–${clock(end)}`)
+export const timeRange = (start: number, end: number, allDay: boolean): string => (allDay ? t('All day') : `${clock(start)}–${clock(end)}`)
 
 /** "YYYY-MM-DD" for a date input. */
 export const ymd = (ms: number): string => {
@@ -113,5 +137,5 @@ export function monthOf(ms: number, n = 0): number {
 /** "November 2026". */
 export function monthTitle(ms: number): string {
   const d = new Date(ms)
-  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+  return local(ms, { year: 'numeric', month: 'long' }) ?? `${MONTHS[d.getMonth()]} ${d.getFullYear()}`
 }

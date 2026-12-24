@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { PointPage } from '../../../shared/types'
 import { Icon } from '../components/Icon'
@@ -150,7 +151,7 @@ export function Point() {
       <div className={`say point__say${below ? ' say--below' : ''}`} style={sayAt}>
         <div className="say__box point__line" role="status">
           {page.risky && <Icon name="triangle-warning" />}
-          <span>{page.risky ? `Careful: ${page.words}` : page.words}</span>
+          <span>{page.risky ? t('Careful: {words}', { words: page.words }) : page.words}</span>
           {page.shortcut && <kbd className="point__keys">{page.shortcut}</kbd>}
         </div>
       </div>

@@ -45,13 +45,13 @@ const PADDLE: [string, string][] = [
 
 const WATER: Record<CoveTime, string> = { dawn: dawnWater, day: dayWater, golden: goldenWater, night: nightWater }
 
-const TITLES: Record<NonNullable<BubbleMood> | 'badge' | 'idle', string> = {
-  idle: 'Click to ask Otty · Right-click for more',
-  badge: 'Otty has an answer for you · Click to see it',
-  working: 'Otty is looking into something for you · Click to ask Otty',
-  waiting: 'Otty needs your OK on something · Click to see it',
-  paused: 'Otty is paused · Right-click to let it carry on'
-}
+const titles = (): Record<NonNullable<BubbleMood> | 'badge' | 'idle', string> => ({
+  idle: t('Click to ask Otty · Right-click for more'),
+  badge: t('Otty has an answer for you · Click to see it'),
+  working: t('Otty is looking into something for you · Click to ask Otty'),
+  waiting: t('Otty needs your OK on something · Click to see it'),
+  paused: t('Otty is paused · Right-click to let it carry on')
+})
 
 /** What the pool shows, in order: the first that's true is the one (Spec 13, Part 2). */
 type PoolState = PoolPose
@@ -280,7 +280,7 @@ export function Bubble() {
         }
       />
     )
-  const title = TITLES[mood ?? (badge ? 'badge' : 'idle')]
+  const title = titles()[mood ?? (badge ? 'badge' : 'idle')]
 
   return (
     <div

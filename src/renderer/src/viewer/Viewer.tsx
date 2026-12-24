@@ -58,8 +58,8 @@ export function Viewer() {
         <article className="viewer__doc">
           <Markdown text={view.text} />
           {sources.length > 0 && (
-            <section className="viewer__sources" aria-label="Sources">
-              <h2>Sources</h2>
+            <section className="viewer__sources" aria-label={t('Sources')}>
+              <h2>{t('Sources')}</h2>
               <ol>
                 {sources.map((s) => (
                   <li key={s}>{s}</li>
@@ -68,7 +68,7 @@ export function Viewer() {
             </section>
           )}
         </article>
-        <button className="viewer__close" title="Close (Esc)" onClick={() => void window.otty.closeViewer()}>
+        <button className="viewer__close" title={t('Close (Esc)')} onClick={() => void window.otty.closeViewer()}>
           <Icon name="cross-small" />
         </button>
       </div>
@@ -83,9 +83,9 @@ export function Viewer() {
             <img src={view.dataUrl} alt={t('A picture Otty made')} />
           </button>
         ) : (
-          <img src={view.dataUrl} alt={view.screenshot ? 'Your snip' : 'Drawing by Otty'} />
+          <img src={view.dataUrl} alt={view.screenshot ? t('Your snip') : t('Drawing by Otty')} />
         )}
-        <button className="viewer__close" title="Close (Esc)" onClick={() => void window.otty.closeViewer()}>
+        <button className="viewer__close" title={t('Close (Esc)')} onClick={() => void window.otty.closeViewer()}>
           <Icon name="cross-small" />
         </button>
       </div>
@@ -100,22 +100,22 @@ export function Viewer() {
         <SlideView page={view.pages[at]} className="viewer__slide" />
       </div>
       {notes && (
-        <div className="viewer__notes">{note.length ? note.map((n, i) => <p key={i}>{n}</p>) : <p className="viewer__muted">No notes for this slide.</p>}</div>
+        <div className="viewer__notes">{note.length ? note.map((n, i) => <p key={i}>{n}</p>) : <p className="viewer__muted">{t('No notes for this slide.')}</p>}</div>
       )}
       <div className="viewer__bar">
-        <button title="Previous (←)" disabled={at === 0} onClick={() => setAt((i) => Math.max(0, i - 1))}>
+        <button title={t('Previous (←)')} disabled={at === 0} onClick={() => setAt((i) => Math.max(0, i - 1))}>
           <Icon name="arrow-left" />
         </button>
         <span>
           {at + 1} / {count}
         </span>
-        <button title="Next (→)" disabled={at === count - 1} onClick={() => setAt((i) => Math.min(count - 1, i + 1))}>
+        <button title={t('Next (→)')} disabled={at === count - 1} onClick={() => setAt((i) => Math.min(count - 1, i + 1))}>
           <Icon name="arrow-right" />
         </button>
-        <button title="Speaker notes (N)" aria-pressed={notes} onClick={() => setNotes((v) => !v)}>
-          Notes
+        <button title={t('Speaker notes (N)')} aria-pressed={notes} onClick={() => setNotes((v) => !v)}>
+          {t('Notes')}
         </button>
-        <button title="Close (Esc)" onClick={() => void window.otty.closeViewer()}>
+        <button title={t('Close (Esc)')} onClick={() => void window.otty.closeViewer()}>
           <Icon name="cross-small" />
         </button>
       </div>
