@@ -11,7 +11,7 @@ export const data: Record<string, string> = {
   'Replaces what’s in Otty with what’s in a backup.': '用備份的內容取代 Otty 現有的內容。',
   'Export as files': '匯出成檔案',
   'Export…': '匯出…',
-  'Chats, notes, documents, calendar and Pouch, in files other apps can open.': '對話、筆記、文件、日曆和小袋，存成其他 App 都打得開的檔案。',
+  'Chats, notes, documents, calendar and Pouch, in files other apps can open.': '對話、筆記、文件、日曆和小袋，存成其他應用程式都打得開的檔案。',
   Passphrase: '密碼句',
   'Passphrase again': '再輸入一次密碼句',
   'At least 8 characters. Nobody can recover it.': '最少 8 個字元。忘記了就沒有人能找回。',

@@ -7,12 +7,10 @@ import { Icon } from './Icon'
 // chat's connection card. Main checks everything; this only asks for it, and keeps what was typed after a failure
 // except the token, which is cleared after every try.
 
-const APPLE_REFUSED = 'Otty isn’t allowed to read your calendars. Turn it on in System Settings › Privacy & Security › Calendars.'
-
-const AUTH: { value: McpAuth; label: string }[] = [
-  { value: 'none', label: 'No sign-in' },
-  { value: 'token', label: 'A key' },
-  { value: 'oauth', label: 'Sign in in the browser' }
+const authChoices = (): { value: McpAuth; label: string }[] => [
+  { value: 'none', label: t('No sign-in') },
+  { value: 'token', label: t('A key') },
+  { value: 'oauth', label: t('Sign in in the browser') }
 ]
 
 /** The address with https:// added when it has no scheme. */
@@ -44,13 +42,13 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
     setBusy(true)
     setError(null)
     setRefused(false)
-    const r = await window.otty.connect(req).catch((): ConnectResult => ({ ok: false, message: 'Couldn’t connect. Try again.' }))
+    const r = await window.otty.connect(req).catch((): ConnectResult => ({ ok: false, message: t('Couldn’t connect. Try again.') }))
     setBusy(false)
     setToken('')
     if (cancelled.current) return
     if (r.ok && r.view) return onDone(r.view, r.message)
     if (kind === 'apple' || kind === 'applemail') setRefused(true)
-    setError(kind === 'apple' && !r.ok ? APPLE_REFUSED : r.message)
+    setError(kind === 'apple' && !r.ok ? t('Otty isn’t allowed to read your calendars. Turn it on in System Settings › Privacy & Security › Calendars.') : r.message)
   }
 
   const submit = () => {
@@ -67,11 +65,11 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
   }
 
   const label =
-    kind === 'apple' || kind === 'applemail' ? 'Allow access' : kind === 'google' || kind === 'gmail' ? 'Sign in with Google' : kind === 'microsoft' ? t('Sign in with Microsoft') : kind === 'slack' ? t('Sign in with Slack') : kind === 'mcp' ? 'Check and add' : 'Check and connect'
+    kind === 'apple' || kind === 'applemail' ? t('Allow access') : kind === 'google' || kind === 'gmail' ? t('Sign in with Google') : kind === 'microsoft' ? t('Sign in with Microsoft') : kind === 'slack' ? t('Sign in with Slack') : kind === 'mcp' ? t('Check and add') : t('Check and connect')
 
   return (
     <div className="connection connect-form">
-      {kind === 'apple' && <p className="hint">macOS will ask you to allow Otty.</p>}
+      {kind === 'apple' && <p className="hint">{t('macOS will ask you to allow Otty.')}</p>}
 
       {kind === 'applemail' && <p className="hint">{t('macOS will ask whether Otty may control Mail. Otty can only write drafts. It never sends.')}</p>}
       {kind === 'gmail' && <p className="hint">{t('Otty can only write drafts. It never sends.')}</p>}
@@ -79,42 +77,42 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
       {kind === 'canvas' && (
         <>
           <label className="label">
-            Your school’s Canvas address
+            {t('Your school’s Canvas address')}
             <input className="field" value={address} placeholder="canvas.nus.edu.sg" onChange={(e) => setAddress(e.target.value)} />
           </label>
           <label className="label">
-            Token
-            <input className="field" type="password" value={token} placeholder="Paste it here" onChange={(e) => setToken(e.target.value)} />
+            {t('Token')}
+            <input className="field" type="password" value={token} placeholder={t('Paste it here')} onChange={(e) => setToken(e.target.value)} />
           </label>
-          <p className="hint">In Canvas: Account › Settings › New access token.</p>
+          <p className="hint">{t('In Canvas: Account › Settings › New access token.')}</p>
         </>
       )}
 
       {kind === 'notion' && (
         <>
           <label className="label">
-            Token
+            {t('Token')}
             <input className="field" type="password" value={token} placeholder="ntn_…" onChange={(e) => setToken(e.target.value)} />
           </label>
-          <p className="hint">At notion.so/my-integrations, make a connection, copy its secret, then share pages with it.</p>
+          <p className="hint">{t('At notion.so/my-integrations, make a connection, copy its secret, then share pages with it.')}</p>
         </>
       )}
 
       {kind === 'mcp' && (
         <>
           <label className="label">
-            Name
+            {t('Name')}
             <input className="field" value={name} maxLength={40} placeholder="Linear" onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="label">
-            Address
+            {t('Address')}
             <input className="field" value={url} placeholder="https://mcp.example.com/mcp" onChange={(e) => setUrl(e.target.value)} />
           </label>
           <label className="label">
-            How it signs in
+            {t('How it signs in')}
             <span className="popup">
-              <select aria-label="How it signs in" value={auth} onChange={(e) => setAuth(e.target.value as McpAuth)}>
-                {AUTH.map((a) => (
+              <select aria-label={t('How it signs in')} value={auth} onChange={(e) => setAuth(e.target.value as McpAuth)}>
+                {authChoices().map((a) => (
                   <option key={a.value} value={a.value}>
                     {a.label}
                   </option>
@@ -125,7 +123,7 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
           </label>
           {needsToken && (
             <label className="label">
-              Key
+              {t('Key')}
               <input className="field" type="password" value={token} onChange={(e) => setToken(e.target.value)} />
             </label>
           )}
@@ -135,22 +133,22 @@ export function ConnectForm({ kind, draft, onDone }: { kind: ConnectionKind; dra
       {browser ? (
         <div className="connect-form__waiting">
           <span className="connect-form__status">
-            <Icon name="spinner" /> Finish signing in in your browser…
+            <Icon name="spinner" /> {t('Finish signing in in your browser…')}
           </span>
           <button className="btn btn--soft btn--small" onClick={cancel}>
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       ) : (
         <button className="btn btn--primary" disabled={busy || !ready} onClick={submit}>
-          {busy ? 'Checking…' : label}
+          {busy ? t('Checking…') : label}
         </button>
       )}
 
       {error && <div className="error-card">{error}</div>}
       {refused && (
         <button className="link-btn" onClick={() => void window.otty.openPermissionSettings(kind === 'applemail' ? 'automation' : 'calendars')}>
-          Open System Settings <Icon name="arrow-up-right-from-square" />
+          {t('Open System Settings')} <Icon name="arrow-up-right-from-square" />
         </button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useState } from 'react'
 import type { CalendarItem, EventFields } from '../../../shared/types'
 import { Icon } from '../components/Icon'
@@ -21,8 +22,6 @@ interface Props {
   onClose: () => void
 }
 
-const SAVE_FAILED = 'That didn’t save. Try again.'
-
 export function EventCard({ item, draft, onSave, onDelete, onClose }: Props) {
   const readOnly = item?.readOnly ?? false
   const base = item ?? draft!
@@ -43,7 +42,7 @@ export function EventCard({ item, draft, onSave, onDelete, onClose }: Props) {
   const end = allDay ? addDays(dayMs, 1) : atMinute(dayMs, toMin)
   const valid = title.trim().length > 0 && !Number.isNaN(dayMs) && (allDay || (!Number.isNaN(fromMin) && !Number.isNaN(toMin) && end > start))
 
-  const heading = readOnly ? item!.title : item ? 'Edit event' : 'New event'
+  const heading = readOnly ? item!.title : item ? t('Edit event') : t('New event')
 
   const save = async () => {
     if (!valid || busy || readOnly) return
@@ -87,33 +86,33 @@ export function EventCard({ item, draft, onSave, onDelete, onClose }: Props) {
         <div className="cal-card__read">
           <div className="cal-card__when">{whenWords(item!.start, item!.end, item!.allDay)}</div>
           {item!.notes && <div className="cal-card__notes">{item!.notes}</div>}
-          <div className="cal-card__from">From {item!.calendar ?? item!.source}. Change it there.</div>
+          <div className="cal-card__from">{t('From {calendar}. Change it there.', { calendar: item!.calendar ?? item!.source })}</div>
         </div>
       ) : (
         <>
           <label className="label">
-            What
-            <input className="field" autoFocus maxLength={200} placeholder="Swim practice" value={title} onChange={(e) => setTitle(e.target.value)} />
+            {t('What')}
+            <input className="field" autoFocus maxLength={200} placeholder={t('Swim practice')} value={title} onChange={(e) => setTitle(e.target.value)} />
           </label>
           <label className="label">
-            Day
+            {t('Day')}
             <input className="field" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
           </label>
-          <SwitchRow title="All day" on={allDay} onChange={setAllDay} />
+          <SwitchRow title={t('All day')} on={allDay} onChange={setAllDay} />
           {!allDay && (
             <div className="cal-card__times">
               <label className="label">
-                From
+                {t('From')}
                 <input className="field" type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
               </label>
               <label className="label">
-                To
+                {t('To')}
                 <input className="field" type="time" value={to} onChange={(e) => setTo(e.target.value)} />
               </label>
             </div>
           )}
           <label className="label">
-            Notes
+            {t('Notes')}
             <textarea className="field" rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
         </>
@@ -121,22 +120,22 @@ export function EventCard({ item, draft, onSave, onDelete, onClose }: Props) {
       {failed && (
         <div className="error-card">
           <Icon name="triangle-warning" />
-          <div className="error-card__text">{SAVE_FAILED}</div>
+          <div className="error-card__text">{t('That didn’t save. Try again.')}</div>
         </div>
       )}
       <div className="cal-card__buttons">
         {item && !readOnly && (
           <button className="btn btn--warn btn--small" disabled={busy} onClick={() => void remove()}>
-            Delete
+            {t('Delete')}
           </button>
         )}
         <span className="cal-card__spacer" />
         <button className="btn btn--soft" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </button>
         {!readOnly && (
-          <button className="btn btn--primary" disabled={!valid || busy} title="Save (⌘↵)" aria-label="Save" onClick={() => void save()}>
-            Save
+          <button className="btn btn--primary" disabled={!valid || busy} title={t('Save (⌘↵)')} aria-label={t('Save')} onClick={() => void save()}>
+            {t('Save')}
           </button>
         )}
       </div>

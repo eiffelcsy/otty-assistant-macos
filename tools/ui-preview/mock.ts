@@ -916,7 +916,7 @@ const jobSample: Job[] = [
   job('j5', 'Hotels near Ueno', { status: 'queued', lookups: 0, updatedAt: ago(1) }),
   job('j6', 'Tokyo rail pass price', { status: 'scheduled', lookups: 0, dueAt: Date.now() + 14 * 3.6e6, createdAt: ago(300) }),
   job('j8', 'Rail pass price', { status: 'scheduled', lookups: 0, dueAt: Date.now() + 3 * 864e5, repeat: { every: 'week', day: 1 }, createdAt: ago(2900) }),
-  job('j9', 'Ferry times to Lantau', { status: 'failed', lookups: 2, error: 'Otty lost its connection. Try again to carry on from the last saved step.', updatedAt: ago(40) }),
+  job('j9', 'Ferry times to Lantau', { status: 'failed', lookups: 2, error: 'Otty lost its connection. It’ll carry on when you press Keep going.', updatedAt: ago(40) }),
   job('j7', 'Flight prices to Osaka', { ranLate: true, dueAt: ago(240), resultThread: '1', updatedAt: ago(4000) })
 ]
 const running = job('j4', 'Visa rules for Japan', { status: 'working', lookups: 2, note: 'only official government sites' })

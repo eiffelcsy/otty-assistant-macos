@@ -310,7 +310,7 @@ export function ConfirmCard({
           </div>
         )}
         <div className="confirm-card__row">
-          <button className="btn btn--primary" aria-label={what ? `${card.yes}: ${what}` : card.yes} aria-busy={pressed === 'yes'} disabled={pressed !== null && pressed !== 'yes'} onClick={answer('yes')}>
+          <button className="btn btn--primary" aria-label={what ? t('{label}: {text}', { label: card.yes, text: what }) : card.yes} aria-busy={pressed === 'yes'} disabled={pressed !== null && pressed !== 'yes'} onClick={answer('yes')}>
             {card.yes}
           </button>
           <button className="btn btn--soft" aria-busy={pressed === 'no'} disabled={pressed !== null && pressed !== 'no'} onClick={answer('no')}>

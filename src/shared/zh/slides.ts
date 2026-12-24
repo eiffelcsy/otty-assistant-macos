@@ -7,7 +7,7 @@ export const slides: Record<string, string> = {
   'Who said it': '出自何人',
   'A line under it': '下面一行字',
   'Ask Otty to chart a table': '叫 Otty 把表格畫成圖表',
-  'This picture isn’t in your Pouch any more': '這幅圖已經不在你的小袋裡',
+  'This picture isn’t in your Pouch any more': '這幅圖已經不在你的小袋裏',
   'Add a picture from your Pouch': '從小袋加一幅圖',
   'Title slide': '封面',
   Bullets: '重點',

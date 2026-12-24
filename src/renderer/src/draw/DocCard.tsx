@@ -10,7 +10,7 @@ import type { PebbleRef } from './DrawingCard'
 // D-87, Spec 14 Part 5: a look-up's report as a doc, a thing to keep rather than a scroll of chat. The drawing card's
 // frame and actions: Keep is the one word button; Read it all, Copy and Save as PDF are icons.
 
-const SAID: Record<DrawingResult, string | null> = { copied: 'Copied', saved: 'Saved', cancelled: null, failed: 'Otty couldn’t do that' }
+const saidWords = (r: DrawingResult): string | null => ({ copied: t('Copied'), saved: t('Saved'), cancelled: null, failed: t('Otty couldn’t do that') })[r]
 
 /** The doc as plain HTML for the PDF, made by React (so every word is escaped) and printed by main with no scripts. */
 export async function docHtml(code: string): Promise<string> {
@@ -51,13 +51,13 @@ export function DocCard({ code, done, pebble }: { code: string; done: boolean; p
   const open = () => void window.otty.showDrawing({ kind: 'doc', title: facts.title, text: code })
   const copy = () => {
     void window.otty.copyText(code)
-    flash('Copied')
+    flash(t('Copied'))
   }
   const pdf = async () => {
     if (busy) return
     setBusy(true)
     try {
-      flash(SAID[await window.otty.exportDrawing({ kind: 'doc', html: await docHtml(code), name: facts.title }, 'pdf')])
+      flash(saidWords(await window.otty.exportDrawing({ kind: 'doc', html: await docHtml(code), name: facts.title }, 'pdf')))
     } finally {
       setBusy(false)
     }
@@ -75,17 +75,17 @@ export function DocCard({ code, done, pebble }: { code: string; done: boolean; p
         <div inert>
           <Markdown text={docBody(code)} />
         </div>
-        <button className="doc-card__open" onClick={open} title="Read it all" aria-label={`Read ${facts.title}`} />
+        <button className="doc-card__open" onClick={open} title={t('Read it all')} aria-label={t('Read {title}', { title: facts.title })} />
       </div>
       {done && (
         <div className="drawing-card__bar">
-          <button className="icon-btn icon-btn--sm" title="Read it all" onClick={open}>
+          <button className="icon-btn icon-btn--sm" title={t('Read it all')} onClick={open}>
             <Icon name="expand" />
           </button>
-          <button className="icon-btn icon-btn--sm" title="Copy" onClick={copy}>
+          <button className="icon-btn icon-btn--sm" title={t('Copy')} onClick={copy}>
             <Icon name="copy-alt" />
           </button>
-          <button className="icon-btn icon-btn--sm" title="Save PDF" disabled={busy} onClick={() => void pdf()}>
+          <button className="icon-btn icon-btn--sm" title={t('Save PDF')} disabled={busy} onClick={() => void pdf()}>
             <Icon name="download" />
           </button>
           {pebble && openDoc && (
@@ -96,7 +96,7 @@ export function DocCard({ code, done, pebble }: { code: string; done: boolean; p
           {pebble && (
             <button className={`copy-btn drawing-card__keep${kept ? ' drawing-card__keep--on' : ''}`} aria-pressed={kept} onClick={() => void keep()}>
               <Icon name="pouch" solid={kept} />
-              {kept ? 'Kept' : 'Keep'}
+              {kept ? t('Kept') : t('Keep')}
             </button>
           )}
           {said && <span className="drawing-card__said">{said}</span>}

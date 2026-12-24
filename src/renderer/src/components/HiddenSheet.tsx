@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useEffect, useState } from 'react'
 
 /**
@@ -21,9 +22,9 @@ export function HiddenSheet({ id }: { id: string }) {
           ))}
         </ul>
       ) : (
-        <p>Otty doesn’t keep these once it restarts, so it can’t show them now.</p>
+        <p>{t('Otty doesn’t keep these once it restarts, so it can’t show them now.')}</p>
       )}
-      <p className="hint">If one wasn’t a key, type it into your message yourself to send it.</p>
+      <p className="hint">{t('If one wasn’t a key, type it into your message yourself to send it.')}</p>
     </div>
   )
 }

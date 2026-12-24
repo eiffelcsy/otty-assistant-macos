@@ -1,7 +1,7 @@
 /** Documents (D-118). */
 export const make: Record<string, string> = {
-  'A picture that isn’t in your Pouch any more: {name}': '這幅圖已經不在你的小袋裡：{name}',
-  'A picture that isn’t in your Pouch any more': '這幅圖已經不在你的小袋裡',
+  'A picture that isn’t in your Pouch any more: {name}': '這幅圖已經不在你的小袋裏：{name}',
+  'A picture that isn’t in your Pouch any more': '這幅圖已經不在你的小袋裏',
   Done: '完成',
   'Heading 1': '大標題',
   'Heading 2': '中標題',

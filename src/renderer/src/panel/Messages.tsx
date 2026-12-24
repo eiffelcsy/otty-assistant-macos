@@ -271,7 +271,7 @@ const noted = (): Record<MemoryNote['action'], string> => ({ added: t('Noted'), 
  * back, not from being asked. `fresh` draws the underline once, on an answer arriving now.
  */
 function MemoryLine({ answerId, note, fresh }: { answerId: string; note: MemoryNote; fresh: boolean }) {
-  const words = `${noted()[note.action]}: ${note.text}`
+  const words = t('{label}: {text}', { label: noted()[note.action], text: note.text })
   const [why, setWhy] = useState(false)
   return (
     <>

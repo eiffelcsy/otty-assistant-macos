@@ -100,7 +100,7 @@ function Day({ day, terms, openId, onOpen, onAction, onRewind }: { onRewind?: ()
         <span className="log-day__bar">
           {day.title} <span className="log-day__count">{day.count}</span>
           {onRewind && (
-            <button className="icon-btn icon-btn--sm log-day__rewind" title={t('Rewind this day')} aria-label={`${t('Rewind this day')}: ${day.title}`} onClick={onRewind}>
+            <button className="icon-btn icon-btn--sm log-day__rewind" title={t('Rewind this day')} aria-label={t('{label}: {text}', { label: t('Rewind this day'), text: day.title })} onClick={onRewind}>
               <Icon name="time-past" />
             </button>
           )}

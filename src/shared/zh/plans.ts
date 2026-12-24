@@ -9,7 +9,7 @@ export const plans: Record<string, string> = {
   'When': '時間',
   'Time': '時間',
   'Looks at': '查看',
-  'Puts it': '放在哪裡',
+  'Puts it': '放在哪裏',
   'Asks': '查甚麼',
   'Goal': '目標',
   'Step {n}': '第 {n} 步',

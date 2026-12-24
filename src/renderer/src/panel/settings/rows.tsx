@@ -210,7 +210,7 @@ export function KeysRow({
       ) : (
         <button
           className="keys-btn"
-          aria-label={t('{title}: {value}. Click to change.', { title: row.title, value })}
+          aria-label={t('{title}: {value}. Click to change.', { title: row.title, value: value.replace('Alt', 'Option') })}
           onClick={() => {
             setHeld('')
             setRecording(true)

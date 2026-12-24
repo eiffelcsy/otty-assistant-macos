@@ -33,7 +33,7 @@ export function WhySteps({ steps, onOpenChat, onEntry, here }: { steps: WhyStep[
               {s.when && <span className="why__when"> · {s.when}</span>}
             </span>
             {go && (
-              <button type="button" className="why__open" aria-label={`${t('Open')}: ${s.line}`} onClick={go}>
+              <button type="button" className="why__open" aria-label={t('{label}: {text}', { label: t('Open'), text: s.line })} onClick={go}>
                 {t('Open')}
               </button>
             )}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PressOffer, Step, StepCard as Card, StepSpot } from '../../../shared/types'
-import { t } from '../../../shared/i18n'
+import { t, uiLocale } from '../../../shared/i18n'
 import { checklistCode } from '../../../shared/checklist'
 import { ConfirmCard } from './ConfirmCard'
 import { Icon } from './Icon'
@@ -12,16 +12,16 @@ function buttonLabel(step: Step, app?: string): string | null {
   if (!a || step.manual) return null
   switch (a.kind) {
     case 'copy':
-      return 'Copy'
+      return t('Copy')
     case 'open':
-      return 'Open'
+      return t('Open')
     case 'paste':
-      if (!app) return 'Copy'
-      return a.mode === 'insert' ? `Paste into ${app}` : `Replace in ${app}`
+      if (!app) return t('Copy')
+      return a.mode === 'insert' ? t('Paste into {app}', { app }) : t('Replace in {app}', { app })
     case 'menu':
-      return app ? `Click ${a.path.join(' › ')}` : null
+      return app ? t('Click {path}', { path: a.path.join(' › ') }) : null
     case 'keys':
-      return app ? 'Press for me' : null
+      return app ? t('Press for me') : null
   }
 }
 
@@ -91,7 +91,7 @@ function StepRow({ answerId, step, index, current, app, stuck, spot, redo }: { a
         className="step__tick"
         role="checkbox"
         aria-checked={!!step.done}
-        aria-label={`Step ${index + 1}: ${step.done ? 'done' : 'not done'}`}
+        aria-label={step.done ? t('Step {n}: done', { n: index + 1 }) : t('Step {n}: not done', { n: index + 1 })}
         onClick={() => void window.otty.tickStep(answerId, index, !step.done)}
       >
         {step.done ? <Icon name="check" /> : index + 1}
@@ -105,29 +105,29 @@ function StepRow({ answerId, step, index, current, app, stuck, spot, redo }: { a
           <div className="step__row">
             {step.target && (
               // D-94: Otty's paw points at the control on screen; the user presses it.
-              <button className="btn btn--small btn--soft" title={`Show me where “${step.target.label}” is`} onClick={() => void show()}>
+              <button className="btn btn--small btn--soft" title={t('Show me where “{target}” is', { target: step.target.label })} onClick={() => void show()}>
                 <Icon name="paw" />
-                Show me
+                {t('Show me')}
               </button>
             )}
             {typeof offer === 'string' && (
               <button className={`btn btn--small ${offer === 'ask' ? 'btn--warn' : 'btn--soft'}`} onClick={() => void pressIt()}>
-                {offerSure ? 'Sure? Press it' : 'Press it for me'}
+                {offerSure ? t('Sure? Press it') : t('Press it for me')}
               </button>
             )}
             {offerSure && (
               <button className="btn btn--small btn--soft" onClick={() => setOfferSure(false)}>
-                No
+                {t('No')}
               </button>
             )}
             {label && (
               <button className={`btn btn--small ${step.risky ? 'btn--warn' : 'btn--soft'}`} disabled={working} onClick={press}>
-                {sure ? 'Sure?' : label}
+                {sure ? t('Sure?') : label}
               </button>
             )}
             {sure && (
               <button className="btn btn--small btn--soft" onClick={() => setSure(false)}>
-                No
+                {t('No')}
               </button>
             )}
           </div>
@@ -154,13 +154,13 @@ function StepRow({ answerId, step, index, current, app, stuck, spot, redo }: { a
         {current && stuck && (
           <div className="step__row">
             <button className="btn btn--small btn--soft" onClick={() => void window.otty.tickStep(answerId, index, true)}>
-              Done
+              {t('Done')}
             </button>
             <button className="icon-btn" title={t('Let Otty check it')} aria-label={t('Let Otty check it')} onClick={() => void window.otty.checkStep(answerId, index)}>
               <Icon name="eye" />
             </button>
             <button className="step__stuck" onClick={() => void window.otty.stuckOnStep(answerId, index)}>
-              I’m stuck
+              {t('I’m stuck')}
             </button>
           </div>
         )}
@@ -169,7 +169,7 @@ function StepRow({ answerId, step, index, current, app, stuck, spot, redo }: { a
   )
 }
 
-const clock = (ms: number): string => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+const clock = (ms: number): string => new Date(ms).toLocaleTimeString(uiLocale() ?? [], { hour: 'numeric', minute: '2-digit' })
 
 /** Start the first one (D-92): the first step on Otty's calendar from now, with its Undo right there. */
 function StartFirst({ answerId, start }: { answerId: string; start: NonNullable<Card['start']> }) {
@@ -178,14 +178,14 @@ function StartFirst({ answerId, start }: { answerId: string; start: NonNullable<
       {start.until ? (
         <>
           <Icon name="calendar-clock" />
-          <span className="step-card__start-text">On your calendar until {clock(start.until)}</span>
+          <span className="step-card__start-text">{t('On your calendar until {time}', { time: clock(start.until) })}</span>
           <button className="btn btn--small btn--soft" onClick={() => void window.otty.startFirstStep(answerId, false)}>
-            Undo
+            {t('Undo')}
           </button>
         </>
       ) : (
         <button className="btn btn--small btn--primary" onClick={() => void window.otty.startFirstStep(answerId, true)}>
-          Start the first one · {start.minutes} min
+          {t('Start the first one · {n} min', { n: start.minutes })}
         </button>
       )}
     </div>
@@ -249,7 +249,7 @@ export function StepCard({ answerId, card, guiding = false, stuck = true, keepAt
       <div className="step-card__head">
         <span className="step-card__title">{card.title}</span>
         <span className="step-card__count">
-          {done} of {card.steps.length}
+          {t('{done} of {total}', { done, total: card.steps.length })}
         </span>
         {keepAt >= 0 && <KeepList answerId={answerId} index={keepAt} />}
       </div>
@@ -262,9 +262,9 @@ export function StepCard({ answerId, card, guiding = false, stuck = true, keepAt
       {guiding ? (
         <div className="step-card__start" role="status">
           <Icon name="paw" />
-          <span className="step-card__start-text">Otty is guiding you. You do the steps.</span>
+          <span className="step-card__start-text">{t('Otty is guiding you. You do the steps.')}</span>
           <button className="btn btn--small btn--soft" onClick={() => void window.otty.stopShowing()}>
-            Stop
+            {t('Stop')}
           </button>
         </div>
       ) : (
@@ -273,9 +273,9 @@ export function StepCard({ answerId, card, guiding = false, stuck = true, keepAt
           <div className="step-card__start">
             {card.routine && current >= 0 && <DoNext key={current} answerId={answerId} step={card.steps[current]} />}
             {left > 1 && (
-              <button className="btn btn--small btn--soft" title="Otty’s paw points at each step in turn, as you do them" onClick={() => void window.otty.guideMe(answerId)}>
+              <button className="btn btn--small btn--soft" title={t('Otty’s paw points at each step in turn, as you do them')} onClick={() => void window.otty.guideMe(answerId)}>
                 <Icon name="paw" />
-                Guide me
+                {t('Guide me')}
               </button>
             )}
           </div>

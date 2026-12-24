@@ -18,6 +18,7 @@ import { plans } from './plans'
 import { pouch } from './pouch'
 import { recall } from './recall'
 import { research } from './research'
+import { rooms } from './rooms'
 import { sandbox } from './sandbox'
 import { settings } from './settings'
 import { sheets } from './sheets'
@@ -37,4 +38,4 @@ import { writing } from './writing'
 // highlight 反白 · tile 快捷問題 · keepsake 紀念品 · snack 小食 · Keychain 鑰匙圈 · permission 權限 · app 應用程式 (App in short labels)
 // copy 拷貝 · paste 貼上
 /** Every line of the app in Traditional Chinese, by its English. One file per area; `i18n.test.ts` checks them. */
-export const ZH: Record<string, string> = { ...best, ...care, ...connect, ...data, ...day, ...den, ...engine, ...features, ...firstrun, ...folders, ...hands, ...main, ...make, ...office, ...panel, ...pictures, ...plans, ...pouch, ...recall, ...research, ...sandbox, ...settings, ...sheets, ...slides, ...steer, ...teach, ...why, ...writing }
+export const ZH: Record<string, string> = { ...best, ...care, ...connect, ...data, ...day, ...den, ...engine, ...features, ...firstrun, ...folders, ...hands, ...main, ...make, ...office, ...panel, ...pictures, ...plans, ...pouch, ...recall, ...research, ...rooms, ...sandbox, ...settings, ...sheets, ...slides, ...steer, ...teach, ...why, ...writing }

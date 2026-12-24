@@ -16,7 +16,7 @@ const daysFrom = (at: number, now: number) => Math.round((midnight(at) - midnigh
 export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** A job split into parts (D-100). */
-export const readingLine = (n: number): string => (n === 1 ? t('Reading 1 thing at once') : t('Reading {n} things at once', { n }))
+export const readingLine = (n: number): string => (n === 1 ? t('Reading 1 thing') : t('Reading {n} things at once', { n }))
 
 export function partState(job: Job): string {
   if (job.status === 'done') return t('Done')
@@ -81,7 +81,7 @@ export const SENT_GLYPHS: Record<SentKind, string> = {
 
 /** "Asked DeepSeek: Budget.xlsx · 3 keys hidden", and the part to show in bold. */
 export function sentLine(item: SentItem): { first: string; strong?: string } {
-  const service = item.service
+  const service = t(item.service)
   const what = item.what
   // D-54: checked before `local`, since Apple's reads are on this Mac and still went to the connection.
   if (item.kind === 'connection') return { first: t('{what} from {service}', { what: what || t('Read something'), service }), strong: what || undefined }
@@ -121,7 +121,7 @@ export function sentLine(item: SentItem): { first: string; strong?: string } {
 export function sentWhere(item: SentItem, partOf?: string): string {
   const parts: string[] = []
   if (item.local) parts.push(t('nothing left your Mac'))
-  else parts.push(item.kind === 'search' ? t('{service} search', { service: item.service }) : item.host && item.host !== item.service ? item.host : item.service)
+  else parts.push(item.kind === 'search' ? t('{service} search', { service: t(item.service) }) : item.host && item.host !== item.service ? item.host : t(item.service))
   if (item.count > 1) parts.push(item.kind === 'job' ? t('{n} requests', { n: item.count }) : t('{n} rounds', { n: item.count }))
   if (partOf) parts.push(partOf)
   return parts.join(' · ')

@@ -25,7 +25,7 @@ export const why: Record<string, string> = {
   'Otty looked at Canvas': 'Otty 查看了 Canvas',
   'Otty looked in Notion': 'Otty 查看了 Notion',
   'Otty looked in Slack': 'Otty 查看了 Slack',
-  'Otty looked in a folder you picked': 'Otty 查看了你選擇的檔案夾',
+  'Otty looked in a folder you picked': 'Otty 查看了你選擇的資料夾',
   'You started this in Plans': '你在「計劃」中開始了這件事',
   'Otty looked at your mail': 'Otty 查看了你的郵件',
   'Otty read a file in this chat': 'Otty 閱讀了這段對話中的檔案',

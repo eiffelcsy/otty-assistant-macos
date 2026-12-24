@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DocSummary, PouchItem } from '../../../shared/types'
-import { t } from '../../../shared/i18n'
+import { t, uiLocale } from '../../../shared/i18n'
+import { comma } from '../calendar/time'
 import { kindLabel, type PebbleKind } from '../../../shared/pebbles'
 import { tableRows } from '../../../shared/pouchText'
 import { useDragOut } from './useDragOut'
@@ -44,8 +45,8 @@ export const listLines = (code: string): string =>
     .join('\n')
 
 /** The chat's name, or what the stone says once its chat is gone. */
-export const fromWords = (item: PouchItem): string => (item.chatId ? `From “${item.chatTitle}”` : 'From a deleted chat')
-const DATE = (ms: number): string => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+export const fromWords = (item: PouchItem): string => (item.chatId ? t('From “{title}”', { title: item.chatTitle }) : t('From a deleted chat'))
+const DATE = (ms: number): string => new Date(ms).toLocaleDateString(uiLocale() ?? 'en-GB', { day: 'numeric', month: 'short' })
 export const fromLine = (item: PouchItem): string => `${fromWords(item)} · ${DATE(item.chatAt)}`
 
 /** A kept table's first rows. */
@@ -108,11 +109,11 @@ export function Stone({ item, onOpen }: { item: PouchItem; onOpen: () => void })
   }, [item.drawing, item.code])
 
   const kind = kindLabel(item.kind)
-  const from = item.chatId ? `from ${item.chatTitle}` : 'from a deleted chat'
+  const from = item.chatId ? t('from {title}', { title: item.chatTitle }) : t('from a deleted chat')
   const drag = useDragOut(item.answerId, item.index, item.title, item.code, drawn)
   const news = item.refresh?.fresh ? t('New version') : item.refresh?.checking ? t('Looking it up again…') : ''
   return (
-    <button ref={ref} className="stone" aria-label={`${item.title}, ${kind}, ${from}`} title={item.title} onClick={onOpen} {...drag}>
+    <button ref={ref} className="stone" aria-label={[item.title, kind, from].join(comma())} title={item.title} onClick={onOpen} {...drag}>
       <span className="stone__pic" data-ghost>
         <Face drawing={item.drawing} code={item.code} kind={item.kind} drawn={drawn} />
       </span>
@@ -145,7 +146,7 @@ export function DocStone({ doc, onOpen }: { doc: DocSummary; onOpen: () => void 
   const title = doc.title || t('Untitled')
   const drag = useDragOut(doc.id, -1, title, String(doc.updatedAt), null)
   return (
-    <button className="stone" aria-label={`${title}, ${kind}`} title={title} onClick={onOpen} {...drag}>
+    <button className="stone" aria-label={[title, kind].join(comma())} title={title} onClick={onOpen} {...drag}>
       <span className="stone__pic" data-ghost>
         {doc.face ? <DeckStone face={doc.face} /> : <span className={`stone__doc${doc.kind === 'sheet' ? ' stone__doc--sheet' : ''}`}>{doc.preview}</span>}
       </span>

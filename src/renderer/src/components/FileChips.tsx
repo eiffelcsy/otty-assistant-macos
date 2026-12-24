@@ -4,7 +4,7 @@ import type { FileAttachment, FileKind } from '../../../shared/types'
 import type { Chip } from '../lib/useAttachments'
 import { HiddenSheet } from './HiddenSheet'
 import { Icon } from './Icon'
-import { t } from '../../../shared/i18n'
+import { t, uiLocale } from '../../../shared/i18n'
 
 const ICON: Record<FileKind, string> = {
   pdf: 'file-pdf',
@@ -22,12 +22,12 @@ const ICON: Record<FileKind, string> = {
 }
 const kindName = (kind: FileKind): string => ({
   pdf: 'PDF',
-  docx: 'Word document',
-  doc: 'Document',
-  image: 'Picture',
-  text: 'Text',
-  code: 'Code',
-  notebook: 'Notebook',
+  docx: t('Word document'),
+  doc: t('Document'),
+  image: t('Picture'),
+  text: t('Text'),
+  code: t('Code'),
+  notebook: t('Notebook'),
   xlsx: t('Excel workbook'),
   pptx: t('PowerPoint'),
   pages: t('Pages document'),
@@ -35,29 +35,33 @@ const kindName = (kind: FileKind): string => ({
   keynote: t('Keynote')
 })[kind]
 
-const count = (n: number, word: string) => `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`
+const num = (n: number) => n.toLocaleString(uiLocale() ?? 'en')
+const pages = (n: number) => (n === 1 ? t('1 page') : t('{n} pages', { n: num(n) }))
+const lines = (n: number) => (n === 1 ? t('1 line') : t('{n} lines', { n: num(n) }))
+const cells = (n: number) => (n === 1 ? t('1 cell') : t('{n} cells', { n: num(n) }))
+const keysHidden = (n: number) => (n === 1 ? t('1 key hidden') : t('{n} keys hidden', { n }))
 
 /** "12 pages", "Python · 240 lines", "Notebook · 18 cells", with "· 2 keys hidden" when Otty hid any. */
 export function detail(f: FileAttachment): string {
   const what =
-    f.pages ? count(f.pages, 'page')
+    f.pages ? pages(f.pages)
     : f.slides ? (f.slides === 1 ? t('1 slide') : t('{count} slides', { count: f.slides }))
     : f.sheets ? (f.sheets === 1 ? t('1 sheet') : t('{count} sheets', { count: f.sheets }))
-    : f.kind === 'code' && f.lines ? `${f.lang ?? 'Code'} · ${count(f.lines, 'line')}`
-    : f.kind === 'notebook' && f.cells ? `Notebook · ${count(f.cells, 'cell')}`
+    : f.kind === 'code' && f.lines ? `${f.lang ?? t('Code')} · ${lines(f.lines)}`
+    : f.kind === 'notebook' && f.cells ? `${t('Notebook')} · ${cells(f.cells)}`
     : kindName(f.kind)
-  return f.hidden ? `${what} · ${f.hidden === 1 ? '1 key' : `${f.hidden} keys`} hidden` : what
+  return f.hidden ? `${what} · ${keysHidden(f.hidden)}` : what
 }
 
 /** Shown under the chip when something was hidden before sending. */
 export function hiddenNote(f: FileAttachment): string | null {
   if (!f.hidden) return null
-  return `Otty hid ${f.hidden === 1 ? '1 thing' : `${f.hidden} things`} that looked like keys or passwords`
+  return f.hidden === 1 ? t('Otty hid 1 thing that looked like keys or passwords') : t('Otty hid {n} things that looked like keys or passwords', { n: f.hidden })
 }
 
 function titleOf(name: string, f?: FileAttachment): string {
   const note = f && hiddenNote(f)
-  return note ? `${name}\n${note} before sending.` : name
+  return note ? `${name}\n${t('{note} before sending.', { note })}` : name
 }
 
 function Thumb({ file }: { file?: FileAttachment }) {
@@ -85,10 +89,10 @@ export function FileTray({ chips, onRemove }: { chips: Chip[]; onRemove: (id: st
           <span className="file-chip__text">
             <span className="file-chip__name">{c.name}</span>
             <span className="file-chip__detail">
-              {c.state === 'reading' ? <span className="dots">{c.progress ? t('Reading page {page} of {total}', c.progress) : 'Reading'}</span> : c.state === 'error' ? c.message : detail(c.file!)}
+              {c.state === 'reading' ? <span className="dots">{c.progress ? t('Reading page {page} of {total}', c.progress) : t('Reading the file')}</span> : c.state === 'error' ? c.message : detail(c.file!)}
             </span>
           </span>
-          <button className="file-chip__x" title="Remove" onClick={() => onRemove(c.id)}>
+          <button className="file-chip__x" title={t('Remove')} onClick={() => onRemove(c.id)}>
             <Icon name="cross-small" />
           </button>
         </div>
@@ -151,7 +155,7 @@ function FileHidden({ file }: { file: FileAttachment }) {
       <button className="hidden-line" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <Icon name="shield-check" />
         <span>
-          {file.name}: {file.hidden === 1 ? '1 key' : `${file.hidden} keys`} hidden
+          {file.hidden === 1 ? t('{name}: 1 key hidden', { name: file.name }) : t('{name}: {n} keys hidden', { name: file.name, n: file.hidden })}
         </span>
       </button>
       {open && <HiddenSheet id={file.id} />}

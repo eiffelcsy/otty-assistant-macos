@@ -11,8 +11,8 @@ export const hands: Record<string, string> = {
   'One picture of this window': '這個視窗的一張圖片',
   'this app': '這個程式',
   'A picture of your {app} window': '你的 {app} 視窗的圖片',
-  'Otty couldn’t find it in the picture either.': 'Otty 在圖片裡也找不到。',
-  'about here: {label}': '大概在這裡：{label}',
+  'Otty couldn’t find it in the picture either.': 'Otty 在圖片裏也找不到。',
+  'about here: {label}': '大概在這裏：{label}',
   'Do it with me: {title}': '陪我做：{title}',
   'Do it with me': '陪我做',
   'Here are the steps you kept.': '這是你留下的步驟。',
@@ -21,7 +21,7 @@ export const hands: Record<string, string> = {
   'Step {n} on your picture': '你圖片上的第 {n} 步',
   'From {host}': '來自 {host}',
   'Worked in {app}. You have {now}.': '在 {app} 上成功過。你用的是 {now}。',
-  'Worked here before · {app}': '以前在這裡成功過 · {app}',
+  'Worked here before · {app}': '以前在這裏成功過 · {app}',
   'Keep in your Pouch': '收進小袋',
   'Kept in your Pouch. Take it out': '已收進小袋。取出'
 }

@@ -61,7 +61,7 @@ export function Say() {
               <Icon name="menu-dots" />
             </button>
           )}
-          <button className="icon-btn icon-btn--sm say__close" title="Not now" aria-label="Not now" onClick={() => void window.otty.sayAnswer(null)}>
+          <button className="icon-btn icon-btn--sm say__close" title={t('Not now')} aria-label={t('Not now')} onClick={() => void window.otty.sayAnswer(null)}>
             <Icon name="cross-small" />
           </button>
           <div className="ask__title say__pick" id="say-pick">
@@ -98,16 +98,16 @@ export function Say() {
   return (
     <div className={`say${page.below ? ' say--below' : ''}`} style={tail}>
       <div ref={box} key={`${item.id}${item.card.host ?? ''}${item.card.rest ?? ''}`} className="say__box" role="alertdialog" aria-modal="false" aria-labelledby={`ask-say-${item.id}`}>
-        <button className="icon-btn icon-btn--sm say__close" title="Not now" aria-label="Not now" onClick={() => void window.otty.sayDismiss(item.id)}>
+        <button className="icon-btn icon-btn--sm say__close" title={t('Not now')} aria-label={t('Not now')} onClick={() => void window.otty.sayDismiss(item.id)}>
           <Icon name="cross-small" />
         </button>
         <Asked
           id={item.id}
           card={item.card}
-          titleAfter={count > 1 && <span className="say__count"> 1 of {count}</span>}
-          detailAfter={<div className="ask__meta say__for">for “{item.title}”</div>}
+          titleAfter={count > 1 && <span className="say__count"> {t('1 of {count}', { count })}</span>}
+          detailAfter={<div className="ask__meta say__for">{t('for “{title}”', { title: item.title })}</div>}
           rowAfter={
-            <button className="icon-btn icon-btn--sm say__open" title="Open the chat" aria-label="Open the chat" onClick={() => void window.otty.sayOpen(item.id)}>
+            <button className="icon-btn icon-btn--sm say__open" title={t('Open the chat')} aria-label={t('Open the chat')} onClick={() => void window.otty.sayOpen(item.id)}>
               <Icon name="arrow-up-right-from-square" />
             </button>
           }

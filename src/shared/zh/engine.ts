@@ -1,6 +1,6 @@
 /** D-100: several look-ups at once, and split ones. */
 export const engine: Record<string, string> = {
-  'Reading 1 thing at once': '正在查閱 1 項資料',
+  'Reading 1 thing': '正在查閱 1 項資料',
   'Reading {n} things at once': '正在同時查閱 {n} 項資料',
   'Done': '完成',
   'Couldn’t finish': '未能完成',

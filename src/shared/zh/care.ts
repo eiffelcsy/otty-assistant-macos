@@ -58,7 +58,7 @@ export const care: Record<string, string> = {
   'Moved “{title}”': '已改期「{title}」',
   'Otty couldn’t move it just now.': 'Otty 現在改不到。',
   'It has been changed since, so Otty left it.': '它之後被改過了，所以 Otty 沒有動它。',
-  'Other people are in that event, so Otty won’t move it.': '這個活動有其他人參與，所以 Otty 不會改動。',
+  'Other people are in that event, so Otty won’t move it.': '這項行程有其他人參與，所以 Otty 不會改動。',
   'Saved a draft “{title}”': '已儲存草稿「{title}」',
   'No answer': '沒有回應',
   'You said yes': '你答應了',
@@ -88,5 +88,5 @@ export const care: Record<string, string> = {
   'Lately': '最近',
   'On': '開',
   'Every day at': '每天時間',
-  'Drafts wait on Home. Nothing goes in your mail until you say so.': '草稿會在主頁等你。你答應之前，郵件裡甚麼都不會新增。'
+  'Drafts wait on Home. Nothing goes in your mail until you say so.': '草稿會在主頁等你。你答應之前，郵件裏甚麼都不會新增。'
 }
