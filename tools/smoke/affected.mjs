@@ -28,6 +28,8 @@ export const EVERYTHING = [
   'src/core/brain/rpc.ts',
   'src/core/brain/shell.ts',
   'src/core/brain/channels.ts',
+  'src/core/brain/settingsLink.ts',
+  'src/main/brainProcess.ts',
   'src/main/shell.ts',
   'src/main/brain.ts',
   'src/main/ipc/index.ts',
@@ -55,6 +57,7 @@ export const NONE = ['docs/**', '**/__tests__/**', '**/*.md', 'tools/eval/**', '
 
 /** Where each part of Otty is checked, by the files it lives in. */
 export const AREAS = [
+  [['src/core/exec.ts', 'src/main/programs.ts'], ['brain', 'teach', 'connections']],
   [['src/core/why.ts', 'src/core/rewind/**', 'src/core/brain/channels/why.ts', 'src/renderer/src/components/Why.tsx', 'src/renderer/src/components/RewindSheet.tsx'], ['why', 'logbook', 'ledger']],
   [['src/core/calendar/**', 'src/renderer/src/calendar/**', 'src/core/tools/calendar.ts', 'src/core/brain/channels/calendar.ts', 'tools/otty-calendar/**'], ['calendar', 'home', 'connections']],
   [['src/core/logbook/**', 'src/renderer/src/panel/logbook/**', 'src/core/brain/channels/activity.ts'], ['logbook', 'ledger', 'sent', 'jobs', 'home']],

@@ -152,7 +152,8 @@ if (!app.requestSingleInstanceLock()) {
     globalShortcut.unregisterAll()
     void Promise.race([stopBrain(), new Promise((r) => setTimeout(r, 2_000))]).finally(() => {
       closed = true
-      app.quit()
+      // Not at once: with the brain already gone this runs inside this very quit, where Electron ignores another.
+      setImmediate(() => app.quit())
     })
   })
   // Keep running with no windows focused; Otty quits only from its menu.
