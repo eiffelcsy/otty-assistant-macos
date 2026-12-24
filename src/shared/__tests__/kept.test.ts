@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CHANNELS } from '../api'
 import { checklistCode, parseChecklist, taskList } from '../checklist'
 import { rebase } from '../docs/blocks'
 import { adoptIds, applyDeck, boxesOf, deckFace, deckFromSlides, deckPreview, emptyDeck, fitOf, parseDeck, rebaseDeck, serializeDeck, type DeckLayout, type DeckSlide } from '../docs/deck'
@@ -173,5 +174,21 @@ describe('documents and decks', () => {
     expect(deckPreview(deck([slide('a', { title: '**Hi**' }), slide('b', { title: '', sub: 'there' }), slide('c', { title: '' })]))).toBe('Hi · there')
     expect(parseDeck(deckFace(deck([slide('a'), slide('b')]))).slides).toHaveLength(1)
     expect(parseDeck(emptyDeck()).slides[0].layout).toBe('title')
+  })
+})
+
+describe('what a feature’s window may send', () => {
+  const [id, showing, event, value] = CHANNELS['features:event'].args
+
+  it('takes short event names and small JSON only', () => {
+    expect(event('add.one')).toBe(true)
+    expect(event('a b')).toBe(false)
+    expect(event(3)).toBe(false)
+    expect(value(null)).toBe(true)
+    expect(value(undefined)).toBe(false)
+    expect(value(() => 1)).toBe(false)
+    expect(value('x'.repeat(3000))).toBe(false)
+    expect(showing(null) && showing(2) && !showing(0) && id !== undefined).toBe(true)
+    expect(CHANNELS['features:view'].args[1](null)).toBe(true)
   })
 })
