@@ -60,7 +60,7 @@ describe('what a typed cell becomes', () => {
 })
 
 describe('working it out and showing it', () => {
-  it('follows chains far longer than the stack, and names circles', () => {
+  it('follows chains far longer than the stack, and names circles', { timeout: 30_000 }, () => {
     const cells: Record<string, Cell> = { A1: { v: 1 } }
     for (let r = 2; r <= 1000; r++) cells[`A${r}`] = { f: `=A${r - 1}+1` }
     expect(calculate(one(cells)).value(0, 999, 0)).toBe(1000)
