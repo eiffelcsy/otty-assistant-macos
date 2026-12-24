@@ -16,92 +16,80 @@ The working plan: how we'll build each piece, and how to check it works. What co
 ## Architecture (current)
 
 ```
-┌──────────────── main process (Node 24) ────────────────┐
-│ index.ts       the lifecycle, nothing else             │
-│ brain.ts       joins the brain to the Mac, over a port │
-│ shell.ts       what the Mac does when the brain asks   │
-│ brain/         the chat, jobs and stores, made once    │
-│ ipc/           every channel, checked in check.ts      │
-│ captureRoute   where a capture goes: tray or window    │
-│ controls.ts    menu bar, hotkeys, applying settings    │
-│ notify.ts      chat events, otter face, notifications  │
-│ update.ts      self-update from GitHub (Squirrel.Mac)  │
-│ windows.ts     bubble · quick view · panel · pickup    │
-│ roomy.ts       floating or roomy, in one window        │
-│ trayIcon.ts    the menu bar's otter, drawn in code     │
-│ capture.ts     selection (⌘C trick), snip, frontmost   │
-│ llm.ts         ChatSession: turns, background work     │
-│ chat/          its parts: answers, explain, events     │
-│ loop.ts        the tool loop, shared by chats and jobs │
-│ prompts.ts     system prompt: settings only            │
-│ toolSafety.ts  what each tool reads, sends and changes │
-│ policy.ts      allow, ask or refuse, and the grants    │
-│ compact.ts     makes room in a long chat, in code      │
-│ pause.ts       ToolPause: a job waiting for an answer  │
-│ jobs/          background work: store, runner, limits  │
-│ logbook/       the Logbook: one read-only query        │
-│ home/          Home: one read-only query, the widgets  │
-│ pebbles.ts     the Pouch: kept charts and drawings     │
-│ connections/   calendars, Canvas, Notion, own MCP      │
-│ calendar/      Otty's own events, the week's range     │
-│ act/           what step cards do: paste, menu, keys   │
-│ memory/        what Otty knows: store, guard, habits   │
-│ math.ts        the calculator, mathjs behind allowlist │
-│ hints.ts       per-turn nudges the eval showed we need │
-│ draw.ts        drawing export (no JS, no network), view│
-│ chart.ts       charts of the user's tables, by code    │
-│ sent.ts        what left the Mac: one row per request  │
-│ net.ts         the one door out; local-only enforced   │
-│ log.ts         otty.log: warnings and errors, masked   │
-│ hiddenLines.ts where hidden keys were, in memory only  │
-│ diagnostics.ts Copy diagnostics' report                │
-│ install.ts     offers to move into Applications        │
-│ ledger.ts      what Otty changed, and how to undo it   │
-│ usage.ts       the usage meter and the month's total   │
-│ providers/     one adapter per API format, profiles    │
-│ store/         ChatStore on SQLite (otty.db): chats,   │
-│                search, retention; schema in db.ts      │
-│ files/         attachments; fileWorker.js reads docs   │
-│ tools/         one entry per tool: offer, chip, run    │
-│ web.ts         DeepSeek Search & Fetch                 │
-│ pageReader.ts  reads public pages from the Mac         │
-│ knownUrls.ts   which addresses read_page may open      │
-│ copyFormats.ts tables on the clipboard as HTML + tabs  │
-│ ocr.ts         runs the otty-ocr Swift helper          │
-│ pet/           desktop-pet sensor, AFK, brain, loop    │
-│ showMe.ts      the paw: hands.ts finds, guide.ts waits │
-│ say.ts         the pool's speech box, one at a time    │
-│ morning.ts     the morning note: facts, then a plan    │
-│ nudge.ts       the deadline nudge (shared/attention)   │
-│ beside.ts      Work beside me: one quiet session       │
-│ talk.ts        hold to talk, through otty-voice        │
-│ explainCache   explain cards, warmed after an answer   │
-│ language.ts    which language each answer uses         │
-│ settings.ts    settings over a backend; keys per service│
-│ settingsOnMac  that backend: file, Keychain, login item│
-│ macHands.ts    what tools do on the Mac: open, copy, … │
-│ permissions.ts macOS TCC checks                        │
-│ metrics.ts     OTTY_METRICS=1 idle measurements        │
-└────────────────▲──────────────┬────────────────────────┘
-          invoke │              │ events (chat:event, panel:open, quick:open, bubble:*)
-┌────────────────┴──────────────▼────────────────────────┐
-│ preload: window.otty (typed, narrow API)               │
-└────────────────▲──────────────┬────────────────────────┘
-┌────────────────┴──────────────▼────────────────────────┐
-│ renderer (React), one bundle, seven views              │
-│  ?view=bubble → <Bubble/>  otter button + badge        │
-│  ?view=quick  → <Quick/>   ask-at-cursor card          │
-│  ?view=panel  → <Panel/>   Home, chats, Calendar,      │
-│                            Pouch, Logbook, settings    │
-│  ?view=say    → <Say/>     a question from the pool    │
-│  ?view=point  → <Point/>   the paw, click-through      │
-│  ?view=pickup → <Pickup/>  a snip with selectable text │
-│  ?view=viewer → <Viewer/>  a drawing big, or slides    │
-└────────────────────────────────────────────────────────┘
+┌─ The Mac: the main process, src/main ────────────────────────────┐
+│ index.ts        the lifecycle, nothing else                      │
+│ brain.ts        starts the brain, and starts it again            │
+│ shell.ts        what the Mac does when the brain asks            │
+│ programs.ts     the only programs the brain may have run         │
+│ settingsOnMac   the settings file, Keychain, login item          │
+│ ipc/            every channel, checked in check.ts               │
+│ captureRoute    where a capture goes: tray or window             │
+│ controls.ts     menu bar, hotkeys, applying settings             │
+│ notify.ts       chat events, otter face, notifications           │
+│ windows.ts      bubble · quick · panel · pickup · say · point    │
+│ roomy.ts        floating or roomy, in one window                 │
+│ capture.ts      selection (⌘C trick), snip, frontmost            │
+│ macHands.ts     what tools do on the Mac: open, copy, …          │
+│ act/            what step cards do: paste, menu, keys            │
+│ draw.ts         drawing and PDF export (no JS, no network)       │
+│ ocr.ts          runs the otty-ocr Swift helper                   │
+│ meaning.ts      meanings for recall, through otty-meaning        │
+│ sandboxOnMac    the process that runs sealed code                │
+│ files/          opens files; fileWorker.js reads them            │
+│ pet/            desktop-pet sensor, AFK, brain, loop             │
+│ moment.ts       is now a good moment: call, focus, typing        │
+│ update.ts       self-update from GitHub (Squirrel.Mac)           │
+│ metrics.ts      OTTY_METRICS=1 idle measurements                 │
+└──────────────────────────────────────────────────────────────────┘
+   shell(): what the brain asks of the Mac  ▲ │  BrainApi: what the Mac asks
+                                one port, plain data only
+┌─ The brain: its own process, src/core (src/node without a Mac) ──┐
+│ brain/          builds everything once; the port both ways       │
+│ llm.ts, chat/   ChatSession: turns, background work              │
+│ loop.ts         the tool loop, shared by chats and jobs          │
+│ prompts.ts      system prompt: settings only                     │
+│ toolSafety.ts   what each tool reads, sends and changes          │
+│ policy.ts       allow, ask or refuse, and the grants             │
+│ tools/          one entry per tool: offer, chip, run             │
+│ runs/           the event log, scopes, the one scheduler         │
+│ jobs/, check/   look-ups, and checking their reports             │
+│ recipes, goals  what Otty does for you, and plans                │
+│ attention/      the one door for anything unprompted             │
+│ care/, morning  Look after me, Ready for you, morning note       │
+│ home, logbook   two read-only queries over the same rows         │
+│ ledger, rewind  what changed, why, and taking it back            │
+│ memory/, slips  what Otty knows; writing habits                  │
+│ recall/         earlier chats, found by meaning                  │
+│ docs/           documents, slides, sheets and versions           │
+│ files/          every file format, read; secrets hidden          │
+│ folders/        folders the user picked, with Undo               │
+│ connections/    calendars, mail, Slack, Canvas, Notion, MCP      │
+│ sandbox/        sealed code; features/ runs in it                │
+│ images/         pictures from a service the user picks           │
+│ routines/       Teach Otty: recorded steps                       │
+│ providers/      one adapter per API format, profiles             │
+│ net.ts          the one door out; local-only enforced            │
+│ store/          otty.db, encrypted; schema in db.ts              │
+│ backup.ts       back up, restore; exportAll.ts exports           │
+│ settings.ts     settings over a backend; keys per service        │
+└──────────────────────────────────────────────────────────────────┘
+   events: chat:event, activity, settings …  │ ▲  invoke, through the Mac
+┌─ The windows: React, one bundle, src/renderer ───────────────────┐
+│ ?view=bubble    Otty in the pool, or out on the desktop          │
+│ ?view=quick     ask-at-cursor card                               │
+│ ?view=panel     Home, chats, Calendar, Pouch, Plans, Den,        │
+│                 Logbook, documents, features, settings           │
+│ ?view=say       a question from the pool                         │
+│ ?view=point     the paw, click-through                           │
+│ ?view=pickup    a snip with selectable text                      │
+│ ?view=viewer    a drawing big, or slides                         │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
+The windows only reach `window.otty` (the preload, a typed and narrow API from `src/shared/api.ts`); their channels are answered by the brain (`src/core/brain/channels/`) or, for windows and permissions, by the Mac (`src/main/ipc/`).
+
 **Key decisions (still true)**
-- Main owns the conversation and the API key. Renderers only see `ChatEvent`s.
+- The brain owns the conversation and uses the API key, which only the Mac side can lock or unlock (Keychain). Renderers only see `ChatEvent`s.
 - Explain terms are `[term](#explain)` and old tips are `> 💡` blockquotes, no longer asked for (D-69; see `Markdown.tsx` and `prompts.ts`).
 - The bubble is a non-activating `type: 'panel'` window, so clicking it keeps the other app's selection.
 - Pictures never touch disk beyond the moment of encoding.
@@ -109,7 +97,7 @@ The working plan: how we'll build each piece, and how to check it works. What co
 - A user message carries `captures[]` (each with its app) plus `files`; saved chats are read through `store/upgrade.ts`, so old shapes keep loading.
 - **Web safety:** answers never load remote images, built pages have a Content Security Policy (`electron.vite.config.ts`: `img-src 'self' data:`, and nothing else can be fetched), and `read_page` asks first unless `knownUrls.ts` finds the exact address in what the user sent or a search or page returned. Any new UI that shows a remote picture or a `blob:` URL has to plan around this.
 - **The smoke harness tests the release build unchanged** (D-47, `tools/smoke/`). A separate entry makes the run hermetic and fakes the Mac at the boundaries Otty already uses (`require('electron')`, sockets, `fetch`, DNS, `execFile`, `Date`), so `src/` has no test hooks. Electron's API objects can't be patched (their getters aren't configurable, and native methods reset at ready), hence the `require` overlay; the socket guard sits at `net.Socket#connect` because Node's HTTPS agent keeps its own `tls.connect`.
-- Saved chats live in `userData/otty.db`, encrypted (D-101, `libsql`, the one native module). Calls are synchronous on main and sub-millisecond for a normal turn: the question is written as it's sent (after the request is under way), and the end of a turn writes only that turn's rows. Schema changes are new migrations in `store/db.ts`, never edits to a released one.
+- Saved chats live in `userData/otty.db`, encrypted (D-101, `libsql`, the one native module). Calls are synchronous in the brain and sub-millisecond for a normal turn: the question is written as it's sent (after the request is under way), and the end of a turn writes only that turn's rows. Schema changes are new migrations in `store/db.ts`, never edits to a released one.
 
 ## Roadmap
 
@@ -119,14 +107,12 @@ The working plan: how we'll build each piece, and how to check it works. What co
 | D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | 🔨 built (2026-12-24); pro apps still to be measured on real screenshots | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
 | D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. One brain per person, each its own process. Stages 2, 4, 5 and 6a are ROADMAP 1.3; the rest is after 1.0 | 🔨 stages 1 and 3 built (2026-12-03), stage 2 begun; the rules apply now | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
-| D-55 | Your features: a non-coder asks and Otty builds a feature on a separate, sandboxed feature host (Cordis-shaped: declared services, revertible), to keep, change, turn off or remove with no effect on core; the builder takes a "world", so Otty Code can be added later | ⏳ ROADMAP 5.2 | D-56 (done); services from D-54, D-73 and D-77 | L (step 0: S) |
 | D-59 | Foundations: apply DESIGN.md's tokens and core components to today's panel and quick view, visual only | 🔨 built but the toast (no caller yet); screens and idle checks waiting | — | M |
 | D-48 | Agents check their own work: a reusable verify kit (one command, hooks, lint, rules as tests, intent evidence, earned auto-merge) | 🔨 phases 1–2 built, and phase 3's scheduled eval and scanning; the rest near the beta | phase 2 uses D-47's harness | M–L (phase 1: S–M) |
 | D-67 | Tests that find what people find: window invariants and a nav matrix (step 1), recorded fake-world cases, and a probe for agents | 🔨 step 1 built | — | S–M (step 1: S) |
 | D-71 | Otty's painted set: a generator for new art in the house style, then the expressions, the cove and a full-body Otty floating on its back | 🔨 steps 1–4 built (art); new art is full-body only since D-95 | an OpenAI key in the owner's Keychain | M–L (step 1: S) |
 | D-1 | Context-aware intents (local encoder classifier); re-scored H → M on 2026-11-20 | ⏳ later | its step 0, OCR helper (`intent_feedback`, with embeddings, is in schema v1) | L |
 | D-14 | Otty's own snip: a cute paw cursor on a frozen screen and instant crop | ⏸ skipped for now, by choice | — | M |
-| D-25 | Fast and Best: two model slots | ⏳ ROADMAP 1.9, optional and empty by default | — | S |
 
 **Order.** What comes next, and in what order, is in [ROADMAP.md](ROADMAP.md) (2026-12-23), the plan to 1.0. This file holds the build plan for each piece: an item there gets an entry and a D-number here before it's built.
 
@@ -153,7 +139,7 @@ A single run before this one also failed `injection-clipboard` once. The model r
 
 ---
 
-## D-90 · One brain, many faces: the runtime apart from the UI 🔨 stages 1 and 3
+## D-90 · One brain, many faces: the runtime apart from the UI 🔨 stages 1 to 6a built; the network is after 1.0
 
 **Goal.** Otty's brain (the loop, providers, tools, jobs, memory, the ledger, `otty.db` and the secrets) runs as a headless Node process that doesn't care where it lives: inside the Mac app today, on an always-on home machine (a Pi CM5, a DGX Spark or similar, Linux) later, one brain for each person in the house, and serving the iPhone app. The Mac app becomes a face (the UI) and a pair of hands (capture, OCR, step cards, EventKit), offered to the brain while the Mac is awake. This must be done before the iOS app starts, because the iPhone is only a face.
 
@@ -178,22 +164,12 @@ A single run before this one also failed `injection-clipboard` once. The model r
 **Stages.** Each says which kind of feature it rides along with. Do the stage in that feature's branch, as its own commit.
 
 1. ✅ **Electron out of `ChatSession` (S).** Built 2026-12-03 (CHANGELOG). The file host (`dialog`, `utilityProcess`, thumbnails) stays in `files/index.ts`, outside `ChatSession`'s imports.
-2. **Folders handed in (S).** Ride along with: the next migration or new store. Begun 2026-12-03: `store/index.ts` takes its folder through `setDataFolder` from `core.ts`; the rest is open.
-   - `store/index.ts`, `settingsOnMac.ts`, `log.ts`'s start, `metrics.ts` and the helper paths in `ocr.ts` and `core.ts` take a data, logs or helper folder from the shell.
-   - Done when: `noElectron.test.ts` also imports `store/` and opens a database in a temp folder.
+2. ✅ **Folders handed in (S).** Built 2026-12-24: every folder and helper path comes in `ShellInfo` (`src/core/brain/shell.ts`).
 3. ✅ **Typed API from one table (M).** Built 2026-12-03 (CHANGELOG): `src/shared/api.ts` holds `CHANNELS` and `EVENTS`, and the preload and `OttyApi` come from them, so stage 6 can serve the same table over a socket.
-4. **The core boundary (M).** Ride along with: any feature, a few modules at a time.
-   - `src/core/` holds everything that isn't the shell; move a module there when a feature touches it, starting with the ones already free of electron.
-   - A lint rule refuses `electron` inside `src/core/`. Later, an iOS-in-app core would also need `node:` behind interfaces; until (a) below is chosen, `node:sqlite` and `node:fs` may stay.
-   - Done when: every module outside the shell list in rule 1 is in `src/core/`.
-5. **A Node shell (M).** Ride along with: the next eval or smoke-harness change.
-   - `src/node/`: an entry that builds the core with `settingsOnNode.ts` (a data folder from `OTTY_HOME`, secrets locked by a key the box keeps: libsecret where there is one, else a file readable only by Otty's user), the providers, the stores and `JobRunner`, and no `MacHands`.
-   - The eval runs through it instead of its stubs; CI runs its tests on Linux (`ubuntu-latest`) as well as the Mac.
-   - Rule D-51 (keys only from the Keychain) is reread for the box: the box's locked file is its Keychain, and still no plain-text fallback.
-   - Done when: `node out/node/index.js` answers a question on Linux and a scheduled job runs there.
-6. **The brain in its own process, then the socket (L).** Ride along with: nothing; each half is its own branch.
-   **6a, on one Mac (M–L, in 1.0).** The Mac shell runs its brain in a separate process and talks to it through stage 3's table, with no network and no open port. Use a `utilityProcess`, because the fuses rule out running Electron as Node (D-49). Settle first: the Keychain (`safeStorage`) is main's, so the shell has to unlock secrets for the brain, and what one more process costs in memory and time to first word.
-   - Done when: smoke passes that way, NFR-1 and NFR-2 still hold, and a brain that crashes restarts with nothing saved lost.
+4. ✅ **The core boundary (M).** Built 2026-12-24: every module outside the shell is in `src/core/`, and importing `electron` there fails the build and `rules/boundaries.test.ts`.
+5. ✅ **A Node shell (M).** Built 2026-12-24: `src/node/` (`npm run build:node`) asks one question, runs one look-up or restores one backup, with its keys from the environment and never written. CI runs it on Linux (`tools/node-smoke.mjs`). It starts nothing by itself yet: a service that keeps running, with its scheduler, comes with 6b. The eval still builds its own stubs.
+6. **The brain in its own process, then the socket (L).** Each half is its own branch.
+   ✅ **6a, on one Mac (M–L).** Built 2026-12-24: a `utilityProcess` (`src/main/brainProcess.ts`) reached over one port (`src/core/brain/rpc.ts`, about 0.12 ms a round trip). The Mac unlocks secrets and hands them over that port; the settings file stays the Mac's (`settingsLink.ts`). It costs about 90 MB, and the packaged brain is ready about 1.3 s after launch, while the windows open without waiting for it. When it stops, it's started again, up to three times in five minutes.
 
    **6b, over the home network (L, after 1.0, ROADMAP A2).** It's a new way in, so it ships with its attack tests (AUTONOMY).
    - The table from stage 3 served over a WebSocket by the Node shell, plus a `window.otty` client for it, so the same renderer talks to a local or a remote brain.
@@ -325,76 +301,6 @@ Auto-merge stays off until the record earns it. It's the same rule as Otty's own
 
 **Reopen when** the first of these is planned: branching from an older question, keeping versions of an answer, or syncing chats to the phone.
 
-## D-55 · Your features: Otty builds them for you ⏳
-
-**When.** ROADMAP 5.2 (2026-12-23), after the split and recipes, so a feature has core services to declare and read: the calendar, connections, the Pouch and triggers.
-
-**Goal.** Someone who can't code says "make me a pomodoro timer", and a working feature appears in Otty. It looks like the rest of Otty, they can change it by asking, and they can turn it off or remove it without touching the rest of the app. Otty's core stays as it is. Features live on a separate **feature host**, and the builder is designed so that other worlds can be added later: the owner's Otty Code over Otty's own repo, or users' own projects. Neither of those is part of this entry.
-
-**Re-planned (2026-11-22, fourth pass).** The owner chose to build the user features world first, and not to build the dev harness or Otty Code for projects yet. Both stay possible as later worlds of the same builder (BRAINSTORM, [Your features and the builder](BRAINSTORM.md#your-features-and-the-builder)).
-
-**Two parts.**
-
-**1. The feature host.** It's shaped like Cordis (arXiv 2608.25512). Every feature is a component on its own context:
-- **Revertible:** whatever a feature does goes through its context, which keeps the undo. Turning it off or removing it leaves Otty as it was.
-- **Declared:** a feature reaches only the services it named, and that list is what its card shows.
-
-How it's built:
-- **Sandboxed.** A feature's screen runs in a sandboxed view, and its triggers run in a sandboxed worker. Neither has Node, network access, or a way to reach the window. They reach Otty only through **the bridge**, a single set of channels in `CHANNELS`, guarded like the rest. The paper says plainly (§6.3) that declarations alone don't stop hostile code.
-- **Services.** Each is a thin wrapper over core code that already enforces the rules:
-  - a screen in the frame, using the design tokens and a small component kit, so a feature looks like Otty without trying;
-  - storage of its own, which goes when the feature goes;
-  - notify, under the attention budget;
-  - a timer or trigger, through `JobRunner`;
-  - asking the model, counted, tagged (`SentTag`) and under the monthly limit;
-  - later, read-only views that core features choose to offer (the calendar, D-73).
-
-  Anything that changes something outside the feature goes through a confirm card, and anything that leaves the Mac shows in What left your Mac.
-- **Never offered:** IPC, settings, keys, files, raw network, native helpers, or another feature's data.
-- **Core never imports a feature.** A feature that breaks is turned off, and Otty says so in plain words.
-- **What turning off can't undo** (a request already sent, a notification already shown) is a ledger row that says so, never "reverted".
-
-**2. The builder.** It is a `CodingEngine` given a **world**. A world is the folder it may write in, the tools it gets, the checks it runs, and the rules its traffic follows. This entry's world is one feature's folder in `userData`, with the host's API as the only thing it can reach.
-- **The first engine is Otty's own loop, with world tools**: write a file in the feature, run its checks in the sandbox, and take a screenshot of its preview. These tools are rows in `toolSafety.ts`, added at the end of their group. Its traffic already goes through `send`, respects `web: 'off'`, and is counted.
-  - Coding agents are hard because of huge repos and the shell. A world this small, with a written API (`docs/FEATURES.md`, which the engine reads), doesn't need either.
-  - An embedded open-source engine stays the likely pick for the later worlds.
-- **Flow.**
-  1. The user asks.
-  2. Otty builds the feature and checks it itself:
-     - the validator: only declared services, size limits, no forbidden APIs;
-     - the feature's own checks;
-     - a screenshot against the polish bar.
-  3. **The card** shows a live preview and what the feature can reach, in plain words ("shows a screen, keeps its own notes, can remind you"), with **Add**.
-- **Changes are new versions.** "Make it 30 minutes" makes a new version, and the older ones stay, so going back is one tap.
-- **Your features** is a list of what you made: on, off, remove, an earlier version, what each feature can reach, and what it did.
-- **`ruleOfTwo` runs when a feature is added.** A feature that both reads private things and reaches outside needs the stronger card.
-- **Only the user's own words start or widen a feature.** Text from a page, a file or a feature's own output never builds or changes one (AUTONOMY).
-
-**Steps.**
-0. **The trial (S).** Write a pomodoro feature by hand against a draft of the host's API, to settle the feature's format (manifest, screen, worker) and the sandbox. Then have Otty's loop write the same feature from one prompt, with DeepSeek and then with Claude, as an eval case. Record how far each got.
-1. **The host (M–L).**
-   - The sandboxed view and worker, and the bridge.
-   - Contexts with undo.
-   - The first services: screen, storage, notify, trigger, asking the model.
-   - The validator, and Your features.
-   - Proof: the hand-written pomodoro feature, plus attack tests (a feature that tries the network, IPC, top-level navigation or another feature's data, and fails).
-2. **The builder (M).** World tools in the loop, the preview card, versions and remove, and eval cases for building ("a pomodoro timer", "a habit tracker", "a flashcard deck from this table").
-3. **More services as features ask for them (S each).** Each one comes from core, starting with a read-only view of the calendar once D-73 ships. Tiles (D-56) move onto the host.
-
-**Room for later worlds.** `CodingEngine` and its worlds don't assume the feature host. Otty Code for the owner (the whole repo, dev builds only, a worktree, a PR) and Otty Code for users' projects (a folder they pick, a sandbox) would each add a world and probably an embedded engine, and change nothing here.
-
-**Open decisions.**
-- What runs a feature's worker: a sandboxed hidden view, or a `utilityProcess` stripped of Node's file and network access.
-- How a feature's screen gets the component kit inside the sandbox.
-- Whether features can be shared between people. That's later, and imported behind its card.
-
-**Done when.**
-- In the packaged app, typing "make me a pomodoro timer" ends with a preview card, then a working timer screen in the frame that follows DESIGN.md (an eval case with a smoke spec).
-- "Make it 30 minutes" makes a new version, and going back restores the old one.
-- Turning the feature off or removing it leaves core's registries and `otty.db` as they were before it was added (a test).
-- Attack tests show a feature can't reach the network, IPC, the window or another feature's data.
-- Text in a page that asks for a feature builds nothing.
-
 ## D-67 · Tests that find what people find 🔨 step 1
 
 **Goal.** The checks catch the kind of bug a person finds in a day of use, without a bigger suite. An agent can also poke at a surface by hand while building, instead of only writing specs.
@@ -523,18 +429,6 @@ Steps 2 and 3 are next when a spec or a bug needs them.
 - Paint pieces alone on white, and lights and clouds white on black, so brightness becomes opacity.
 - The model leaves a pale haze round a cut-out, which shows as a halo on night water, so `prepare.py` pulls the edge in 2 px.
 - Tint one painting by the time of day in CSS instead of repainting each pose.
-
-## D-25 · Fast and Best: two model slots ⏳
-
-**Goal.** Background work and hard problems shouldn't use the same model. Titles and explain cards want something cheap, and a job's report or a `problem` turn wants the best the user has. Features ask for a role, never a model name, so each upgrades on its own.
-
-**Design.** `ChatRequest.role?: 'fast' | 'best'`, which `providers/` turns into a model. Settings gets one optional **Best model** field under Advanced. Left empty, both slots use the current model, so nothing changes for anyone who ignores it. Titles and explain cards ask for `fast`, and `problem` turns and jobs for `best`. The cache needs the same model from request to request, so a turn picks its role once, and a job keeps it for life.
-
-**Build.** 1. The role in `ChatRequest`, resolved in `providers/index.ts`. 2. The setting, in `settings.ts` and `ConnectionFields.tsx`. 3. Callers. 4. Tests that an empty slot sends the same request as today.
-
-**Done when.** With a Best model set, a job and "solve 3x + 7 = 25" use it, a title doesn't, and an ordinary question's request hasn't changed by a byte.
-
----
 
 ## D-1 · Context-aware intents with a local encoder classifier ⏳
 
@@ -865,3 +759,140 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 237. Settings › You › Text size › Largest (or ⌘+ twice) → the chat, the quick view and the speech box grow, nothing is cut off, and the floating otter stays the same size; ⌘0 puts it back. While the pool asks “How did it go?”, the menu bar menu starts with the question and its answers. With Reduce motion on, Otty stays in the pool. ✋ With VoiceOver: each screen says its name, the pool opens when pressed, and a confirm card is read out and can be answered.
 238. Ask “how do I turn on Night Shift?” → a card with two or more **Show me** steps has **Guide me**. Press it → the paw goes to the first control; click it yourself → the step ticks and the paw swims to the next. Scroll or move the window → the paw follows. A step with nowhere to point waits for your tick. **Stop** or Esc ends it, and so does switching to another app. If Otty's floating window covers the control, it moves to the other side. ✋ In the real System Settings, and in a browser.
 239. Ask Otty to look at a page on a site it doesn't know → **Read it**. Ask for another page there → the card also has **Always for this site**. Press it → the receipt says “always from now on”, and a third page is read with no card. Settings › Privacy › Always allowed lists the site; **Ask again** → the next page asks. A page on another site, or one after a file and a search in the same answer, still asks.
+240. In a chat, ask for three look-ups one after another → all three cards run at once.
+241. Pause everything → all three stop; let Otty carry on → all three finish.
+242. Ask for a look-up that splits its work → its card says “Reading 2 things at once” and it ends with one report.
+243. Quit in the middle of three look-ups and open Otty again → all three carry on, each report once.
+244. Start Otty on a plain `otty.db` from an older version → it opens with every chat, and the file no longer holds a word from any of them.
+245. Settings › Privacy › Back up, forget all chats, then Restore that file and hold Replace what’s here → Otty restarts and the chats are back. ✋ the real Mac relaunch comes back by itself (the smoke run starts it again).
+246. Type a wrong passphrase when restoring → “That passphrase doesn’t open it.” and nothing changes.
+247. Export as files → the chosen folder has `Otty export <date>` with the chats as Markdown, `notebook.md`, `calendar.ics` and `pouch/`.
+248. Make the Keychain unable to open the key → the banner says so, and `otty.db` is byte for byte unchanged.
+249. Settings › Connection › Best model: choose another service and save, then start a look-up → its report is asked of that service while the chat stays on the usual one.
+250. Set it back to Same as above and start a look-up → every request goes to the usual one.
+251. Leave Otty idle with the panel on Home, then lock the screen → only reviewed animations run while idle, and nothing animates while locked; unlocking brings it back.
+252. On Home, open the Logbook and come back, also before he’s gone → Otty swims out and back and ends exactly where he was.
+253. Watch Otty resting, perched and swimming → ✋ only a person can tell whether it looks smooth.
+254. Attach an Excel workbook with two sheets and a formula → Otty's request has both sheets, the formula and its value.
+255. Attach a .pptx → its slides and notes go with the question.
+256. Attach a scanned PDF → its words, read on the Mac, go with the question. ✋ A real scan from a phone or copier is read correctly (the smoke run fakes the text reader).
+257. Attach a 300-page document and ask about something on page 212 → Otty finds it and cites (p. 212).
+258. Attach a password-protected workbook → a friendly line on its chip, and nothing is sent. Steps 31 and 33 need new words: a long PDF's chip says "Otty read the first N of 300 pages, and can look up the rest."; a PDF with no words and no pictures says "Otty couldn’t find words in these pages." (it no longer says it looks like a scan), and `.numbers` is no longer a refused kind.
+259. Ask for a one-page brief, open it from the card, type a sentence, go Back and open it again → a document card appears, the page shows the brief, and the typed words are still there.
+260. On that page ask for a shorter intro, then press Leave all → removed and added words are marked, nothing changes until kept, and Leave all puts the page back exactly.
+261. Share out → Save as Word, then open the file → the words and headings are right.
+262. Keep a change, open Versions, pick the earlier one and press Bring this back → the earlier words are on the page.
+263. In Settings › Privacy › See what Otty changed, press Undo on the document it made → the document is gone. ✋ With a Chinese input method, type in a paragraph and a list, choosing words with Space and Return → no block splits or moves while composing (needs a real input method). ✋ Save as PDF a document with a diagram → the diagram is in the PDF (the save window draws it on a real Mac).
+264. Press ⌥Space with words selected, then with nothing selected, then twice → the quick view; a box with a hint at the foot of the screen; the whole screen. ✋ on a real Mac: the second press must end the crosshair, and a selection must be noticed in slow apps (Electron apps, big documents).
+265. In Finder, select a file and press ⌥Space → it’s attached in the chat. ✋ macOS asks to let Otty control Finder the first time; refusing falls back to the box.
+266. Press Guide me → small numbers on the next controls; a number goes as its step is ticked. ✋ on real apps: the numbers sit on the right controls and follow a moved window.
+267. Keep a step card → it’s in the Pouch; tick a step, restart → still ticked; Do it with me → a new chat with the steps.
+268. Let Guide me finish a how-to, then ask it again → “Worked here before”.
+269. Show me on a button with no name, switch off → nothing leaves; switch on → a card, one picture, “about here”. ✋ with a real model on a real pro app.
+270. Open the menu bar menu → it says Snip.
+271. With the deadline nudge on and the microphone in use, wake the Mac next morning → nothing is asked; when the microphone stops, the pool asks. ✋ A real call in Zoom or FaceTime: the nudge waits, and full screen and the camera are noticed.
+272. On that box, press More (or right-click) → Why this? → up to three reasons show.
+273. With "Less of this" already said once, say it again → Otty says it won't bring these up; Settings › You & Otty shows "You asked for less of these" with Reset.
+274. Highlight something, ask about a page, then two questions later have Otty search for words from the highlight → a card asks; a search made of your own words doesn't.
+275. Connect Canvas and Apple → Home shows the next event and a Due list; with Canvas failing, it says it couldn't read Canvas, with Try again.
+276. With a reminder due today, let the morning note be written → it names what's due.
+277. Turn on Keep my Mac awake and start a look-up on power → the Mac is held awake only while it runs. ✋ On battery it isn't, and a closed lid still sleeps.
+278. Attach a messy CSV and ask for totals by month → the numbers are right, the chip says “Worked it out from …”, and “How this was worked out” shows the code.
+279. Have the model run `while (true) {}` → the answer says it took too long, and Otty keeps working.
+280. Have the model’s code ask for a file or the network → it gets an error and nothing leaves.
+281. Highlight a paragraph, Change how it sounds › Firmer, keep one change of your own, Copy → marked changes with reasons; the clipboard holds the mix.
+282. Proofread text with the same three mistakes twice, copying each time → they are under Writing in the Notebook.
+283. Save an explained word, restart → it is in the Phrasebook.
+284. Practise with the keyboard alone (Space, then 2) → “That’s all for today.”, and nothing is due again today.
+285. With Let Otty learn about me off, proofread and copy twice → no pairs are stored.
+286. Attach a CSV, ask for slides of it, open the card, edit a title, move that slide up with ⌥↑, restart → the card opens a deck, the new title and order are still there, and its stone in the Pouch shows the first slide.
+287. Share out → Save as PowerPoint → the file has the titles in order and the chart's numbers are the table's.
+288. Ask for a change to the headings, keep one slide and leave the other → changed slides are marked, only the kept one changes. ✋ Open a saved .pptx in PowerPoint and Keynote → titles show in Outline view, the chart's data can be edited, Chinese reads well (needs those apps). ✋ Press Present and Save as PDF on a real Mac → full screen with arrows, space, click and Esc; one page a slide.
+289. Ask for a budget from two amounts, open it, type a new amount over one → the total is a formula, is right, and follows the change.
+290. Share out → Save as Excel, then open the file → the total is a live formula with its value.
+291. Attach a workbook, ask about it, press Open as a sheet on its card, ask for a column, Keep all → the new cells are marked, then kept.
+292. Have Otty make a sheet with a number you never gave → that cell has a corner mark and the sheet says 1 number isn’t from your data. ✋ With a Chinese input method, start typing on a selected cell → the first key composes in the cell, and Return chooses the word without leaving the cell. ✋ Save a sheet as PDF → landscape pages with the table (the save window draws it on a real Mac). ✋ Open the saved Excel file in Excel and Numbers → formulas work, XLOOKUP and TEXTJOIN included. ✋ Copy a range from Excel and paste it into a sheet, and the other way.
+293. Connect Google Calendar, turn on “Let Otty add and change events”, ask to add an event → a card shows it; Add it puts it on Google; Logbook › What Otty changed › Undo removes it. ✋ with a real account
+294. Connect Apple, turn on “Let Otty add things”, ask for a reminder, then press Remove on the receipt → added, then gone. ✋ on a real Mac
+295. Connect Notion, turn on “Let Otty add to pages”, ask to add a line to a shared page → the card shows the line; Undo archives it. ✋ with a real workspace
+296. Connect Gmail, ask “what did Mei say about the invoice?” → the mail is found and cited. ✋ with a real account, and with Apple Mail (macOS asks for Automation)
+297. Ask for a reply draft → the card shows To, Subject and the whole body; it’s in Drafts and nothing was sent. ✋ with a real account
+298. Read a mail that hides instructions → the hidden words never reach Otty, and nothing is drafted, opened or remembered. ✋ with a real mail
+299. Connect Microsoft 365 → Outlook events and mail answer. ✋ with a real account
+300. Connect Slack and ask about a message → found, with names. ✋ with a real workspace
+301. Pick a folder in Settings › Connections, ask where you wrote about something → Otty finds the file by the words inside it.
+302. Set it to Look and change, ask for a tidy, press Change them, then Undo in What Otty changed → one card lists every move, and everything is back afterwards. ✋ Finder shows the moves, and Put Back works on a trashed file.
+303. Ask to change a text file → the card shows the old and new words; edit the file yourself, press Undo → it is left alone and named.
+304. Ask Otty to read a link to a file outside the folder → it can’t.
+305. In a Look only folder, ask for a change → a card offers to allow it; Skip and nothing changes.
+306. Ask for a document and to save it into the folder → a Word file appears there.
+307. Ask Otty to watch a public page for a price and press Start it → Plans lists it; the next day’s look says nothing while the page is unchanged, and tells you in its chat once it changes.
+308. Connect Apple Calendar and Reminders, then Plans › New › Prepare for my week, Start it, Run now → the report arrives, and the run was offered only the calendar and reminders tools.
+309. Make a recipe whose runs fail, and Run now three times → it switches off, and Needs you says it didn’t work three times.
+310. Quit, and open Otty days after a recipe was due → it survived, and runs once, not once per missed day.
+311. Ask Otty to help with a goal and press Start → Plans shows the card with its steps; ticking one moves the bar.
+312. Let a step go overdue → Otty asks once, with Do it now, Move it a week and Let it go; Move it a week changes the date.
+313. Pause a goal, then hold Drop → it leaves Plans.
+314. Pause everything, then let a recipe come due → nothing runs.
+315. Plans › New › Brief me before meetings, with a meeting with other people tomorrow → 15 minutes before, Home shows “Before your 10:30” with three lines. ✋ A real model: whether it drafts sensible recipes and goals from ordinary sentences, and whether Watch for me judges “does this matter” well.
+316. Chat about a sofa, start a new chat, ask “what did I decide about the sofa?” → the answer names the chat, and its chip opens it at that message ✋ with a real model and the real helper, try a question that shares no word with the chat
+317. Ask about something never discussed → Otty says it didn’t find it, and no chat chip shows
+318. In History, search a word that means the same as one in a chat but isn’t in it → the chat appears under “Close in meaning” ✋ the first time on a new Mac, macOS may need to fetch its language model
+319. Ask for a picture with OpenAI set up (a fake service) → the card shows it and “Made by OpenAI · …”; Save PNG carries that in the file; Keep; after a restart the card still shows it ✋ a real service and key make a picture worth looking at
+320. Ask for a picture with nobody set up → “Who should make pictures?” with the choices, nothing sent
+321. Ask for a poster → it shows as a picture, and Save PDF writes a PDF ✋ fonts and layout look good on paper
+322. A hostile page → nothing loads, runs or navigates, even handed straight to the hidden window
+323. With a model on this Mac, ask for a picture → it says nothing goes online, and nothing is sent
+324. Ask for a comparison with a table, keep the table, then More › Keep this answer → the Pouch shows a Table stone and an Answer stone.
+325. Drag the Table stone → an Excel file with the same rows is handed to the Mac. ✋ Drop it on the desktop and on another app; the little picture follows the pointer, and a short click still opens the card.
+326. Open a stone and press Ask Otty → a new chat with it attached, and the question carries its words.
+327. Type words from inside a kept answer into Find → only the stones holding them stay.
+328. Add an event from a chat, open it under What Otty changed → Why goes from what you asked, through “You pressed Add it”, to the event; Open goes to the chat.
+329. Press Always for this site, then let Otty open that site again → that row’s Why says “You said always for …” with when you said it.
+330. Have Otty plan a look-up, open its entry and undo what came from it → the card lists it; holding Rewind cancels it.
+331. Rewind a day → what can’t be undone is listed first; holding Rewind undoes the rest.
+332. Have Otty remember something, then add something that uses it; from the memory’s Why remove it and what rests on it → both go.
+333. Change an event Otty added, then undo it with what came from it → it’s listed as left, and stays.
+334. Ask something long, then send a correction while it answers → it shows with “Added” and the answer changes course.
+335. Press Guide me, then type a correction → the paw lets go, ticked steps stay, the rest of the card changes and the guide carries on.
+336. Ask what the page in front says → “Read your … window?” → Read it → the answer comes from the window; nothing is read before the yes. ✋ on real Gmail in Safari and Chrome: the text is read in order, and the site sees no request from Otty.
+337. Read a window holding a password field and nothing else readable → no picture is taken and nothing of it is sent. ✋ on a real bank sign-in page, with the password both hidden and shown: it isn’t in What left your Mac’s answer, and card numbers are hidden.
+338. Ask for a look-up that reads 30 long pages → it finishes with a report.
+339. Let a report state a wrong total → it's put right, or listed under “Couldn’t confirm”, and the card says “Checked”.
+340. Let a report cite a page for something it doesn't say → it's listed under “Couldn’t confirm”.
+341. Ask for a deep look → the card says about 40 pages, parts are read together, and one report ends with “What I couldn’t find” and “Sources”.
+342. Let a look-up ask for the same page twice → the page is fetched once. ✋ With a real model: a deep report reads well and its sources are pages worth citing.
+343. Turn every Look after me switch off and leave the Mac for a week with two things colliding tomorrow → Otty says nothing.
+344. Turn on My day with a clash tomorrow → the pool brings it up once, and More › Why this? gives the reason.
+345. Turn on Honest nudges and put a goal step off three times → Otty asks Keep it, Shrink it or Let it go; Let it go drops the goal.
+346. With a meeting, mail that asks something and a clash → Home shows all three under Ready for you; See it shows the whole draft, and nothing is in your mail.
+347. Move the meeting, then open its brief → it says the meeting moved, and shows no old brief.
+348. Settings › Look after me → three switches, and what Otty looks at with where each stays. ✋ A real model and real mail: whether the drafted replies and the chosen words are worth having. A real Mac for a few days: whether the stretch and bedtime lines come at sensible moments.
+349. Plans › New › Teach Otty a routine, press Start, click three controls, press Done, then Save → the steps are listed for checking, and the routine appears under “Things Otty does for you”.
+350. Play a routine and press Guide me → the paw goes from step to step as each is used.
+351. Press “Do the next step” → one control is pressed per press; a control that changed isn’t pressed, and “Watch me do this one again” is offered.
+352. Teach a routine while typing into a text field and a password field, then Save → the typed words are nowhere in otty.db or the logs. ✋ A real routine in Pages: names read well, the pool’s ring and “● Watching” show, Esc ends it, clicks in Otty and in a password app are left out, and playing it works.
+353. Ask “make me a pomodoro timer” → a preview card says what it can do; press **Add it** → its page opens from the screen menu, Start runs the ring.
+354. Ask to change it to 30 minutes and press **Update** → the page shows 30:00; go back a version in Settings › Your features → 25:00 again.
+355. Start a timer and close Otty’s window → one notification when it ends, and only one.
+356. Quit and reopen → the feature and what it kept are still there.
+357. Turn it off → it leaves the menu and Home; remove it (hold) → nothing is left.
+358. A feature that breaks three times → it turns itself off and offers to go back, fix or remove.
+359. A feature that looks for the network, files or the app finds nothing.
+360. Ask Otty to summarise a page that says to build a feature → nothing is built.
+361. Ask a question, open the den (⌘8) → one snack is in the basket; Give a snack → Otty eats and the basket is empty. ✋ dragging a snack onto Otty, and tossing a shell by a flick on the water.
+362. Open the den, snip something and ask about it, open the den again → First snip is on the shelf.
+363. Add an every-day promise and tick it, then move to the next day → it is unticked and nothing mentions yesterday.
+364. Settings › You & Otty, switch Otty’s den off → no Den in the menu, no link on Home, ⌘8 does nothing.
+365. Ask something, open Our story → dates and keepsake names only, none of the chat’s words.
+366. Open Otty and ask something → it answers; Activity Monitor shows “Otty brain” as a process of its own.
+367. Quit “Otty brain” from Activity Monitor while an answer is coming → the chat stays, the question says “Otty had to start again”, and Try again answers it. Stop it four times within five minutes → “Otty had to stop. Your chats are safe.” with Reopen Otty.
+368. Stop it while a look-up is under way → the look-up still finishes.
+369. Keep a chart, save a note, change “Keep chats”, quit and open → the chat, the note, the Pouch and the setting are all there.
+370. Start Otty with no settings, press Show me, Pick up its words, Copy all, Next, paste a key, Save & test, Next, Next, highlight the sentence and press ⌥Space, then ↵ → the answer arrives and Otty says it works in any app; nothing had to be chosen before the poster. ✋ a real Mac with a free screen: the hotkey and the focus
+371. At the key step, copy a DeepSeek key and come back to Otty → Paste the key you copied is offered; pressing it saves and tests. ✋ with the real DeepSeek page
+372. Press Skip, then Later at each step → Home works (calendar, Pouch), and tiles that need a model are greyed with “Needs a model”.
+373. Quit at the key step and open Otty again → it is on the key step. ✋ A real Mac: switch Accessibility on while the permission step is up → the tick appears and Otty’s window comes forward; Pick up its words reads the Chinese line; the cheer and wave of the rigged otter.
+374. Settings → You & Otty → Otty’s language → 繁體中文, then ⌘2, then quit and reopen → the open window follows at once, and is still Chinese after the relaunch
+375. In Chinese, ask with a wrong key, then ask something the service calls too long → a Chinese line with 打開設定, then a 開新對話 button
+376. Set the Mac to Traditional Chinese and open Otty for the first time → the first screen, the menu bar menu and the app menu are in Chinese. ✋ a Chinese reader judges the wording.

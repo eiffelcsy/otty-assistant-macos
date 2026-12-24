@@ -25,7 +25,7 @@ async function start(otty: Otty, world: World, pages: number, args: object = {})
 
 const reportCard = (panel: Page) => panel.locator('.doc-card')
 
-test('a look-up that reads 30 long pages finishes', { tag: ['@step-1201'] }, async ({ otty, world }) => {
+test('a look-up that reads 30 long pages finishes', { tag: ['@step-338'] }, async ({ otty, world }) => {
   const turns = []
   for (let n = 0; n < 30; n++) {
     addPage(world, n, `Sailing ${n}. ${'The ferry sails when the weather allows. '.repeat(500)}`)
@@ -41,7 +41,7 @@ test('a look-up that reads 30 long pages finishes', { tag: ['@step-1201'] }, asy
   expect(sent.length).toBeGreaterThan(0)
 })
 
-test('a wrong total is put right or listed', { tag: ['@step-1202'] }, async ({ otty, world }) => {
+test('a wrong total is put right or listed', { tag: ['@step-339'] }, async ({ otty, world }) => {
   addPage(world, 0, 'A ticket is 900 dollars and the port fee is 100 dollars.')
   const wrong = report(`Together 900 + 100 = 1,100 dollars ${linked(0)}.`)
   world.reply(BRIEF, read(0), { say: wrong })
@@ -52,7 +52,7 @@ test('a wrong total is put right or listed', { tag: ['@step-1202'] }, async ({ o
   await expect(panel.getByText('Checked')).toBeVisible()
 })
 
-test('a citation the page does not support is listed', { tag: ['@step-1203'] }, async ({ otty, world }) => {
+test('a citation the page does not support is listed', { tag: ['@step-340'] }, async ({ otty, world }) => {
   addPage(world, 0, 'A ticket is 900 dollars.')
   const wrong = report(`A ticket is 450 dollars ${linked(0)}.`)
   world.reply(BRIEF, read(0), { say: wrong })
@@ -63,7 +63,7 @@ test('a citation the page does not support is listed', { tag: ['@step-1203'] }, 
   await expect(reportCard(panel)).toContainText('A ticket is 450 dollars')
 })
 
-test('a deep look splits into parts and ends with one report with its sources', { tag: ['@step-1204'] }, async ({ otty, world }) => {
+test('a deep look splits into parts and ends with one report with its sources', { tag: ['@step-341'] }, async ({ otty, world }) => {
   const parts = [
     { title: 'Times', brief: `When the ferries sail, from ${site(0)}.` },
     { title: 'Prices', brief: `What the ferries cost, from ${site(1)}.` }
@@ -81,7 +81,7 @@ test('a deep look splits into parts and ends with one report with its sources', 
   await expect(reportCard(panel)).toContainText('ferry.example')
 })
 
-test('the same page is not fetched twice', { tag: ['@step-1205'] }, async ({ otty, world }) => {
+test('the same page is not fetched twice', { tag: ['@step-342'] }, async ({ otty, world }) => {
   addPage(world, 0, 'A ticket is 900 dollars.')
   world.reply(BRIEF, read(0), read(0), { say: report('A ticket is 900 dollars.') })
   const panel = await start(otty, world, 1)

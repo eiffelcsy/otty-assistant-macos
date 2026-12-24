@@ -27,7 +27,7 @@ async function teach(otty: Otty, clicks: Record<string, unknown>[]): Promise<Pag
 
 const THREE = [click('Share'), click('Export a Copy'), click('Save')]
 
-test('three clicks become a routine, saved only on Save', { tag: ['@step-1221'] }, async ({ otty }) => {
+test('three clicks become a routine, saved only on Save', { tag: ['@step-349'] }, async ({ otty }) => {
   const panel = await teach(otty, THREE)
   await expect(panel.getByRole('textbox', { name: 'Step 1', exact: true })).toHaveValue('Click “Share”')
   await expect(panel.getByRole('button', { name: /^Play/ })).toHaveCount(0)
@@ -35,7 +35,7 @@ test('three clicks become a routine, saved only on Save', { tag: ['@step-1221'] 
   await expect(panel.getByRole('button', { name: 'Play “A routine in Pages”' })).toBeVisible()
 })
 
-test('playing it: Guide me, and one press for one control; a changed one isn’t pressed', { tag: ['@step-1222', '@step-1223'] }, async ({ otty }) => {
+test('playing it: Guide me, and one press for one control; a changed one isn’t pressed', { tag: ['@step-350', '@step-351'] }, async ({ otty }) => {
   const panel = await teach(otty, THREE)
   await panel.getByRole('button', { name: 'Save', exact: true }).click()
   await panel.getByRole('button', { name: 'Play “A routine in Pages”' }).click()
@@ -61,7 +61,7 @@ test('playing it: Guide me, and one press for one control; a changed one isn’t
   await expect(panel.getByRole('button', { name: 'Watch me do this one again' })).toBeVisible()
 })
 
-test('typed words never reach the database or the log', { tag: ['@step-1224'] }, async ({ otty }) => {
+test('typed words never reach the database or the log', { tag: ['@step-352'] }, async ({ otty }) => {
   const typed = 'pelican-9921-secret'
   const panel = await teach(otty, [
     click('Body', { role: 'AXTextArea', field: true, value: typed, text: typed }),

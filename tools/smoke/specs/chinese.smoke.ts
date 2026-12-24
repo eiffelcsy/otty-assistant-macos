@@ -1,7 +1,7 @@
 // The app in Traditional Chinese (ROADMAP 5.5, D-125): picked in Settings, followed at once, kept after a restart.
 import { expect, ONBOARDED, test } from '../fixtures'
 
-test('picking 繁體中文 redraws the open window and it stays after a restart', { tag: ['@step-1271'] }, async ({ otty }) => {
+test('picking 繁體中文 redraws the open window and it stays after a restart', { tag: ['@step-374'] }, async ({ otty }) => {
   let panel = await otty.openPanel()
   await otty.settings(panel, 'You & Otty')
   await panel.getByRole('combobox', { name: 'Otty’s language' }).selectOption('zh-Hant')
@@ -19,7 +19,7 @@ test('picking 繁體中文 redraws the open window and it stays after a restart'
 test.describe('in Chinese', () => {
   test.use({ seed: { ...ONBOARDED, uiLanguage: 'zh-Hant' } })
 
-  test('a wrong key and a chat too long say so in Chinese', { tag: ['@step-1272'] }, async ({ otty, world }) => {
+  test('a wrong key and a chat too long say so in Chinese', { tag: ['@step-375'] }, async ({ otty, world }) => {
     world.reply('Hello there', { status: 401, error: 'invalid api key' })
     world.reply('A very long one', { status: 400, error: "This model's maximum context length is 131072 tokens." })
     const panel = await otty.openPanel()

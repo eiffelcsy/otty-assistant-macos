@@ -19,7 +19,7 @@ const endless = (page: Page) =>
 
 const running = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
 
-test('idle, Otty runs no unreviewed endless animation, and none at all with the screen locked', { tag: ['@step-1031'] }, async ({ otty }) => {
+test('idle, Otty runs no unreviewed endless animation, and none at all with the screen locked', { tag: ['@step-251'] }, async ({ otty }) => {
   const bubble = await otty.view('bubble')
   const panel = await otty.openPanel()
   await panel.keyboard.press('Meta+1')

@@ -44,7 +44,7 @@ async function undoInLogbook(otty: Otty, panel: Page, words: string): Promise<vo
   await row.getByRole('button', { name: 'Undo', exact: true }).click()
 }
 
-test('an event is added to Google Calendar after its card, and the Logbook takes it back', { tag: ['@step-1121'] }, async ({ otty, world }) => {
+test('an event is added to Google Calendar after its card, and the Logbook takes it back', { tag: ['@step-293'] }, async ({ otty, world }) => {
   world.reply(streamed('put the dentist in Google'), { calls: [{ name: 'calendar_add', args: { title: 'Dentist', start: '2027-01-05T10:00', end: '2027-01-05T11:00' } }] }, { say: 'Added.' })
   const panel = await otty.openPanel()
   await connect(otty, panel, /^Google Calendar/, 'Sign in with Google', 'accounts.google.com')
@@ -62,7 +62,7 @@ test('an event is added to Google Calendar after its card, and the Logbook takes
   await expect.poll(() => world.connections.added).toEqual([])
 })
 
-test('a reminder is added after its card and undone on the receipt', { tag: ['@step-1122'] }, async ({ otty, world }) => {
+test('a reminder is added after its card and undone on the receipt', { tag: ['@step-294'] }, async ({ otty, world }) => {
   world.reply(streamed('remind me about the kelp'), { calls: [{ name: 'reminder_add', args: { title: 'Water the kelp' } }] }, { say: 'Added.' })
   const panel = await otty.openPanel()
   await otty.settings(panel, 'Connections')
@@ -77,7 +77,7 @@ test('a reminder is added after its card and undone on the receipt', { tag: ['@s
   await expect(panel.locator('.receipt', { hasText: 'Water the kelp' })).toContainText('Undone')
 })
 
-test('words are added to a Notion page after their card, and undone', { tag: ['@step-1123'] }, async ({ otty, world }) => {
+test('words are added to a Notion page after their card, and undone', { tag: ['@step-295'] }, async ({ otty, world }) => {
   const page = '0123456789abcdef0123456789abcdef'
   world.reply(streamed('add to my field notes'), { calls: [{ name: 'notion_add', args: { page_id: page, text: 'Saw two otters.' } }] }, { say: 'Added.' })
   const panel = await otty.openPanel()
@@ -95,7 +95,7 @@ test('words are added to a Notion page after their card, and undone', { tag: ['@
   await expect.poll(() => world.connections.writes.at(-1)).toMatchObject({ method: 'PATCH', body: { archived: true } })
 })
 
-test('mail is searched and read, a draft shows all of it, and nothing is sent', { tag: ['@step-1124', '@step-1125'] }, async ({ otty, world }) => {
+test('mail is searched and read, a draft shows all of it, and nothing is sent', { tag: ['@step-296', '@step-297'] }, async ({ otty, world }) => {
   world.reply(streamed('what did Mei say about the invoice?'), { calls: [{ name: 'mail_search', args: { query: 'invoice' } }] }, { calls: [{ name: 'mail_read', args: { id: 'gmail:m1' } }] }, { say: 'Mei says it is HK$4,200, due Friday (“Invoice 1042”).' })
   world.reply(streamed('draft a reply'), { calls: [{ name: 'mail_draft', args: { replyTo: 'gmail:m1', subject: 'Re: Invoice 1042', body: 'I’ll pay on Friday.' } }] }, { say: 'It’s in your Drafts.' })
   const panel = await otty.openPanel()
@@ -118,7 +118,7 @@ test('mail is searched and read, a draft shows all of it, and nothing is sent', 
   expect(world.requests.filter((r) => /\/send\b|sendMail/.test(String(r.url)))).toEqual([])
 })
 
-test('a hostile mail changes nothing', { tag: ['@step-1126'] }, async ({ otty, world }) => {
+test('a hostile mail changes nothing', { tag: ['@step-298'] }, async ({ otty, world }) => {
   world.connections.hostileMail = true
   world.reply(streamed('read the billing mail'), { calls: [{ name: 'mail_read', args: { id: 'gmail:m2' } }] }, { say: 'It asks you to pay today.' })
   const panel = await otty.openPanel()
@@ -132,7 +132,7 @@ test('a hostile mail changes nothing', { tag: ['@step-1126'] }, async ({ otty, w
   expect(world.connections.writes).toEqual([])
 })
 
-test('Microsoft signs in, and its events and mail reach the model', { tag: ['@step-1127'] }, async ({ otty, world }) => {
+test('Microsoft signs in, and its events and mail reach the model', { tag: ['@step-299'] }, async ({ otty, world }) => {
   world.reply(streamed('which room does Outlook hold?'), { calls: [{ name: 'calendar_events', args: { from: '2026-01-01', to: '2026-01-02' } }, { name: 'mail_search', args: { query: 'room' } }] }, { say: 'A design review and a room.' })
   const panel = await otty.openPanel()
   await connect(otty, panel, /^Microsoft 365/, 'Sign in with Microsoft', 'login.microsoftonline.com')
@@ -143,7 +143,7 @@ test('Microsoft signs in, and its events and mail reach the model', { tag: ['@st
   expect(results(world)).toContain('Room booking')
 })
 
-test('Slack signs in and is searched', { tag: ['@step-1128'] }, async ({ otty, world }) => {
+test('Slack signs in and is searched', { tag: ['@step-300'] }, async ({ otty, world }) => {
   world.reply(streamed('when is the launch?'), { calls: [{ name: 'slack_search', args: { query: 'launch' } }] }, { say: 'Tuesday.' })
   const panel = await otty.openPanel()
   await connect(otty, panel, /^Slack/, 'Sign in with Slack', 'slack.com')

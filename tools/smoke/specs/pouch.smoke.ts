@@ -218,14 +218,14 @@ async function keepPhones(otty: Otty, world: World): Promise<Page> {
   return panel
 }
 
-test('a table and a whole answer can be kept', { tag: ['@step-1171'] }, async ({ otty, world }) => {
+test('a table and a whole answer can be kept', { tag: ['@step-324'] }, async ({ otty, world }) => {
   const panel = await keepPhones(otty, world)
   await openPouch(otty, panel)
   await expect(panel.getByRole('button', { name: /, Table, / })).toBeVisible()
   await expect(panel.getByRole('button', { name: /, Answer, / })).toBeVisible()
 })
 
-test('dragging a kept table hands a real Excel file to the Mac', { tag: ['@step-1172'] }, async ({ otty, world }) => {
+test('dragging a kept table hands a real Excel file to the Mac', { tag: ['@step-325'] }, async ({ otty, world }) => {
   const panel = await keepPhones(otty, world)
   await openPouch(otty, panel)
   await otty.app.evaluate(({ BrowserWindow }) => {
@@ -241,7 +241,7 @@ test('dragging a kept table hands a real Excel file to the Mac', { tag: ['@step-
   expect(readXlsx(bytes).sheets[0].rows.map((r) => r.map((c) => c.v))).toEqual([['Phone', 'Price'], ['Pixel', 6299], ['iPhone', 6899]])
 })
 
-test('Ask Otty about a kept thing starts a new chat with it attached', { tag: ['@step-1173'] }, async ({ otty, world }) => {
+test('Ask Otty about a kept thing starts a new chat with it attached', { tag: ['@step-326'] }, async ({ otty, world }) => {
   const panel = await keepPhones(otty, world)
   await openPouch(otty, panel)
   await panel.getByRole('button', { name: /, Table, / }).click()
@@ -255,7 +255,7 @@ test('Ask Otty about a kept thing starts a new chat with it attached', { tag: ['
   expect(world.modelRequests().some((b) => b.stream && JSON.stringify(b.messages).includes('| iPhone | 6899 |'))).toBe(true)
 })
 
-test('the Pouch finds words inside what it keeps', { tag: ['@step-1174'] }, async ({ otty, world }) => {
+test('the Pouch finds words inside what it keeps', { tag: ['@step-327'] }, async ({ otty, world }) => {
   const panel = await keepPhones(otty, world)
   await openPouch(otty, panel)
   await panel.getByRole('textbox', { name: 'Find in your Pouch' }).fill('longer battery')

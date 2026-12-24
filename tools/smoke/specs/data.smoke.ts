@@ -1,4 +1,4 @@
-// Your data (D-101): otty.db is locked, moves over from a plain one, and goes with you: checklist steps 1011–1015.
+// Your data (D-101): otty.db is locked, moves over from a plain one, and goes with you: checklist steps 244–248.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -30,7 +30,7 @@ const onDisk = (home: string) => Buffer.concat(readdirSync(home).filter((f) => f
 
 const temp = () => mkdtempSync(join(tmpdir(), 'otty-smoke-data-'))
 
-test('a plain otty.db from an older Otty is locked, with every chat', { tag: ['@step-1011', '@gate'] }, async ({ otty, world }) => {
+test('a plain otty.db from an older Otty is locked, with every chat', { tag: ['@step-244', '@gate'] }, async ({ otty, world }) => {
   await oneChat(otty, world)
   const key = await otty.databaseKey()
   await otty.close()
@@ -45,7 +45,7 @@ test('a plain otty.db from an older Otty is locked, with every chat', { tag: ['@
   expect(onDisk(otty.home).includes(WORD), 'a word of a chat is readable on disk').toBe(false)
 })
 
-test('back up, forget, and restore brings the chats back; a wrong passphrase changes nothing', { tag: ['@step-1012', '@step-1013'] }, async ({ otty, world }) => {
+test('back up, forget, and restore brings the chats back; a wrong passphrase changes nothing', { tag: ['@step-245', '@step-246'] }, async ({ otty, world }) => {
   const panel = await oneChat(otty, world)
   const file = join(temp(), 'mine.ottybackup')
 
@@ -80,7 +80,7 @@ test('back up, forget, and restore brings the chats back; a wrong passphrase cha
   await hasChat(await otty.openPanel())
 })
 
-test('Export writes the chats as Markdown', { tag: ['@step-1014'] }, async ({ otty, world }) => {
+test('Export writes the chats as Markdown', { tag: ['@step-247'] }, async ({ otty, world }) => {
   const panel = await oneChat(otty, world)
   const dir = temp()
   await otty.settings(panel, 'Privacy')
@@ -94,7 +94,7 @@ test('Export writes the chats as Markdown', { tag: ['@step-1014'] }, async ({ ot
   expect(existsSync(join(made, 'calendar.ics'))).toBe(true)
 })
 
-test('a Keychain that won’t open the database says so and leaves the file alone', { tag: ['@step-1015'] }, async ({ otty, world }) => {
+test('a Keychain that won’t open the database says so and leaves the file alone', { tag: ['@step-248'] }, async ({ otty, world }) => {
   await oneChat(otty, world)
   await otty.close()
   const settings = join(otty.home, 'settings.json')

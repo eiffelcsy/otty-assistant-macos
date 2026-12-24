@@ -260,7 +260,7 @@ test('Settings shows the whole-screen shortcut and warns when it can’t be used
   const panel = await otty.openPanel()
   await otty.settings(panel, 'Shortcuts')
   await panel.getByRole('button', { name: 'More shortcuts' }).click()
-  const keys = panel.getByRole('button', { name: /^The whole screen: Command\+Alt\+Shift\+Space/ })
+  const keys = panel.getByRole('button', { name: /^The whole screen: Command\+Option\+Shift\+Space/ })
   await expect(keys).toBeVisible()
   // Stands in for another app's shortcut: Otty's own ask shortcut is already taken when this one registers.
   await keys.click()

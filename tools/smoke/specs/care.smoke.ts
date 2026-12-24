@@ -51,7 +51,7 @@ const saying = async (otty: Otty): Promise<number> => {
 test.describe('switched off', () => {
   test.use({ seed: { ...ONBOARDED, lookAfterMe: OFF } })
 
-  test('nothing is said for a week, and no model is asked', { tag: ['@step-1211'] }, async ({ otty, world }) => {
+  test('nothing is said for a week, and no model is asked', { tag: ['@step-343'] }, async ({ otty, world }) => {
     const panel = await otty.openPanel()
     await connectApple(otty, panel)
     await calendar(otty, meeting('Dentist', at(1, 13)), meeting('Lunch', at(1, 13)))
@@ -67,7 +67,7 @@ test.describe('switched off', () => {
 test.describe('my day', () => {
   test.use({ seed: { ...ONBOARDED, lookAfterMe: { ...OFF, day: true } } })
 
-  test('a clash tomorrow is brought up once, and says why', { tag: ['@step-1212'] }, async ({ otty, world }) => {
+  test('a clash tomorrow is brought up once, and says why', { tag: ['@step-344'] }, async ({ otty, world }) => {
     world.backgroundReply = '{"say":true,"line":"Two things collide tomorrow.","because":[0]}'
     const panel = await otty.openPanel()
     await connectApple(otty, panel)
@@ -90,7 +90,7 @@ test.describe('my day', () => {
 test.describe('honest nudges', () => {
   test.use({ seed: { ...ONBOARDED, lookAfterMe: { ...OFF, pushback: true } } })
 
-  test('three postponements bring one honest question, and Let it go drops the goal', { tag: ['@step-1213'] }, async ({ otty }) => {
+  test('three postponements bring one honest question, and Let it go drops the goal', { tag: ['@step-345'] }, async ({ otty }) => {
     const day = (n: number) => {
       const d = at(n, 12)
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -116,7 +116,7 @@ test.describe('honest nudges', () => {
   })
 })
 
-test('a morning: the brief, a drafted reply and a clash are ready, and nothing has been done', { tag: ['@step-1214', '@step-1215'] }, async ({ otty, world }) => {
+test('a morning: the brief, a drafted reply and a clash are ready, and nothing has been done', { tag: ['@step-346', '@step-347'] }, async ({ otty, world }) => {
   world.connections.mailAsks = true
   world.reply((text: string) => text.includes('Draft a short, warm reply'), { say: 'Yes, confirmed.' })
   world.reply((text: string, body: ModelBody) => body.stream === true && text.includes('next meeting'), { say: 'Bring the notes.' }, { say: 'Bring the notes.' })
@@ -157,7 +157,7 @@ test('a morning: the brief, a drafted reply and a clash are ready, and nothing h
   await expect(ready).not.toContainText('Bring the notes.')
 })
 
-test('the settings page says what Otty looks at, and where it stays', { tag: ['@step-1216'] }, async ({ otty }) => {
+test('the settings page says what Otty looks at, and where it stays', { tag: ['@step-348'] }, async ({ otty }) => {
   const panel = await otty.openPanel()
   await otty.settings(panel, 'Look after me')
   await expect(panel.getByRole('checkbox', { name: 'My day' })).not.toBeChecked()

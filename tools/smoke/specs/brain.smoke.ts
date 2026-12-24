@@ -21,7 +21,7 @@ async function crashBrain(otty: Otty): Promise<void> {
   await brainPid(otty, before)
 }
 
-test('the brain is a process of its own, and an answer works', { tag: ['@step-1251', '@gate'] }, async ({ otty, world }) => {
+test('the brain is a process of its own, and an answer works', { tag: ['@step-366', '@gate'] }, async ({ otty, world }) => {
   world.reply('What do otters eat?', { say: 'Otters mostly eat fish.' })
   world.backgroundReply = 'Otters and food'
   const panel = await otty.openPanel()
@@ -37,7 +37,7 @@ test('the brain is a process of its own, and an answer works', { tag: ['@step-12
   expect(readFileSync(join(otty.home, 'logs/otty.log'), 'utf8')).toContain('brain ready')
 })
 
-test('a brain that stops mid-answer says so, keeps the chat, and Try again works', { tag: ['@step-1252'] }, async ({ otty, world }) => {
+test('a brain that stops mid-answer says so, keeps the chat, and Try again works', { tag: ['@step-367'] }, async ({ otty, world }) => {
   world.reply('Tell me about otters', { say: 'Too late to be seen.', delayMs: 8_000 }, { say: 'Sea otters hold hands.' })
   world.backgroundReply = 'Otters'
   const panel = await otty.openPanel()
@@ -52,7 +52,7 @@ test('a brain that stops mid-answer says so, keeps the chat, and Try again works
   await expect(panel.getByText(LOST)).toHaveCount(0)
 })
 
-test('a brain that keeps stopping is left stopped, and Otty says so', { tag: ['@step-1252'] }, async ({ otty }) => {
+test('a brain that keeps stopping is left stopped, and Otty says so', { tag: ['@step-367'] }, async ({ otty }) => {
   const panel = await otty.openPanel()
   // Started again three times; the next stop is the last.
   for (let i = 0; i < 3; i++) await crashBrain(otty)
@@ -66,7 +66,7 @@ test('a brain that keeps stopping is left stopped, and Otty says so', { tag: ['@
   otty.pageErrors.length = 0
 })
 
-test('a look-up finishes though the brain stopped part way', { tag: ['@step-1253'] }, async ({ otty, world }) => {
+test('a look-up finishes though the brain stopped part way', { tag: ['@step-368'] }, async ({ otty, world }) => {
   world.reply('Compare the rail passes', { calls: [{ name: 'start_job', args: { title: 'Japan rail passes', brief: BRIEF } }] }, { say: 'I’ll look into it.' })
   world.reply(BRIEF, { say: 'Too late to be seen.', delayMs: 8_000 }, { say: 'Report: the 7-day pass is 50,000 yen.' })
   world.backgroundReply = 'Rail passes'
@@ -81,7 +81,7 @@ test('a look-up finishes though the brain stopped part way', { tag: ['@step-1253
   await expect(lookEntry(panel, 'Japan rail passes')).toBeVisible()
 })
 
-test('chats, notes, the Pouch and settings are all there after a quit', { tag: ['@step-1254'] }, async ({ otty, world }) => {
+test('chats, notes, the Pouch and settings are all there after a quit', { tag: ['@step-369'] }, async ({ otty, world }) => {
   world.reply('Chart the rain for me', { say: `Rain falls most in January.\n\n\`\`\`mermaid\n${RAIN}\n\`\`\`` })
   world.backgroundReply = 'Coastal notes'
   let panel = await otty.openPanel()

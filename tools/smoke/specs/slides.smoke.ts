@@ -44,7 +44,7 @@ async function makeDeck(otty: Otty, world: World): Promise<Page> {
 
 const thumb = (panel: Page, title: string) => panel.locator('.deck-thumb').getByRole('button', { name: new RegExp(title) })
 
-test('a deck made from a table is edited and reordered, and stays that way', { tag: ['@step-1101'] }, async ({ otty, world }) => {
+test('a deck made from a table is edited and reordered, and stays that way', { tag: ['@step-286'] }, async ({ otty, world }) => {
   let panel = await makeDeck(otty, world)
   await thumb(panel, 'Next').click()
   const title = panel.locator('.deck-slide').getByRole('textbox', { name: 'Title', exact: true })
@@ -64,7 +64,7 @@ test('a deck made from a table is edited and reordered, and stays that way', { t
   await expect(panel.locator('.stone .oslide')).toContainText('Sales review')
 })
 
-test('a deck saved as PowerPoint reads back with the table’s numbers', { tag: ['@step-1102'] }, async ({ otty, world }) => {
+test('a deck saved as PowerPoint reads back with the table’s numbers', { tag: ['@step-287'] }, async ({ otty, world }) => {
   const panel = await makeDeck(otty, world)
   const path = join(otty.home, 'Sales.pptx')
   await otty.control((c, p) => c.nextSave(p), path)
@@ -77,7 +77,7 @@ test('a deck saved as PowerPoint reads back with the table’s numbers', { tag: 
   for (const row of ['| Mar | 200 |', '| Jan | 150 |', '| Feb | 70 |']) expect(chart).toContain(row)
 })
 
-test('Otty’s changes to a deck are kept or left slide by slide', { tag: ['@step-1103'] }, async ({ otty, world }) => {
+test('Otty’s changes to a deck are kept or left slide by slide', { tag: ['@step-288'] }, async ({ otty, world }) => {
   const panel = await makeDeck(otty, world)
   const deck = JSON.parse(await bodyOf(panel)) as { slides: { id: string; title: string }[] }
   const changed = { ...deck, slides: deck.slides.map((s) => (s.title === 'By month' ? s : { ...s, title: `${s.title}, shorter` })) }

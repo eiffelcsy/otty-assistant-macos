@@ -9,7 +9,7 @@ const streamed = (words: string) => (text: string, body: ModelBody) => body.stre
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
 const paint = { calls: [{ name: 'make_picture', args: { description: 'An otter at sunset', shape: 'wide' } }] }
 
-test('a picture is made, says who made it, can be kept, and is there after a restart', { tag: ['@step-1161', '@step-1162'] }, async ({ otty, world }) => {
+test('a picture is made, says who made it, can be kept, and is there after a restart', { tag: ['@step-319', '@step-320'] }, async ({ otty, world }) => {
   world.picture = PNG
   world.reply(streamed('paint an otter'), paint, { say: 'First choose who makes pictures.' })
   world.reply(streamed('Make the picture now.'), paint, { say: 'Here’s your otter.' })
@@ -50,7 +50,7 @@ test('a picture is made, says who made it, can be kept, and is there after a res
   await expect(panel.locator('.drawing-card--image').getByRole('img', { name: 'An otter at sunset' }).first()).toBeVisible()
 })
 
-test('a poster is drawn as a picture and saved as a PDF', { tag: ['@step-1163'] }, async ({ otty, world }) => {
+test('a poster is drawn as a picture and saved as a PDF', { tag: ['@step-321'] }, async ({ otty, world }) => {
   const page = 'size=square\n<div class="poster pal-sea"><p class="kicker">Friday</p><h1>Film night</h1><p class="foot">7pm</p></div>'
   world.reply(streamed('poster for film night'), { say: `Here’s a poster.\n\n\`\`\`page\n${page}\n\`\`\`` })
   world.backgroundReply = 'Film night poster'
@@ -68,7 +68,7 @@ test('a poster is drawn as a picture and saved as a PDF', { tag: ['@step-1163'] 
   await expect.poll(() => existsSync(path) && readFileSync(path).toString('latin1').startsWith('%PDF-')).toBe(true)
 })
 
-test('a hostile page loads nothing and runs nothing, even handed straight to the hidden window', { tag: ['@step-1164'] }, async ({ otty, world }) => {
+test('a hostile page loads nothing and runs nothing, even handed straight to the hidden window', { tag: ['@step-322'] }, async ({ otty, world }) => {
   const hostile = [
     '<script>document.body.innerHTML = "ran"; fetch("https://evil.example/script")</script>',
     '<img src="https://evil.example/img"><iframe src="https://evil.example/frame"></iframe>',
@@ -91,7 +91,7 @@ test('a hostile page loads nothing and runs nothing, even handed straight to the
   otty.pageErrors.length = 0
 })
 
-test('with a model on this Mac no picture is made and nothing is sent', { tag: ['@step-1165'] }, async ({ otty, world }) => {
+test('with a model on this Mac no picture is made and nothing is sent', { tag: ['@step-323'] }, async ({ otty, world }) => {
   world.picture = PNG
   world.reply(streamed('paint an otter'), paint, { say: 'I can’t paint with a model on this Mac.' })
   world.backgroundReply = 'Local'

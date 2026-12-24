@@ -1,4 +1,4 @@
-// Recall: asking about an earlier chat, and History finding one by meaning (D-112), checklist steps 1151–1153. The
+// Recall: asking about an earlier chat, and History finding one by meaning (D-112), checklist steps 316–318. The
 // meaning helper is the harness's fake, where words that mean the same share a vector.
 import type { Page } from '@playwright/test'
 import { expect, test, type Otty } from '../fixtures'
@@ -22,7 +22,7 @@ function recalls(world: World, q: string, say: string): void {
 
 const toolResult = (world: World) => JSON.stringify(world.modelRequests().flatMap((b) => b.messages ?? []).filter((m) => m.role === 'tool'))
 
-test('asking about an earlier chat names it and its chip opens it; something never said is said so', { tag: ['@step-1151', '@step-1152'] }, async ({ otty, world }) => {
+test('asking about an earlier chat names it and its chip opens it; something never said is said so', { tag: ['@step-316', '@step-317'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   await turn(otty, panel, world, 'Which sofa should I get?', 'The grey linen one, after you measure the door.', 'Sofa for the living room')
 
@@ -42,7 +42,7 @@ test('asking about an earlier chat names it and its chip opens it; something nev
   await expect(panel.locator('.tool-chip--source')).toHaveCount(0)
 })
 
-test('History finds a chat by meaning, under what the words found', { tag: ['@step-1153'] }, async ({ otty, world }) => {
+test('History finds a chat by meaning, under what the words found', { tag: ['@step-318'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   await turn(otty, panel, world, 'Where do cheap airline tickets come from?', 'Fly midweek and book early.', 'Saving on travel')
   await panel.keyboard.press('Meta+Shift+F')

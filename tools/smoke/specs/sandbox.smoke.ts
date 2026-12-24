@@ -27,7 +27,7 @@ async function attach(otty: Otty, panel: Page): Promise<void> {
   await expect(panel.getByRole('button', { name: /^Summarize/ })).toBeVisible()
 }
 
-test('a messy CSV is totalled by code, a loop is stopped, and nothing gets out', { tag: ['@step-1081', '@step-1082', '@step-1083'] }, async ({ otty, world }) => {
+test('a messy CSV is totalled by code, a loop is stopped, and nothing gets out', { tag: ['@step-278', '@step-279', '@step-280'] }, async ({ otty, world }) => {
   const byMonth = 'answer(Object.entries(groupBy(input.tables["sales.csv"].rows, (r) => monthOf(r.Date))).map(([month, rows]) => ({ month, total: sum(rows, "Sales") })))'
   world.reply(streamed('totals by month'), call(byMonth), { say: 'January came to 1,050 and February to 30.' })
   world.backgroundReply = 'Sales totals'

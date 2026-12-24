@@ -20,7 +20,7 @@ async function makeBudget(otty: Otty, world: World, content = BUDGET): Promise<P
   return panel
 }
 
-test('a budget asked for in words has a formula for its total, which follows a changed number', { tag: ['@step-1111'] }, async ({ otty, world }) => {
+test('a budget asked for in words has a formula for its total, which follows a changed number', { tag: ['@step-289'] }, async ({ otty, world }) => {
   const panel = await makeBudget(otty, world)
   await expect(panel.locator('[data-ref="B4"]')).toHaveText('325')
   await panel.locator('[data-ref="B2"]').click()
@@ -29,7 +29,7 @@ test('a budget asked for in words has a formula for its total, which follows a c
   await expect(panel.locator('[data-ref="B4"]')).toHaveText('385')
 })
 
-test('a sheet saved as Excel keeps its formula and value', { tag: ['@step-1112'] }, async ({ otty, world }) => {
+test('a sheet saved as Excel keeps its formula and value', { tag: ['@step-290'] }, async ({ otty, world }) => {
   const panel = await makeBudget(otty, world)
   const path = join(otty.home, 'Budget.xlsx')
   await otty.control((c, p) => c.nextSave(p), path)
@@ -40,7 +40,7 @@ test('a sheet saved as Excel keeps its formula and value', { tag: ['@step-1112']
   expect(total).toMatchObject({ f: 'SUM(B2:B3)', v: 325 })
 })
 
-test('an attached workbook opens as a sheet, takes a new column and keeps it', { tag: ['@step-1113'] }, async ({ otty, world }) => {
+test('an attached workbook opens as a sheet, takes a new column and keeps it', { tag: ['@step-291'] }, async ({ otty, world }) => {
   const path = join(otty.home, 'club.xlsx')
   const text = (v: string): XCell => ({ v, type: 'text' })
   const num = (v: number): XCell => ({ v, type: 'number' })
@@ -66,7 +66,7 @@ test('an attached workbook opens as a sheet, takes a new column and keeps it', {
   await expect(panel.locator('[data-ref="C3"]')).toHaveText('170')
 })
 
-test('a number that isn’t the user’s is marked', { tag: ['@step-1114'] }, async ({ otty, world }) => {
+test('a number that isn’t the user’s is marked', { tag: ['@step-292'] }, async ({ otty, world }) => {
   const panel = await makeBudget(otty, world, 'Item,Cost\nHall,240\nFood,85\nTotal,9999')
   await expect(panel.locator('[data-ref="B4"]')).toHaveClass(/sheet__cell--flag/)
   await expect(panel.locator('[data-ref="B2"]')).not.toHaveClass(/sheet__cell--flag/)

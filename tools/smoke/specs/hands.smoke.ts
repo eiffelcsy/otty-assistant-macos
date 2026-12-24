@@ -34,7 +34,7 @@ async function cardIn(otty: Otty, question: string, steps: Record<string, unknow
   return panel
 }
 
-test('⌥Space asks about selected words, else draws a box, and twice takes the whole screen', { tag: ['@step-1061'] }, async ({ otty }) => {
+test('⌥Space asks about selected words, else draws a box, and twice takes the whole screen', { tag: ['@step-264'] }, async ({ otty }) => {
   const quick = await otty.view('quick')
   await expect(quick.locator('textarea')).toBeAttached()
 
@@ -58,7 +58,7 @@ test('⌥Space asks about selected words, else draws a box, and twice takes the 
   await expect(quick.getByText(/whole screen/i).first()).toBeVisible()
 })
 
-test('⌥Space in Finder attaches the selected files', { tag: ['@step-1062'] }, async ({ otty }) => {
+test('⌥Space in Finder attaches the selected files', { tag: ['@step-265'] }, async ({ otty }) => {
   const file = join(tmpdir(), `otty-smoke-notes-${Date.now()}.txt`)
   writeFileSync(file, 'Otters hold hands.')
   await otty.mac({ selection: null, front: { name: 'Finder', bundleId: 'com.apple.finder' }, finder: [file] })
@@ -67,7 +67,7 @@ test('⌥Space in Finder attaches the selected files', { tag: ['@step-1062'] }, 
   await expect(panel.getByText(/otty-smoke-notes/)).toBeVisible()
 })
 
-test('Guide me numbers the controls still to use', { tag: ['@step-1063'] }, async ({ otty }) => {
+test('Guide me numbers the controls still to use', { tag: ['@step-266'] }, async ({ otty }) => {
   const panel = await cardIn(otty, 'how do I export a PDF', STEPS)
   // The helper's answers in order: the control, the ones after it, then "can't watch", so the paw stays.
   await otty.mac({ hands: [found(100, 100), many(300, 100), '{"state":"failed"}', found(300, 100), '{"state":"failed"}'] })
@@ -78,7 +78,7 @@ test('Guide me numbers the controls still to use', { tag: ['@step-1063'] }, asyn
   await expect(point.locator('.point__mark')).toHaveCount(0)
 })
 
-test('a kept step card is in the Pouch, and its ticks last a relaunch', { tag: ['@step-1064'] }, async ({ otty }) => {
+test('a kept step card is in the Pouch, and its ticks last a relaunch', { tag: ['@step-267'] }, async ({ otty }) => {
   let panel = await cardIn(otty, 'how do I export a PDF', STEPS)
   await panel.getByRole('button', { name: 'Keep in your Pouch' }).click()
   await expect(panel.getByRole('button', { name: 'Kept in your Pouch. Take it out' })).toBeVisible()
@@ -99,7 +99,7 @@ test('a kept step card is in the Pouch, and its ticks last a relaunch', { tag: [
   await expect(panel.getByRole('button', { name: 'Show me' })).toHaveCount(2)
 })
 
-test('a how-to a guide got through says so the next time', { tag: ['@step-1065'] }, async ({ otty, world }) => {
+test('a how-to a guide got through says so the next time', { tag: ['@step-268'] }, async ({ otty, world }) => {
   const panel = await cardIn(otty, 'how do I export a PDF', STEPS)
   await otty.mac({ hands: [found(100, 100), many(300, 100), '{"state":"done"}', found(300, 100), '{"state":"done"}'] })
   await panel.getByRole('button', { name: 'Guide me' }).click()
@@ -112,7 +112,7 @@ test('a how-to a guide got through says so the next time', { tag: ['@step-1065']
   expect(JSON.stringify(world.modelRequests())).toContain('Steps that worked before in Pages')
 })
 
-test('a button nobody can name: nothing leaves with the switch off; with it on, a card, one picture, "about here"', { tag: ['@step-1066'] }, async ({ otty, world }) => {
+test('a button nobody can name: nothing leaves with the switch off; with it on, a card, one picture, "about here"', { tag: ['@step-269'] }, async ({ otty, world }) => {
   const nameless = JSON.stringify({ found: null, why: 'not-found', window: { id: 7, x: 0, y: 0, width: 800, height: 600, app: 'Photoshop', bundle: 'com.adobe.Photoshop' } })
   const panel = await cardIn(otty, 'how do I export it', [{ text: 'Press Export As', target: { label: 'Export As' } }])
   await otty.mac({ hands: [nameless], snip: PIXEL })
@@ -132,7 +132,7 @@ test('a button nobody can name: nothing leaves with the switch off; with it on, 
   await expect(panel.getByRole('button', { name: 'Press it for me' })).toHaveCount(0)
 })
 
-test('menus say Snip', { tag: ['@step-1067'] }, async ({ otty }) => {
+test('menus say Snip', { tag: ['@step-270'] }, async ({ otty }) => {
   const items = await otty.control((c) => c.tray())
   expect(items).toContain('Snip part of my screen')
   expect(items.filter((i) => /snap|captur/i.test(i))).toEqual([])

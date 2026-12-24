@@ -47,7 +47,7 @@ function makePdf(path: string, pages: string[]): void {
 const text = (v: string): XCell => ({ v, type: 'text' })
 const num = (v: number, f?: string): XCell => ({ v, type: 'number', ...(f ? { f } : {}) })
 
-test('an Excel workbook goes with both sheets, the formula and its value', { tag: '@step-1041' }, async ({ otty, world }) => {
+test('an Excel workbook goes with both sheets, the formula and its value', { tag: '@step-254' }, async ({ otty, world }) => {
   const path = join(otty.home, 'club.xlsx')
   const sheet = (name: string, rows: XCell[][]) => ({ name, hidden: false, rows, merges: [], widths: [] })
   writeFileSync(path, writeXlsx({ dates1904: false, sheets: [sheet('Budget', [[text('Item'), text('Cost'), text('Total')], [text('Fish'), num(5), num(10, 'B2*2')]]), sheet('Members', [[text('Kai')]])] }))
@@ -62,7 +62,7 @@ test('an Excel workbook goes with both sheets, the formula and its value', { tag
   expect(sent(world)).toContain('Sheet \\"Members\\"')
 })
 
-test('a PowerPoint goes with its slides and notes', { tag: '@step-1042' }, async ({ otty, world }) => {
+test('a PowerPoint goes with its slides and notes', { tag: '@step-255' }, async ({ otty, world }) => {
   const path = join(otty.home, 'talk.pptx')
   const deck = new PptxGen()
   const slide = deck.addSlide()
@@ -80,7 +80,7 @@ test('a PowerPoint goes with its slides and notes', { tag: '@step-1042' }, async
   expect(sent(world)).toContain('Notes: Mention the kelp')
 })
 
-test('a scanned PDF’s words are read on the Mac', { tag: '@step-1043' }, async ({ otty, world }) => {
+test('a scanned PDF’s words are read on the Mac', { tag: '@step-256' }, async ({ otty, world }) => {
   const path = join(otty.home, 'scan.pdf')
   makePdf(path, [''])
   await otty.control((c) => c.mac({ ocr: ['The lease ends in June.'] }))
@@ -93,7 +93,7 @@ test('a scanned PDF’s words are read on the Mac', { tag: '@step-1043' }, async
   await expect(panel.getByText('It ends in June.')).toBeVisible()
 })
 
-test('a 300-page document can be searched past what was sent, and cited', { tag: '@step-1044' }, async ({ otty, world }) => {
+test('a 300-page document can be searched past what was sent, and cited', { tag: '@step-257' }, async ({ otty, world }) => {
   const path = join(otty.home, 'long.pdf')
   const filler = 'otters swim in the kelp all day. '.repeat(30)
   makePdf(path, Array.from({ length: 300 }, (_, i) => (i === 211 ? `The golden urchin lives here. ${filler}` : filler)))
@@ -107,7 +107,7 @@ test('a 300-page document can be searched past what was sent, and cited', { tag:
   expect(sent(world)).toContain('--- page 212 ---')
 })
 
-test('a workbook with a password is turned away and nothing is sent', { tag: '@step-1045' }, async ({ otty, world }) => {
+test('a workbook with a password is turned away and nothing is sent', { tag: '@step-258' }, async ({ otty, world }) => {
   const path = join(otty.home, 'payroll.xlsx')
   writeFileSync(path, Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]))
   const panel = await otty.openPanel()

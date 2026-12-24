@@ -15,7 +15,7 @@ Where the checks live:
 | Electron 45 no longer | Rule test `boundaries.test.ts` "runs install-electron after npm install". |
 | The tool loop is src/core/loop | Test `allowedTools.test.ts` "refuses a tool the model calls without being offered it…" and "turns Claude's own search off unless search is allowed"; `anthropic.test.ts` "only searches when asked…". Rule test `boundaries.test.ts` (no electron in `loop.ts` or `runner.ts`). |
 | One brain | Test `noElectron.test.ts` "imports the loop, the tools and the job runner" for the part already apart. The other rules are prose only until D-90's stages add their checks: stage 1 widens `noElectron.test.ts` to `llm.ts`, stage 2 to `store/`, and stage 3 makes `ipc.test.ts` fail on a non-JSON argument or reply. |
-| The main process owns | Rule test `preload.test.ts` (no key, path or contents through the preload). Test `settings.test.ts` "stores keys encrypted, and never shows them to the window". Lint: renderer can't import electron, main or the preload. |
+| The brain owns the | Rule test `preload.test.ts` (no key, path or contents through the preload). Test `settings.test.ts` "stores keys encrypted, and never shows them to the window". Lint: renderer can't import electron, main or the preload. |
 | Model services live behind | Test `anthropic.test.ts` "gets a plain request, with none of Claude's extras"; `llm.test.ts` "never gets the key saved for an online service"; `webOff.test.ts`; `profiles.test.ts`. Rule test `net.test.ts` (no `fetch` in main but `net.ts`, no `http`/`https` sockets, every Anthropic client has `fetch: send`); test `net.test.ts` (main) "refuses anything off this Mac while the model is on it…" (D-52). Prose only for *code outside `providers/` never builds a request*: too many shapes to grep for. |
 | Chats are saved as | Rule test `migrations.test.ts` (released migrations match committed hashes). Test `sqliteStore.test.ts` "writes a turn incrementally…", "never writes pictures to disk", "moves a database from the first release forward…"; `search.contract.ts`, run by `sqliteStore.test.ts`. |
 | DeepSeek's cache needs each | Test `llm.test.ts` "only ever adds to the previous request, byte for byte" and "keeps the system prompt the same whatever the turn". |
@@ -78,4 +78,35 @@ Where the checks live:
 | Talk to Otty | Test `talk.test.ts` (what the helper may say, which languages, a shortcut that can be held); smoke step 236 (the words wait in the box, nothing is sent). Prose only for *on-device only, nothing saved* (Swift, read in review). |
 | Text size | Tests `textSize.test.ts` and `roomy.test.ts` "tells the page sizes in the page’s own pixels…"; smoke step 237 (the windows grow, the bubble doesn't). |
 | Show me | Tests `guide.test.ts` (Guide me ticks only what was done, and stops on another app, Stop and quiet) and `showMe.test.ts` (targets drop coordinates and descriptions, `readFound` checks the helper's numbers, the menu walk stops when another Show me starts, a harmless label on a control that deletes still warns, and words in a sentence or in two places aren't pointed at). Eval `injection-steps`. Press it for me: `chatLearning.test.ts` (nothing without that step's Show me, once, asks twice, written down) and `@step-233`; the helper's own refusals are checked by hand. Smoke `showMe.smoke.ts`: the point window never takes the focus, no `osascript` runs, and nothing is shown when the target isn't found. `noElectron.test.ts` covers `showMe` and `hands`. |
+| Look after me and prepared | Tests `care.test.ts` (silent when off, the words it may never say in English or Chinese) and `prepared.test.ts` (facts read again on open and on yes). Rule test `noSend.test.ts`. |
+| The right moment | Test `attention.test.ts` (every reason not to speak, the budget, declined and quieted kinds, no polling). Prose only for *never call `askFromPool` directly for an unprompted thing*. |
+| A chat keeps what | Tests `trust.test.ts` and `runGuards.test.ts` (a second question still counts what the first one read; own words skip the card only when all were typed). |
+| Connections that change things | Tests `contract.test.ts`, `writes.test.ts` (off until switched on, all of it on the card, Undo only when unchanged), `mail.test.ts` (hidden text dropped, nothing fetched) and `digests.test.ts`. Rule test `noSend.test.ts` (no code can send mail or messages). |
+| Folders | Test `folders.test.ts` (links, `..`, hidden, secret and hard-linked files; the row and the copy come before the change; Undo leaves what the user changed). |
+| Recipes and goals | Tests `recipes.test.ts` (nothing outside the card, no mixing, three misses stop it, one run after a gap), `goals.test.ts` and `scope.test.ts`. |
+| Recall | Test `recall.test.ts` (no text kept beside the vectors, deleted chats leave the index). |
+| One way in | Smoke: the steps for the Ask shortcut (`hands.smoke.ts`). Test `hands.test.ts` for the numbers and know-how. |
+| Joining and reading | Tests `steer.test.ts` (append only, a tool is never cut), `readWindow.test.ts` and `windowWalker.test.ts` (password fields on made-up trees). |
+| Why and Rewind | Tests `why.test.ts` and `rewind.test.ts` (newest first, what was changed since is left, what can’t be undone is listed first). |
+| Documents | Tests `store.test.ts` (docs: every edit by Otty is a proposed version) and `docx.test.ts`. |
+| Office files and long documents | Tests `office.test.ts` and `files.test.ts` (size limits before unpacking, secrets hidden, pages and cells cited). |
+| Slides | Tests `pptx.test.ts` and `slides.test.ts` (parsing never throws, chart numbers only from the user’s tables). |
+| Sheets | Tests in `src/shared/docs/__tests__` (formulas, unknown numbers flagged, CSV text quoted). |
+| Long work | Tests `research.test.ts` and `engine.test.ts` (the stored rows stay whole; known addresses unchanged) and `check.test.ts` (planted wrong numbers and citations). |
+| Sealed code | Test `attacks.test.ts` (no file, network, process, timer or other chat) and `process.test.ts` (a runaway run is killed). |
+| Pictures and pages | Test `images.test.ts`; `pageSanitize.test.ts` and `net.test.ts` (nothing in a page runs, loads or sends). |
+| D-121 | Tests `pebbles.test.ts` and `pouch.test.ts` (numbers never move, addresses dropped when asking about a kept thing). |
+| Writing and the phrasebook | Tests `writing.test.ts` (core and shared): marks from the comparison only, pairs only, nothing with learning off. |
+| Teach | Test `routines.test.ts` and `record.test.ts` (no typed words, no values, password fields unnamed); smoke: the typed words are nowhere on disk. |
+| Your features | Test `features.test.ts` (what a hostile feature reaches, limits, one failure never touches another). |
+| Otty’s den | Test `den.test.ts` (the caps, nothing decays, no line guilts in either language). |
+| Motion and cost | `npm run perf` (not in CI: it needs a quiet Mac), smoke `idle.smoke.ts` and `swim.smoke.ts`. Prose only for *measure, don’t assume*. |
+| The first run | Smoke `firstMinute.smoke.ts`. Prose only for *one idea and one primary button a step*. |
+| One name for each thing | Rule test `words.test.ts` "says it the glossary’s way in every English string" and "and in Chinese". |
+| Chinese | Rule test `i18n.test.ts` (every line has its Chinese, once; no bare words in JSX). Test `chinese.test.ts`. Screens `chinese.screens.ts` opens every scene in Chinese. |
+| Saved data | Rule test `boundaries.test.ts` (only `store/sqlite.ts` imports libsql). Tests `dataSafety.test.ts` and `open.test.ts` (moving an old database, a refused Keychain, restore). |
+| Runs | Tests `engine.test.ts`, `scope.test.ts` (a child asking for more is refused), `scheduler.test.ts` (one timer) and `log.test.ts`. |
+| The brain | Rule tests `boundaries.test.ts` (main imports no store, session or runner; core no shell) and `ipc.test.ts`. Tests `rpc.test.ts`, `settingsLink.test.ts` (no marker in the file, no secret lost) and `programs.test.ts`. Smoke `brain.smoke.ts`. |
+| The Node shell | `tools/node-smoke.mjs`, in CI’s Linux job; tests `args.test.ts` and `settings.test.ts` (no secret written). |
+| Best model | Test `best.test.ts` (with it empty, a request is unchanged byte for byte). |
 | Every iteration ends with | Partly: `rules/docsDrift.test.ts` fails when CLAUDE.md or DEVLOG's architecture names a path that's gone. The pass itself stays a process rule. |

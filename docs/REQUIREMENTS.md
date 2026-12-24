@@ -208,12 +208,11 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-19.14 *Repeating looks:* "every Monday at 9" shows the repeat in words and how many looks a month on the card. Daily, weekdays or weekly only; at most three series; never two runs of one at once; missed runs become one late run. **Stop repeating** in Coming up ends it and keeps every note.
 - FR-19.15 With **Remember my chats** off, nothing about a job is written to disk. Forgetting a chat removes its jobs.
 
-### FR-20 Look after me (P2, *Planned*)
-The first pieces exist, each with its own switch: the morning note, the deadline nudge, Work beside me and the shared attention budget (FR-29). What's planned is the one permission over them.
-- FR-20.1 One permission, asked for at onboarding and changeable in Settings, lets Otty offer wellbeing and productivity suggestions unprompted, including a greeting with a priority list for the next few hours. It says plainly what's sent and how often.
-- FR-20.2 Suggestions never act. Anything with side effects stays the user's click, and each connection is opted into separately.
-- FR-20.3 How often Otty looks and speaks is limited in code, and local checks come first, so it stays quiet when the user is away, on a call or in Focus mode.
-- FR-20.4 Tasks and calendars come from read-only connections to other apps and services. Their content is treated as data, never as instructions.
+### FR-20 Look after me (P1, D-105)
+1. Anything unprompted waits for a good moment (not on a call, in a full-screen app, while typing or late at night), can say why it came, and can be quieted for good.
+2. **Look after me** is off until the user says yes, offered once. It only suggests: a clash or a meeting with no gap tomorrow, a stretch, bed, and one honest question about a goal that keeps moving. Its page says what it looks at and what it said.
+3. It never guilts, and never says anything about health, people, weight, mood or money. Code checks each line.
+4. **Ready for you** holds what's prepared: the brief, drafted replies, a clash with other times. Nothing is done until the user says so, and the facts are read again first.
 
 ### FR-21 Drawings: diagrams and slides (P1)
 - FR-21.1 When a picture explains better, or the user asks for one, answers can include a diagram (flowchart, sequence, mind map, timeline, simple chart), a simple SVG picture, or a slide deck, drawn on the Mac with nothing fetched.
@@ -229,6 +228,8 @@ The first pieces exist, each with its own switch: the morning note, the deadline
 - FR-22.2 What a connection returns is treated as data, never instructions. A run that has read it can't search silently or use tools that send or change anything without a card.
 - FR-22.3 What Otty read from a connection, and where it sent it, shows in What left your Mac. Sign-in tokens stay in the Keychain and never reach the panel.
 - FR-22.4 An MCP app's tools arrive off and are turned on one at a time. Turning one on locks in what it does; if the app changes it, Otty turns it off until the user looks. A tool that changes something always asks first.
+- **Changing things (D-107):** each connection has its own switch, off until turned on. Each change is one card showing all of it, with Undo where the service allows. No event ever gets guests.
+- **Mail, Microsoft 365 and Slack (D-108, D-111):** read, search and draft. Otty never sends mail or messages; no code can.
 
 ### FR-23 Your own tiles (P2, D-56)
 - FR-23.1 The user can add up to 12 tiles of their own (a name, an icon, a question, and which captures it's for), or ask Otty to draft one, which is saved only from its card.
@@ -265,6 +266,65 @@ The first pieces exist, each with its own switch: the morning note, the deadline
 - FR-29.5 The user can have Otty work beside them for 25 or 50 minutes, from its menu. It says nothing by itself meanwhile, then asks once how it went, and only an answer is kept, on Otty's calendar. No AI request, and Pause everything ends it.
 - FR-29.6 An opt-in nudge a chosen number of days before something's due on Canvas and not handed in, brought up once, with free time the user can put on Otty's calendar in one press. Everything unprompted shares one attention budget: one thing a day at most, less often after each Not now, and never while paused or on Quiet.
 
+### FR-30 Work that runs side by side, checks itself and goes deep (P1, D-100, D-104)
+1. Up to three look-ups run at once, and one may split into up to three parts that end in one report. A part never gets more than the look-up that made it.
+2. A finished report is checked: its sums are redone and its cited pages read again. It says what couldn't be confirmed.
+3. A deep look reads about 40 pages in up to half an hour, and ends with what it couldn't find and its sources.
+4. A run given the user's private things can read them and write a report, and can send nothing anywhere but to the model.
+5. The user may choose a second model for harder work. It's empty by default, and then every request is unchanged.
+
+### FR-31 Files and folders (P1, D-109)
+1. Otty finds, reads and, with one card per batch and an Undo, changes files in folders the user picks. A folder is Look only until they say otherwise.
+2. Nothing outside those folders can be reached, links included. Nothing is deleted: it goes to the Trash, with a copy kept for 30 days.
+3. Excel, PowerPoint, Pages, Numbers, Keynote and scanned PDFs can be read (60 scanned pages at most). Long files are searched as needed and kept only while Otty runs.
+
+### FR-32 Plans: goals, and things Otty does for you (P1, D-110)
+1. A recipe or goal exists only after the user presses its card or form. A run gets only what the card listed, and can't send, change or open anything.
+2. Three misses in a row stop a recipe, and Otty says so. A missed time becomes one run, never several.
+3. A goal that slips is brought up once, through the shared budget.
+
+### FR-33 Earlier chats, found by meaning (P1, D-112)
+1. On the Mac only, while Remember my chats is on. A deleted chat leaves the index with it. When nothing is found, Otty says so.
+
+### FR-34 One way in, and following along (P1, D-113, D-114, D-115)
+1. The Ask shortcut works out what is meant: selected words, files selected in Finder, else a box to draw; pressed again, the whole screen.
+2. A message sent while an answer is running joins it (quick actions still replace it; ⌘. stops).
+3. Otty can read the words in the window in front, after a yes each time. Password fields are never read; card numbers and one-time codes are hidden.
+4. A picture of a window leaves the Mac to find a button only with that setting on and a yes on its card.
+
+### FR-35 Why, and Rewind (P1, D-116)
+1. Every change and memory can say what led to it and when the user agreed.
+2. One thing, one look-up, one day, one chat from an answer on, or one memory can be taken back with what rests on it. What can't be undone is listed first, and what the user changed since is left alone.
+
+### FR-36 Documents, slides and sheets (P1, D-118)
+1. Otty makes and suggests changes to documents, decks and sheets, edited in Otty, with versions. Every change by Otty is a proposal the user keeps or leaves.
+2. Out: Word, PowerPoint, Excel with live formulas, CSV, PDF, Markdown or a copy. In: Excel and CSV.
+3. Numbers are worked out by code or come from the user's data. One that doesn't is marked.
+4. Questions over a table may run code sealed off from the Mac and the network, shown on request (D-119).
+
+### FR-37 Pictures and pages (P1, D-120)
+1. Making pictures is off until the user picks a service. Only the description is sent.
+2. Posters and one-pagers run no scripts and load nothing.
+
+### FR-38 Writing that sounds right, and a phrasebook (P1, D-122)
+1. Tones, with each change kept or left, and its reason. Fixes that keep coming back are kept as small word pairs, on the Mac, and only while Otty may learn.
+2. Saved words come back when they're due. No score and no streak.
+
+### FR-39 Teach Otty, and your features (P1, D-123, D-55)
+1. A routine is taught by clicking through it. Only controls are kept, never typed words, and only on Save. When it plays, each press is the user's.
+2. The user can ask for a small feature, try it, keep it, change it, go back a version and remove it. It has no way to reach chats, files or the web.
+
+### FR-40 Otty's den (P2, D-124)
+1. Real help earns a small, capped treat. Nothing decays, nothing guilts, nothing is for sale. Our story holds only names, counts and dates. It can be switched off and started again.
+
+### FR-42 The first run, and one name for each thing (P0, D-127)
+1. The first run reaches a result without a key, and never asks for a choice before it. Every step can be left for later, and a relaunch carries on at the same step.
+2. Each thing has one name in every screen, in English and in Traditional Chinese, and the app follows the Mac's language or the one picked in Settings.
+
+### FR-41 The user's data is theirs (P0, D-101)
+1. Chats, notes and calendar are encrypted at rest with a key the Keychain holds. Without a Keychain they stay plain, and Settings says so.
+2. Back up, restore and export work with no account and no network.
+
 ### FR-11 Later (P2)
 See [ROADMAP.md](ROADMAP.md) for what's planned and in what order, and [BRAINSTORM.md](BRAINSTORM.md) for the living list of ideas.
 
@@ -281,7 +341,7 @@ See [ROADMAP.md](ROADMAP.md) for what's planned and in what order, and [BRAINSTO
 | NFR-7 | Supports macOS 13+ on Apple Silicon and Intel (Electron 45's minimum) |
 | NFR-8 | Saved chats: saving a turn ≤ 1 ms for a typical chat (and never before the request is sent), opening a chat ≤ 5 ms, searching 2,000 chats ≤ 50 ms |
 | NFR-9 | Logs: warnings and errors only, in ~/Library/Logs/Otty, each line masked for keys, without the home folder's path and cut to 300 characters; at most about 2 MB on disk. Never a chat, a highlight, a file, an answer or a request body |
-| NFR-10 | *Planned.* The brain runs apart from the UI: the same Otty can run in its own process, and later on another machine the user owns, one process per person, with the Mac app as its face (ROADMAP, "Built to split") |
+| NFR-10 | The brain runs apart from the UI, in its own process, and the same brain runs on Linux as a command line (one question, one look-up, one restore), with no secret written to disk; later on another machine the user owns, one process per person, with the Mac app as its face (ROADMAP, "Built to split") |
 
 ## 5. Permissions (macOS)
 
@@ -289,8 +349,8 @@ See [ROADMAP.md](ROADMAP.md) for what's planned and in what order, and [BRAINSTO
 | --- | --- | --- |
 | Accessibility | Reading the selection (a simulated ⌘C), step buttons, Show me, Guide me and Press it for me, and where the desktop pet may sit | Onboarding's third step, then the system prompt |
 | Screen Recording | Snips, the whole-screen shortcut, and finding words on the screen for Show me | At the first snip, with a link to System Settings |
-| Automation → Reminders / System Events / browsers | `create_reminder`, simulated copy, frontmost app and page address | The system prompt on first use. If a browser is refused, Otty just leaves out the address |
-| Calendars, Reminders | Reading Apple Calendar and Reminders, when the user connects them | The system prompt, from Settings › Connections |
+| Automation → Reminders / System Events / browsers / Mail / Finder | `create_reminder`, simulated copy, frontmost app and page address | The system prompt on first use. If a browser is refused, Otty just leaves out the address |
+| Calendars, Reminders | Reading Apple Calendar and Reminders when the user connects them, and changing them only with that connection’s switch on and a card | The system prompt, from Settings › Connections |
 | Microphone, Speech Recognition | Talk to Otty, only while its keys are held | The system prompt, the first time the keys are held |
 
 > In development (`npm run dev`), macOS grants these permissions to the **terminal app** that launched Electron, such as Terminal or iTerm.

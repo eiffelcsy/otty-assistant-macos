@@ -40,17 +40,17 @@ Every row keeps the motion rules: touch is instant, Otty's motion is water, what
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| **Presence before words** (**new**): Otty looks up and the pool ripples a moment before it says something unprompted, so a line never comes from nowhere. In a small study, showing presence made proactive help less disruptive | H | S | idea; the rig has the look |
-| **No guilt trips** (**new**): Otty never pleads, looks sad or counts days when it's hidden, quit or told no. It can still say a warm goodbye, greet you happily, and give you reasons to return (the morning note, finished look-ups, the den). A written rule, and a test over its lines | M | S | idea; a guardrail, not a feature. The den's no-guilt rules, everywhere |
-| The first answer, and the practice answer in onboarding, get a cheer from Otty and one line, once | M | S | idea; the emote exists (D-95) |
-| **Our story** (Alive): a quiet timeline in the den of milestones together (the first question, the first goal done, a hundred things kept), from the ledger and counters, never from chat text. The answer to "companions forget you" | M | S | idea; counts and dates only |
-| **A fuller cove:** one reed clump, one lily pad and one cloud read as plain and empty. Compose each painting with more of the pieces already painted (`reeds-tall`, `stones`, the plain `lilypad`, `cloud-puff` sources exist but aren't cut or placed), a few more where they're missing, set by depth so the parallax has layers to work with; motion stays the brief, on-touch kind in the rows here | H | S–M | idea (2026-11-21) |
+| **Presence before words** (**new**): Otty looks up and the pool ripples a moment before it says something unprompted, so a line never comes from nowhere. In a small study, showing presence made proactive help less disruptive | H | S | shipped (Unreleased) |
+| **No guilt trips** (**new**): Otty never pleads, looks sad or counts days when it's hidden, quit or told no. It can still say a warm goodbye, greet you happily, and give you reasons to return (the morning note, finished look-ups, the den). A written rule, and a test over its lines | M | S | shipped (Unreleased) |
+| The first answer, and the practice answer in onboarding, get a cheer from Otty and one line, once | M | S | shipped (Unreleased) |
+| **Our story** (Alive): a quiet timeline in the den of milestones together (the first question, the first goal done, a hundred things kept), from the ledger and counters, never from chat text. The answer to "companions forget you" | M | S | shipped (Unreleased) |
+| **A fuller cove:** one reed clump, one lily pad and one cloud read as plain and empty. Compose each painting with more of the pieces already painted (`reeds-tall`, `stones`, the plain `lilypad`, `cloud-puff` sources exist but aren't cut or placed), a few more where they're missing, set by depth so the parallax has layers to work with; motion stays the brief, on-touch kind in the rows here | H | S–M | shipped (Unreleased) |
 | The cove in the empty quick view as a thin strip, and behind onboarding's first screen | M | S | idea |
-| **Otty's den:** a pet home with shells, keepsakes, gentle stats and play. Real help becomes food; first uses earn keepsakes, so rewards teach what Otty can do; accessories come later. See the [concept note](#ottys-den-feeding-play-and-cosmetics) | H | M | considering; needs full-body art |
-| **Little promises that feed Otty** (Alive): the user sets one to three tiny daily intentions (water, a walk, 20 pages). Keeping one gives Otty a treat in the den; missing one changes nothing. Finch's loop, with Otty's art and no streak to lose | H | M | idea, with Otty's den; counts only, local |
+| **Otty's den:** a pet home with shells, keepsakes, gentle stats and play. Real help becomes food; first uses earn keepsakes, so rewards teach what Otty can do; accessories come later. See the [concept note](#ottys-den-feeding-play-and-cosmetics) | H | M | shipped (Unreleased) |
+| **Little promises that feed Otty** (Alive): the user sets one to three tiny daily intentions (water, a walk, 20 pages). Keeping one gives Otty a treat in the den; missing one changes nothing. Finch's loop, with Otty's art and no streak to lose | H | M | shipped (Unreleased) |
 | Edge docking: drag the pool to a screen edge and it tucks in, with Otty's face peeking out | H | M | considering; the pool's step 2 |
 | **Glass like the Mac's own (Liquid Glass):** Apple keeps its glass nearly clear because the ink adapts, not the glass: words and symbols flip dark or light with what's behind them, with a soft shadow, and the glass reads as glass through lensing and bright rims at its edges, not frost. The cove knows its paintings, so a card's words could flip by where it sits (dark ink on the sky, light over the water, worked out from `prepare.py --patches` or sampled once per scroll position band), and the tint could fall to near zero with the glass's contrast rule back at 4.5:1 (it's 3.5:1 since 2026-11-21). Keep Reduce transparency's solid fallback | H | M | idea (2026-11-21) |
-| **Otty swims over:** between Home and the empty chat, Otty swims from one spot to the other instead of riding the column | M | S–M | idea; the `Swim` artboard exists |
+| **Otty swims over:** between Home and the empty chat, Otty swims from one spot to the other instead of riding the column | M | S–M | shipped (Unreleased) |
 | **The rest of the specced motion:** an answer surfacing through a water line, a decided item folding into its receipt, messages gliding up as extras arrive, the Logbook's undo stroke, reeds that sway once (DESIGN.md, "Signature moments") | M | S–M | idea; each is small, so take one when its screen is open. Measure long chats first |
 | **More floating fidgets** on the rig: paws over the eyes, a favourite stone patted on the chest, wrapped in kelp while dozing, a full roll ([rig-research](design/rig-research.md), "Floating otters") | M | M | idea; the CPU budget now has room (NFR-3) |
 | The window growing out of the pool and pouring back into it (Spec 13, step 3) | M | M | idea |
@@ -62,18 +62,18 @@ Every row keeps the motion rules: touch is instant, Otty's motion is water, what
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
 | Try asking from more of what Otty knows: people ("Draft a birthday note to Mum"), habits, the apps used most; today only a goal shapes it | M | S | idea, from use |
-| OCR for scanned PDFs with the `otty-ocr` helper, which already reads pictures | M | S | idea; Otty says it can't read scans today |
+| OCR for scanned PDFs with the `otty-ocr` helper, which already reads pictures | M | S | shipped (Unreleased) |
 | More one-tap page actions next to Summarize: key points, and "what should I do here?" | M | S | idea |
 | Warm `otty-ocr` after launch, if the idle budget allows, so the first read isn't slow | M | S | idea, after D-16 |
 | Intent-lite: one tiny call chooses the tiles for text captures today, as a measured baseline for D-1 | M | S | idea, must follow `intent_feedback`'s no-raw-text rule |
-| Read the page as the user sees it, signed in (Gmail, a bank): the browser's own text through Accessibility (`AXWebArea`), never cookies, behind a card like `read_page`'s. Today a signed-in page only gives its address and title, so Gmail works only with a highlight or a snip | H | M | idea, from use |
-| Know-how by app and version: read the app's own help, or its maker's, for the version in front, and keep it for next time | H | M | → D-94, step 5 |
-| Big documents: read past the 48K budget by finding the parts that matter, or in parallel chunks with page citations | H | M | idea |
-| Files from where they are: ⌥Space on a file selected in Finder, and attaching in the quick view, which closes on a drag today | M | S–M | idea |
+| Read the page as the user sees it, signed in (Gmail, a bank): the browser's own text through Accessibility (`AXWebArea`), never cookies, behind a card like `read_page`'s. Today a signed-in page only gives its address and title, so Gmail works only with a highlight or a snip | H | M | shipped (Unreleased) |
+| Know-how by app and version: read the app's own help, or its maker's, for the version in front, and keep it for next time | H | M | shipped (Unreleased) |
+| Big documents: read past the 48K budget by finding the parts that matter, or in parallel chunks with page citations | H | M | shipped (Unreleased) |
+| Files from where they are: ⌥Space on a file selected in Finder, and attaching in the quick view, which closes on a drag today | M | S–M | shipped (Unreleased) |
 | Copy a pictured table with no model, using Apple's document reader (macOS 26) and `copyFormats` | M | S–M | idea |
 | Pick up text on attached pictures, and click a detected address, date or phone number to act on it | M | S–M | idea |
-| **Draw on a snip:** Otty circles and labels the part of your picture it's talking about, drawn over it by code | M | S–M | idea; needs no new permission, and works for things that aren't controls |
-| Excel / PowerPoint / Pages attachments | M | M | idea |
+| **Draw on a snip:** Otty circles and labels the part of your picture it's talking about, drawn over it by code | M | S–M | shipped (Unreleased) |
+| Excel / PowerPoint / Pages attachments | M | M | shipped (Unreleased) |
 
 ## Able: actions and tools
 
@@ -81,23 +81,23 @@ Every row keeps the motion rules: touch is instant, Otty's motion is water, what
 | --- | --- | --- | --- |
 | Talk to Otty, further: words that appear as you speak, a microphone button to hold in the message box, and talking about what's highlighted in one go | H | S–M | idea, from D-98 |
 | Tiny first step, then the next: when the first step's calendar block ends, the pool asks "How did it go? Next: …" | H | S–M | idea, pairs with Work beside me |
-| Editable `.pptx` export of a slides card (pptxgenjs), so Keynote and PowerPoint can change it | H | S–M | idea, after D-70; a step towards Otty slides |
+| Editable `.pptx` export of a slides card (pptxgenjs), so Keynote and PowerPoint can change it | H | S–M | shipped (Unreleased) |
 | **Sources row** under answers that searched: site icons, names and dates from the search results (`site_icon`, `site_name`, `date`), each opening the page | M | S | idea: answers can't load remote images, so main must fetch the icons and pass them as data URLs |
 | Read an answer aloud, and say an English word on its word-help card (the Mac's own voice) | M | S | idea |
 | `draft_email`: opens Mail with a pre-filled draft | M | S | idea |
-| `find_file` via Spotlight (`mdfind`) and "open it" | M | S | idea |
+| `find_file` via Spotlight (`mdfind`) and "open it" | M | S | shipped (Unreleased) |
 | Instant answers beyond math: units, time zones ("3 pm London in HK") and dates ("90 days after 3 Nov"), worked out on the Mac | M | S | idea |
 | `calculate` over a table: let the steps name a highlighted table's columns, so "what's the total of this column?" needs no retyping | M | S | idea, from D-12 |
 | Step cards from a document: a checklist from a PDF's instructions, where the steps are the user's and the text is only the source | M | S | idea, from D-11 |
-| Numbers on the screen: small marks on every control a multi-step answer names | M | S | idea |
-| **Corrections join in:** a typed line while an answer or a guided session runs changes its course, instead of replacing it. Look-ups already take notes | H | M | idea |
+| Numbers on the screen: small marks on every control a multi-step answer names | M | S | shipped (Unreleased) |
+| **Corrections join in:** a typed line while an answer or a guided session runs changes its course, instead of replacing it. Look-ups already take notes | H | M | shipped (Unreleased) |
 | **Brain dump:** a hotkey with nothing highlighted opens an empty box for "renew passport, call mum, buy kelp". Otty sorts each line into a calendar block, a reminder or a note on one card, and each choice can be changed before saving | H | M | idea; needs a card with many changes, each with its own undo |
-| **Keep a step card** as "how I do this" and have it offered next time, so a checklist becomes a personal recipe | H | M | idea; Show me and Guide me can find each control again |
+| **Keep a step card** as "how I do this" and have it offered next time, so a checklist becomes a personal recipe | H | M | shipped (Unreleased) |
 | Next-question chips under answers: 2–3 follow-ups for people who don't know what to ask, each pre-answered so a tap is instant | H | M | idea |
 | **Do the rest:** after a few steps, Otty offers to finish the ones left. The list is on the card first; it stops at a risky step, a missing control, another app or your hand on the mouse | H | M–L | considering; needs undo, attack tests and the owner's yes |
 | **App Intents** (**new**): "Ask Otty", "Work beside me" and "Open the Logbook" from Siri, Spotlight and Shortcuts, which is how apps plug into Siri AI in macOS 27 | M | M | idea; needs a Swift extension inside an Electron app, so check that it's possible first |
-| **Second look:** a checker recomputes the numbers and rereads the cited page while you read the answer, and speaks up only if something doesn't hold | M | M | idea |
-| A sealed-off code runner for data questions on attached tables, with no files and no network | M | M | idea |
+| **Second look:** a checker recomputes the numbers and rereads the cited page while you read the answer, and speaks up only if something doesn't hold | M | M | shipped (Unreleased) |
+| A sealed-off code runner for data questions on attached tables, with no files and no network | M | M | shipped (Unreleased) |
 
 ## Making things: Pebbles, the Pouch, docs, slides and sheets
 
@@ -109,21 +109,21 @@ What the model makes is **data in a typed format that Otty draws**, never code t
 | Keep a chat's tables across restarts (masked, in `otty.db` with the chat) so "now by region" works tomorrow | M | S | idea, from D-35 |
 | A **Chart this** tile when a highlight or attachment is a table, so charts are found without knowing to ask | M | S | idea, from D-35 |
 | Turn a saved thing into a useful one: a screenshot of a recipe becomes a shopping list, a poster becomes a calendar event, as a Pebble | M | S | idea; mostly a try-asking chip over today's tools |
-| A doc Pebble opened from the Pouch can be asked about: "Ask about this" starts a chat with the doc attached as text | M | S | idea, after D-87 |
+| A doc Pebble opened from the Pouch can be asked about: "Ask about this" starts a chat with the doc attached as text | M | S | shipped (Unreleased) |
 | A doc's sources as real links in the viewer, through the same known-address check `read_page` uses, with each page's title | M | S | idea, from D-87 |
 | Edit a Pebble's title on Keep, since the sentence before a drawing isn't always a good name | M | S | idea |
 | A high-contrast theme for slides, for projectors and low vision, picked on the card | M | S | idea, from D-70 |
-| **More kinds of Pebble:** tables, checklists, pages read, plans and word lists, through one `make_pebble` tool whose arguments code checks by kind | H | M | considering; D-77 keeps charts, drawings and docs |
-| A Pebble that stays fresh: a kept Pebble from a look-up can be refreshed by a job (a read-only look, behind its card), and says when it was last checked | H | M | idea, after the Pouch; uses repeating looks (D-34) |
-| Free-form pages from the model (posters, one-page explainers) in a frame with no scripts. Gains the most from better models, and has the biggest attack surface | H | M | considering, after its attack tests |
-| **Drag a Pebble out** of an answer or the Pouch into another app: a chart as a picture, a table as rich text, a deck as a PDF | M | S–M | idea |
-| **Otty slides:** a deck as a document you edit, not only a card: reorder, retitle, change a slide's layout, pick a theme, present, export `.pptx` and PDF. The model edits by proposing a new version that the user accepts | H | M–L | idea, grows from D-30 and D-70 |
+| **More kinds of Pebble:** tables, checklists, pages read, plans and word lists, through one `make_pebble` tool whose arguments code checks by kind | H | M | shipped (Unreleased) |
+| A Pebble that stays fresh: a kept Pebble from a look-up can be refreshed by a job (a read-only look, behind its card), and says when it was last checked | H | M | shipped (Unreleased) |
+| Free-form pages from the model (posters, one-page explainers) in a frame with no scripts. Gains the most from better models, and has the biggest attack surface | H | M | shipped (Unreleased) |
+| **Drag a Pebble out** of an answer or the Pouch into another app: a chart as a picture, a table as rich text, a deck as a PDF | M | S–M | shipped (Unreleased) |
+| **Otty slides:** a deck as a document you edit, not only a card: reorder, retitle, change a slide's layout, pick a theme, present, export `.pptx` and PDF. The model edits by proposing a new version that the user accepts | H | M–L | shipped (Unreleased) |
 | Charts with two series (sales by month, a line per region) and by week, still worked out by code | M | M | idea, from D-35 |
 | Edit a drawing by hand: tap a box in a diagram to rename it, or drag slides to reorder, and the card's text updates (the next answer sees it) | M | M | idea, from D-30 |
 | Slides with the user's own pictures and snips, once there's a picture store that saved chats can use | M | M | idea, after D-30 |
 | The Pouch as sea glass on the cove's sand: stones tinted by kind that settle when kept | M | M | idea; needs the art |
-| **Otty docs:** a page Otty and you write together (headings, lists, tables, Pebbles inline), saved in `otty.db`, with versions and Markdown and `.docx` export. Otty proposes edits as marked changes, as the proofread card does | H | L | idea, after slides |
-| **Otty sheets:** a small grid with formulas worked out by the mathjs allowlist (never the model), charts from its columns, and CSV and `.xlsx` in and out. The model fills and explains; code calculates | H | L | idea, after Otty docs; reuses `shared/table.ts`, `chart.ts` and `math.ts` |
+| **Otty docs:** a page Otty and you write together (headings, lists, tables, Pebbles inline), saved in `otty.db`, with versions and Markdown and `.docx` export. Otty proposes edits as marked changes, as the proofread card does | H | L | shipped (Unreleased) |
+| **Otty sheets:** a small grid with formulas worked out by the mathjs allowlist (never the model), charts from its columns, and CSV and `.xlsx` in and out. The model fills and explains; code calculates | H | L | shipped (Unreleased) |
 
 ## Language and accessibility
 
@@ -131,31 +131,31 @@ For **bilingual people who work in English** and sometimes want help in their ow
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| Rewrite in a tone: fix mistakes and also make it shorter, warmer, firmer or more formal, still as marked changes | H | S–M | idea |
+| Rewrite in a tone: fix mistakes and also make it shorter, warmer, firmer or more formal, still as marked changes | H | S–M | shipped (Unreleased) |
 | "Bilingual mode": English answers gloss tricky terms inline, e.g. "latency (延遲)" | M | S | idea, an open question in D-2 |
 | Casual written-Cantonese tone option for HK (係、唔、嘅) for chattier answers | M | S | idea |
 | More home languages, one at a time: Taiwan 繁體中文 first (its own vocabulary, such as 軟體／列印), then 简体中文, 日本語, 한국어 | M | S | considering |
 | Quick-view tiles: two or three under the capture, the user's own among them | M | S | idea |
 | Morning note in the home language: the plan and the list words in 中文 when the home language is set | M | S | idea; today it's English |
-| Common mistakes: the proofread card notices what keeps coming up ("you often drop plurals") and offers a short lesson, with D-10's memory | H | M | idea; memory (D-10) is there |
-| **Personal phrasebook:** save word-help cards, collect them from a reading session, and get a short quiz now and then | M | M | idea |
-| Otty's own words in 繁體中文: menus, Settings and errors | M | M | idea; LAUNCH_READINESS 15.6 wants it before a paid launch in Hong Kong |
+| Common mistakes: the proofread card notices what keeps coming up ("you often drop plurals") and offers a short lesson, with D-10's memory | H | M | shipped (Unreleased) |
+| **Personal phrasebook:** save word-help cards, collect them from a reading session, and get a short quiz now and then | M | M | shipped (Unreleased) |
+| Otty's own words in 繁體中文: menus, Settings and errors | M | M | shipped (Unreleased) |
 
 ## Memory, history and data
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| **Search by meaning:** "that chat about my visa" also finds passport and 簽證, by widening the search with one small model call | H | S–M | idea |
-| **Your data, to take with you:** back up and restore everything, export a chat, move to a new Mac | M | S | idea; part of "it's mine" |
-| **An undo teaches** (**new**): when the user takes back something Otty did or noted, Otty keeps that and doesn't do or offer it again until asked | H | S–M | idea; the ledger already knows what was undone |
+| **Search by meaning:** "that chat about my visa" also finds passport and 簽證, by widening the search with one small model call | H | S–M | shipped (Unreleased) |
+| **Your data, to take with you:** back up and restore everything, export a chat, move to a new Mac | M | S | shipped (Unreleased) |
+| **An undo teaches** (**new**): when the user takes back something Otty did or noted, Otty keeps that and doesn't do or offer it again until asked | H | S–M | shipped (Unreleased) |
 | **Forget what a connection taught** (**new**): disconnecting an app offers to forget the notes that came from it, and says how many | M | S | idea; at least one rival keeps them |
 | **Memory you can trust, said out loud:** one line in onboarding and over the Notebook: "Otty only remembers what you see here, and forgets it when you say." It answers the top complaint about companion apps | M | S | idea; words only |
 | Search filters: by app ("chats from Excel"), by date, with/without files | M | S | idea |
 | Pin a chat, so it stays at the top and is never forgotten by age (the column is in the schema) | M | S | idea |
 | Tidy memories now and then: a background pass merges overlaps and asks about stale ones ("still learning Spanish?") | M | S | idea, from D-10; a "Just do it" chore |
-| **Recall:** "what did I decide about this last spring?" The model searches saved chats when it needs to, across years, and says which chat it found | H | M | idea; counts as private data |
+| **Recall:** "what did I decide about this last spring?" The model searches saved chats when it needs to, across years, and says which chat it found | H | M | shipped (Unreleased) |
 | Re-read history: after a model upgrade, offer to refresh memories, titles and summaries from saved chats, so old data improves too | M | S–M | idea, after D-10; opt-in, shows the cost first |
-| Encrypt `otty.db`, with the key in the Keychain, because a memory of someone's life is worth stealing | M | M | idea |
+| Encrypt `otty.db`, with the key in the Keychain, because a memory of someone's life is worth stealing | M | M | shipped (Unreleased) |
 
 ## Always there: a companion that stays on
 
@@ -170,16 +170,16 @@ Background work reads and prepares, and never acts. It says who asked, when it r
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
 | Offer the deadline nudge when Canvas is connected, as one line on the connection's page, because few people will find the setting | H | S | idea, from D-97 |
-| **A late yes still works** (**new**): something waiting for an OK never quietly expires. When the answer comes late, Otty checks the facts again first and says what changed. (Grok Bot's background approvals expire after 30 minutes) | H | S–M | idea; jobs already wait, and rerun the call |
+| **A late yes still works** (**new**): something waiting for an OK never quietly expires. When the answer comes late, Otty checks the facts again first and says what changed. (Grok Bot's background approvals expire after 30 minutes) | H | S–M | shipped (Unreleased) |
 | Deadline nudge from more places: Apple Reminders with a date, and an all-day event the user marks as a deadline | M | S | idea, from D-97; today only Canvas knows what's handed in |
 | A one-tap way to start a job: a **Look into this** tile, and "keep going" on a report that hit its limit | M | S | idea, after D-22 |
-| Say how far it got: a job's report ends with what it read and what it skipped, so a partial answer can be judged | M | S | idea, from D-22 |
+| Say how far it got: a job's report ends with what it read and what it skipped, so a partial answer can be judged | M | S | shipped (Unreleased) |
 | A repeating look pauses itself when its last three notes went unopened, and asks if it's still wanted | M | S | idea |
 | "Back by 4:10" on the work card's second line, from the look-up's pace so far (Spec 14 drew it; D-87 shows pages only) | M | S | idea |
 | Say why Otty is quiet: a small mark on the menu bar icon while it's paused, and the health line in the quick view after a hotkey that did nothing | M | S | idea |
 | Free the panel and quick view after a long idle, to cut memory (about 100 MB each) | M | S | idea; measure what it costs NFR-1 |
 | **What Otty is looking into** (**new**): one place in the Logbook for what it plans to look at next and why, read-only, steered in plain words ("less about flights") | H | M | idea, with Watch for me; needs the event log to be complete |
-| **Watch for me:** check a page on a schedule and say only what changed (price, delivery, results) | H | M | idea; repeating looks exist, so what's missing is the comparison. Show the cost |
+| **Watch for me:** check a page on a schedule and say only what changed (price, delivery, results) | H | M | shipped (Unreleased) |
 | **Local-only noticing:** opt-in triggers from app switches and error dialogs. Nothing is sent until the user taps | H | L | considering |
 
 ## Recipes: small jobs Otty does for you
@@ -188,12 +188,12 @@ A recipe is a tile plus a trigger and a fixed list of tools. Otty's own chores a
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| **Otty suggests one** (**new** shape): after the same kind of request three times, a card with **Add** and **Not now**. At most one a week, and a no sticks | H | S–M | idea, after recipes; Grok Bot does this, and it fits the attention budget |
-| Auto-pause on repeated failures or surprises | M | S | idea, with recipes |
+| **Otty suggests one** (**new** shape): after the same kind of request three times, a card with **Add** and **Not now**. At most one a week, and a no sticks | H | S–M | shipped (Unreleased) |
+| Auto-pause on repeated failures or surprises | M | S | shipped (Unreleased) |
 | Share a recipe as a file, imported behind its plain-words card. It's a stranger's work: it can't widen what it may do, or write to memory | M | S | idea, after recipes; OpenClaw's malicious shared skills are the warning |
-| **Recipes:** a trigger (a time, a hotkey, a connection's event), steps, the data and sites it may use, and where the result goes. The model drafts it, code checks it, and the run gets only what the card listed | H | M | considering; tiles (D-56), connections (D-54) and the policy decision (D-99) are in |
-| The first ones: page watch, Monday prep, a phrasebook quiz | H | M | idea, after recipes |
-| **Private-only runs:** fetch public pages with no private data first, then do the private step with every way out closed | H | M | considering; the morning note already works this way in small |
+| **Recipes:** a trigger (a time, a hotkey, a connection's event), steps, the data and sites it may use, and where the result goes. The model drafts it, code checks it, and the run gets only what the card listed | H | M | shipped (Unreleased) |
+| The first ones: page watch, Monday prep, a phrasebook quiz | H | M | shipped (Unreleased) |
+| **Private-only runs:** fetch public pages with no private data first, then do the private step with every way out closed | H | M | shipped (Unreleased) |
 | **Standing limits:** the user sets a monthly budget and trusted sites once, and Otty works freely inside them | H | M | idea; Always for this site (D-99) is the first piece |
 
 ## Look after me: help nobody asked for
@@ -202,18 +202,18 @@ A greeting with a priority list, and wellbeing and productivity suggestions, und
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| **Is now a good moment?** (**new** shape): one check in code, apart from whether something is worth saying: at the Mac, not on a call, not in Focus, not sharing the screen, not mid-sentence. Otherwise it waits, and after a while it lets go | H | S–M | → ROADMAP 2.1. Check what macOS lets an app see of Focus and screen sharing |
-| **Timing in the eval** (**new**): cases where the right thing is to say nothing, or to wait. Models are poor at this, so measure before trusting | H | S–M | idea, before any model decides when to speak |
-| Morning note, next: Apple Reminders due today and Canvas deadlines as facts the plan can cite, and **Plan it** on each free block | H | S–M | idea, after D-93 |
-| **Why this?, on request** (**new**): right-click a line Otty brought up by itself to see where it came from, or choose **Less of this** to quiet that kind alone. Nothing is added to the line. Only for what Otty starts (a nudge, a habit it noticed, an offer), never for replies, "Copied!" or work the user asked for | M | S | → ROADMAP 2.1, with **Is now a good moment?** |
-| **Look after me** permission: one choice at onboarding, also in Settings, covering wellbeing and productivity suggestions. It only suggests, and says plainly what's sent and how often | M | S | considering; the reworded NFR-5 and the policy decision are in |
-| Nudge record: what Otty said, when, and how the user reacted, saved and handed back to the model, so timing can learn and nothing repeats | M | S | considering, with the first nudge |
+| **Is now a good moment?** (**new** shape): one check in code, apart from whether something is worth saying: at the Mac, not on a call, not in Focus, not sharing the screen, not mid-sentence. Otherwise it waits, and after a while it lets go | H | S–M | shipped (Unreleased) |
+| **Timing in the eval** (**new**): cases where the right thing is to say nothing, or to wait. Models are poor at this, so measure before trusting | H | S–M | shipped (Unreleased) |
+| Morning note, next: Apple Reminders due today and Canvas deadlines as facts the plan can cite, and **Plan it** on each free block | H | S–M | shipped (Unreleased) |
+| **Why this?, on request** (**new**): right-click a line Otty brought up by itself to see where it came from, or choose **Less of this** to quiet that kind alone. Nothing is added to the line. Only for what Otty starts (a nudge, a habit it noticed, an offer), never for replies, "Copied!" or work the user asked for | M | S | shipped (Unreleased) |
+| **Look after me** permission: one choice at onboarding, also in Settings, covering wellbeing and productivity suggestions. It only suggests, and says plainly what's sent and how often | M | S | shipped (Unreleased) |
+| Nudge record: what Otty said, when, and how the user reacted, saved and handed back to the model, so timing can learn and nothing repeats | M | S | shipped (Unreleased) |
 | Work beside me, further: start it by asking in a chat, turn on a macOS Focus with it, and offer Tiny first step after "Got stuck" | M | S | idea, after D-96 |
 | Morning note with Remember my chats off: kept in memory for the day, so Home can still open it | M | S | idea; today it isn't written down, so Home has no card |
 | **Life admin radar:** renewals, warranties, bills and appointments found in what the user already gives Otty, gathered into Coming up, each with a reminder. Otty never pays | H | M | idea; private-only runs |
 | **Look back, look ahead:** an opt-in Sunday card with what got done, what's coming, and one honest note if something keeps slipping | H | M | idea |
 | Otty picks its own next look: each run says when to look again, with a shortest gap, a daily cap and a longest gap in code, and local signals can wake it early | M | S–M | idea, after D-27's timer |
-| Wellbeing nudges and light check-ins under the same permission: water, a break, "how's the essay going?". One tap answers, and "stuck" offers help instead of a lecture | M | S–M | idea, needs the permission |
+| Wellbeing nudges and light check-ins under the same permission: water, a break, "how's the essay going?". One tap answers, and "stuck" offers help instead of a lecture | M | S–M | shipped (Unreleased) |
 | Otty's moods from how you're doing, not only from Otty's own work (D-38's moods): perky after a productive stretch or a finished goal, calm and close during long focus, a little sleepy late at night, gently concerned after many hours without a break, cheering when a check-in says "done". Read in code from local signals (hours at the Mac, questions asked, goals ticked, check-in answers, time of day), never sent, never guilt: Otty is never sad *at* you, and it takes no model call | M | M | idea; the rig and mood arbiter exist (D-95) |
 
 ## Connections: Otty and your other apps
@@ -222,14 +222,14 @@ What a connection returns is **private data and outside text at once** (a strang
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| Connections show in Home's Today: the next event and what's due, from the same reads, without asking | H | S–M | idea, after D-73 |
+| Connections show in Home's Today: the next event and what's due, from the same reads, without asking | H | S–M | shipped (Unreleased) |
 | A connection's own limits: which calendars or Notion pages, how far ahead, and a "never send this one to the model" list | M | S | idea, with the second connection |
 | A connection tool that's on can be set to "always ask" or "never ask", per tool, like the reach ladder's levels | M | S | idea, after D-54 has a record |
-| Which of a connection's changes can truly be undone, declared per tool. The rest stay at Prepare | H | S–M | idea, with writes |
-| Writes, one tool at a time: "add this to my calendar", "append to my Notion page", each behind a card, with the ledger's undo where the service allows it (delete the event Otty made) | H | M | idea, after reads have a record |
+| Which of a connection's changes can truly be undone, declared per tool. The rest stay at Prepare | H | S–M | shipped (Unreleased) |
+| Writes, one tool at a time: "add this to my calendar", "append to my Notion page", each behind a card, with the ledger's undo where the service allows it (delete the event Otty made) | H | M | shipped (Unreleased) |
 | **A connection's own logo**: a connection the user adds (MCP or a later built-in) shows its brand's official icon, which Otty finds when it's added, like the built-ins' marks (D-85). Where Otty looks, in order: the icon the MCP server itself declares (MCP's `icons` on its server info); the connection host's own site (its web app manifest or `apple-touch-icon`); then Simple Icons by name. Rules: fetched through `pageReader`'s public-address checks and only from the connection's own domain (or Simple Icons), so a server can't borrow another brand's mark; SVG goes through `draw/sanitize.ts`, pictures are re-encoded, and the result is stored in `settings.json` as a `data:` picture, never loaded remotely; shown on the add card with "Use this logo?" so the user approves it; a recorded row in What left your Mac; `puzzle-alt` when nothing is found or it's declined; a changed tool doesn't change the logo | M | S–M | planned, after D-85 |
 | A chat app as a door, before the phone app: ask Otty and answer Needs you from WhatsApp or Telegram, through the hosted service | H | M–L | idea; weigh it against the phone app, because the words pass through someone else's server |
-| Gmail read-only, as the most useful and the most dangerous source: every email is outside text | M | M | idea, last; the policy decision it needed is built (D-99) |
+| Gmail read-only, as the most useful and the most dangerous source: every email is outside text | M | M | shipped (Unreleased) |
 
 ## Otty's calendar
 
@@ -248,8 +248,8 @@ People make *their own* features by asking, on a separate host that reaches only
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| **The feature host and its builder** (for everyone): ask "make me a pomodoro timer" and Otty builds a feature on a separate, Cordis-shaped host. Each feature reaches only the services it declared, runs sandboxed, and turns off or goes without touching core. Your features lists them, with versions | H | L | → D-55 (re-planned 2026-11-22) |
-| A feature's own Home widget, drawn by the feature host | M | M | idea, with D-55 |
+| **The feature host and its builder** (for everyone): ask "make me a pomodoro timer" and Otty builds a feature on a separate, Cordis-shaped host. Each feature reaches only the services it declared, runs sandboxed, and turns off or goes without touching core. Your features lists them, with versions | H | L | shipped (Unreleased) |
+| A feature's own Home widget, drawn by the feature host | M | M | shipped (Unreleased) |
 
 ## Beyond Look after me: where Otty can go
 
@@ -257,7 +257,7 @@ Long-term, and all of it behind the trust ceiling. The direction is in [AUTONOMY
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| Honest pushback: "you said this was your priority, but it's slipped three weeks". Warm, rare and easy to turn down. Maybe Otty's most distinctive trait | H | M | considering, needs goals and the nudge record |
+| Honest pushback: "you said this was your priority, but it's slipped three weeks". Warm, rare and easy to turn down. Maybe Otty's most distinctive trait | H | M | shipped (Unreleased) |
 | Prepared, not done: the meeting brief ready, the reply drafted, the form filled in, one tap from finished | H | M | considering, needs connections |
 | Patterns you can't see: "you always overcommit the week before a deadline" | H | M | idea, needs Recall |
 | **Goals, not tasks:** "get my visa sorted" or "conversational Spanish by May", owned for weeks with a plan, deadlines and progress, grouped on Home by part of life | H | L | considering, needs saved goals |
@@ -327,7 +327,7 @@ How much Otty can do is limited by how much can be undone, explained and defende
 
 | Idea | Impact | Effort | Status |
 | --- | --- | --- | --- |
-| **A budget for the living look:** idle CPU and frame times (Expand, scrolling Home, a tap reaction) measured by one script that fails when a change goes over | H | S–M | → ROADMAP 1.1; NFR-3 sets the number |
+| **A budget for the living look:** idle CPU and frame times (Expand, scrolling Home, a tap reaction) measured by one script that fails when a change goes over | H | S–M | shipped (Unreleased) |
 | Smoke on a CI matrix: the oldest supported macOS and an Intel runner, for the release gate (LAUNCH_READINESS 6.8) | M | S | idea, from D-47 |
 | Smoke harness extras the spec agents asked for: a results folder per run, a shared `plain(key)` seed helper, `world.hold()`/`release()`, a fake desktop switch, a recorded `app.relaunch()`, a "shortcut taken by another app" list | M | S | idea, from D-47 |
 | The eval's Mac tools through a recording `MacHands` instead of stubbing `runTool`, so their confirm cards and argument checks run as in the app. Compare against the baseline when changing it, since the stub never asked | M | S | idea, possible since tools reach the Mac through `ToolContext.mac` |
@@ -408,6 +408,115 @@ Another person's otter is a stranger's words: typed messages, fixed fields, and 
 | Raft, step 0, on one Mac: share a Pebble or a doc as a file or a read-only link. Links can't be guessed, expire, and can be taken back | M | M | idea |
 | A shared scratchpad per goal: the Pebbles a goal's runs made, visible to all of them and to the user, so work isn't repeated | M | M | idea, with goals |
 | **Family pond** (Together): a home machine runs one Otty per person, each its own process with its own chats, memory and keys, sharing one model. A shared calendar, lists and chores go between them as O2O messages. Menlo's parents-as-power-users finding is the reason | H | L | → ROADMAP A3, A5 and A6, after 1.0 |
+
+## Noticed while building the road to 1.0 (2026-12-24)
+
+Small next steps found while building, by area. All `idea`; none is planned.
+
+| Area | Idea |
+| --- | --- |
+| Look after me | The nudge's “not planned” is only “not handed in”; time already set aside for it isn't looked for. |
+| Look after me | A drafted reply for Outlook or Gmail rests on the preview, not the whole mail. |
+| The day | A deadline offered and then deleted only teaches from the Calendar's delete; a delete in Apple Calendar isn't seen. |
+| The day | A screen-sharing signal and Focus would need a public API or an entitlement; both are unknown today. |
+| Connections | Show Otty's drafts in one place, so an Apple Mail draft can be found again. |
+| Connections | Pick which calendar and reminder list Otty writes to in the connection's settings. |
+| Connections | Let the morning note use `mailDigest` and `calendarDigest`. |
+| Connections | A Slack row that says when the sign-in is about to run out. |
+| Folders | Move and trash whole folders, once their insides can be checked the same way. |
+| Folders | Show in Finder on a finished batch’s receipt. |
+| Folders | Name the files read from a folder in What left your Mac. |
+| Folders | Read pictures and scans in a folder with the on-Mac text reader. |
+| Folders | Draw a document’s diagrams and pictures when it is saved into a folder. |
+| Plans | A goal’s steps editable while making it from Plans › New (today: title and date, then add steps on its page). |
+| Plans | Read the calendar for briefs on calendar change instead of every 30 minutes. |
+| Plans | Keep a changed goal’s Undo across a restart. |
+| Plans | Offer a document as a recipe’s destination from the chat card. |
+| Recall | Let “Close in meaning” show which passage matched when the chat opens. |
+| Recall | A model downloaded mid-session is only used for old chats after the next launch. |
+| Recall | Attached files’ contents aren’t indexed; long files kept in a chat could be. |
+| Recall | Chinese and English chats use different models, so a question in one language finds the other only by shared words. |
+| Pointing | With nothing selected in a browser, the old “↵ to summarize this page” is now only behind the bubble and menu; a button on the box’s hint pill could bring it back. |
+| Pointing | A per-app list of know-how in the Notebook, with Forget on each. |
+| Pointing | Numbers for menu-path steps once their menu is open. |
+| Joining in and reading a window | “What left your Mac” could say a window’s text went with a question. |
+| Joining in and reading a window | A long answer that finishes before a correction is answered could show where the correction was taken up. |
+| Joining in and reading a window | “This window’s text” could also be offered in the quick view. |
+| Joining in and reading a window | In a narrow window the “Added” bubble sits above the whole answer; a small “↑ you added” mark at the join would show the order. |
+| Why and Rewind | A `remember` row’s words in the Logbook are what the model was told (“Saved as #3.”); they could be the memory itself. |
+| Why and Rewind | A reminder edited in Apple Reminders isn’t detected as changed, so Rewind removes it. |
+| Why and Rewind | Receipts with nothing to undo (a page opened) have no Why button; they could name their ledger row. |
+| Documents | Read a .docx back into a document. |
+| Documents | Reorder blocks by dragging. |
+| Documents | Suggest changes to one part of a long document. |
+| Documents | Remove a document from the Pouch (today only Logbook Undo, or Forget my Pouch). |
+| Office files | Keep chart tables and long files across a restart by asking for the file again with one click. |
+| Office files | Read stencil-mask scans and turn rotated scanned pages before reading them. |
+| Office files | Show how far a long file has been read with `read_file` on its chip. |
+| Office files | Draw Otty's own preview of a workbook on its chip. |
+| Slides | Draw a Mermaid diagram on a slide (a ` ```slides ` diagram is left out when opened to edit, with a note). |
+| Slides | Pick the table and columns for a new chart from the editor. |
+| Slides | Offer picture slides from attached images, not only kept drawings. |
+| Slides | Measure slide text for fitting instead of estimating it, if the estimate is ever far off. |
+| Sheets | ⌘J in a sheet could quote the selected range to Otty. |
+| Sheets | Recalculate only what depends on the changed cell, if big sheets ever feel slow. |
+| Sheets | Find in a sheet (⌘F). |
+| Sheets | A chart button on a selection. |
+| Sheets | Merged cells are read from Excel files but not kept. |
+| Look-ups | The card's “Checked” could open what was checked: sums redone, pages compared, what was fixed. |
+| Look-ups | A search result's summary could count as a weaker kind of source, instead of “never read”. |
+| Look-ups | A deep look scheduled for later (“research this overnight”). |
+| Look-ups | `jobs.checked` could feed a monthly figure of what checking costs. |
+| Sealed code | A “Run again” on How this was worked out, when the file is attached again. |
+| Sealed code | Eval cases for `run_data`: totals by month, a join of two files, and a table holding instructions. |
+| Sealed code | Keep tables through a restart, so a chat can still be asked about them. |
+| Pictures and pages | A shelf of page templates (event, recipe, study sheet) as tiles. |
+| Pictures and pages | The Pouch list sends every kept picture to the window at once; send thumbnails if it gets slow. |
+| Pictures and pages | Show the pictures count in Settings › Usage. |
+| Pictures and pages | `sanitizeSvg` logs a harmless CSP console error for a hostile SVG with an `on*` attribute (Chromium reports it during parsing). |
+| The Pouch | Draw a doc's embedded pictures into the .docx dragged from the Pouch (Share out already does). |
+| The Pouch | Refresh for slides and pages. |
+| The Pouch | Drag a chart straight off its card in the chat, not only from the Pouch. |
+| Writing | Count the answer’s own Copy button as taking a proofread’s fixes, not only the card’s. |
+| Writing | Learn dropped or added words (“has went” → “went”, a missing “the”) by keeping one neighbouring word. |
+| Writing | Let a saved word be added by hand in the Phrasebook. |
+| Teaching Otty | Rename or edit a saved routine from Plans, not only by watching one step again. |
+| Teaching Otty | Window titles could help tell two dialogs apart, but they can hold typed words (a mail subject), so they aren’t recorded. |
+| Teaching Otty | Watch for double clicks and right-click menus as their own kinds of step. |
+| Your features | A feature that draws one of the Pouch’s pictures (needs a safe way to choose it). |
+| Your features | Share a feature with a friend as a file, previewed and checked like a new one. |
+| The den | A painted basket and snacks, and a painted den, once art can be made. |
+| The den | A fetch gesture in the rig, so the swim to a shell isn’t the painted kick. |
+| Motion | Publish `otty.riv` without Rive’s splash (paid plan): every new rig draws a black box for about 2.35 s (app start, Home after another screen, the pet leaving the pool). Seen on main too. |
+| Motion | Once published, swim with the rig’s `Swim` artboard in the cove instead of the painted kick. |
+| Motion | A wave and a head-tilt gesture in the rig (heart and curious stand in). |
+| Data | A “locked” banner button that opens Restore directly. |
+| Data | Remind the user to back up once, after a few weeks of chats. |
+| Data | Try older keys (`oldDbKeys`) from a support action, to open a `before-restore` file the Keychain once refused. |
+| Data | Export the Logbook and look-up reports too. |
+| Data | Show a restore’s “This backup is from <date>; you have N newer chats” before replacing. |
+| Runs | The Logbook's “What left your Mac” lists a split look-up's parts by their own titles; it could name the whole look-up first. |
+| Runs | A “Why” line on a Logbook entry, walking `RunLog.chain` back to the question. |
+| Runs | A part whose connection drops is reported as unfinished after its retries; it could offer Try again for that part alone. |
+| Runs | A monthly figure per look-up could come from `run_costs` once there is a dated price table. |
+| Eval | `npm audit` with build tools included reports 20 advisories (1 critical); what ships reports none. Worth a pass. |
+| Eval | The Best model's picker has no "Check and save", so a mistyped model name falls back to the usual one, seen only in the log. |
+| Eval | With Claude as the usual service (it searches by itself), a Best model that can't search is skipped for requests that may search, which includes most look-ups. |
+| Eval | There is no "safety" eval set, so the weekly run covers `injection` only. |
+| Eval | Otty has no tool to delete a calendar event it added, so "take that back" in chat can only point at Calendar (Logbook undo exists). |
+| Eval | A budget or deck made in chat should check its own sums: the head-to-head deck printed a wrong total. |
+| The first run | Cheer in onboarding when words are copied from the poster. |
+| The first run | Check a pasted key's shape against each service's real format, and show the smallest top-up once it's confirmed. |
+| Chinese | A sent quick action shows its English words in the chat bubble; keep the action's id and word it where it's drawn. |
+| Chinese | Notebook habit lines (`memory/observe.ts`) are saved for the model and shown, so they stay English; word them where shown. |
+| Your data | Remind the user to back up once, after a few weeks of chats. |
+| Your data | Show “This backup is from {date}; you have {n} newer chats” before a restore. |
+| Your data | Try older keys (`oldDbKeys`) from a support action, to open a `before-restore` file the Keychain once refused. |
+| Your data | Export the Logbook and look-up reports too. |
+| Look-ups | A part whose connection drops is reported as unfinished; offer Try again for that part alone. |
+| The brain | Unsent words in the message box are lost when the brain starts again; the window could keep the last ones. |
+| The brain | A `backup` command for the Node shell, so a folder used there can come back to the Mac. |
+| The brain | A `serve` command once the network door exists, to run the scheduler and look-ups for real. |
 
 ## What the research says
 

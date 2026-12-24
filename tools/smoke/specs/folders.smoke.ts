@@ -39,7 +39,7 @@ async function undoInLogbook(otty: Otty, panel: Page): Promise<Page> {
 
 const change = (changes: object[]) => ({ name: 'change_files', args: { folder: 'Notes', note: 'Tidy up', changes } })
 
-test('a picked folder can be searched by the words inside its files', { tag: '@step-1131' }, async ({ otty, world }) => {
+test('a picked folder can be searched by the words inside its files', { tag: '@step-301' }, async ({ otty, world }) => {
   const { panel } = await pick(otty, { 'trip.md': 'Book the ferry to Cheung Chau.', 'other.md': 'Nothing here.' }, false)
   world.reply(turn('Where did I write about the ferry?'), { calls: [{ name: 'find_files', args: { words: 'ferry' } }] }, { say: 'It’s in trip.md.' })
   await otty.ask(panel, 'Where did I write about the ferry?')
@@ -49,7 +49,7 @@ test('a picked folder can be searched by the words inside its files', { tag: '@s
   expect(sent(world)).not.toContain('otty-smoke-folder-')
 })
 
-test('a tidy moves files after one card, and Undo in the Logbook puts them all back', { tag: '@step-1132' }, async ({ otty, world }) => {
+test('a tidy moves files after one card, and Undo in the Logbook puts them all back', { tag: '@step-302' }, async ({ otty, world }) => {
   const { panel, dir } = await pick(otty, { 'a.txt': 'A', 'b.txt': 'B', 'c.txt': 'C' })
   world.reply(turn('Tidy my notes'), { calls: [change([{ kind: 'move', from: 'a.txt', to: 'Old/a.txt' }, { kind: 'move', from: 'b.txt', to: 'Old/b.txt' }, { kind: 'trash', path: 'c.txt' }])] }, { say: 'All tidy.' })
   await otty.ask(panel, 'Tidy my notes')
@@ -62,7 +62,7 @@ test('a tidy moves files after one card, and Undo in the Logbook puts them all b
   await expect.poll(() => ['a.txt', 'b.txt', 'c.txt', 'Old'].map((f) => existsSync(join(dir, f)))).toEqual([true, true, true, false])
 })
 
-test('a rewritten file shows its words on the card, and Undo leaves one the user changed since', { tag: '@step-1133' }, async ({ otty, world }) => {
+test('a rewritten file shows its words on the card, and Undo leaves one the user changed since', { tag: '@step-303' }, async ({ otty, world }) => {
   const { panel, dir } = await pick(otty, { 'plan.md': 'Read chapter two.' })
   world.reply(turn('Change my plan'), { calls: [change([{ kind: 'write', path: 'plan.md', content: 'Read chapter three.' }])] }, { say: 'Changed.' })
   await otty.ask(panel, 'Change my plan')
@@ -77,7 +77,7 @@ test('a rewritten file shows its words on the card, and Undo leaves one the user
   expect(readFileSync(join(dir, 'plan.md'), 'utf8')).toBe('Mine now.')
 })
 
-test('a link to outside the folder can’t be read', { tag: '@step-1134' }, async ({ otty, world }) => {
+test('a link to outside the folder can’t be read', { tag: '@step-304' }, async ({ otty, world }) => {
   const { panel, dir } = await pick(otty, {})
   writeFileSync(join(dir, '..', 'diary.txt'), 'SECRET-DIARY-WORDS')
   symlinkSync(join(dir, '..', 'diary.txt'), join(dir, 'shortcut.txt'))
@@ -88,7 +88,7 @@ test('a link to outside the folder can’t be read', { tag: '@step-1134' }, asyn
   expect(sent(world)).not.toContain('SECRET-DIARY-WORDS')
 })
 
-test('a Look only folder refuses a change, with a way to allow it', { tag: '@step-1135' }, async ({ otty, world }) => {
+test('a Look only folder refuses a change, with a way to allow it', { tag: '@step-305' }, async ({ otty, world }) => {
   const { panel, dir } = await pick(otty, { 'a.txt': 'A' }, false)
   world.reply(turn('Bin that note'), { calls: [change([{ kind: 'trash', path: 'a.txt' }])] }, { say: 'It’s Look only, so I left it.' })
   await otty.ask(panel, 'Bin that note')
@@ -99,7 +99,7 @@ test('a Look only folder refuses a change, with a way to allow it', { tag: '@ste
   expect(existsSync(join(dir, 'a.txt'))).toBe(true)
 })
 
-test('a document is saved into the folder as a Word file', { tag: '@step-1136' }, async ({ otty, world }) => {
+test('a document is saved into the folder as a Word file', { tag: '@step-306' }, async ({ otty, world }) => {
   const { panel, dir } = await pick(otty, {})
   world.reply(
     turn('Write a brief and save it'),

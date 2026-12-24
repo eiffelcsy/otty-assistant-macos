@@ -45,7 +45,7 @@ test.describe('the first run of a new person', () => {
   test.use({ seed: { onboarded: false } })
   const KEY = 'sk-0123456789abcdef0123456789abcdef'
 
-  test('reaches the first answer with only what is on screen', { tag: ['@step-1261'] }, async ({ otty, world }) => {
+  test('reaches the first answer with only what is on screen', { tag: ['@step-370'] }, async ({ otty, world }) => {
     world.backgroundReply = 'Hi there, friend'
     world.reply(/thermoregulation/, { say: 'Otters stay warm with thick fur that traps air.' })
     await otty.mac({ ocr: ['Otter Week'] })
@@ -75,7 +75,7 @@ test.describe('the first run of a new person', () => {
     await expect(panel.getByText('It works in any app.', { exact: true })).toBeVisible()
   })
 
-  test('offers the copied key on the way back', { tag: ['@step-1262'] }, async ({ otty, world }) => {
+  test('offers the copied key on the way back', { tag: ['@step-371'] }, async ({ otty, world }) => {
     world.backgroundReply = 'Hi there, friend'
     const panel = await otty.view('panel')
     await panel.getByRole('button', { name: 'Show me' }).click()
@@ -89,7 +89,7 @@ test.describe('the first run of a new person', () => {
     expect(world.requests.some((r) => r.authorization === `Bearer ${KEY}`)).toBe(true)
   })
 
-  test('Later on each step still ends at a working Home', { tag: ['@step-1263'] }, async ({ otty }) => {
+  test('Later on each step still ends at a working Home', { tag: ['@step-372'] }, async ({ otty }) => {
     await otty.mac({ accessibility: false })
     const panel = await otty.view('panel')
     await panel.getByRole('button', { name: 'Show me' }).click()
@@ -102,7 +102,7 @@ test.describe('the first run of a new person', () => {
     await expect(panel.locator('.cal-mday, .cal-day, .cal').first()).toBeVisible()
   })
 
-  test('carries on where it stopped after a relaunch', { tag: ['@step-1264'] }, async ({ otty }) => {
+  test('carries on where it stopped after a relaunch', { tag: ['@step-373'] }, async ({ otty }) => {
     const panel = await otty.view('panel')
     await panel.getByRole('button', { name: 'Show me' }).click()
     await panel.getByRole('button', { name: 'Skip' }).click()

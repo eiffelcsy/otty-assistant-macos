@@ -102,7 +102,7 @@ Drives the real app with Playwright against a fake model, search and web (about 
 
 ## Stack
 
-Electron + electron-vite + React + TypeScript. Model services are called from the main process, behind one adapter per API format: raw `fetch` for OpenAI's `/chat/completions`, and the Anthropic SDK for Anthropic's Messages. The default is DeepSeek, and the API key never reaches the renderer. What only a Mac can do (reading words in a picture, calendars, pointing at controls, the desktop pet, voice) is in small Swift helpers, built automatically by `npm run dev` and `npm run build:mac`.
+Electron + electron-vite + React + TypeScript. The brain (chats, look-ups, the database and every request) is a process of its own, and the main process keeps the windows, the Keychain and what only a Mac can do. Model services sit behind one adapter per API format: raw `fetch` for OpenAI's `/chat/completions`, and the Anthropic SDK for Anthropic's Messages. The default is DeepSeek, and the API key never reaches the renderer. What only a Mac can do (reading words in a picture, calendars, pointing at controls, the desktop pet, voice) is in small Swift helpers, built automatically by `npm run dev` and `npm run build:mac`.
 
 ```
 src/

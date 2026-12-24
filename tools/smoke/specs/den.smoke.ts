@@ -17,7 +17,7 @@ async function reopenDen(panel: Page): Promise<void> {
 const basket = (panel: Page) => panel.getByRole('list', { name: 'Snack basket' }).getByRole('listitem')
 const nextDay = (otty: Otty) => otty.control((c) => c.shiftClock(24 * 60 * 60_000))
 
-test('a question puts a snack in the basket, and Otty eats it', { tag: ['@step-1241'] }, async ({ otty, world }) => {
+test('a question puts a snack in the basket, and Otty eats it', { tag: ['@step-361'] }, async ({ otty, world }) => {
   world.reply('Why do otters hold hands', { say: 'So they don’t drift apart.' })
   const panel = await otty.openPanel()
   await otty.ask(panel, 'Why do otters hold hands')
@@ -30,7 +30,7 @@ test('a question puts a snack in the basket, and Otty eats it', { tag: ['@step-1
   await expect(panel.getByRole('button', { name: 'Give a snack' })).toBeDisabled()
 })
 
-test('a first snip is a keepsake at the next visit', { tag: ['@step-1242'] }, async ({ otty, world }) => {
+test('a first snip is a keepsake at the next visit', { tag: ['@step-362'] }, async ({ otty, world }) => {
   world.reply('What is this?', { say: 'A tiny picture.' })
   const panel = await otty.openPanel()
   await openDen(panel)
@@ -47,7 +47,7 @@ test('a first snip is a keepsake at the next visit', { tag: ['@step-1242'] }, as
   await expect(panel.getByRole('button', { name: 'First snip', exact: true })).toBeVisible()
 })
 
-test('a ticked promise is fresh the next day, and nothing is said about it', { tag: ['@step-1243'] }, async ({ otty }) => {
+test('a ticked promise is fresh the next day, and nothing is said about it', { tag: ['@step-363'] }, async ({ otty }) => {
   const panel = await otty.openPanel()
   await openDen(panel)
   const field = panel.getByRole('textbox', { name: 'A little promise for today' })
@@ -66,7 +66,7 @@ test('a ticked promise is fresh the next day, and nothing is said about it', { t
   await expect(panel.getByRole('region', { name: 'Little promises' })).not.toContainText(/yesterday|missed/i)
 })
 
-test('switched off, the den is nowhere', { tag: ['@step-1244'] }, async ({ otty }) => {
+test('switched off, the den is nowhere', { tag: ['@step-364'] }, async ({ otty }) => {
   const panel = await otty.openPanel()
   await openDen(panel)
   await otty.settings(panel, 'You & Otty')
@@ -77,7 +77,7 @@ test('switched off, the den is nowhere', { tag: ['@step-1244'] }, async ({ otty 
   await expect(panel.getByRole('region', { name: 'Keepsakes' })).toHaveCount(0)
 })
 
-test('Our story lists dates, never what was said', { tag: ['@step-1245'] }, async ({ otty, world }) => {
+test('Our story lists dates, never what was said', { tag: ['@step-365'] }, async ({ otty, world }) => {
   world.reply('my secret recipe', { say: 'Noted.' })
   const panel = await otty.openPanel()
   await otty.ask(panel, 'Where is my secret recipe')

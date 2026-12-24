@@ -5,7 +5,7 @@ import { expect, test } from '../fixtures'
 
 const streamed = (words: string) => (text: string, body: ModelBody) => body.stream === true && text.includes(words)
 
-test('a correction sent while Otty is answering joins it, and the answer changes course', { tag: ['@step-1191'] }, async ({ otty }) => {
+test('a correction sent while Otty is answering joins it, and the answer changes course', { tag: ['@step-334'] }, async ({ otty }) => {
   otty.world.backgroundReply = 'A day out'
   otty.world.reply(streamed('plan my day'), { say: 'A day in Rome.', delayMs: 8000 })
   otty.world.reply(streamed('make it Milan'), { say: 'A day in Milan.' })
@@ -19,7 +19,7 @@ test('a correction sent while Otty is answering joins it, and the answer changes
   expect(JSON.stringify(last)).toContain('plan my day')
 })
 
-test('a correction during a guide changes the steps still to do', { tag: ['@step-1192'] }, async ({ otty }) => {
+test('a correction during a guide changes the steps still to do', { tag: ['@step-335'] }, async ({ otty }) => {
   otty.world.backgroundReply = 'Exporting'
   // `{}` for a watch means it can't be watched, so the paw stays put.
   await otty.mac({ hands: ['{"found":{"x":400,"y":300,"width":80,"height":24,"how":"ax"}}', '{}'] })
@@ -37,7 +37,7 @@ test('a correction during a guide changes the steps still to do', { tag: ['@step
 
 const window = (extra: Record<string, unknown> = {}) => JSON.stringify({ pid: 9, app: 'Safari', bundle: 'com.apple.Safari', title: 'Inbox - Example Mail', ...extra })
 
-test('Otty reads the window in front only after its card, and answers from it', { tag: ['@step-1193'] }, async ({ otty }) => {
+test('Otty reads the window in front only after its card, and answers from it', { tag: ['@step-336'] }, async ({ otty }) => {
   otty.world.backgroundReply = 'Mail'
   await otty.mac({ hands: [window(), window({ text: 'Picnic moved to Sunday.\nYour code is 482913', url: 'https://mail.example.com/inbox' })] })
   otty.world.reply(streamed('what does this say'), { calls: [{ name: 'read_window', args: {} }] }, { say: 'The picnic is on Sunday.' })
@@ -54,7 +54,7 @@ test('Otty reads the window in front only after its card, and answers from it', 
   expect(otty.world.requests.filter((r) => r.url.includes('mail.example.com'))).toEqual([])
 })
 
-test('a window with a password field is never pictured, and nothing of it is sent', { tag: ['@step-1194'] }, async ({ otty }) => {
+test('a window with a password field is never pictured, and nothing of it is sent', { tag: ['@step-337'] }, async ({ otty }) => {
   otty.world.backgroundReply = 'Sign in'
   await otty.mac({ hands: [window({ windowId: 7 }), window({ windowId: 7, text: '', secure: true })] })
   otty.world.reply(streamed('help me sign in'), { calls: [{ name: 'read_window', args: {} }] }, { say: 'I couldn’t read it.' })

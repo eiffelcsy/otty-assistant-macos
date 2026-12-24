@@ -37,7 +37,7 @@ async function eachReportOnce(panel: Page): Promise<void> {
   for (const look of LOOKS) await expect(panel.getByText(look.report)).toHaveCount(1, { timeout: 20_000 })
 }
 
-test('three look-ups run at once; Pause everything stops them and Carry on finishes them', { tag: ['@step-1001', '@step-1002'] }, async ({ otty, world }) => {
+test('three look-ups run at once; Pause everything stops them and Carry on finishes them', { tag: ['@step-240', '@step-241'] }, async ({ otty, world }) => {
   const panel = await startThree(otty, world)
   await openLogbook(panel)
   // The Logbook draws two, and counts the rest.
@@ -54,7 +54,7 @@ test('three look-ups run at once; Pause everything stops them and Carry on finis
   await eachReportOnce(panel)
 })
 
-test('quit in the middle of three: all carry on, each report once', { tag: ['@step-1004'] }, async ({ otty, world }) => {
+test('quit in the middle of three: all carry on, each report once', { tag: ['@step-243'] }, async ({ otty, world }) => {
   await startThree(otty, world)
   await otty.relaunch()
   await expect.poll(() => LOOKS.map((l) => asked(world, l.brief)), { timeout: 20_000 }).toEqual([2, 2, 2])
@@ -64,7 +64,7 @@ test('quit in the middle of three: all carry on, each report once', { tag: ['@st
   for (const look of LOOKS) await expect(panel.locator('li.log-entry').filter({ hasText: `Looked into “${look.title}”` })).toHaveCount(1)
 })
 
-test('a look-up that splits its work says so, and ends with one report', { tag: ['@step-1003'] }, async ({ otty, world }) => {
+test('a look-up that splits its work says so, and ends with one report', { tag: ['@step-242'] }, async ({ otty, world }) => {
   const trip = { question: 'Plan the whole trip to Tainan for me', title: 'Tainan trip', brief: 'Plan a day in Tainan: getting there and where to eat.' }
   const parts = [
     { title: 'Getting there', brief: 'How to get from Taipei to Tainan.' },

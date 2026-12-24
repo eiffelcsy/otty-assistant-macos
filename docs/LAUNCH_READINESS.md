@@ -260,6 +260,14 @@ None of this exists. What you need depends on §2.1.
 
 ---
 
+### Connections to register (2026-12-24)
+
+Register these, and put the ids in the repo's secrets (`dmg.yml` already passes them):
+- **Google** (the existing desktop client): add the Gmail API; add scopes `calendar.events`, `gmail.readonly`, `gmail.compose`. The Gmail ones are *restricted*: publishing needs Google's verification (and likely a security assessment). Test users work before that.
+- **Microsoft Entra** (`MAIN_VITE_MICROSOFT_CLIENT_ID`): app for “accounts in any directory and personal accounts”, platform *Mobile and desktop*, redirect URI `http://localhost/callback` (the port is ignored), “Allow public client flows” on, no secret. Delegated Graph scopes: `offline_access User.Read Calendars.Read Mail.Read Calendars.ReadWrite Mail.ReadWrite`. Work tenants may need an admin's consent.
+- **Slack** (`MAIN_VITE_SLACK_CLIENT_ID`): enable PKCE (one-way), redirect URL `http://localhost:47813/callback`, **user** token scopes `search:read channels:read channels:history groups:history im:history mpim:history users:read`, no bot scopes. PKCE refresh tokens expire after 30 days, so people sign in again monthly if unused. A distributed app that isn't in the Marketplace gets very low limits on `conversations.replies` (checked 2026-12-23): https://docs.slack.dev/authentication/using-pkce, https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps.
+- Microsoft docs checked 2026-12-23: https://learn.microsoft.com/entra/identity-platform/reply-url, https://learn.microsoft.com/entra/identity-platform/refresh-tokens.
+
 ## 9. The hosted service (models B and C)
 
 The biggest new piece of work. The provider design makes it smaller than it sounds: to the app, the hosted service is one more `Service` preset whose key is the user's session token.
@@ -340,7 +348,7 @@ Otty's whole pitch is trust, so this has to be excellent, not just compliant.
 | 13.5 | Launch at login on the installed app | S | DEVLOG "checks waiting". Only possible after signing |
 | 13.6 | Model coverage | S | The eval baseline is on `deepseek-flash`. Run it on every model you'll offer or default to, and record each baseline |
 | 13.7 | Long-running stability | S–M | Leave Otty running for days with repeating looks, sleep and wake, network changes and a full disk. Watch memory (NFR-3 notes 150–700 MB, which users will see in Activity Monitor and question) |
-| 13.8 | Error paths | S | Every failure ends in friendly words: no network, provider down, out of credit, out of allowance, signed out, licence expired, disk full, `otty.db` from a newer version, OCR helper missing |
+| 13.8 | Error paths | S | Every failure ends in friendly words: no network, provider down, out of credit, out of allowance, signed out, licence expired, disk full (said since 2026-12-24, and the chat is saved whole once there's room), `otty.db` from a newer version, OCR helper missing |
 
 ---
 

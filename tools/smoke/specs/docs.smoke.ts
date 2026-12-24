@@ -31,7 +31,7 @@ async function askShorter(otty: Otty, world: World, panel: Page): Promise<void> 
   await expect(panel.locator('.doc-bar')).toContainText('1 change · made the intro shorter')
 }
 
-test('a brief asked for in chat opens as a page, and words typed there stay', { tag: ['@step-1051'] }, async ({ otty, world }) => {
+test('a brief asked for in chat opens as a page, and words typed there stay', { tag: ['@step-259'] }, async ({ otty, world }) => {
   const panel = await makeBrief(otty, world)
   await panel.locator('.doc-block', { hasText: 'Book the hall.' }).click()
   const box = panel.locator('textarea.doc-input')
@@ -42,7 +42,7 @@ test('a brief asked for in chat opens as a page, and words typed there stay', { 
   await expect(panel.locator('.doc-page')).toContainText('Book the hall. Ask Mei about tea.')
 })
 
-test('Otty’s shorter intro changes nothing until it is kept, and Leave all puts it back', { tag: ['@step-1052'] }, async ({ otty, world }) => {
+test('Otty’s shorter intro changes nothing until it is kept, and Leave all puts it back', { tag: ['@step-260'] }, async ({ otty, world }) => {
   const panel = await makeBrief(otty, world)
   await askShorter(otty, world, panel)
   await expect(panel.locator('.doc-page del').first()).toBeVisible()
@@ -53,7 +53,7 @@ test('Otty’s shorter intro changes nothing until it is kept, and Leave all put
   await expect(panel.locator('.doc-page')).not.toContainText('Talks and walks in March.')
 })
 
-test('a document saved as Word keeps its words and headings', { tag: ['@step-1053'] }, async ({ otty, world }) => {
+test('a document saved as Word keeps its words and headings', { tag: ['@step-261'] }, async ({ otty, world }) => {
   const panel = await makeBrief(otty, world)
   const path = join(otty.home, 'Brief.docx')
   await otty.control((c, p) => c.nextSave(p), path)
@@ -65,7 +65,7 @@ test('a document saved as Word keeps its words and headings', { tag: ['@step-105
   expect(value).toContain('Book the hall.')
 })
 
-test('an earlier version is brought back', { tag: ['@step-1054'] }, async ({ otty, world }) => {
+test('an earlier version is brought back', { tag: ['@step-262'] }, async ({ otty, world }) => {
   const panel = await makeBrief(otty, world)
   await askShorter(otty, world, panel)
   await panel.getByRole('button', { name: 'Keep all' }).click()
@@ -79,7 +79,7 @@ test('an earlier version is brought back', { tag: ['@step-1054'] }, async ({ ott
   await expect(panel.locator('.doc-page')).toContainText('We are running a long week of talks')
 })
 
-test('Undo in the Logbook takes away the document Otty made', { tag: ['@step-1055'] }, async ({ otty, world }) => {
+test('Undo in the Logbook takes away the document Otty made', { tag: ['@step-263'] }, async ({ otty, world }) => {
   const panel = await makeBrief(otty, world)
   await panel.getByRole('button', { name: 'Back' }).click()
   await otty.settings(panel, 'Privacy')

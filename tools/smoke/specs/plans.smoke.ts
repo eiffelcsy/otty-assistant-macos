@@ -42,7 +42,7 @@ async function connectApple(otty: Otty, panel: Page): Promise<void> {
   await expect(panel.getByText('Connected. Ask “what’s on tomorrow?” to try it.')).toBeVisible()
 }
 
-test('watch this page: a card, silence while nothing changes, told when the price does', { tag: ['@step-1141', '@step-1144'] }, async ({ otty, world }) => {
+test('watch this page: a card, silence while nothing changes, told when the price does', { tag: ['@step-307', '@step-310'] }, async ({ otty, world }) => {
   const PAGE = 'https://shop.example.com/tent'
   const price = (n: number) => `<html><title>Tent</title><body><p>Two-person tent</p><p>Price: USD ${n}</p></body></html>`
   world.page(PAGE, price(100))
@@ -72,7 +72,7 @@ test('watch this page: a card, silence while nothing changes, told when the pric
   await expect(again.getByText('The tent is now cheaper.')).toBeVisible()
 })
 
-test('Monday prep reads the calendar and reminders, and is offered nothing else', { tag: ['@step-1142'] }, async ({ otty, world }) => {
+test('Monday prep reads the calendar and reminders, and is offered nothing else', { tag: ['@step-308'] }, async ({ otty, world }) => {
   world.reply(turn('ready for the week'), { say: 'Swim practice, and return the library books.' })
   const panel = await otty.openPanel()
   await connectApple(otty, panel)
@@ -91,7 +91,7 @@ test('Monday prep reads the calendar and reminders, and is offered nothing else'
   expect(offered).not.toContain('open_url')
 })
 
-test('three failures stop it, and Needs you says so', { tag: ['@step-1143'] }, async ({ otty, world }) => {
+test('three failures stop it, and Needs you says so', { tag: ['@step-309'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   await agree(otty, world, panel, 'Check the news every day', 'make_recipe', { title: 'News', brief: 'Today’s otter news', repeat: 'daily', time: '09:00', needs: ['web'] }, 'Start it')
   world.reply(turn('Today’s otter news'), { say: '' }, { say: '' }, { say: '' })
@@ -107,7 +107,7 @@ test('three failures stop it, and Needs you says so', { tag: ['@step-1143'] }, a
   await expect(panel.getByText('“News” didn’t work three times, so Otty stopped it.')).toBeVisible()
 })
 
-test('a goal: agreed on a card, shown in Plans, ticked, brought up once when it slips, then dropped', { tag: ['@step-1145', '@step-1146', '@step-1147'] }, async ({ otty, world }) => {
+test('a goal: agreed on a card, shown in Plans, ticked, brought up once when it slips, then dropped', { tag: ['@step-311', '@step-312', '@step-313'] }, async ({ otty, world }) => {
   const day = (n: number) => {
     const d = new Date(Date.now() + n * DAY)
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -131,7 +131,7 @@ test('a goal: agreed on a card, shown in Plans, ticked, brought up once when it 
   await expect(panel.getByRole('button', { name: /^Visa/ })).toHaveCount(0)
 })
 
-test('Pause everything holds a recipe until it’s undone', { tag: ['@step-1148'] }, async ({ otty, world }) => {
+test('Pause everything holds a recipe until it’s undone', { tag: ['@step-314'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   await agree(otty, world, panel, 'Check the news every day', 'make_recipe', { title: 'News', brief: 'Today’s otter news', repeat: 'daily', time: '09:00', needs: ['web'] }, 'Start it')
   world.reply(turn('Today’s otter news'), { say: 'Otters are well.' })
@@ -145,7 +145,7 @@ test('Pause everything holds a recipe until it’s undone', { tag: ['@step-1148'
   expect(world.turnRequests()).toHaveLength(before)
 })
 
-test('brief me before meetings: the card is on Home fifteen minutes before', { tag: ['@step-1149'] }, async ({ otty, world }) => {
+test('brief me before meetings: the card is on Home fifteen minutes before', { tag: ['@step-315'] }, async ({ otty, world }) => {
   world.reply(turn('next meeting'), { say: 'Stand-up.\nRoom 2.\nBring the notes.' })
   const panel = await otty.openPanel()
   await connectApple(otty, panel)

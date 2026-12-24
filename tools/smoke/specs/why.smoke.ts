@@ -42,7 +42,7 @@ const events = (panel: Page): Promise<string[]> =>
     return (await api.calendarRange(Date.now(), Date.now() + 7 * 86_400_000)).items.map((e) => e.title)
   })
 
-test('a row’s Why ends at what you asked, with the yes you gave', { tag: ['@step-1181'] }, async ({ otty, world }) => {
+test('a row’s Why ends at what you asked, with the yes you gave', { tag: ['@step-328'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   await plan(otty, world, panel, 'Put the ferry in my calendar', 'Ferry')
   await openLogbook(panel, 'What Otty changed')
@@ -54,7 +54,7 @@ test('a row’s Why ends at what you asked, with the yes you gave', { tag: ['@st
   await expect(panel.getByText('Added Ferry.')).toBeVisible()
 })
 
-test('a change let through by Always for this site says so', { tag: ['@step-1182'] }, async ({ otty, world }) => {
+test('a change let through by Always for this site says so', { tag: ['@step-329'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   const open = async (n: number) => {
     world.reply(turn(`Open kelp page ${n}`), { calls: [{ name: 'open_url', args: { url: `https://kelp.example.net/page-${n}` } }] }, { say: `Opened page ${n}.` })
@@ -71,7 +71,7 @@ test('a change let through by Always for this site says so', { tag: ['@step-1182
   await expect(details.getByRole('list', { name: 'Why' })).toContainText('You said always for kelp.example.net')
 })
 
-test('undoing one look-up stops it, from its own entry', { tag: ['@step-1183'] }, async ({ otty, world }) => {
+test('undoing one look-up stops it, from its own entry', { tag: ['@step-330'] }, async ({ otty, world }) => {
   world.reply(turn('Check the ferry times later'), { calls: [{ name: 'schedule_job', args: { title: 'Ferry times', brief: 'Find the ferry times.', at: `${ymd(2)}T09:00` } }] }, { say: 'I’ll look then.' })
   const panel = await otty.openPanel()
   await otty.ask(panel, 'Check the ferry times later')
@@ -84,7 +84,7 @@ test('undoing one look-up stops it, from its own entry', { tag: ['@step-1183'] }
   await expect(entry(panel, 'Will look into “Ferry times”')).toHaveCount(0)
 })
 
-test('Rewind this day lists what can’t be undone first, and undoes the rest', { tag: ['@step-1184'] }, async ({ otty, world }) => {
+test('Rewind this day lists what can’t be undone first, and undoes the rest', { tag: ['@step-331'] }, async ({ otty, world }) => {
   world.reply(turn('Copy the word kelp'), { calls: [{ name: 'copy_to_clipboard', args: { text: 'kelp' } }] }, { say: 'Copied it.' })
   const panel = await otty.openPanel()
   await otty.ask(panel, 'Copy the word kelp')
@@ -99,7 +99,7 @@ test('Rewind this day lists what can’t be undone first, and undoes the rest', 
   await expect.poll(() => events(panel)).toEqual([])
 })
 
-test('removing a memory removes what was built on it', { tag: ['@step-1185'] }, async ({ otty, world }) => {
+test('removing a memory removes what was built on it', { tag: ['@step-332'] }, async ({ otty, world }) => {
   world.reply(turn('Remember that my ferry pier is Uno'), { calls: [{ name: 'remember', args: { text: 'Ferry pier is Uno' } }] }, { say: 'Noted that.' })
   const panel = await otty.openPanel()
   await otty.ask(panel, 'Remember that my ferry pier is Uno')
@@ -117,7 +117,7 @@ test('removing a memory removes what was built on it', { tag: ['@step-1185'] }, 
   await expect.poll(() => events(panel)).toEqual([])
 })
 
-test('an event you changed since is left', { tag: ['@step-1186'] }, async ({ otty, world }) => {
+test('an event you changed since is left', { tag: ['@step-333'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   await plan(otty, world, panel, 'Put the ferry in my calendar', 'Ferry')
   await otty.control((c) => c.shiftClock(5_000))

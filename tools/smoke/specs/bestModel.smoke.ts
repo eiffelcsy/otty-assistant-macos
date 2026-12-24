@@ -27,7 +27,7 @@ function script(world: World): void {
   world.reply(BRIEF, { say: 'Report: the 7-day pass is 50,000 yen.' })
 }
 
-test('with a Best model, a look-up is asked of it and the chat stays put', { tag: ['@step-1021'] }, async ({ otty, world }) => {
+test('with a Best model, a look-up is asked of it and the chat stays put', { tag: ['@step-249'] }, async ({ otty, world }) => {
   const panel = await otty.openPanel()
   await otty.settings(panel, 'Connection')
   await panel.getByRole('button', { name: /Best model/ }).click()
@@ -49,7 +49,7 @@ test.describe('set back to Same as above', () => {
     seed: { ...ONBOARDED, apiKeys: { ...(ONBOARDED.apiKeys as object), openai: plain('sk-openai-smoke-0000') }, bestModel: { baseUrl: 'https://api.openai.com/v1', apiFormat: 'auto', model: 'gpt-5' } }
   })
 
-  test('every request goes to the usual one', { tag: ['@step-1022'] }, async ({ otty, world }) => {
+  test('every request goes to the usual one', { tag: ['@step-250'] }, async ({ otty, world }) => {
     const panel = await otty.openPanel()
     await otty.settings(panel, 'Connection')
     await panel.getByRole('button', { name: /Best model/ }).click()

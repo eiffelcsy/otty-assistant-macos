@@ -1,7 +1,7 @@
 // D-103: Otty swims out of the cove as another screen comes, and back to exactly where he was.
 import { expect, test } from '../fixtures'
 
-test('Otty swims out and back to his place, even when called back half way', { tag: ['@step-1032'] }, async ({ otty }) => {
+test('Otty swims out and back to his place, even when called back half way', { tag: ['@step-252'] }, async ({ otty }) => {
   const panel = await otty.openPanel()
   await panel.keyboard.press('Meta+1')
   const hero = panel.locator('.cove-otty:visible')
