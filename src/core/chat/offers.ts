@@ -77,8 +77,8 @@ export async function offerJob(
   const when = repeat && dueAt ? t('{repeat}, starting {when}', { repeat: capitalised(repeatWords(repeat, dueAt)), when: describeWhen(dueAt) }) : dueAt ? capitalised(describeWhen(dueAt)) : ''
   const often = repeat ? `${uiLocale() ? '' : ' '}${t('That’s about {n} looks a month, each with its own note, until you cancel it in the Logbook.', { n: runsPerMonth(repeat) })}` : ''
   const detail = dueAt
-    ? `${t('{when}, Otty will look this up on public web pages, using your AI key, and leave a note in the Logbook. It won’t send or change anything.', { when })}${often}${uiLocale() ? '' : ' '}${t('Otty has to be running then; if your Mac is asleep, it looks when it wakes.')}\n\n${brief}\n\n${t('Only this text goes with it.')}${costLine}`
-    : `${brief}\n\n${t('Otty will look this up on public web pages using your AI key, and only this text goes with it.')}${costLine}`
+    ? `${t('{when}, Otty will look this up on public web pages, using your key, and leave a note in the Logbook. It won’t send or change anything.', { when })}${often}${uiLocale() ? '' : ' '}${t('Otty has to be running then; if your Mac is asleep, it looks when it wakes.')}\n\n${brief}\n\n${t('Only this text goes with it.')}${costLine}`
+    : `${brief}\n\n${t('Otty will look this up on public web pages using your key, and only this text goes with it.')}${costLine}`
   const heading = repeat ? t('Check this regularly?') : dueAt ? t('Look into this later?') : t('Look into this in the background?')
   if (!(await confirm(jobCard(heading, title, detail, Boolean(dueAt), Boolean(hooks.overCap?.()))))) return { result: 'The user declined.', status: 'denied' }
   const seedUrls = urlsIn(brief).filter((url) => isKnownUrl(url, thread.history))
