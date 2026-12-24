@@ -426,7 +426,7 @@ export const chat = new ChatSession((e) => shell().chatEvent(e, chat.threadId), 
   onSpoken: (chatId, line) => shell().speak(chatId, line),
   onTeach: () => beginTeaching(),
   onUndone: (ref) => door.undone(ref)
-}, { ...liveDeps, saving: (works) => void (settings.setSaving(works) && shell().tellSettings()), grants: { has: settings.hasGrant, since: (tool, host) => settings.getStored().grants.find((g) => g.tool === tool && g.host === host)?.at, add: (tool, host) => setGrant(tool, host, true) } })
+}, { ...liveDeps, saving: (works) => { if (settings.setSaving(works)) shell().tellSettings() }, grants: { has: settings.hasGrant, since: (tool, host) => settings.getStored().grants.find((g) => g.tool === tool && g.host === host)?.at, add: (tool, host) => setGrant(tool, host, true) } })
 export const jobs = createRunner((news) => void activityChanged(news), overCap, async (job, report) => {
   const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
   if (delivered) speakWhenGood(job.sourceThread!, reportLine(job.title))
@@ -623,13 +623,13 @@ export const day = createDay({
   reminders: () => {
     if (!connected('apple')) return null
     return appleReminders().then((list) => {
-      record({ kind: 'connection', service: 'Apple Reminders', host: 'this Mac', local: true, what: `Read ${list.length} reminders for your day` })
+      record({ kind: 'connection', service: 'Apple Reminders', host: 'this Mac', local: true, what: t('Read {n} reminders for your day', { n: list.length }) })
       return list
     })
   },
   canvas: (from, to) =>
     connected('canvas')
-      ? canvasDeadlines(from, to, 'your day').then((list) => {
+      ? canvasDeadlines(from, to, t('your day')).then((list) => {
           if (!list) throw new Error('unreadable')
           return list
         })
@@ -690,7 +690,7 @@ export const nudge = createNudge({
     const id = randomUUID()
     eventStore().save({ id, title, start, end, allDay: false, madeBy: 'otty', created: now, updated: now })
     shell().tellLogbook()
-    shell().sayLine('It’s on your calendar')
+    shell().sayLine(t('It’s on your calendar'))
     return id
   }
 })
@@ -789,7 +789,7 @@ async function moveLinked(e: CalendarEvent, start: number, end: number) {
   if (now.guests) return t('Other people are in that event, so Otty won’t move it.')
   const moved = await moveEvent(id, rest.join(':'), now.etag, start, end, now.allDay)
   if (!moved) return t('It has been changed since, so Otty left it.')
-  record({ kind: 'connection', service: e.source, host: id === 'apple' ? 'this Mac' : e.source, local: id === 'apple', what: 'Moved an event' })
+  record({ kind: 'connection', service: e.source, host: id === 'apple' ? 'this Mac' : e.source, local: id === 'apple', what: t('Moved an event') })
   return { k: 'move' as const, c: id, ...moved, start: e.start, end: e.end, allDay: e.allDay }
 }
 
@@ -812,7 +812,7 @@ export const prepared = createPrepared({
 
 /** The connected calendars and Otty's own, noted in what left the Mac. */
 function readEvents(from: number, to: number, purpose: string) {
-  return readCalendars(from, to, (service, host, local, what) => record({ kind: 'connection', service, host, local, what: `${what} for ${purpose}` }))
+  return readCalendars(from, to, (service, host, local, what) => record({ kind: 'connection', service, host, local, what: t('{what} for {purpose}', { what, purpose: t(purpose) }) }))
 }
 
 /** "Lately" in Settings: the last five things brought up, and what became of each. */

@@ -346,6 +346,8 @@ export function installMac(appRoot: string): void {
     // an icon in the person's real Dock.
     app: overlay(electron.app, {
       getAppPath: () => appRoot,
+      // The Mac's languages, when a spec sets them for the launch.
+      getPreferredSystemLanguages: () => process.env['OTTY_SMOKE_LANGUAGES']?.split(',') ?? electron.app.getPreferredSystemLanguages(),
       // A real relaunch would start a second Otty outside the run. Recorded; the spec starts it again itself.
       relaunch: () => record('relaunch', []),
       dock: {

@@ -93,7 +93,7 @@ function notifyChanges(items: ActivityItem[]): void {
   for (const item of items) {
     if (item.kind !== 'job' || before.get(item.id) === item.state) continue
     const body =
-      item.state === 'done' ? `Ready: ${item.title}` : item.state === 'waiting' ? `${item.title} needs your OK to read a page.` : item.state === 'failed' ? `${item.title} couldn’t finish.` : null
+      item.state === 'done' ? t('Ready: {title}', { title: item.title }) : item.state === 'waiting' ? t('{title} needs your OK to read a page.', { title: item.title }) : item.state === 'failed' ? t('{title} couldn’t finish.', { title: item.title }) : null
     if (!body) continue
     const note = new Notification({ title: 'Otty', body, silent: false })
     // D-87: a question from a look-up started in a chat opens that chat at its card; anything else, the Logbook.

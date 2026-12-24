@@ -1,3 +1,4 @@
+import { t } from './i18n'
 // D-87, Spec 14 Part 5: a look-up's report as a doc. Markdown in a ```doc fence, its first `#` heading the title.
 // Pure, so main (Pebbles) and the window (the card, the viewer) read it the same way.
 
@@ -14,7 +15,7 @@ const PACE = 220
 
 export function docFacts(code: string): DocFacts {
   const heading = code.match(/^#\s+(.+)$/m)?.[1]
-  const title = (heading ?? '').replace(/[*_`[\]]/g, '').trim().slice(0, 80) || 'Report'
+  const title = (heading ?? '').replace(/[*_`[\]]/g, '').trim().slice(0, 80) || t('Report')
   const words = code.replace(/\]\([^)]*\)/g, ']').split(/\s+/).filter(Boolean).length
   const sources: string[] = []
   for (const m of code.matchAll(/\]\((https?:\/\/[^)\s]+)\)|<(https?:\/\/[^>\s]+)>/g)) {
@@ -33,6 +34,7 @@ export const docBody = (code: string): string => code.replace(/^#\s+.*\n?/m, '')
 
 /** "Doc · 6 sources · 4 min read". */
 export function docMeta(facts: DocFacts): string {
-  const sources = facts.sources.length ? ` · ${facts.sources.length} ${facts.sources.length === 1 ? 'source' : 'sources'}` : ''
-  return `Doc${sources} · ${facts.minutes} min read`
+  const n = facts.sources.length
+  const sources = n ? ` · ${n === 1 ? t('1 source') : t('{n} sources', { n })}` : ''
+  return `${t('Doc')}${sources} · ${t('{n} min read', { n: facts.minutes })}`
 }

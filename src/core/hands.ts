@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { execFile, spawn } from 'child_process'
 import type { ActResult } from './act/types'
 import type { Click } from './routines/steps'
@@ -216,9 +217,9 @@ export function readPressed(stdout: string, name: string): ActResult {
   } catch {
     // Said below.
   }
-  if (data.pressed === true) return { ok: true, message: `Otty pressed “${name}”.` }
-  if (data.why === 'changed') return { ok: false, message: 'That button changed since Otty pointed at it, so Otty didn’t press it. Have a look, then try Show me again.' }
-  return { ok: false, message: `Otty couldn’t press “${name}”. This one’s yours to press.` }
+  if (data.pressed === true) return { ok: true, message: t('Otty pressed “{name}”.', { name }) }
+  if (data.why === 'changed') return { ok: false, message: t('That button changed since Otty pointed at it, so Otty didn’t press it. Have a look, then try Show me again.') }
+  return { ok: false, message: t('Otty couldn’t press “{name}”. This one’s yours to press.', { name }) }
 }
 
 /** Presses the control `locate` found, and only that one: the helper finds it again and compares its app, words and kind. */

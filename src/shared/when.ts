@@ -1,16 +1,20 @@
+import { fill, t, uiLocale } from './i18n'
 // "Tomorrow at 9:00 AM": a time in the words people use, for cards and the Logbook.
 
 const DAY = 86_400_000
 const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0)
 
-export function describeWhen(at: number, now = Date.now(), locale?: string): string {
+/** In the app's language. Naming a locale (or `false`) keeps the words English, which is what the model reads. */
+export function describeWhen(at: number, now = Date.now(), named?: string | false): string {
+  const locale = named === undefined ? uiLocale() : named || undefined
+  const say = named === undefined ? t : fill
   const time = new Date(at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
   const days = Math.round((midnight(at) - midnight(now)) / DAY)
-  if (days === 0) return `today at ${time}`
-  if (days === 1) return `tomorrow at ${time}`
-  if (days === -1) return `yesterday at ${time}`
+  if (days === 0) return say('today at {time}', { time })
+  if (days === 1) return say('tomorrow at {time}', { time })
+  if (days === -1) return say('yesterday at {time}', { time })
   const day = new Date(at).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
-  return `${day} at ${time}`
+  return say('{day} at {time}', { day, time })
 }
 
 /** The most that can be scheduled ahead, and the least. Past a month, a "later" has probably been forgotten. */

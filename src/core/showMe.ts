@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import type { FoundTarget, StepApp, StepTarget } from '../shared/types'
 import { riskyLabel } from './act/risk'
 import type { HandsWindow, LocateResult } from './hands'
@@ -18,24 +19,24 @@ export const riskyTarget = (target: StepTarget, found: FoundTarget): boolean => 
 export function missingNote(target: StepTarget, why: Exclude<LocateResult, { found: FoundTarget }>['why']): string {
   switch (why) {
     case 'no-access':
-      return 'Show me needs Accessibility for Otty: System Settings › Privacy & Security › Accessibility.'
+      return t('Show me needs Accessibility for Otty: System Settings › Privacy & Security › Accessibility.')
     case 'no-app':
-      return `Open ${target.app ?? 'the app this step is in'}, then press Show me again.`
+      return t('Open {app}, then press Show me again.', { app: target.app ?? t('the app this step is in') })
     case 'not-found':
       return target.menu?.length
-        ? `I can’t spot “${target.label}” on your screen. It may be in the ${target.menu[0]} menu.`
-        : `I can’t spot “${target.label}” on your screen. It may be on another tab, or further down.`
+        ? t('I can’t spot “{label}” on your screen. It may be in the {menu} menu.', { label: target.label, menu: target.menu[0] })
+        : t('I can’t spot “{label}” on your screen. It may be on another tab, or further down.', { label: target.label })
     case 'twice':
-      return `“${target.label}” is on your screen in more than one place, so I can’t tell which one it is.`
+      return t('“{label}” is on your screen in more than one place, so I can’t tell which one it is.', { label: target.label })
     default:
-      return 'Otty couldn’t look for it just now. Try Show me again.'
+      return t('Otty couldn’t look for it just now. Try Show me again.')
   }
 }
 
 /** What Otty says beside the paw: the menu to open first, then the step itself (or the control's name). */
 export function pointWords(target: StepTarget, found: FoundTarget, say?: string): string {
   const menu = target.menu ?? []
-  if (found.how === 'menu' && found.level !== undefined && found.level < menu.length - 1) return `Open ${menu[found.level]}`
+  if (found.how === 'menu' && found.level !== undefined && found.level < menu.length - 1) return t('Open {app}', { app: menu[found.level] })
   return say?.trim() || target.label
 }
 

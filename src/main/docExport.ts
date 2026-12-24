@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { app, clipboard, ClipboardItem, dialog, type BrowserWindow } from 'electron'
 import { writeFile } from 'fs/promises'
 import { join } from 'path'
@@ -31,7 +32,7 @@ export async function save(parent: BrowserWindow | null, name: string, ext: stri
 }
 
 export async function exportDoc({ doc, body }: DocView, how: DocExportKind, extras: DocExtras, parent: BrowserWindow | null, saved: (path: string) => void): Promise<DrawingResult> {
-  const name = doc.title.replace(/[/\\:]/g, ' ').replace(/^\.+/, '').slice(0, 80).trim() || 'Document'
+  const name = doc.title.replace(/[/\\:]/g, ' ').replace(/^\.+/, '').slice(0, 80).trim() || t('Document')
   try {
     if (doc.kind === 'sheet' && how !== 'pdf') {
       const content = parseSheet(body)

@@ -8,7 +8,7 @@ export const hands: Record<string, string> = {
   'Drag over what you mean · {key} again for the whole screen · Esc': '拖曳框住你想問的地方 · 再按 {key} 截取整個畫面 · Esc',
   'Look at your {app} window to find “{label}”?': '看看你的 {app} 視窗，找出「{label}」嗎？',
   'Send one picture': '傳送一張圖片',
-  'One picture goes to {service}.': '一張圖片會傳給 {service}。',
+  'One picture of this window': '這個視窗的一張圖片',
   'this app': '這個程式',
   'A picture of your {app} window': '你的 {app} 視窗的圖片',
   'Otty couldn’t find it in the picture either.': 'Otty 在圖片裡也找不到。',
@@ -22,6 +22,6 @@ export const hands: Record<string, string> = {
   'From {host}': '來自 {host}',
   'Worked in {app}. You have {now}.': '在 {app} 上成功過。你用的是 {now}。',
   'Worked here before · {app}': '以前在這裡成功過 · {app}',
-  'Keep in your Pouch': '收進小袋子',
-  'Kept in your Pouch. Take it out': '已收進小袋子。取出'
+  'Keep in your Pouch': '收進小袋',
+  'Kept in your Pouch. Take it out': '已收進小袋。取出'
 }

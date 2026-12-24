@@ -29,10 +29,27 @@ const GLOSSARY: [say: string, never: RegExp][] = [
 
 /** The same in the Chinese lines. */
 const GLOSSARY_ZH: [say: string, never: RegExp][] = [
+  ['主頁 (Home)', /首頁/],
+  ['對話 (chat)', /聊天/],
+  ['設定 (Settings)', /設置/],
+  ['日誌 (Logbook)', /記事簿|活動紀錄/],
+  ['筆記簿 (Notebook)', /筆記本/],
+  ['筆記 (note)', /記憶/],
+  ['日曆 (Calendar)', /行事曆/],
+  ['小袋 (Pouch)', /小袋子|Pouch/],
+  ['查找 (look-up)', /查探|背景工作|佇列/],
   ['截圖', /螢幕快照|擷圖|擷取畫面/],
-  ['查找', /背景工作|佇列/],
-  ['筆記', /記憶/],
-  ['記事簿 (Logbook)', /活動紀錄/]
+  ['金鑰 (key)', /密鑰|密匙/],
+  ['還原 (undo)', /復原/],
+  ['暫時不要 (Not now)', /暫時不用/],
+  ['遲些 (Later)', /稍後/],
+  ['全部暫停', /暫停全部/],
+  ['反白 (highlight)', /圈選/],
+  ['小食 (snack)', /點心/],
+  ['拷貝 (copy)', /複製(?!一)/],
+  ['你, not 您', /您/],
+  ['書面語', /嘅|咗|喺|唔/],
+  ['螢幕, 網絡, 滑鼠, 連結, 預設, 搜尋, 儲存, 訊息', /屏幕|網路|鼠標|鏈接|默認|搜索|保存|信息/]
 ]
 
 /** Exact strings that may keep a banned word, and why. Ten at most. */

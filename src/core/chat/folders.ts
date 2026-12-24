@@ -96,6 +96,6 @@ export function recoverFiles(ledger: Ledger, changes: FileChanges): void {
     const batch = [...batches].find((b) => b.startsWith(`${row.answerId}.`) && !taken.has(b))
     if (!batch) continue
     taken.add(batch)
-    ledger.finish(row.id, { status: 'done', ref: batch, summary: 'Changed files in a folder, and stopped part way.', undoLabel: t('Put the files back') })
+    ledger.finish(row.id, { status: 'done', ref: batch, summary: t('Changed files in a folder, and stopped part way.'), undoLabel: t('Put the files back') })
   }
 }

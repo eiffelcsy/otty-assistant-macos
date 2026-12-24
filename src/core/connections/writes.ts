@@ -78,7 +78,7 @@ const calendarAdd: Tool = {
       ['title', 'start', 'end']
     )
   },
-  label: (args) => ({ icon: 'calendar-plus', label: `Adding “${text(args, 'title')}” to your calendar` }),
+  label: (args) => ({ icon: 'calendar-plus', label: t('Adding “{title}” to your calendar', { title: text(args, 'title') }) }),
   undo: 'link',
   async run(args, ctx) {
     const on = (Object.keys(CALENDARS) as CalendarId[]).filter(writable)
@@ -104,7 +104,7 @@ const calendarAdd: Tool = {
     if (!(await permit('calendar_add', ctx, card))) return declined
     const got = await attempt(id, CALENDARS[id].name, () => (id === 'apple' ? appleAdd(e) : id === 'google' ? googleAdd(authFor('google'), e) : microsoftAdd(authFor('microsoft'), e)))
     if ('words' in got) return fail(got.words)
-    note(ctx, CALENDARS[id].name, CALENDARS[id].host, id === 'apple', 'Added an event')
+    note(ctx, CALENDARS[id].name, CALENDARS[id].host, id === 'apple', t('Added an event'))
     return {
       result: `Added “${e.title}” to ${CALENDARS[id].name}, ${span(e.start, e.end, e.allDay)}.`,
       status: 'done',
@@ -127,7 +127,7 @@ const calendarMove: Tool = {
     calendars(setup).length
       ? fn('calendar_move', 'Move one of the user’s events to a new time, after they confirm on a card. Only an event with no other guests. Take its id from calendar_events.', { id: { type: 'string' }, start: TIME, end: TIME }, ['id', 'start', 'end'])
       : null,
-  label: () => ({ icon: 'calendar-clock', label: 'Moving an event' }),
+  label: () => ({ icon: 'calendar-clock', label: t('Moving an event') }),
   undo: 'link',
   async run(args, ctx) {
     const [, c, at] = text(args, 'id').match(/^(google|apple|microsoft):(.+)$/) ?? []
@@ -154,7 +154,7 @@ const calendarMove: Tool = {
     const moved = await attempt(id, CALENDARS[id].name, () => moveEvent(id, at, e.etag, when.start, when.end, when.allDay))
     if ('words' in moved) return fail(moved.words)
     if (!moved.value) return fail('It has been changed since, so Otty left it.')
-    note(ctx, CALENDARS[id].name, CALENDARS[id].host, id === 'apple', 'Moved an event')
+    note(ctx, CALENDARS[id].name, CALENDARS[id].host, id === 'apple', t('Moved an event'))
     return {
       result: `Moved “${e.title}” to ${span(when.start, when.end, when.allDay)}.`,
       status: 'done',
@@ -168,7 +168,7 @@ const reminderAdd: Tool = {
     setup.writes?.has('apple')
       ? fn('reminder_add', 'Add a reminder to a list in Apple Reminders, after the user confirms on a card.', { title: { type: 'string' }, due: { type: 'string', description: 'Optional, “YYYY-MM-DDTHH:MM”' }, list: { type: 'string', description: 'Optional list name' } }, ['title'])
       : null,
-  label: (args) => ({ icon: 'bell', label: `Adding the reminder “${text(args, 'title')}”` }),
+  label: (args) => ({ icon: 'bell', label: t('Adding the reminder “{title}”', { title: text(args, 'title') }) }),
   undo: 'link',
   async run(args, ctx) {
     if (!writable('apple')) return fail(NOT_ON)
@@ -189,7 +189,7 @@ const reminderAdd: Tool = {
     if (!(await permit('reminder_add', ctx, card))) return declined
     const got = await attempt('apple', 'Apple Reminders', () => appleRemind(title, due?.at, list))
     if ('words' in got) return fail(got.words)
-    note(ctx, 'Apple Reminders', 'this Mac', true, 'Added a reminder')
+    note(ctx, 'Apple Reminders', 'this Mac', true, t('Added a reminder'))
     return { result: `Added the reminder “${title}” to ${got.value.list || 'Reminders'}.`, status: 'done', undo: link({ k: 'reminder', id: got.value.id }, t('Remove the reminder “{title}”', { title })) }
   }
 }
@@ -197,7 +197,7 @@ const reminderAdd: Tool = {
 const reminderDone: Tool = {
   offer: (setup) =>
     setup.writes?.has('apple') ? fn('reminder_done', 'Tick off one of the user’s reminders, after they confirm on a card. Take its id from reminders_due.', { id: { type: 'string' } }, ['id']) : null,
-  label: () => ({ icon: 'list-check', label: 'Ticking off a reminder' }),
+  label: () => ({ icon: 'list-check', label: t('Ticking off a reminder') }),
   undo: 'link',
   async run(args, ctx) {
     if (!writable('apple')) return fail(NOT_ON)
@@ -225,7 +225,7 @@ const notionAddTool: Tool = {
           ['page_id']
         )
       : null,
-  label: () => ({ icon: 'brand-notion', label: 'Adding to Notion' }),
+  label: () => ({ icon: 'brand-notion', label: t('Adding to Notion') }),
   undo: 'link',
   async run(args, ctx) {
     if (!writable('notion')) return fail(NOT_ON)
@@ -251,7 +251,7 @@ const notionAddTool: Tool = {
     if (!(await permit('notion_add', ctx, card))) return declined
     const got = await attempt('notion', 'Notion', () => notionAdd(tokenOf(c), id, paragraphs, todos, newPage || undefined))
     if ('words' in got) return fail(got.words)
-    note(ctx, 'Notion', 'api.notion.com', false, newPage ? 'Added a page' : `Added ${got.value.blocks.length} blocks`)
+    note(ctx, 'Notion', 'api.notion.com', false, newPage ? t('Added a page') : t('Added {n} blocks', { n: got.value.blocks.length }))
     return {
       result: newPage ? `Added the page “${newPage}” under “${page}” in Notion.` : `Added to “${page}” in Notion.`,
       status: 'done',

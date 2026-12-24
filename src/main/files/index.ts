@@ -6,7 +6,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { promisify } from 'util'
 import { encodeImage } from '../capture'
-import { uiLanguage } from '../../shared/i18n'
+import { uiLanguage, t } from '../../shared/i18n'
 import type { ReadReply, ReadRequest } from '../../core/files/worker'
 
 // The open panel, pictures, and the process that reads documents. What's inside stays with the brain (`core/brain/files.ts`).
@@ -17,8 +17,8 @@ const run = promisify(execFile)
 
 export async function pickFiles(win: BrowserWindow | null): Promise<string[]> {
   const options: Electron.OpenDialogOptions = {
-    title: 'Attach files',
-    buttonLabel: 'Attach',
+    title: t('Attach files'),
+    buttonLabel: t('Attach'),
     // No filters: macOS turns each of ~70 extensions into a file type before the panel shows, which made the paperclip
     // feel slow. A file Otty can't read gets a friendly line on its chip (`readFile`) instead of being greyed out.
     properties: ['openFile', 'multiSelections']
@@ -79,7 +79,7 @@ export function readInWorker(path: string, name: string, kind: ReadRequest['kind
     const timer = setTimeout(() => {
       waiting.delete(reqId)
       worker?.kill() // a stuck read; the next file starts a fresh reader
-      resolve({ reqId, ok: false, message: 'This file is taking too long to read. Try a smaller one.' })
+      resolve({ reqId, ok: false, message: t('This file is taking too long to read. Try a smaller one.') })
     }, READ_TIMEOUT)
     waiting.set(reqId, (r) => {
       clearTimeout(timer)

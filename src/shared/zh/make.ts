@@ -35,7 +35,7 @@ export const make: Record<string, string> = {
   'Save as Word': '儲存為 Word',
   'Save as PDF': '儲存為 PDF',
   'Save as Markdown': '儲存為 Markdown',
-  Copy: '複製',
+  Copy: '拷貝',
   Versions: '版本',
   'Otty’s changes': 'Otty 的修改',
   'The document changed since this. Ask again?': '文件其後改過了，要再問一次嗎？',

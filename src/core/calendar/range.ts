@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { CalendarItem, CalendarRange } from '../../shared/types'
 import { readCalendars } from '../connections/tools'
 import { record } from '../sent'
@@ -28,7 +29,7 @@ async function connectedFor(from: number, to: number): Promise<Connected> {
   const hit = cache.get(key)
   if (hit && hit.expires > Date.now()) return hit
   try {
-    const r = await readCalendars(from, to, (service, host, local, what) => record({ kind: 'connection', service, host, local, what: `${what} for the calendar` }), { otty: false })
+    const r = await readCalendars(from, to, (service, host, local, what) => record({ kind: 'connection', service, host, local, what: t('{what} for {purpose}', { what, purpose: t('the calendar') }) }), { otty: false })
     const items = r.events.map((e): CalendarItem => ({
       id: `${e.source}:${e.start}:${e.title}`,
       title: e.title,
@@ -45,7 +46,7 @@ async function connectedFor(from: number, to: number): Promise<Connected> {
     return got
   } catch (err) {
     console.error('Could not read the connected calendars', err)
-    return { items: [], note: 'A connected calendar couldn’t be read.', expires: 0 }
+    return { items: [], note: t('A connected calendar couldn’t be read.'), expires: 0 }
   }
 }
 

@@ -9,7 +9,7 @@ export const engine: Record<string, string> = {
   'Waiting its turn': '正在等候',
   'Reading…': '正在查閱…',
   'Its parts': '分開查閱的部分',
-  'calendar': '行事曆',
+  'calendar': '日曆',
   'reminders': '提醒事項',
   '{title}, with your {things}': '{title}（連同你的{things}）',
   'Otty couldn’t read what this was allowed to do, so it didn’t start.': 'Otty 讀不到這項工作獲准做甚麼，所以沒有開始。'

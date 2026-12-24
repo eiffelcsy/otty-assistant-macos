@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { clipboard, shell } from 'electron'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
@@ -45,7 +46,7 @@ async function paste(text: string, mode: 'replace' | 'insert', app: StepApp): Pr
   const before = await snapshotClipboard()
   try {
     await script(['on run argv', ACTIVATE(app), 'delay 0.2', 'end run'], [who(app)])
-    if (await inPasswordField(app)) return { ok: false, message: 'That’s a password field, so Otty won’t paste there. Copy it instead.' }
+    if (await inPasswordField(app)) return { ok: false, message: t('That’s a password field, so Otty won’t paste there. Copy it instead.') }
     await clipboard.writeText(text)
     await run('osascript', [
       '-e',
@@ -60,7 +61,7 @@ async function paste(text: string, mode: 'replace' | 'insert', app: StepApp): Pr
     await sleep(PASTE_MS)
     return { ok: true }
   } catch {
-    return { ok: false, message: 'Otty couldn’t reach that app. Is it still open?' }
+    return { ok: false, message: t('Otty couldn’t reach that app. Is it still open?') }
   } finally {
     await restoreClipboard(before)
   }
@@ -90,16 +91,16 @@ async function clickMenu(path: string[], app: StepApp): Promise<ActResult> {
       return { ok: true }
     } catch (err) {
       // Timed out: the click may have worked and opened a dialog, so clicking again could do it twice.
-      if ((err as { killed?: boolean }).killed) return { ok: false, message: 'That app is taking a while. Check whether it worked before you try again.' }
+      if ((err as { killed?: boolean }).killed) return { ok: false, message: t('That app is taking a while. Check whether it worked before you try again.') }
       /* try the other spelling */
     }
   }
-  return { ok: false, manual: true, message: 'Otty couldn’t find that menu.' }
+  return { ok: false, manual: true, message: t('Otty couldn’t find that menu.') }
 }
 
 async function press(combo: string, app: StepApp): Promise<ActResult> {
   const shortcut = parseCombo(combo)
-  if (!shortcut) return { ok: false, manual: true, message: 'Otty can’t press that one for you.' }
+  if (!shortcut) return { ok: false, manual: true, message: t('Otty can’t press that one for you.') }
   // The modifiers come from a fixed list in keys.ts.
   const using = `using {${shortcut.modifiers.join(', ')}}`
   const key = typeof shortcut.key === 'number' ? `key code ${shortcut.key} ${using}` : `keystroke (item 2 of argv) ${using}`
@@ -107,20 +108,20 @@ async function press(combo: string, app: StepApp): Promise<ActResult> {
     await script(['on run argv', ACTIVATE(app), 'delay 0.2', `tell application "System Events" to ${key}`, 'end run'], [who(app), String(shortcut.key)])
     return { ok: true }
   } catch {
-    return { ok: false, message: 'Otty couldn’t reach that app. Is it still open?' }
+    return { ok: false, message: t('Otty couldn’t reach that app. Is it still open?') }
   }
 }
 
 async function open(raw: string): Promise<ActResult> {
   const target = openTarget(raw)
-  if (!target) return { ok: false, manual: true, message: 'Otty can’t open that.' }
+  if (!target) return { ok: false, manual: true, message: t('Otty can’t open that.') }
   if (target.kind === 'reveal') {
     shell.showItemInFolder(target.path)
     return { ok: true }
   }
   if (target.kind === 'app') {
     const failed = await shell.openPath(target.path)
-    return failed ? { ok: false, message: 'Otty couldn’t open that app.' } : { ok: true }
+    return failed ? { ok: false, message: t('Otty couldn’t open that app.') } : { ok: true }
   }
   await shell.openExternal(target.url)
   return { ok: true }
@@ -132,12 +133,12 @@ export async function act(action: StepAction, app: StepApp | null): Promise<ActR
     await clipboard.writeText(action.text)
     return { ok: true }
   }
-  if (process.platform !== 'darwin') return { ok: false, manual: true, message: 'This only works on a Mac.' }
+  if (process.platform !== 'darwin') return { ok: false, manual: true, message: t('This only works on a Mac.') }
   if (action.kind === 'open') return open(action.target)
   if (!app) {
-    if (action.kind !== 'paste') return { ok: false, manual: true, message: 'Otty doesn’t know which app you’re in, so this one’s for you.' }
+    if (action.kind !== 'paste') return { ok: false, manual: true, message: t('Otty doesn’t know which app you’re in, so this one’s for you.') }
     await clipboard.writeText(action.text)
-    return { ok: true, message: 'Copied. Paste it where you need it.' }
+    return { ok: true, message: t('Copied. Paste it where you need it.') }
   }
   if (action.kind === 'paste') return paste(action.text, action.mode ?? 'replace', app)
   if (action.kind === 'menu') return clickMenu(action.path, app)

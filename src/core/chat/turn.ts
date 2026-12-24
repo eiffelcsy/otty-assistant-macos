@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { randomUUID } from 'crypto'
 import type { AnswerLanguage, AppInfo, Capture, ChatMessage, HomeLanguage, MemoryNote, QuickAction, Twist, UsedMemory } from '../../shared/types'
 import { capturedText } from '../../shared/captures'
@@ -24,9 +25,9 @@ export const TWIST: Record<Twist, string> = {
 
 /** What Undo on a Noted line would do, said as an undo. */
 export const UNDO_NOTE: Record<MemoryNote['action'], (text: string) => string> = {
-  added: (text) => `Forget “${text}”`,
-  updated: (text) => `Undo the change to “${text}”`,
-  forgotten: (text) => `Remember “${text}” again`
+  added: (text) => t('Forget “{text}”', { text }),
+  updated: (text) => t('Undo the change to “{text}”', { text }),
+  forgotten: (text) => t('Remember “{text}” again', { text })
 }
 
 /** The words of a message as the model got it, pictures left out. */

@@ -1,7 +1,7 @@
 export const pictures: Record<string, string> = {
   'That service wouldn’t make this picture.': '這個服務不肯製作這張圖。',
   'That service didn’t accept the key. Check it in Settings › Connection.': '這個服務不接受該金鑰。請到「設定 › 連接」檢查。',
-  'That service is busy or out of credit. Try again in a bit.': '這個服務正忙，或餘額不足。請稍後再試。',
+  'That service is busy or out of credit. Try again in a bit.': '這個服務正忙，或餘額不足。請遲些再試。',
   'Otty couldn’t make that picture. Try again.': 'Otty 未能製作這張圖。請再試一次。',
   'Otty is using a model on this Mac, so nothing goes online.': 'Otty 正使用這部 Mac 上的模型，所以不會連線上網。',
   'That took too long. Try again.': '花的時間太長。請再試一次。',

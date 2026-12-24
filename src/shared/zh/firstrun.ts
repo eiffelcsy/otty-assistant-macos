@@ -28,7 +28,7 @@ export const firstrun: Record<string, string> = {
   'Connected.': '已連接。',
   'Use another service': '使用其他服務',
   'I have a model on this Mac': '我的 Mac 上有模型',
-  'Later': '稍後',
+  'Later': '遲些',
   'Privacy & Security › Accessibility': '私隱與保安 › 輔助使用',
   'Accessibility is on.': '輔助使用已開啟。',
   'Switch Otty on there, so it can read what you highlight.': '在那裏開啟 Otty，它才能讀取你反白的內容。',

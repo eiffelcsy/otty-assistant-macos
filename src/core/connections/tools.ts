@@ -1,4 +1,5 @@
 // D-54: the tools connections offer. Built-in ones are entries in TOOLS like any other; the user's own are made from their pinned copies (decision 7) and come after every static tool.
+import { t } from '../../shared/i18n'
 import { connectionCard } from '../cards'
 import { record } from '../sent'
 import { permit } from '../policy'
@@ -165,7 +166,7 @@ const CALENDAR_DEF = fn(
 
 const calendarEventsTool: Tool = {
   offer: () => CALENDAR_DEF,
-  label: () => ({ icon: 'calendar', label: 'Checking your calendar' }),
+  label: () => ({ icon: 'calendar', label: t('Checking your calendar') }),
   async run(args, ctx) {
     const range = dayRange(text(args, 'from'), text(args, 'to'), LIMITS.calendarDays)
     if (typeof range === 'string') return { result: range, status: 'error' }
@@ -193,7 +194,7 @@ const FREE_DEF = fn(
 
 const calendarFreeTool: Tool = {
   offer: () => FREE_DEF,
-  label: () => ({ icon: 'calendar-clock', label: 'Finding free time' }),
+  label: () => ({ icon: 'calendar-clock', label: t('Finding free time') }),
   async run(args, ctx) {
     const range = dayRange(text(args, 'from'), text(args, 'to'), LIMITS.calendarDays)
     if (typeof range === 'string') return { result: range, status: 'error' }
@@ -213,13 +214,13 @@ const remindersDueTool: Tool = {
     connections.has('apple')
       ? fn('reminders_due', 'Read the user’s open reminders from Apple Reminders, soonest due first.', {})
       : null,
-  label: () => ({ icon: 'list-check', label: 'Checking your reminders' }),
+  label: () => ({ icon: 'list-check', label: t('Checking your reminders') }),
   async run(_args, ctx) {
     if (!reads(ctx, 'apple')) return { result: 'Apple Reminders isn’t connected.', status: 'error' }
     const got = await attempt('apple', 'Apple Calendar and Reminders', appleReminders)
     if ('words' in got) return { result: got.words, status: 'error' }
     const list = got.value.slice(0, LIMITS.reminders)
-    note(ctx, 'Apple Reminders', 'this Mac', true, `Read ${list.length} reminders`)
+    note(ctx, 'Apple Reminders', 'this Mac', true, t('Read {n} reminders', { n: list.length }))
     if (!list.length) return { result: 'No open reminders.', status: 'done' }
     return {
       result: list.map((r) => `- ${r.title}${r.due ? ` · due ${fmtDay(r.due)} ${fmtTime(r.due)}` : ''} (${r.list})${r.id && savedConnection('apple')?.writes ? ` [id ${r.id}]` : ''}`).join('\n'),
@@ -247,18 +248,18 @@ export const connected = (id: 'apple' | 'canvas'): boolean => Boolean(usable(id)
 const HAND_IN = new Set(['assignment', 'sub_assignment', 'quiz', 'discussion_topic'])
 
 /** D-97: what's due and not handed in, for the deadline nudge. Null when Canvas isn't connected or can't be read. */
-export async function canvasDeadlines(from: number, to: number, purpose = 'the deadline nudge'): Promise<{ id: string; title: string; course: string; due: number }[] | null> {
+export async function canvasDeadlines(from: number, to: number, purpose = t('the deadline nudge')): Promise<{ id: string; title: string; course: string; due: number }[] | null> {
   const c = usable('canvas')
   if (!c || !online()) return null
   const got = await attempt('canvas', 'Canvas', () => canvasDue(c.url!, tokenOf(c), from, to))
   if ('words' in got) return null
-  record({ kind: 'connection', service: 'Canvas', host: hostOf(c.url!), local: false, what: `Read ${got.value.length} items for ${purpose}` })
+  record({ kind: 'connection', service: 'Canvas', host: hostOf(c.url!), local: false, what: t('Read {n} items for {purpose}', { n: got.value.length, purpose }) })
   return got.value.flatMap((i) => (i.due && !i.done && HAND_IN.has(i.kind) ? [{ id: i.url ?? `${i.course} ${i.title}`, title: i.title, course: i.course, due: i.due }] : []))
 }
 
 const canvasDueTool: Tool = {
   offer: ({ connections, web }) => (connections.has('canvas') && web !== 'off' ? CANVAS_DUE_DEF : null),
-  label: () => ({ icon: 'brand-canvas', label: 'Checking Canvas' }),
+  label: () => ({ icon: 'brand-canvas', label: t('Checking Canvas') }),
   async run(args, ctx) {
     const range = dayRange(text(args, 'from'), text(args, 'to'), LIMITS.canvasDays)
     if (typeof range === 'string') return { result: range, status: 'error' }
@@ -267,7 +268,7 @@ const canvasDueTool: Tool = {
     const got = await attempt('canvas', 'Canvas', () => canvasDue(c.url!, tokenOf(c), range.from, range.to))
     if ('words' in got) return { result: got.words, status: 'error' }
     const items = got.value.slice(0, LIMITS.canvasItems)
-    note(ctx, 'Canvas', hostOf(c.url!), false, `Read ${items.length} items`)
+    note(ctx, 'Canvas', hostOf(c.url!), false, t('Read {n} items', { n: items.length }))
     if (!items.length) return { result: 'Nothing due in that time.', status: 'done' }
     return {
       result: items.map((i) => `- ${i.due ? `${fmtDay(i.due)} ${fmtTime(i.due)}` : 'No date'} · ${i.title} (${i.course}, ${i.kind})`).join('\n'),
@@ -278,14 +279,14 @@ const canvasDueTool: Tool = {
 
 const canvasAnnouncementsTool: Tool = {
   offer: ({ connections, web }) => (connections.has('canvas') && web !== 'off' ? CANVAS_ANN_DEF : null),
-  label: () => ({ icon: 'brand-canvas', label: 'Reading Canvas announcements' }),
+  label: () => ({ icon: 'brand-canvas', label: t('Reading Canvas announcements') }),
   async run(_args, ctx) {
     const c = reads(ctx, 'canvas')
     if (!c) return { result: 'Canvas isn’t connected.', status: 'error' }
     const got = await attempt('canvas', 'Canvas', () => canvasAnnouncements(c.url!, tokenOf(c)))
     if ('words' in got) return { result: got.words, status: 'error' }
     const list = got.value.slice(0, LIMITS.announcements)
-    note(ctx, 'Canvas', hostOf(c.url!), false, `Read ${list.length} announcements`)
+    note(ctx, 'Canvas', hostOf(c.url!), false, t('Read {n} announcements', { n: list.length }))
     if (!list.length) return { result: 'No announcements.', status: 'done' }
     return {
       result: list.map((a) => `## ${a.title} (${a.course}, ${fmtDay(a.posted)})\n${a.message}`).join('\n\n'),
@@ -301,7 +302,7 @@ const notionSearchTool: Tool = {
           query: { type: 'string', description: 'A few words to find pages by' }
         }, ['query'])
       : null,
-  label: (args) => ({ icon: 'brand-notion', label: `Searching Notion for “${text(args, 'query')}”` }),
+  label: (args) => ({ icon: 'brand-notion', label: t('Searching Notion for “{what}”', { what: text(args, 'query') }) }),
   async run(args, ctx) {
     const c = usable('notion')
     if (!c) return { result: 'Notion isn’t connected.', status: 'error' }
@@ -309,7 +310,7 @@ const notionSearchTool: Tool = {
     if (!(await permit('notion_search', ctx, () => connectionCard('Notion', 'Search', query, true)))) return declined
     const got = await attempt('notion', 'Notion', () => notionSearch(tokenOf(c), query))
     if ('words' in got) return { result: got.words, status: 'error' }
-    note(ctx, 'Notion', 'api.notion.com', false, `Searched, ${got.value.length} pages`)
+    note(ctx, 'Notion', 'api.notion.com', false, t('Searched, {n} pages', { n: got.value.length }))
     list(got.value.map((h) => `notion:${h.id}`))
     if (!got.value.length) return { result: 'No pages found. Notion only shows Otty the pages shared with it.', status: 'done' }
     return {
@@ -326,7 +327,7 @@ const notionPageTool: Tool = {
           id: { type: 'string', description: 'The page id from notion_search' }
         }, ['id'])
       : null,
-  label: () => ({ icon: 'brand-notion', label: 'Reading a Notion page' }),
+  label: () => ({ icon: 'brand-notion', label: t('Reading a Notion page') }),
   async run(args, ctx) {
     const c = usable('notion')
     if (!c) return { result: 'Notion isn’t connected.', status: 'error' }
@@ -334,7 +335,7 @@ const notionPageTool: Tool = {
     if (!wasListed(`notion:${id}`) && !(await permit('notion_page', ctx, () => connectionCard('Notion', 'Open a page', id, true)))) return declined
     const got = await attempt('notion', 'Notion', () => notionPage(tokenOf(c), id))
     if ('words' in got) return { result: got.words, status: 'error' }
-    note(ctx, 'Notion', 'api.notion.com', false, `Read “${got.value.title.slice(0, 60)}”`)
+    note(ctx, 'Notion', 'api.notion.com', false, t('Read “{title}”', { title: got.value.title.slice(0, 60) }))
     return { result: `# ${got.value.title}\n\n${got.value.text}`, status: 'done' }
   }
 }
@@ -395,11 +396,11 @@ export function ownTool(name: string): Tool | undefined {
   const { conn, tool } = own
   return {
     offer: () => null,
-    label: () => ({ icon: 'puzzle-alt', label: `Using ${conn.label}: ${tool.title}` }),
+    label: () => ({ icon: 'puzzle-alt', label: t('Using {name}: {title}', { name: conn.label, title: tool.title }) }),
     async run(args, ctx) {
       if (webOff()) return { result: 'Connections are off with this model.', status: 'error' }
       if (!(await permit(name, ctx, () => connectionCard(conn.label, tool.title, JSON.stringify(args), tool.readOnly)))) return declined
-      note(ctx, conn.label, hostOf(conn.url!), false, `Used ${tool.title}`)
+      note(ctx, conn.label, hostOf(conn.url!), false, t('Used {title}', { title: tool.title }))
       try {
         const r = await callTool(conn, tool.name, args)
         return { result: r.text || '(No result.)', status: r.isError ? 'error' : 'done' } satisfies ToolOutcome

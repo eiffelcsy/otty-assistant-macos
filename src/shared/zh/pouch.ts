@@ -18,5 +18,5 @@ export const pouch: Record<string, string> = {
   'All kinds': '全部種類',
   'Nothing of this kind is in your Pouch.': '你的小袋裡沒有這類東西。',
   'Otty can’t look things up while it stays on this Mac.': 'Otty 只留在這部 Mac 上時，沒法上網查找。',
-  'Otty has plenty to look up already. Try again in a while.': 'Otty 手上要查的事已經很多，請稍後再試。'
+  'Otty has plenty to look up already. Try again in a while.': 'Otty 手上要查的事已經很多，請遲些再試。'
 }

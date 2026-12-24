@@ -150,7 +150,7 @@ function Detail({ card, confirmId }: { card: Card; confirmId: string }) {
         <>
           <div className="ask__host">{card.item}</div>
           {card.query && <Query text={card.query} />}
-          {card.service && <div className="ask__meta">{card.service}</div>}
+          {card.service && <div className="ask__meta">{card.query ? card.service : t('Goes to {service}', { service: card.service })}</div>}
         </>
       )
     case 'event':
@@ -343,7 +343,7 @@ export function ReceiptLine({ answerId, at, receipt, fresh = false }: { answerId
     <div className={`receipt${receipt.allowed ? '' : ' receipt--skipped'}${fresh ? ' receipt--fresh' : ''}`}>
       <Icon name={receipt.allowed ? 'check' : 'minus-small'} />
       <span className="receipt__text">
-        {receipt.verb} <b>{receipt.what}</b>
+        {t(receipt.verb)} <b>{receipt.what}</b>
         {receipt.why && ` (${receipt.why})`}
         {receipt.undone && ` · ${t('Undone')}`}
         {receipt.undo && !receipt.undone && (

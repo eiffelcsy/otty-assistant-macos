@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { Capture, ChatMessage, HomeLanguage, RewindPlan, Twist } from '../../shared/types'
 import type { Ledger } from '../ledger'
 import type { SessionDeps, SessionHooks } from '../llm'
@@ -34,7 +35,7 @@ export async function planOf(chatId: string, answers: Answer[], ledger: Ledger |
   const lasting: string[] = []
   for (const a of answers) {
     for (const n of a.memories ?? []) if (!n.undone) undo.push({ id: `memory:${a.id}:${n.memoryId}`, label: UNDO_NOTE[n.action](n.text) })
-    for (const j of a.jobs ?? []) if (await live(j.id)) undo.push({ id: `job:${j.id}`, label: `Stop looking into “${j.title}”` })
+    for (const j of a.jobs ?? []) if (await live(j.id)) undo.push({ id: `job:${j.id}`, label: t('Stop looking into “{title}”', { title: j.title }) })
     lasting.push(...(a.lasting ?? []))
     if (a.steps?.steps.some((st) => st.done && st.action)) lasting.push('Steps you ran from the card stay done.')
   }

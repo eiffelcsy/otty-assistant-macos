@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { unavailable } from './chat'
 import { text, type Tool } from './types'
 
@@ -15,7 +16,7 @@ export const useRoutineTool: Tool = {
           }
         }
       : null,
-  label: () => ({ icon: 'list-check', label: 'Steps', show: 'never' }),
+  label: () => ({ icon: 'list-check', label: t('Steps'), show: 'never' }),
   run: (args, ctx) => (ctx.routines ? ctx.routines.use(text(args, 'name')) : unavailable('Routines aren’t available here.'))
 }
 
@@ -28,6 +29,6 @@ export const watchMeTool: Tool = {
       parameters: { type: 'object', properties: {} }
     }
   }),
-  label: () => ({ icon: 'eye', label: 'Watching', show: 'never' }),
+  label: () => ({ icon: 'eye', label: t('Watching'), show: 'never' }),
   run: (_args, ctx) => (ctx.routines ? ctx.routines.watch() : unavailable('Otty can’t watch here.'))
 }

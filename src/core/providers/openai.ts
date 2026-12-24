@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { FriendlyError, friendlyConnection, friendlyStatus, NoToolsError } from './errors'
 import type { Profile } from './profiles'
 import type { ChatRequest, Provider, ProviderEvent, StopReason, ToolCall, Usage } from './types'
@@ -17,7 +18,7 @@ export interface OpenAiConfig {
 }
 
 function httpError(status: number, body: string, profile: Profile): FriendlyError {
-  if (status === 400 && /does not support tools|tools? (is|are) not supported/i.test(body)) return new NoToolsError('This model can’t use tools.')
+  if (status === 400 && /does not support tools|tools? (is|are) not supported/i.test(body)) return new NoToolsError(t('This model can’t use tools.'))
   return friendlyStatus(status, body, profile)
 }
 
