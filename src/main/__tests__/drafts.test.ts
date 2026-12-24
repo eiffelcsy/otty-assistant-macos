@@ -92,3 +92,26 @@ describe('how an answer ends (D-62)', () => {
     expect(events.filter((e) => e.type === 'error').at(-1)).toMatchObject({ kind: 'too-long' })
   })
 })
+
+describe('a save that fails', () => {
+  it('is said, never breaks the answer, and the next save brings the whole chat', async () => {
+    let full = true
+    const wrote: unknown[] = []
+    const said: boolean[] = []
+    const write = async (_t: Thread, from: unknown) => {
+      if (full) throw new Error('database or disk is full')
+      wrote.push(from)
+    }
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const session = new ChatSession(() => {}, {}, { ...liveDeps, ledger: () => null, pruneChats: async () => 0, chats: () => ({ write }) as never, saving: (works) => void said.push(works) })
+    await session.send('First', [], null)
+    await vi.waitFor(() => expect(said.at(-1)).toBe(false))
+    full = false
+    await session.send('Second', [], null)
+    await vi.waitFor(() => expect(said.at(-1)).toBe(true))
+    await vi.waitFor(() => expect(wrote.length).toBeGreaterThan(1))
+    expect(wrote[0]).toEqual({ messages: 0, history: 0 })
+    expect(wrote.slice(1).every((from) => (from as { history: number }).history > 0)).toBe(true)
+    quiet.mockRestore()
+  })
+})

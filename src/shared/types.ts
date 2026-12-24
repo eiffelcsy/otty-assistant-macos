@@ -342,6 +342,8 @@ export interface PublicSettings {
   takenHotkeys: string[]
   /** True when `otty.db` couldn't be opened, so nothing new is kept after a quit. */
   databaseFailed: boolean | 'locked'
+  /** True while a chat couldn't be saved, such as on a full disk. */
+  notSaving: boolean
   /** D-101: `otty.db` is encrypted with a key in the Keychain. */
   dataLocked: boolean
   onboarded: boolean
@@ -446,7 +448,7 @@ export interface SentItem {
   group?: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'canOpenAtLogin' | 'keychain' | 'picturesReady'>> {
+export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'notSaving' | 'dataLocked' | 'canOpenAtLogin' | 'keychain' | 'picturesReady'>> {
   /** A key for the Best model's service, saved with it. */
   bestApiKey?: string
   /** Plaintext key from the settings form; main encrypts it. Empty string clears it. */

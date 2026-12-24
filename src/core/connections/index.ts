@@ -49,7 +49,8 @@ function signIn(kind: ConnectionKind, writes: boolean): Promise<Secret> {
 /** Whether this build has the service's app id. */
 const built = (kind: ConnectionKind): boolean =>
   kind === 'google' || kind === 'gmail' ? Boolean(googleClient()) : kind === 'microsoft' ? Boolean(microsoftClient()) : kind === 'slack' ? Boolean(slackClient()) : true
-const OFF_WORDS = 'Off while Otty uses a model on this Mac.'
+import { connectionWords } from './words'
+const offWords = () => t('Off while Otty uses a model on this Mac.')
 
 /** What a window sees of one connection. Never a token. */
 export function viewOf(c: SavedConnection): ConnectionView {
@@ -65,17 +66,17 @@ export function viewOf(c: SavedConnection): ConnectionView {
   const hosts: Partial<Record<ConnectionKind, string>> = { google: 'www.googleapis.com', gmail: 'gmail.googleapis.com', microsoft: 'graph.microsoft.com', slack: 'slack.com', notion: 'api.notion.com' }
   const host = hosts[c.kind] ?? (c.url ? new URL(c.url).host : '')
   const reads: Record<ConnectionKind, string> = {
-    apple: 'Reads your calendars and reminders on this Mac',
-    google: 'Reads your Google calendars',
+    apple: t('Reads your calendars and reminders on this Mac'),
+    google: t('Reads your Google calendars'),
     gmail: t('Reads your mail and writes drafts. It never sends.'),
     applemail: t('Reads Mail’s inboxes on this Mac and writes drafts. It never sends.'),
     microsoft: t('Reads your Outlook calendar and mail. It never sends.'),
     slack: t('Reads and searches your Slack messages'),
-    canvas: `Reads what’s due and announcements at ${host}`,
-    notion: 'Reads pages you’ve shared with Otty',
-    mcp: `${tools.filter((t) => t.on).length} of ${tools.length} tools on · ${host}`
+    canvas: t('Reads what’s due and announcements at {host}', { host }),
+    notion: t('Reads pages you’ve shared with Otty'),
+    mcp: t('{n} of {total} tools on · {host}', { n: tools.filter((x) => x.on).length, total: tools.length, host })
   }
-  const privacy = (c.kind === 'apple' || c.kind === 'applemail') && webOff() ? 'Stays on this Mac.' : `What Otty reads goes to ${providerLabel()} with your question, and shows in What left your Mac.`
+  const privacy = (c.kind === 'apple' || c.kind === 'applemail') && webOff() ? t('Stays on this Mac.') : t('What Otty reads goes to {service} with your question, and shows in What left your Mac.', { service: providerLabel() })
   const toolViews: ConnectionToolView[] = c.kind === 'mcp'
     ? tools.map((t) => ({ name: t.name, title: t.title, description: t.description, on: t.on, readOnly: t.readOnly, changed: Boolean(t.changed) }))
     : []
@@ -88,8 +89,8 @@ export function connectionsState(): ConnectionsState {
   const offers: ConnectionOffer[] = (['apple', 'google', 'gmail', 'applemail', 'microsoft', 'slack', 'canvas', 'notion'] as const)
     .filter((kind) => !have.has(kind))
     .map((kind) => {
-      if (!built(kind)) return { kind, available: false, why: 'Not set up in this build.' }
-      if (ONLINE.includes(kind) && webOff()) return { kind, available: false, why: OFF_WORDS }
+      if (!built(kind)) return { kind, available: false, why: t('Not set up in this build.') }
+      if (ONLINE.includes(kind) && webOff()) return { kind, available: false, why: offWords() }
       return { kind, available: true }
     })
   return { connected: saved.map(viewOf), offers, online: !webOff() }
@@ -109,22 +110,22 @@ async function guarded(fn: () => Promise<ConnectResult>): Promise<ConnectResult>
   try {
     return await fn()
   } catch (err) {
-    if (err instanceof ConnectionError) return { ok: false, message: err.message }
+    if (err instanceof ConnectionError) return { ok: false, message: connectionWords(err.message) }
     console.warn('Connecting failed', (err as Error).name)
-    return { ok: false, message: 'Something went wrong connecting. Try again.' }
+    return { ok: false, message: t('Something went wrong connecting. Try again.') }
   } finally {
     end()
   }
 }
 
 async function connectNow(req: ConnectRequest): Promise<ConnectResult> {
-  if (ONLINE.includes(req.kind) && webOff()) return { ok: false, message: OFF_WORDS }
+  if (ONLINE.includes(req.kind) && webOff()) return { ok: false, message: offWords() }
   const added = Date.now()
   switch (req.kind) {
     case 'apple': {
       if (!(await appleAccess())) throw new ConnectionError('Otty isn’t allowed to read your calendars. Turn it on in System Settings › Privacy & Security › Calendars.', 'denied')
       putConnection({ id: 'apple', kind: 'apple', label: KIND_LABEL.apple, auth: 'none', added })
-      return done('apple', 'Connected. Ask “what’s on tomorrow?” to try it.')
+      return done('apple', t('Connected. Ask “what’s on tomorrow?” to try it.'))
     }
     case 'google':
     case 'gmail':
@@ -133,7 +134,7 @@ async function connectNow(req: ConnectRequest): Promise<ConnectResult> {
       const secret = await signIn(req.kind, false)
       putConnection({ id: req.kind, kind: req.kind, label: KIND_LABEL[req.kind], auth: 'oauth', secret: lockSecret(secret), added })
       const tries = {
-        google: 'Connected. Ask “what’s on tomorrow?” to try it.',
+        google: t('Connected. Ask “what’s on tomorrow?” to try it.'),
         gmail: t('Connected. Ask “any new mail today?” to try it.'),
         microsoft: t('Connected. Ask “any new mail today?” to try it.'),
         slack: t('Connected. Ask “what did I miss in Slack?” to try it.')
@@ -150,13 +151,13 @@ async function connectNow(req: ConnectRequest): Promise<ConnectResult> {
       const token = req.token.trim()
       const name = await checkCanvas(origin, token)
       putConnection({ id: 'canvas', kind: 'canvas', label: 'Canvas', url: origin, auth: 'token', secret: lockSecret({ token }), added })
-      return done('canvas', `Connected as ${name}. Ask “what’s due this week?” to try it.`)
+      return done('canvas', t('Connected as {name}. Ask “what’s due this week?” to try it.', { name }))
     }
     case 'notion': {
       const token = req.token.trim()
       const name = await checkNotion(token)
       putConnection({ id: 'notion', kind: 'notion', label: 'Notion', auth: 'token', secret: lockSecret({ token }), added })
-      return done('notion', `Connected to ${name}. Ask about a page you’ve shared with Otty.`)
+      return done('notion', t('Connected to {name}. Ask about a page you’ve shared with Otty.', { name }))
     }
     case 'mcp': {
       const url = checkAddress(req.url).href
@@ -179,7 +180,7 @@ async function connectNow(req: ConnectRequest): Promise<ConnectResult> {
         forgetClient(id)
         throw err
       }
-      return done(id, 'Added. Turn on the tools you want Otty to use.')
+      return done(id, t('Added. Turn on the tools you want Otty to use.'))
     }
   }
 }
@@ -196,7 +197,7 @@ export function cancelConnect(): void {
 /** Turns one of the user's own tools on or off. Turning on pins the copy the server listed now (decision 7). */
 export async function setTool(id: string, tool: string, on: boolean): Promise<ConnectResult> {
   const c = savedConnection(id)
-  if (!c || c.kind !== 'mcp') return { ok: false, message: 'That connection is gone.' }
+  if (!c || c.kind !== 'mcp') return { ok: false, message: t('That connection is gone.') }
   const tools = (c.tools ?? []).map((t) => (t.name === tool ? turnOn(t, on) : t))
   putConnection({ ...c, tools })
   return { ok: true, message: '', view: viewOf(savedConnection(id)!) }
@@ -204,7 +205,7 @@ export async function setTool(id: string, tool: string, on: boolean): Promise<Co
 
 async function recheckNow(id: string): Promise<ConnectResult> {
   const c = savedConnection(id)
-  if (!c || c.kind !== 'mcp') throw new ConnectionError('That connection is gone.', 'bad')
+  if (!c || c.kind !== 'mcp') throw new ConnectionError(t('That connection is gone.'), 'bad')
   let listed: ListedTool[]
   try {
     listed = await listTools(c)
@@ -216,7 +217,7 @@ async function recheckNow(id: string): Promise<ConnectResult> {
   const tools = reconcile(old, listed)
   putConnection({ ...unexpired(c), tools })
   const n = tools.filter((t) => t.changed && !old.find((o) => o.name === t.name)?.changed).length
-  const message = n ? `${n} ${n === 1 ? 'tool' : 'tools'} changed since you turned them on, so they’re off until you check them.` : 'Up to date.'
+  const message = n ? n === 1 ? t('1 tool changed since you turned them on, so they’re off until you check them.') : t('{n} tools changed since you turned them on, so they’re off until you check them.', { n }) : t('Up to date.')
   return { ok: true, message, view: viewOf(savedConnection(id)!) }
 }
 
@@ -229,14 +230,14 @@ async function signInAgainNow(id: string): Promise<ConnectResult> {
   if (c && (c.kind === 'google' || c.kind === 'gmail' || c.kind === 'microsoft' || c.kind === 'slack')) {
     const secret = await signIn(c.kind, Boolean(c.writes))
     putConnection({ ...unexpired(c), secret: lockSecret(secret) })
-    return { ok: true, message: 'Signed in again.', view: viewOf(savedConnection(id)!) }
+    return { ok: true, message: t('Signed in again.'), view: viewOf(savedConnection(id)!) }
   }
   if (c?.kind === 'mcp' && c.auth === 'oauth') {
     await signInMcp(c, begin())
     markExpired(id, false)
     return recheckNow(id)
   }
-  return { ok: false, message: 'Disconnect it, then connect it again with a new key.' }
+  return { ok: false, message: t('Disconnect it, then connect it again with a new key.') }
 }
 
 /** "Let Otty add things". Google and Microsoft only give the permission in a new sign-in, asked for only now. */
@@ -246,7 +247,7 @@ export function setWrites(id: string, on: boolean): Promise<ConnectResult> {
     if (!c || !SWITCHED.has(c.kind)) return { ok: false, message: t('That connection is gone.') }
     const scope = WRITE_SCOPE[c.kind]
     if (on && scope) {
-      if (webOff()) return { ok: false, message: OFF_WORDS }
+      if (webOff()) return { ok: false, message: offWords() }
       const secret = await signIn(c.kind, true)
       if (!secret.scope?.includes(scope)) return { ok: false, message: t('The permission to add things wasn’t given, so Otty can still only read.') }
       putConnection({ ...unexpired(c), secret: lockSecret(secret), writes: true })

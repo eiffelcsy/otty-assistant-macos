@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { randomUUID } from 'crypto'
 import type { StoredEvent } from './calendar/store'
 import { alarm, createScheduler, type Scheduler } from './runs/scheduler'
@@ -62,7 +63,7 @@ export class Beside {
       const words = index === null ? undefined : BESIDE_ANSWERS[index]
       if (!words) return
       const now = Date.now()
-      this.deps.save({ id: randomUUID(), title: `Worked beside Otty: ${words.toLowerCase()}`, start: s.start, end: s.end, allDay: false, madeBy: 'otty', created: now, updated: now })
+      this.deps.save({ id: randomUUID(), title: t('Worked beside Otty: {how}', { how: t(words).toLowerCase() }), start: s.start, end: s.end, allDay: false, madeBy: 'otty', created: now, updated: now })
     })
   }
 }

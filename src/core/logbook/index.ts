@@ -1,4 +1,5 @@
 import { t } from '../../shared/i18n'
+import { errorWords } from './errorWords'
 import type { LogDay, LogDetails, LogEntry, LogNow, LogPage, LogView, SentItem } from '../../shared/types'
 import { findRanges, parseQuery } from '../../shared/match'
 import { describeWhen } from '../../shared/when'
@@ -72,7 +73,7 @@ const changeState = (r: ActionRow, s: LogSources) => (expired(r, s) ? t('Too old
 
 function changeEntry(r: ActionRow, s: LogSources): LogEntry {
   const chat = r.chatId ? s.chats.get(r.chatId) : undefined
-  const second = [changeState(r, s), chat].filter(Boolean).join(' · ') || 'Done'
+  const second = [changeState(r, s), chat].filter(Boolean).join(' · ') || t('Done')
   const time = w.shortClock(r.at)
   return {
     id: `act:${r.id}`,
@@ -82,24 +83,24 @@ function changeEntry(r: ActionRow, s: LogSources): LogEntry {
     ...(r.status === 'failed' ? { tone: 'fail' as const } : {}),
     first: r.summary,
     second: w.capital(second),
-    ...(canUndo(r) && !expired(r, s) ? { action: w.UNDO } : {}),
+    ...(canUndo(r) && !expired(r, s) ? { action: w.undoControl() } : {}),
     ...(r.undoneAt ? { undone: true } : {}),
     label: `${time}, ${r.summary}, ${second}`
   }
 }
 
 function cardEntry(c: LogSources['cards'][number], s: LogSources): LogEntry {
-  const chat = s.chats.get(c.threadId) ?? 'a chat'
+  const chat = s.chats.get(c.threadId) ?? t('a chat')
   return {
     id: `card:${c.threadId}`,
     at: s.now,
-    time: 'now',
+    time: t('now'),
     glyph: 'hourglass-end',
     tone: 'wait',
-    first: `Waiting: ${c.heading}`,
-    second: `In “${chat}”`,
-    action: { kind: 'decide', label: 'Decide' },
-    label: `Now, waiting: ${c.heading}, in ${chat}`
+    first: t('Waiting: {heading}', { heading: c.heading }),
+    second: t('In “{chat}”', { chat }),
+    action: { kind: 'decide', label: t('Decide') },
+    label: t('Now, waiting: {heading}, in {chat}', { heading: c.heading, chat })
   }
 }
 
@@ -152,6 +153,8 @@ export function searchTerms(q: string): string[] {
 
 const matches = (e: LogEntry, terms: string[]) => terms.every((t) => findRanges(`${e.first} ${e.second}`, [t]).length > 0)
 
+const entryCount = (n: number): string => (n === 1 ? t('1 entry') : t('{n} entries', { n }))
+
 function group(list: LogEntry[], view: LogView, s: LogSources, fold: boolean): LogDay[] {
   const days: LogDay[] = []
   for (const e of list) {
@@ -162,7 +165,7 @@ function group(list: LogEntry[], view: LogView, s: LogSources, fold: boolean): L
   }
   const older = w.dayKey(s.now - 2 * 86_400_000)
   for (const d of days) {
-    d.count = w.plural(d.entries.length, 'entry', 'entries')
+    d.count = entryCount(d.entries.length)
     if (fold && view === 'all' && d.date <= older) d.folded = true
   }
   return days
@@ -177,7 +180,7 @@ function now(s: LogSources): LogNow[] {
       id: j.id,
       title: j.title,
       // A note from the runner ("Lost the connection. Trying again…") says more than the page count while it lasts.
-      line: s.held ? 'Paused' : (j.error ?? (reading ? w.readingLine(reading) : `Page ${Math.min(j.lookups + 1, total)} of about ${total}`)),
+      line: s.held ? t('Paused') : j.error ? errorWords(j) : reading ? w.readingLine(reading) : t('Page {n} of about {total}', { n: Math.min(j.lookups + 1, total), total }),
       done: j.lookups,
       expected: total,
       paused: s.held,
@@ -190,21 +193,22 @@ export function logbook(s: LogSources, view: LogView = 'all', search = ''): LogP
   const terms = search.trim() ? searchTerms(search) : []
   const list = entries(view, s)
   const shown = terms.length ? list.filter((e) => matches(e, terms)) : list
-  const name = w.VIEW_NAMES[view]
+  const names = w.viewNames()
+  const name = names[view]
   const views = (['wait', 'next', 'all', 'sent', 'changed', 'noted'] as const).map((v) => ({
     view: v,
-    name: w.VIEW_NAMES[v].name,
+    name: names[v].name,
     count: entries(v, s).length,
-    ...(w.VIEW_NAMES[v].description ? { description: w.VIEW_NAMES[v].description } : {})
+    ...(names[v].description ? { description: names[v].description } : {})
   }))
   return {
     view,
     title: terms.length ? `“${search.trim()}”` : name.name,
-    subtitle: terms.length ? w.plural(shown.length, 'entry', 'entries') : view === 'next' ? w.plural(shown.length, 'check') : view === 'wait' ? '' : 'this week',
+    subtitle: terms.length ? entryCount(shown.length) : view === 'next' ? (shown.length === 1 ? t('1 check') : t('{n} checks', { n: shown.length })) : view === 'wait' ? '' : t('this week'),
     views,
     now: now(s),
     days: group(shown, view, s, !terms.length),
-    empty: terms.length ? `Nothing in the Logbook mentions “${search.trim()}”.` : name.empty,
+    empty: terms.length ? t('Nothing in the Logbook mentions “{words}”.', { words: search.trim() }) : name.empty,
     ...(s.held ? { paused: w.pausedLine(s.pausedUntil, s.now) } : {})
   }
 }
@@ -262,7 +266,7 @@ export function entryDetails(s: LogSources, id: string): LogDetails | null {
       time: w.capital(describeWhen(r.at, s.now)),
       why: w.changeWhy(r, chat),
       sent: [],
-      changes: [{ line: r.summary, note: w.capital(changeState(r, s) || (r.undoLabel ?? 'Done')), ...(canUndo(r) && !expired(r, s) ? { action: w.UNDO } : {}) }],
+      changes: [{ line: r.summary, note: w.capital(changeState(r, s) || (r.undoLabel ?? t('Done'))), ...(canUndo(r) && !expired(r, s) ? { action: w.undoControl() } : {}) }],
       ...(r.chatId && chat ? { partOf: { label: chat, chatId: r.chatId } } : {}),
       controls: []
     }
@@ -270,8 +274,8 @@ export function entryDetails(s: LogSources, id: string): LogDetails | null {
   if (kind === 'card') {
     const c = s.cards.find((x) => x.threadId === ref)
     if (!c) return null
-    const chat = s.chats.get(c.threadId) ?? 'a chat'
-    return { id, title: c.heading, time: 'Now', why: `Otty asked this in “${chat}” and is waiting for your answer there.`, sent: [], changes: [], partOf: { label: chat, chatId: c.threadId }, controls: [{ kind: 'open', label: 'Go to the card', primary: true }] }
+    const chat = s.chats.get(c.threadId) ?? t('a chat')
+    return { id, title: c.heading, time: t('Now'), why: t('Otty asked this in “{chat}” and is waiting for your answer there.', { chat }), sent: [], changes: [], partOf: { label: chat, chatId: c.threadId }, controls: [{ kind: 'open', label: t('Go to the card'), primary: true }] }
   }
   return null
 }

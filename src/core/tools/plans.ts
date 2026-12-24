@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { text, type Args, type Tool, type ToolContext, type ToolOutcome } from './types'
 
 // D-110: recipes and goals. The chat turn checks what the model drafted and shows the card (`chat/plans.ts`).
@@ -33,7 +34,7 @@ export const makeRecipeTool: Tool = {
       }
     }
   }),
-  label: (args) => ({ icon: 'arrows-repeat', label: `Setting up “${text(args, 'title')}”` }),
+  label: (args) => ({ icon: 'arrows-repeat', label: t('Setting up “{title}”', { title: text(args, 'title') }) }),
   undo: 'recipe',
   run: run('recipe')
 }
@@ -56,7 +57,7 @@ export const planGoalTool: Tool = {
       }
     }
   }),
-  label: (args) => ({ icon: 'bullseye', label: `Planning “${text(args, 'title')}”` }),
+  label: (args) => ({ icon: 'bullseye', label: t('Planning “{title}”', { title: text(args, 'title') }) }),
   undo: 'goal',
   run: run('goal')
 }
@@ -83,7 +84,7 @@ export const changeGoalTool: Tool = {
       }
     }
   }),
-  label: () => ({ icon: 'bullseye', label: 'Looking at your goals', show: 'never' }),
+  label: () => ({ icon: 'bullseye', label: t('Looking at your goals'), show: 'never' }),
   undo: 'goal',
   looks: (args) => !args.steps && !args.add && !args.title && !args.due,
   run: run('change')

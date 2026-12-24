@@ -17,7 +17,7 @@ const search: Tool = {
     offered(setup)
       ? fn('slack_search', `Search the user’s Slack messages; read a whole thread with slack_thread. ${WARNING}`, { query: { type: 'string', description: 'A few words' }, days: { type: 'number', description: 'Only the last N days' } }, ['query'])
       : null,
-  label: (args) => ({ icon: 'brand-slack', label: `Searching Slack for “${text(args, 'query')}”` }),
+  label: (args) => ({ icon: 'brand-slack', label: t('Searching Slack for “{what}”', { what: text(args, 'query') }) }),
   async run(args, ctx) {
     if (!allowed()) return { result: NONE, status: 'error' }
     const query = text(args, 'query').slice(0, 200)
@@ -26,21 +26,21 @@ const search: Tool = {
     const got = await attempt('slack', 'Slack', () => slackSearch(authFor('slack'), query, days))
     if ('words' in got) return { result: got.words, status: 'error' }
     list(got.value.map((m) => `slack:${m.thread}`))
-    note(ctx, 'Slack', 'slack.com', false, `Searched, ${got.value.length} messages`)
+    note(ctx, 'Slack', 'slack.com', false, t('Searched, {n} messages', { n: got.value.length }))
     return { result: got.value.length ? got.value.map(line).join('\n') : 'No messages found.', status: 'done' }
   }
 }
 
 const thread: Tool = {
   offer: (setup) => (offered(setup) ? fn('slack_thread', `Read one Slack thread by its id from slack_search. ${WARNING}`, { id: { type: 'string' } }, ['id']) : null),
-  label: () => ({ icon: 'brand-slack', label: 'Reading Slack replies' }),
+  label: () => ({ icon: 'brand-slack', label: t('Reading Slack replies') }),
   async run(args, ctx) {
     if (!allowed()) return { result: NONE, status: 'error' }
     const id = text(args, 'id')
     if (!wasListed(`slack:${id}`) && !(await permit('slack_thread', ctx, () => connectionCard('Slack', t('Read the replies'), id, true)))) return declined
     const got = await attempt('slack', 'Slack', () => slackThread(authFor('slack'), id))
     if ('words' in got) return { result: got.words, status: 'error' }
-    note(ctx, 'Slack', 'slack.com', false, `Read ${got.value.length} messages`)
+    note(ctx, 'Slack', 'slack.com', false, t('Read {n} messages', { n: got.value.length }))
     return { result: got.value.map(line).join('\n'), status: 'done' }
   }
 }

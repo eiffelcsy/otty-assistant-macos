@@ -1,7 +1,7 @@
 export const day: Record<string, string> = {
   'Why this?': '為甚麼提起這件事？',
   'Less of this': '少一點這類提示',
-  'Not now': '暫時不用',
+  'Not now': '暫時不要',
   More: '更多',
   'Otty won’t bring these up. You can turn them back on in Settings.': 'Otty 不會再主動提起這類事情。你可以在設定中重新開啟。',
   '“{name}” is due {when}': '「{name}」的限期是 {when}',
@@ -14,7 +14,7 @@ export const day: Record<string, string> = {
   'Only when it’s plugged in, and only until the work is done. The screen can still turn off.': '只限接上電源時，並只到工作完成為止。螢幕仍然可以關閉。',
   'Due today: “{title}” ({source})': '今天到期：「{title}」（{source}）',
   'I couldn’t read {name} this morning.': '我今早讀取不到{name}。',
-  'your calendar': '你的行事曆',
+  'your calendar': '你的日曆',
   Reminders: '提醒事項',
   'late since {when}': '自 {when} 起逾期',
   today: '今天',

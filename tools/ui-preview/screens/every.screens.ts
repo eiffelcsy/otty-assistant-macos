@@ -7,6 +7,9 @@ import { SCENES } from './scenes'
 // - no words are cut off without an ellipsis
 // - React has nothing to say about how it's built, such as a button inside a button
 
+/** `TIGHT=1 npm run screens -- every`: the smallest floating window (360 × 420) holding the largest text (1.3). */
+const tight = Boolean(process.env.TIGHT)
+
 for (const [view, scenes] of Object.entries(SCENES)) {
   for (const scene of scenes) {
     test(`${view} ${scene}: every control has a name, and nothing runs off the side`, async ({ page }) => {
@@ -15,7 +18,7 @@ for (const [view, scenes] of Object.entries(SCENES)) {
         if (m.type() === 'error' && /descendant|cannot contain a nested|same key|unique "key"|validateDOMNesting/.test(m.text())) built.push(m.text().slice(0, 300))
       })
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await page.goto(`/?view=${view}&scene=${scene}`)
+      await page.goto(`/?view=${view}&scene=${scene}${tight && view === 'panel' ? '&w=277&h=323' : ''}`)
       await page.waitForLoadState('networkidle')
       await page.waitForTimeout(400)
       const found = await page.evaluate(() => {

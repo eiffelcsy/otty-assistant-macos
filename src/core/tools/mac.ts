@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { pageCard, reminderCard } from '../cards'
 import { permit } from '../policy'
 import { declined, hostOf, text, type Tool, type ToolOutcome } from './types'
@@ -20,7 +21,7 @@ export const openUrlTool: Tool = {
       }
     }
   }),
-  label: (args) => ({ icon: 'globe', label: `Opening ${hostOf(text(args, 'url'))}` }),
+  label: (args) => ({ icon: 'globe', label: t('Opening {app}', { app: hostOf(text(args, 'url')) }) }),
   async run(args, ctx) {
     const url = text(args, 'url')
     if (!/^https?:\/\//i.test(url)) return { result: 'Refused: only http(s) links can be opened.', status: 'error' }
@@ -45,7 +46,7 @@ export const copyTool: Tool = {
       }
     }
   }),
-  label: () => ({ icon: 'copy-alt', label: 'Copied to your clipboard' }),
+  label: () => ({ icon: 'copy-alt', label: t('Copied to your clipboard') }),
   async run(args, ctx) {
     if (!ctx.mac) return noHands
     return { result: (await ctx.mac.copy(text(args, 'text'))) ? 'Copied as a real table, ready to paste.' : 'Copied.', status: 'done' }
@@ -71,7 +72,7 @@ export const reminderTool: Tool = {
       }
     }
   }),
-  label: (args) => ({ icon: 'alarm-clock', label: `Reminder: “${text(args, 'title')}”` }),
+  label: (args) => ({ icon: 'alarm-clock', label: t('Reminder: “{title}”', { title: text(args, 'title') }) }),
   undo: 'reminder',
   async run(args, ctx) {
     const title = text(args, 'title').trim()
@@ -81,6 +82,6 @@ export const reminderTool: Tool = {
     if (!ctx.mac) return noHands
     if (!(await permit('create_reminder', ctx, () => reminderCard(title, when)))) return declined
     const id = await ctx.mac.remind(title, when)
-    return { result: `Reminder added: ${detail}`, status: 'done', ...(id ? { undo: { ref: id, label: `Remove the reminder “${title}”` } } : {}) }
+    return { result: `Reminder added: ${detail}`, status: 'done', ...(id ? { undo: { ref: id, label: t('Remove the reminder “{title}”', { title }) } } : {}) }
   }
 }

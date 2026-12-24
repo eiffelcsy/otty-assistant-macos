@@ -59,7 +59,7 @@ export async function makePicture(job: PictureJob, args: Args): Promise<ToolOutc
 
   show(picture)
   try {
-    record({ kind: 'picture', service: PICTURE_PRESETS[setup.service].label, host: new URL(setup.baseUrl).host, local: false, what: 'A description for a picture', chatId: job.chatId })
+    record({ kind: 'picture', service: PICTURE_PRESETS[setup.service].label, host: new URL(setup.baseUrl).host, local: false, what: t('A description for a picture'), chatId: job.chatId })
     const made = await makeImage(setup, { prompt: description, shape, ...(old ? { edit: `data:${old.mime};base64,${old.data}` } : {}) }, job.signal)
     const data = made.mime === 'image/png' ? withPngText(Buffer.from(made.data, 'base64'), { Software: 'Otty', Source: made.by }).toString('base64') : made.data
     job.pictures.shelf.put(job.chatId, picture.id, { data, mime: made.mime, by: made.by, width: made.width, height: made.height })

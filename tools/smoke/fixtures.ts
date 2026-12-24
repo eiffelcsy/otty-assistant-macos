@@ -68,7 +68,8 @@ export class Otty {
   constructor(
     readonly home: string,
     readonly world: World,
-    private worldUrl: string
+    private worldUrl: string,
+    private languages = ''
   ) {}
 
   async launch(): Promise<void> {
@@ -76,7 +77,7 @@ export class Otty {
     this.app = await electron.launch({
       args: [ENTRY],
       cwd: ROOT,
-      env: appEnv({ OTTY_SMOKE_HOME: this.home, OTTY_SMOKE_WORLD: this.worldUrl })
+      env: appEnv({ OTTY_SMOKE_HOME: this.home, OTTY_SMOKE_WORLD: this.worldUrl, ...(this.languages ? { OTTY_SMOKE_LANGUAGES: this.languages } : {}) })
     })
     this.app.on('window', (page) => this.watch(page))
     for (const page of this.app.windows()) this.watch(page)
@@ -277,8 +278,10 @@ function writeClipboard(text: string): void {
   }
 }
 
-export const test = base.extend<{ seed: Seed; world: World; otty: Otty }, { worldServer: { world: World; url: string } }>({
+export const test = base.extend<{ seed: Seed; languages: string; world: World; otty: Otty }, { worldServer: { world: World; url: string } }>({
   seed: [ONBOARDED, { option: true }],
+  /** The Mac's preferred languages, comma separated. Empty is the machine's own. */
+  languages: ['', { option: true }],
 
   worldServer: [
     // oxlint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern
@@ -296,14 +299,14 @@ export const test = base.extend<{ seed: Seed; world: World; otty: Otty }, { worl
     await use(worldServer.world)
   },
 
-  otty: async ({ seed, world, worldServer }, use, info) => {
+  otty: async ({ seed, languages, world, worldServer }, use, info) => {
     const clipboard = readClipboard()
     const home = mkdtempSync(join(tmpdir(), 'otty-smoke-'))
     if (seed) {
       mkdirSync(home, { recursive: true })
       writeFileSync(join(home, 'settings.json'), JSON.stringify(seed, null, 2))
     }
-    const otty = new Otty(home, world, worldServer.url)
+    const otty = new Otty(home, world, worldServer.url, languages)
     await otty.launch()
     try {
       await use(otty)

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { text, type Tool } from './types'
 
 // D-118: Otty's documents. A new one is shown straight away with an Undo; a change to one only ever waits for the user.
@@ -28,7 +29,7 @@ export const editDocumentTool: Tool = {
   }),
   label: (args) => ({
     icon: text(args, 'kind') === 'slides' ? 'presentation' : text(args, 'kind') === 'sheet' ? 'table' : 'document',
-    label: text(args, 'id') ? 'Suggested changes to a document' : `Made “${text(args, 'title', 'a document').slice(0, 80)}”`,
+    label: text(args, 'id') ? t('Suggested changes to a document') : t('Made “{title}”', { title: text(args, 'title', t('a document')).slice(0, 80) }),
     show: 'never'
   }),
   undo: 'doc',

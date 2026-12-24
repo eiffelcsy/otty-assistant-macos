@@ -140,15 +140,15 @@ const run = promisify(execFile)
 
 /** `.doc`, `.rtf` and `.odt` through macOS's own converter, which never touches the network. */
 async function textutil(path: string): Promise<string> {
-  if (process.platform !== 'darwin') throw new FileError('Otty can only read this kind of document on a Mac.')
+  if (process.platform !== 'darwin') throw new FileError(t('Otty can only read this kind of document on a Mac.'))
   let out: string
   try {
     ;({ stdout: out } = await run('/usr/bin/textutil', ['-convert', 'txt', '-stdout', '-encoding', 'UTF-8', path], { maxBuffer: 64 * 1024 * 1024 }))
   } catch {
-    throw new FileError('Otty couldn’t open this document. It may be damaged.')
+    throw new FileError(t('Otty couldn’t open this document. It may be damaged.'))
   }
   const text = out.replace(/\n{3,}/g, '\n\n').trim()
-  if (!text) throw new FileError('This document looks empty.')
+  if (!text) throw new FileError(t('This document looks empty.'))
   return text
 }
 
@@ -187,8 +187,8 @@ async function pdfDoc(buf: Buffer): Promise<Extracted> {
   try {
     doc = await task.promise
   } catch (err) {
-    if ((err as Error).name === 'PasswordException') throw new FileError('This PDF is locked with a password, so Otty can’t open it.')
-    throw new FileError('Otty couldn’t open this PDF. It may be damaged.')
+    if ((err as Error).name === 'PasswordException') throw new FileError(t('This PDF is locked with a password, so Otty can’t open it.'))
+    throw new FileError(t('Otty couldn’t open this PDF. It may be damaged.'))
   }
   try {
     const pages: string[] = []
@@ -225,25 +225,25 @@ async function docxText(buf: Buffer): Promise<string> {
   try {
     size = unzippedSize(buf)
   } catch {
-    throw new FileError('Otty couldn’t open this Word document. It may be damaged.')
+    throw new FileError(t('Otty couldn’t open this Word document. It may be damaged.'))
   }
-  if (size > MAX_UNZIPPED) throw new FileError('This Word document is too big for Otty to read.')
+  if (size > MAX_UNZIPPED) throw new FileError(t('This Word document is too big for Otty to read.'))
   const mammoth = (await import('mammoth')).default
   try {
     const { value } = await mammoth.extractRawText({ buffer: buf })
     const text = value.replace(/\n{3,}/g, '\n\n').trim()
-    if (!text) throw new FileError('This Word document looks empty.')
+    if (!text) throw new FileError(t('This Word document looks empty.'))
     return text
   } catch (err) {
     if (err instanceof FileError) throw err
-    throw new FileError('Otty couldn’t open this Word document. It may be damaged.')
+    throw new FileError(t('Otty couldn’t open this Word document. It may be damaged.'))
   }
 }
 
 /** UTF-8 (with or without a BOM). A file with NUL bytes near the start isn't text. */
 export function decodeText(buf: Buffer): string {
-  if (buf.subarray(0, 8000).includes(0)) throw new FileError('This doesn’t look like a text file, so Otty can’t read it.')
+  if (buf.subarray(0, 8000).includes(0)) throw new FileError(t('This doesn’t look like a text file, so Otty can’t read it.'))
   const text = new TextDecoder('utf-8').decode(buf).replace(/^﻿/, '').trim()
-  if (!text) throw new FileError('This file looks empty.')
+  if (!text) throw new FileError(t('This file looks empty.'))
   return text
 }

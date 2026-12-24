@@ -1,11 +1,11 @@
 import type { CalendarItem, HomeAfter, HomeGoal, HomeNeed, HomePage, HomeTick, LogControl, Words } from '../../shared/types'
 import { repeatWords } from '../../shared/repeat'
-import { t } from '../../shared/i18n'
+import { t, uiLocale } from '../../shared/i18n'
 import type { Job } from '../jobs/types'
 import type { Goal } from '../goals/store'
 import { goalView } from '../plans/page'
 import { entryDetails, needsYouEntries, typicalPages, type LogSources } from '../logbook'
-import { clock, dayKey, plural } from '../logbook/words'
+import { clock, dayKey } from '../logbook/words'
 
 // Home (D-66, Spec 06): where Otty looks after you. One read-only query, every word chosen here, from the same sources
 // as the Logbook: its Needs you view (so the two can't disagree), the job store for today and what's planned, and the
@@ -28,13 +28,13 @@ export interface HomeSources extends LogSources {
   morning?: { chatId: string; title: string }
 }
 
-const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
 const numberWords = () => ['', '', t('Two'), t('Three'), t('Four'), t('Five'), t('Six'), t('Seven'), t('Eight'), t('Nine')]
-const counted = (n: number, one: string, many: string) => `${n < 10 ? NUMBERS[n] : n} ${n === 1 ? one : many}`
+/** Two to nine as words. */
+const inWords = (n: number) => (n < 10 ? numberWords()[n] : n)
 
 export function greeting(now: number): string {
   const h = new Date(now).getHours()
-  return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening'
+  return h >= 5 && h < 12 ? t('Good morning') : h >= 12 && h < 18 ? t('Good afternoon') : t('Good evening')
 }
 
 const today = (at: number | undefined, now: number) => at !== undefined && dayKey(at) === dayKey(now)
@@ -50,34 +50,40 @@ const dueToday = (s: HomeSources) =>
 
 /** The one sentence on how things stand (Spec 06's priority table). */
 export function statusLine(s: HomeSources, needs: number): string {
-  if (s.held) return s.pausedUntil ? `Otty is paused until ${clock(s.pausedUntil)}. Nothing runs on its own.` : 'Otty is paused. Nothing runs on its own.'
+  if (s.held) return s.pausedUntil ? t('Otty is paused until {when}. Nothing runs on its own.', { when: clock(s.pausedUntil) }) : t('Otty is paused. Nothing runs on its own.')
   const next = dueToday(s)[0]
-  const nextWords = next ? `Next: ${next.title} at ${clock(next.dueAt!)}.` : ''
-  if (needs) return [`${counted(needs, 'thing needs you.', 'things need you.')}`, nextWords].filter(Boolean).join(' ')
+  const nextWords = next ? t('Next: {title} at {time}.', { title: next.title, time: clock(next.dueAt!) }) : ''
+  if (needs) return [needs === 1 ? t('One thing needs you.') : t('{n} things need you.', { n: inWords(needs) }), nextWords].filter(Boolean).join(uiLocale() ? '' : ' ')
   const running = s.jobs.filter((j) => j.status === 'working')
-  if (running.length) return running.length === 1 ? `Looking into ${running[0].title} now.` : `Looking into ${counted(running.length, 'thing', 'things').toLowerCase()} now.`
+  if (running.length) return running.length === 1 ? t('Looking into {title} now.', { title: running[0].title }) : t('Looking into {n} things now.', { n: String(inWords(running.length)).toLowerCase() })
   if (next) return nextWords
   const ahead = s.events.filter((e) => !e.allDay && e.start > s.now && today(e.start, s.now)).sort((a, b) => a.start - b.start)
   if (ahead.length === 1) return t('One thing today: {title} at {time}.', { title: ahead[0].title, time: clock(ahead[0].start) })
-  if (ahead.length) return t('{n} things today. {title} is first.', { n: ahead.length < 10 ? numberWords()[ahead.length] : ahead.length, title: ahead[0].title })
-  return 'Nothing needs you. Ask me anything.'
+  if (ahead.length) return t('{n} things today. {title} is first.', { n: inWords(ahead.length), title: ahead[0].title })
+  return t('Nothing needs you. Ask me anything.')
 }
 
 /** The card's own words for a decision (Spec 01): Read it or Skip, rather than the Logbook's Allow. */
-const BUTTON_WORDS: Partial<Record<LogControl['kind'], string>> = { allow: 'Read it', deny: 'Skip' }
+const buttonWords = (): Partial<Record<LogControl['kind'], string>> => ({ allow: t('Read it'), deny: t('Skip') })
 
 function need(s: HomeSources, id: string, glyph: string, first: string, second: string, at: number): HomeNeed {
   const d = entryDetails(s, id)
-  const actions = (d?.controls ?? []).filter((c) => c.kind !== 'stop').map((c) => ({ ...c, label: BUTTON_WORDS[c.kind] ?? c.label }))
+  const actions = (d?.controls ?? []).filter((c) => c.kind !== 'stop').map((c) => ({ ...c, label: buttonWords()[c.kind] ?? c.label }))
   return {
     id,
     glyph,
     question: first,
     subject: d?.waitUrl ?? second,
-    since: `since ${clock(at)}`,
-    actions: id.startsWith('card:') ? [{ kind: 'open', label: 'Go to chat', primary: true }] : actions,
+    since: t('since {time}', { time: clock(at) }),
+    actions: id.startsWith('card:') ? [{ kind: 'open', label: t('Go to chat'), primary: true }] : actions,
     ...(d?.partOf ? { chatId: d.partOf.chatId } : {})
   }
+}
+
+/** A sentence with one {name} in it, that part in bold. */
+function emphasised(sentence: string, name: string, key = '{title}'): Words {
+  const [before = '', after = ''] = sentence.split(key)
+  return [{ text: before }, { text: name, strong: true }, { text: after }].filter((w) => w.text)
 }
 
 function ticks(s: HomeSources): { ticks: HomeTick[]; folded: number } {
@@ -89,14 +95,14 @@ function ticks(s: HomeSources): { ticks: HomeTick[]; folded: number } {
       const state: HomeTick['state'] = j.status === 'working' ? 'now' : j.status === 'failed' ? 'failed' : j.status === 'done' ? 'done' : 'next'
       const text: Words =
         state === 'done'
-          ? [{ text: title, strong: true }, { text: ', looked into' }]
+          ? emphasised(t('{title}, looked into'), title)
           : state === 'now'
-            ? [{ text: 'Looking into ' }, { text: title, strong: true }]
+            ? emphasised(t('Looking into {title}'), title)
             : state === 'failed'
               ? [{ text: title, strong: true }]
-              : [{ text: 'Will look into ' }, { text: title, strong: true }]
-      const sub = state === 'now' ? `Page ${Math.min(j.lookups + 1, Math.max(expected, j.lookups + 1))} of about ${Math.max(expected, j.lookups + 1)}` : state === 'failed' ? 'Couldn’t finish' : undefined
-      return { id: `job:${j.id}`, at, time: state === 'now' ? 'now' : clock(at), state, title, text, ...(sub ? { sub } : {}) }
+              : emphasised(t('Will look into {title}'), title)
+      const sub = state === 'now' ? t('Page {n} of about {total}', { n: Math.min(j.lookups + 1, Math.max(expected, j.lookups + 1)), total: Math.max(expected, j.lookups + 1) }) : state === 'failed' ? t('Couldn’t finish') : undefined
+      return { id: `job:${j.id}`, at, time: state === 'now' ? t('now') : clock(at), state, title, text, ...(sub ? { sub } : {}) }
     })
   // D-73 (Spec 11, Part 7): today's events are ticks too, ordered with the jobs by time.
   const eventTicks = s.events.map((item): HomeTick & { at: number } => {
@@ -104,7 +110,7 @@ function ticks(s: HomeSources): { ticks: HomeTick[]; folded: number } {
     return {
       id: `event:${item.id}`,
       at: item.start,
-      time: item.allDay ? 'All day' : clock(item.start),
+      time: item.allDay ? t('All day') : clock(item.start),
       state,
       title: item.title,
       text: [{ text: item.title, strong: true }],
@@ -134,7 +140,7 @@ function after(s: HomeSources): HomeAfter[] {
     .map((j) => ({
       id: `job:${j.id}`,
       title: j.title,
-      when: j.repeat ? repeatWords(j.repeat, j.dueAt!) : new Date(j.dueAt!).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }),
+      when: j.repeat ? repeatWords(j.repeat, j.dueAt!) : new Date(j.dueAt!).toLocaleString(uiLocale(), { weekday: 'short', hour: 'numeric', minute: '2-digit' }),
       repeat: Boolean(j.repeat)
     }))
 }
@@ -143,30 +149,39 @@ function after(s: HomeSources): HomeAfter[] {
 export function leftWords(s: HomeSources): Words {
   const sent = s.sent.filter((i) => today(i.at, s.now) && !i.local)
   const changes = s.changes.filter((r) => today(r.at, s.now) && r.status === 'done')
-  const since = s.remembered ? 'today' : 'since Otty opened'
-  if (!sent.length && !changes.length) return [{ text: s.webOff ? `Everything stayed on your Mac ${since}.` : `Nothing has left your Mac ${since}.` }]
-  const n = (kind: string) => sent.filter((i) => i.kind === kind).reduce((t, i) => t + (kind === 'question' ? 1 : i.count), 0)
+  if (!sent.length && !changes.length) return [{ text: stayed(s) }]
+  const n = (kind: string) => sent.filter((i) => i.kind === kind).reduce((sum, i) => sum + (kind === 'question' ? 1 : i.count), 0)
   const out: Words = []
-  const web = [n('search') && plural(n('search'), 'search', 'searches'), n('page') && plural(n('page'), 'page')].filter(Boolean) as string[]
+  const opening = s.remembered ? t('Today, ') : t('Since Otty opened, ')
+  const web = [
+    n('search') && (n('search') === 1 ? t('1 search') : t('{n} searches', { n: n('search') })),
+    n('page') && (n('page') === 1 ? t('1 page') : t('{n} pages', { n: n('page') }))
+  ].filter(Boolean) as string[]
   if (web.length) {
-    out.push({ text: s.remembered ? 'Today, ' : 'Since Otty opened, ' })
-    web.forEach((w, i) => out.push(...(i ? [{ text: ' and ' }] : []), { text: w, strong: true }))
-    out.push({ text: ' left your Mac' })
+    out.push({ text: opening })
+    web.forEach((w, i) => out.push(...(i ? [{ text: t(' and ') }] : []), { text: w, strong: true }))
+    out.push({ text: t(' left your Mac') })
   }
   const asked = n('question') + n('job')
   if (asked) {
-    out.push({ text: web.length ? ', and ' : s.remembered ? 'Today, ' : 'Since Otty opened, ' }, { text: plural(asked, 'question'), strong: true }, { text: ` went to ${s.service}` })
+    out.push({ text: web.length ? t(', and ') : opening }, ...emphasised(t('{questions} went to {service}', { service: s.service }), asked === 1 ? t('1 question') : t('{n} questions', { n: asked }), '{questions}'))
   }
-  if (out.length) out.push({ text: '.' })
+  if (out.length) out.push({ text: t('.') })
   if (changes.length) {
     const lasting = changes.filter((r) => r.undo === 'none' || !r.ref).length
     out.push(
-      { text: out.length ? ' ' : '' },
-      { text: plural(changes.length, 'change'), strong: true },
-      { text: lasting ? `, ${lasting} can’t be undone.` : changes.length === 1 ? ', which can be undone.' : `, ${changes.length === 2 ? 'both' : 'all'} can be undone.` }
+      { text: out.length && !uiLocale() ? ' ' : '' },
+      { text: changes.length === 1 ? t('1 change') : t('{n} changes', { n: changes.length }), strong: true },
+      { text: lasting ? t(', {n} can’t be undone.', { n: lasting }) : changes.length === 1 ? t(', which can be undone.') : changes.length === 2 ? t(', both can be undone.') : t(', all can be undone.') }
     )
   }
   return out.filter((w) => w.text)
+}
+
+/** Nothing went anywhere. */
+function stayed(s: HomeSources): string {
+  if (s.webOff) return s.remembered ? t('Everything stayed on your Mac today.') : t('Everything stayed on your Mac since Otty opened.')
+  return s.remembered ? t('Nothing has left your Mac today.') : t('Nothing has left your Mac since Otty opened.')
 }
 
 const homeGoals = (s: HomeSources): HomeGoal[] =>
@@ -185,19 +200,19 @@ export function home(s: HomeSources): HomePage {
   const running = s.jobs.filter((j) => j.status === 'working')
   const expected = typicalPages(s.jobs)
   const now = running.length > 1
-    ? [{ id: `job:${running[0].id}`, text: [{ text: plural(running.length, 'look-up'), strong: true }] as Words, paused: s.held }]
+    ? [{ id: `job:${running[0].id}`, text: [{ text: t('{n} look-ups', { n: running.length }), strong: true }] as Words, paused: s.held }]
     : running.map((j) => ({
         id: `job:${j.id}`,
-        text: [{ text: j.title, strong: true }, { text: s.held ? ' · Paused' : ` · ${Math.min(j.lookups + 1, Math.max(expected, j.lookups + 1))} of about ${Math.max(expected, j.lookups + 1)} pages` }] as Words,
+        text: [{ text: j.title, strong: true }, { text: s.held ? ` · ${t('Paused')}` : ` · ${t('{n} of about {total} pages', { n: Math.min(j.lookups + 1, Math.max(expected, j.lookups + 1)), total: Math.max(expected, j.lookups + 1) })}` }] as Words,
         paused: s.held
       }))
   return {
-    date: new Date(s.now).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }),
+    date: new Date(s.now).toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' }),
     greeting: greeting(s.now),
     status: statusLine(s, waiting.length),
     now,
     needs: { items, total: waiting.length },
-    today: { date: new Date(s.now).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }), ...ticks(s) },
+    today: { date: new Date(s.now).toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short' }), ...ticks(s) },
     after: { items: afterAll.slice(0, 4), total: afterAll.length },
     left: leftWords(s),
     firstRun: !s.asked,

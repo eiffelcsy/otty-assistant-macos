@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { text, type Tool } from './types'
 
 // D-73: adds an event to Otty's own calendar. The chat turn checks the times and asks first (`ChatSession.planEvent`),
@@ -23,7 +24,7 @@ export const planEventTool: Tool = {
       }
     }
   }),
-  label: (args) => ({ icon: 'calendar-plus', label: `Planning “${text(args, 'title')}”` }),
+  label: (args) => ({ icon: 'calendar-plus', label: t('Planning “{title}”', { title: text(args, 'title') }) }),
   undo: 'event',
   run: (args, ctx) => (ctx.planEvent ? ctx.planEvent(args) : { result: 'Planning isn’t available here.', status: 'error' })
 }

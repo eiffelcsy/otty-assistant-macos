@@ -6,7 +6,7 @@ import { clock } from './logbook/words'
 import { freeTime } from './connections/calendar'
 import { happened } from './runs/log'
 import { alarm, createScheduler, type Scheduler } from './runs/scheduler'
-import { t } from '../shared/i18n'
+import { t, uiLocale } from '../shared/i18n'
 
 // The morning note (D-93): once a day, at the time the user chose, Otty plans the day with them. The model reasons:
 // what matters most today, why, and a first step small enough to start. Code keeps the facts: every event, free block
@@ -44,17 +44,17 @@ const timed = (e: CalendarItem) => (e.allDay ? 'all day' : `${clock(e.start)}–
 export function factsOf(f: MorningFacts, now: number): Fact[] {
   const facts: Fact[] = []
   const events = [...f.events].sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start).slice(0, 12)
-  events.forEach((e, i) => facts.push({ id: `e${i + 1}`, shown: e.allDay ? `“${e.title}” (all day)` : `“${e.title}” at ${clock(e.start)}`, line: `${timed(e)}: “${e.title}”` }))
+  events.forEach((e, i) => facts.push({ id: `e${i + 1}`, shown: e.allDay ? t('“{title}” (all day)', { title: e.title }) : t('“{title}” at {time}', { title: e.title, time: clock(e.start) }), line: `${timed(e)}: “${e.title}”` }))
   const end = new Date(now)
   end.setHours(24, 0, 0, 0)
   const gaps = freeTime(f.events.map((e) => ({ ...e, calendar: e.calendar ?? '' })), now, end.getTime()).slice(0, 4)
   gaps.forEach((g, i) => {
     const words = `free ${clock(g.start)}–${clock(g.end)}`
-    facts.push({ id: `g${i + 1}`, shown: words, line: `${words} (${Math.round((g.end - g.start) / 60_000)} minutes)` })
+    facts.push({ id: `g${i + 1}`, shown: t('free {from}–{to}', { from: clock(g.start), to: clock(g.end) }), line: `${words} (${Math.round((g.end - g.start) / 60_000)} minutes)` })
   })
-  f.due.slice(0, 3).forEach((d, i) => facts.push({ id: `d${i + 1}`, shown: `looking into “${d.title}” at ${clock(d.dueAt)}`, line: `${clock(d.dueAt)}: Otty looks into “${d.title}”` }))
-  f.finished.slice(0, 3).forEach((t, i) => facts.push({ id: `r${i + 1}`, shown: `what Otty found on “${t}”`, line: `ready to read: what Otty found on “${t}”` }))
-  ;(f.dueToday ?? []).slice(0, 5).forEach((d, i) => facts.push({ id: `u${i + 1}`, shown: `“${d.title}”, due today on ${d.source}`, line: `due today, from ${d.source}: “${d.title}”` }))
+  f.due.slice(0, 3).forEach((d, i) => facts.push({ id: `d${i + 1}`, shown: t('looking into “{title}” at {time}', { title: d.title, time: clock(d.dueAt) }), line: `${clock(d.dueAt)}: Otty looks into “${d.title}”` }))
+  f.finished.slice(0, 3).forEach((title, i) => facts.push({ id: `r${i + 1}`, shown: t('what Otty found on “{title}”', { title }), line: `ready to read: what Otty found on “${title}”` }))
+  ;(f.dueToday ?? []).slice(0, 5).forEach((d, i) => facts.push({ id: `u${i + 1}`, shown: t('“{title}”, due today on {source}', { title: d.title, source: d.source }), line: `due today, from ${d.source}: “${d.title}”` }))
   return facts
 }
 
@@ -63,12 +63,12 @@ export function dayLines(f: MorningFacts): string[] {
   const lines = [...f.events]
     .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start)
     .slice(0, 8)
-    .map((e) => (e.allDay ? `All day: “${e.title}”` : `${clock(e.start)}: “${e.title}”`))
-  if (f.events.length > 8) lines.push(`${f.events.length - 8} more on your calendar`)
+    .map((e) => (e.allDay ? t('All day: “{title}”', { title: e.title }) : t('{time}: “{title}”', { time: clock(e.start), title: e.title })))
+  if (f.events.length > 8) lines.push(t('{n} more on your calendar', { n: f.events.length - 8 }))
   for (const d of (f.dueToday ?? []).slice(0, 5)) lines.push(t('Due today: “{title}” ({source})', { title: d.title, source: d.source }))
-  for (const d of f.due.slice(0, 3)) lines.push(`${clock(d.dueAt)}: I’ll look into “${d.title}”`)
-  for (const t of f.finished.slice(0, 3)) lines.push(`Ready: what I found on “${t}”`)
-  if (f.needs) lines.push(f.needs === 1 ? 'One thing is waiting for your OK' : `${f.needs} things are waiting for your OK`)
+  for (const d of f.due.slice(0, 3)) lines.push(t('{time}: I’ll look into “{title}”', { time: clock(d.dueAt), title: d.title }))
+  for (const title of f.finished.slice(0, 3)) lines.push(t('Ready: what I found on “{title}”', { title }))
+  if (f.needs) lines.push(f.needs === 1 ? t('One thing is waiting for your OK') : t('{n} things are waiting for your OK', { n: f.needs }))
   return lines
 }
 
@@ -136,28 +136,28 @@ export function noteText(plan: Plan | null, facts: Fact[], lines: string[]): str
   const byId = new Map(facts.map((f) => [f.id, f.shown]))
   const parts: string[] = []
   if (plan) {
-    parts.push(plan.hello ? `Good morning! ${plan.hello}` : 'Good morning!')
+    parts.push(plan.hello ? t('Good morning! {hello}', { hello: plan.hello }) : t('Good morning!'))
     if (plan.focus.length)
       parts.push(
-        `**What matters today**\n${plan.focus
+        `**${t('What matters today')}**\n${plan.focus
           .map((f, i) => {
             const when = f.refs.map((r) => byId.get(r)).filter(Boolean)
             return `${i + 1}. **${f.what}**${f.why ? `: ${f.why}` : ''}${when.length ? ` (${when.join(', ')})` : ''}`
           })
           .join('\n')}`
       )
-  } else parts.push(lines.length ? 'Good morning! Here’s your day.' : 'Good morning! Nothing on your calendar today, so the day is yours.')
-  if (lines.length) parts.push(`**Your day**\n${lines.map((l) => `- ${l}`).join('\n')}`)
+  } else parts.push(lines.length ? t('Good morning! Here’s your day.') : t('Good morning! Nothing on your calendar today, so the day is yours.'))
+  if (lines.length) parts.push(`**${t('Your day')}**\n${lines.map((l) => `- ${l}`).join('\n')}`)
   return parts.join('\n\n')
 }
 
 /** The first step as a step card, so **Start the first one** puts it on Otty's calendar with Undo (D-92). */
 export function firstCard(plan: Plan | null): StepCard | undefined {
-  return plan?.first ? { title: 'Start small', steps: [{ text: plan.first.step }], start: { minutes: plan.first.minutes } } : undefined
+  return plan?.first ? { title: t('Start small'), steps: [{ text: plan.first.step }], start: { minutes: plan.first.minutes } } : undefined
 }
 
 export const morningTitle = (now: number): string =>
-  `Morning note · ${new Date(now).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`
+  t('Morning note · {date}', { date: new Date(now).toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) })
 
 /** A chat of its own: Otty's note in the history first, so the model knows where the note came from if the user replies. */
 export function morningThread(text: string, now: number, steps?: StepCard): Thread {

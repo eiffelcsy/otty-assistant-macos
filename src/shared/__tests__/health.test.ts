@@ -27,5 +27,6 @@ describe('healthProblem', () => {
 
   it('says first of all that nothing will be kept', () => {
     expect(healthProblem(mac(false, false), { ...keys, databaseFailed: true })).toEqual({ kind: 'database' })
+    expect(healthProblem(mac(false, false), { ...keys, notSaving: true })).toEqual({ kind: 'saving' })
   })
 })

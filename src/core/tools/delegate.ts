@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { Tool } from './types'
 
 // D-100: a job splits its work. The runner does the splitting and the waiting (`jobs/runner.ts`).
@@ -29,6 +30,6 @@ export const delegateTool: Tool = {
           }
         }
       : null,
-  label: () => ({ icon: 'lookup', label: 'Reading a few things at once' }),
+  label: () => ({ icon: 'lookup', label: t('Reading a few things at once') }),
   run: (args, ctx, callId) => (ctx.delegate ? ctx.delegate(args, callId ?? '') : { result: 'Splitting isn’t available here.', status: 'error' })
 }

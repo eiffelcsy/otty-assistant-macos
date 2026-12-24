@@ -33,6 +33,7 @@ const base: PublicSettings = {
   grants: [],
   takenHotkeys: [],
   databaseFailed: false,
+  notSaving: false,
   onboarded: true,
   shareAppContext: true,
   pointPicture: false,

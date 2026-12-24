@@ -59,7 +59,7 @@ const mailSearch: Tool = {
           ['query']
         )
       : null,
-  label: (args) => ({ icon: 'envelope', label: `Searching your mail for “${text(args, 'query') || text(args, 'from')}”` }),
+  label: (args) => ({ icon: 'envelope', label: t('Searching your mail for “{what}”', { what: text(args, 'query') || text(args, 'from') }) }),
   async run(args, ctx) {
     const on = sources(ctx)
     if (!on.length) return { result: NONE, status: 'error' }
@@ -73,7 +73,7 @@ const mailSearch: Tool = {
       if ('words' in got) failures.push(got.words)
       else {
         found.push(...got.value)
-        note(ctx, SOURCES[s].name, SOURCES[s].host, s === 'apple', `Searched, ${got.value.length} mails`)
+        note(ctx, SOURCES[s].name, SOURCES[s].host, s === 'apple', t('Searched, {n} mails', { n: got.value.length }))
       }
     }
     if (failures.length === on.length) return { result: failures.join(' '), status: 'error' }
@@ -85,7 +85,7 @@ const mailSearch: Tool = {
 
 const mailRead: Tool = {
   offer: (setup) => (offered(setup) ? fn('mail_read', `Read one mail by its id from mail_search. ${WARNING}`, { id: { type: 'string' } }, ['id']) : null),
-  label: () => ({ icon: 'envelope-open', label: 'Reading a mail' }),
+  label: () => ({ icon: 'envelope-open', label: t('Reading a mail') }),
   async run(args, ctx) {
     const at = parse(text(args, 'id'))
     if (!at || !sources(ctx).includes(at.source)) return { result: 'Use an id from mail_search.', status: 'error' }
@@ -94,7 +94,7 @@ const mailRead: Tool = {
     const got = await attempt(s.conn, s.name, () => readOne(at.source, at.id, ctx))
     if ('words' in got) return { result: got.words, status: 'error' }
     const m = got.value
-    note(ctx, s.name, s.host, at.source === 'apple', 'Read a mail')
+    note(ctx, s.name, s.host, at.source === 'apple', t('Read a mail'))
     return { result: `From: ${m.from}\nTo: ${m.to.join(', ')}\nDate: ${fmtDay(m.date)} ${fmtTime(m.date)}\nSubject: ${m.subject}\n\n${m.text}`, status: 'done' }
   }
 }
@@ -114,7 +114,7 @@ const mailDraft: Tool = {
           ['subject', 'body']
         )
       : null,
-  label: (args) => ({ icon: 'envelope-plus', label: `Drafting “${text(args, 'subject')}”` }),
+  label: (args) => ({ icon: 'envelope-plus', label: t('Drafting “{title}”', { title: text(args, 'subject') }) }),
   undo: 'link',
   run: draft
 }
@@ -157,7 +157,7 @@ export function preparedDraft(mailId: string, d: Draft) {
     async save() {
       const made = await attempt(s.conn, s.name, () => writeDraft(at.source, d, at.id))
       if ('words' in made) return made
-      record({ kind: 'connection', service: s.name, host: s.host, local: at.source === 'apple', what: 'Saved a draft' })
+      record({ kind: 'connection', service: s.name, host: s.host, local: at.source === 'apple', what: t('Saved a draft') })
       return { value: made.value ? JSON.stringify(made.value) : null }
     }
   }
@@ -187,7 +187,7 @@ async function draft(args: Args, ctx: ToolContext): Promise<ToolOutcome> {
   if (!(await permit('mail_draft', ctx, card))) return declined
   const made = await attempt(s.conn, s.name, () => writeDraft(source, d, reply?.id))
   if ('words' in made) return { result: made.words, status: 'error' }
-  note(ctx, s.name, s.host, source === 'apple', 'Saved a draft')
+  note(ctx, s.name, s.host, source === 'apple', t('Saved a draft'))
   return {
     result: `Saved a draft in ${s.name}: “${d.subject}” to ${d.to.join(', ')}. It has not been sent.${source === 'apple' ? ' The user can delete it in Mail.' : ''}`,
     status: 'done',

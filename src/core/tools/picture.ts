@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { PICTURE_SHAPES } from '../../shared/pictures'
 import { pictureCard } from '../cards'
 import { permit } from '../policy'
@@ -25,7 +26,7 @@ export const makePictureTool: Tool = {
     }
   }),
   // The card under the answer shows it.
-  label: () => ({ icon: 'picture', label: 'Painting', show: 'never' }),
+  label: () => ({ icon: 'picture', label: t('Painting'), show: 'never' }),
   run: async (args, ctx) => {
     if (!ctx.makePicture) return { result: 'Pictures can’t be made here.', status: 'error' }
     const service = ctx.pictureService?.()

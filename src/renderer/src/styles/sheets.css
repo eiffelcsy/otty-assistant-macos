@@ -363,6 +363,7 @@
   color: var(--straw-ink);
 }
 .stone__doc--sheet {
+  text-overflow: ellipsis;
   white-space: pre;
 }
 .file-chip__error {
