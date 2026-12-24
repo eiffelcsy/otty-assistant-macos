@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { capNear, monthKey, nearCap } from '../cap'
+import { afterEach, describe, expect, it } from 'vitest'
+import { capNear, capPassed, monthKey, nearCap } from '../cap'
 import { healthProblem } from '../health'
+import { setUiLanguage } from '../i18n'
 import type { CapStatus } from '../types'
 
 // D-57: a heads-up at 80% of the monthly limit, once a month, and never once the limit has passed.
@@ -31,5 +32,16 @@ describe('the 80% heads-up', () => {
     expect(healthProblem(null, { ...keys, capNoticed: '2026-11' }, at(80), NOV)).toBeNull()
     expect(healthProblem(null, keys, at(100), NOV)?.kind).toBe('cap')
     expect(healthProblem(null, { ...keys, takenHotkeys: ['Alt+Space'] }, at(80), NOV)?.kind).toBe('hotkey')
+  })
+})
+
+describe('the amount in Chinese', () => {
+  afterEach(() => setUiLanguage('en'))
+
+  it('says questions and units in the app’s language', () => {
+    setUiLanguage('zh-Hant')
+    expect(capPassed({ unit: 'questions', limit: 25 })).toContain('25 個問題')
+    expect(capPassed({ unit: 'tokens', limit: 5000 })).toContain('5,000 用量單位')
+    expect(capPassed({ unit: 'tokens', limit: 5000 })).not.toContain('token')
   })
 })
