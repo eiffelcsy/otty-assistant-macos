@@ -1,25 +1,31 @@
+import { t } from '../shared/i18n'
 import { app, globalShortcut, Menu, Tray } from 'electron'
 import type { FrameCommand, PublicSettings, SettingsUpdate } from '../shared/types'
 import { pauseEnd, type PauseChoice } from '../shared/pauseUntil'
 import { describeWhen } from '../shared/when'
 import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
 import { nextTextSize } from '../shared/textSize'
-import * as settings from './settings'
+import * as settings from '../core/settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
-import { activityChanged, chat, eventStore, forgetAllChats, jobs, morning, nudge, tidyOldChats } from './core'
-import { answerPool, askedNow, askFromPool, dropQuestion, onAsking, setQuiet, tellLogbook, tellSettings } from './notify'
-import { Beside, BESIDE_ANSWERS, BESIDE_MINUTES } from './beside'
+import { brain } from './brain'
+import { onWatching, watchingCount } from './shell'
+import { scheduler } from './scheduler'
+import { alarm } from '../core/runs/scheduler'
+import { setWorkingBeside } from './moment'
+import { updateAwake } from './awake'
+import { answerPool, askedNow, askFromPool, dropQuestion, onAsking, setQuiet, tellSettings } from './notify'
+import { Beside, BESIDE_ANSWERS, BESIDE_MINUTES } from '../core/beside'
 import { signalOtty } from './mood'
 import { trayIcon } from './trayIcon'
 import { startUpdates, updateItems } from './update'
 import { setAppMenu } from './roomy'
-import { applyTextSize, expandPanel, getBubble, getPanel, getQuick, openSettings, sayLineNow, shrinkPanel } from './windows'
+import { applyTextSize, expandPanel, getBubble, getPanel, getQuick, openSettings, openPanel, sayLineNow, shrinkPanel } from './windows'
 
 // D-45: what the user controls Otty with outside its windows: the menu bar, the hotkeys, and applying settings.
 
 let tray: Tray | null = null
 /** The one timer for a pause that ends by itself (D-39). A sleeping Mac stalls it, so wake checks too. */
-let pauseTimer: NodeJS.Timeout | null = null
+const pauseEnds = alarm(scheduler, 'pause', () => checkPause())
 
 let petActions: { recall: () => void; applySettings: (s: PublicSettings) => void } | null = null
 
@@ -35,43 +41,58 @@ export function recallPet(): void {
 function pausedWords(): string {
   const { workPaused, workPausedUntil } = settings.getStored()
   if (!workPaused) return 'Otty'
-  return workPausedUntil ? `Otty (paused until ${describeWhen(workPausedUntil)})` : 'Otty (paused)'
+  return workPausedUntil ? t('Otty (paused until {when})', { when: describeWhen(workPausedUntil) }) : t('Otty (paused)')
+}
+
+/** The same, as a sentence for a menu. */
+function pausedStatus(): string {
+  const until = settings.getStored().workPausedUntil
+  return until ? t('Otty is paused until {when}', { when: describeWhen(until) }) : t('Otty is paused')
 }
 
 export function pause(choice: PauseChoice): void {
   applySettings({ workPaused: true, workPausedUntil: pauseEnd(choice) })
 }
 
-/** A pause whose time has come ends the same way as Let Otty carry on. Otherwise, the timer is set for its end. */
+/** A pause whose time has come ends the same way as Let Otty carry on. Otherwise, the alarm is set for its end. */
 export function checkPause(): void {
-  if (pauseTimer) clearTimeout(pauseTimer)
-  pauseTimer = null
+  pauseEnds(null)
   const { workPaused, workPausedUntil } = settings.getStored()
   if (!workPaused || !workPausedUntil) return
-  const left = workPausedUntil - Date.now()
-  if (left <= 0) {
-    applySettings({ workPaused: false })
-    return
-  }
-  // setTimeout's limit is about 24 days; a pause is two days at most, so this is one timer, not a poll.
-  pauseTimer = setTimeout(checkPause, left)
+  if (workPausedUntil <= Date.now()) applySettings({ workPaused: false })
+  else pauseEnds(workPausedUntil)
 }
 
 /** D-96: work beside me, started from the menus. Otty keeps quiet meanwhile. */
 export const beside = new Beside({
+  scheduler,
   changed: (on) => {
     setQuiet(on)
     signalOtty({ kind: 'beside', on })
+    if (!on) brain.recheck()
     refreshTray()
   },
   ask: (minutes, answer) =>
-    askFromPool({ title: 'How did it go?', detail: `That’s ${minutes} minutes of work.`, answers: BESIDE_ANSWERS }, `That’s ${minutes} minutes. Time for a break?`, answer),
+    askFromPool({ title: t('How did it go?'), detail: t('That’s {n} minutes of work.', { n: minutes }), answers: BESIDE_ANSWERS.map((a) => t(a)) }, t('That’s {n} minutes. Time for a break?', { n: minutes }), answer),
   save: (event) => {
-    eventStore().save(event)
-    tellLogbook()
-    sayLineNow('It’s in Today')
+    brain.addEvent(event)
+    sayLineNow(t('It’s in Today'))
   }
 })
+setWorkingBeside(() => beside.until !== null)
+
+/** D-123: while Otty watches, the menu bar says so, and Esc ends it. */
+onWatching((count) => {
+  tray?.setTitle(count === null ? '' : `● ${t('Watching')}`)
+  if (count === null) globalShortcut.unregister('Escape')
+  else if (count === 0) globalShortcut.register('Escape', () => brain.teachDone())
+  if (!count) refreshTray()
+})
+
+function teachItems(): Item[] {
+  if (watchingCount() !== null) return [{ label: t('Done watching'), click: () => brain.teachDone() }, { label: t('Cancel watching'), click: () => brain.teachCancel() }]
+  return [{ label: t('Teach Otty a routine'), enabled: !settings.getStored().workPaused, click: () => openPanel({ context: null, notice: 'open-teach' }, 'bubble') }]
+}
 
 /** What the pool is asking, so it can be answered from the menu bar with the keyboard or VoiceOver too. */
 function questionItems(): Item[] {
@@ -80,15 +101,15 @@ function questionItems(): Item[] {
   return [
     { label: `${q.title} ${q.detail}`, enabled: false },
     ...q.answers.map((label, i) => ({ label, click: () => answerPool(i) })),
-    { label: 'Not now', click: () => answerPool(null) },
+    { label: t('Not now'), click: () => answerPool(null) },
     { type: 'separator' as const }
   ]
 }
 onAsking(refreshTray)
 
 function besideItems(): Item[] {
-  if (beside.until) return [{ label: `Working beside you until ${describeWhen(beside.until)}`, enabled: false }, { label: 'Stop working beside me', click: () => beside.stop() }]
-  return [{ label: 'Work beside me', enabled: !settings.getStored().workPaused, submenu: BESIDE_MINUTES.map((m) => ({ label: `For ${m} minutes`, click: () => beside.start(m) })) }]
+  if (beside.until) return [{ label: t('Working beside you until {when}', { when: describeWhen(beside.until) }), enabled: false }, { label: t('Stop working beside me'), click: () => beside.stop() }]
+  return [{ label: t('Work beside me'), enabled: !settings.getStored().workPaused, submenu: BESIDE_MINUTES.map((m) => ({ label: t('For {n} minutes', { n: m }), click: () => beside.start(m) })) }]
 }
 
 export function registerHotkeys(): void {
@@ -139,16 +160,16 @@ export function suggestHotkey(key: HotkeySetting): string | null {
 type Item = Electron.MenuItemConstructorOptions
 
 /** The one stop control: whatever Otty is doing on its own stops, and nothing new starts, until this is undone. The menu bar icon, the app menu and the Dock menu all build it here, so they never disagree. */
-export function pauseItems(label = 'Pause everything Otty is doing'): Item[] {
+export function pauseItems(label = t('Pause everything Otty is doing')): Item[] {
   if (settings.getStored().workPaused)
-    return [{ label: pausedWords().replace(/^Otty \((.*)\)$/, 'Otty is $1'), enabled: false }, { label: 'Let Otty carry on', click: () => applySettings({ workPaused: false }) }]
+    return [{ label: pausedStatus(), enabled: false }, { label: t('Let Otty carry on'), click: () => applySettings({ workPaused: false }) }]
   return [
     {
       label,
       submenu: [
-        { label: 'For an hour', click: () => pause('hour') },
-        { label: 'Until tomorrow morning', click: () => pause('morning') },
-        { label: 'Until I say', click: () => pause('manual') }
+        { label: t('For an hour'), click: () => pause('hour') },
+        { label: t('Until tomorrow morning'), click: () => pause('morning') },
+        { label: t('Until I say'), click: () => pause('manual') }
       ]
     }
   ]
@@ -184,39 +205,40 @@ export function refreshOtty(): void {
 
 /** A window that shows the chat is listening. Only one that was just reloaded is sent it again. */
 export function chatReady(webContentsId: number): void {
-  if (reloading.delete(webContentsId)) chat.replay()
+  if (reloading.delete(webContentsId)) brain.replay()
 }
 
 export function menuTemplate(): Item[] {
   const s = settings.getStored()
   return [
     ...questionItems(),
-    { label: 'Ask about highlighted text', accelerator: s.askHotkey, click: () => void askAboutSelection('bubble') },
-    { label: 'Snap part of my screen', accelerator: s.snapHotkey, click: () => void snipScreen() },
-    { label: 'Capture the whole screen', accelerator: s.screenHotkey, click: () => void snapWholeScreen() },
-    { label: 'Open chat', click: openChat },
-    { label: 'Open the Otty window', click: openRoomy },
+    { label: t('Ask about highlighted text'), accelerator: s.askHotkey, click: () => void askAboutSelection('bubble') },
+    { label: t('Snip part of my screen'), accelerator: s.snapHotkey, click: () => void snipScreen() },
+    { label: t('Snip the whole screen'), accelerator: s.screenHotkey, click: () => void snapWholeScreen() },
+    { label: t('Open chat'), click: openChat },
+    { label: t('Open the Otty window'), click: openRoomy },
     { type: 'separator' },
+    ...teachItems(),
     ...besideItems(),
     ...pauseItems(),
     {
-      label: s.showBubble ? 'Hide floating Otty' : 'Show floating Otty',
+      label: s.showBubble ? t('Hide floating Otty') : t('Show floating Otty'),
       click: () => applySettings({ showBubble: !s.showBubble })
     },
     {
-      label: 'Desktop pet',
+      label: t('Desktop pet'),
       submenu: [
-        { label: 'Roam screen', type: 'radio', checked: (s.petMode ?? 'roam') === 'roam', click: () => applySettings({ petMode: 'roam' }) },
-        { label: 'Stay in pool', type: 'radio', checked: s.petMode === 'pool', click: () => applySettings({ petMode: 'pool' }) },
-        { label: 'Quiet', type: 'radio', checked: s.petMode === 'quiet', click: () => applySettings({ petMode: 'quiet' }) },
-        ...((s.petMode ?? 'roam') === 'roam' ? [{ type: 'separator' as const }, { label: 'Send Otty back to the pool', click: recallPet }] : [])
+        { label: t('Roam screen'), type: 'radio', checked: (s.petMode ?? 'roam') === 'roam', click: () => applySettings({ petMode: 'roam' }) },
+        { label: t('Stay in pool'), type: 'radio', checked: s.petMode === 'pool', click: () => applySettings({ petMode: 'pool' }) },
+        { label: t('Quiet'), type: 'radio', checked: s.petMode === 'quiet', click: () => applySettings({ petMode: 'quiet' }) },
+        ...((s.petMode ?? 'roam') === 'roam' ? [{ type: 'separator' as const }, { label: t('Send Otty back to the pool'), click: recallPet }] : [])
       ]
     },
-    { label: 'Settings…', click: () => openSettings() },
+    { label: t('Settings…'), click: () => openSettings() },
     { type: 'separator' },
     ...updateItems(),
-    { label: 'Refresh Otty', toolTip: 'Reloads Otty if something looks stuck. Your chats and settings stay.', click: refreshOtty },
-    { label: 'Quit Otty', role: 'quit' }
+    { label: t('Refresh Otty'), toolTip: t('Reloads Otty if something looks stuck. Your chats and settings stay.'), click: refreshOtty },
+    { label: t('Quit Otty'), role: 'quit' }
   ]
 }
 
@@ -231,77 +253,77 @@ export function appMenuTemplate(): Item[] {
     {
       label: 'Otty',
       submenu: [
-        { role: 'about', label: 'About Otty' },
+        { role: 'about', label: t('About Otty') },
         ...updateItems(),
         { type: 'separator' },
-        { label: 'Settings…', ...shown('Cmd+,'), click: () => frame('settings') },
+        { label: t('Settings…'), ...shown('Cmd+,'), click: () => frame('settings') },
         { type: 'separator' },
-        ...pauseItems('Pause everything'),
-        { label: s.showBubble ? 'Hide floating Otty' : 'Show floating Otty', click: () => applySettings({ showBubble: !s.showBubble }) },
+        ...pauseItems(t('Pause everything')),
+        { label: s.showBubble ? t('Hide floating Otty') : t('Show floating Otty'), click: () => applySettings({ showBubble: !s.showBubble }) },
         { type: 'separator' },
-        { role: 'hide', label: 'Hide Otty' },
-        { role: 'hideOthers' },
-        { role: 'unhide', label: 'Show All' },
+        { role: 'hide', label: t('Hide Otty') },
+        { role: 'hideOthers', label: t('Hide Others') },
+        { role: 'unhide', label: t('Show All') },
         { type: 'separator' },
-        { role: 'quit', label: 'Quit Otty' }
+        { role: 'quit', label: t('Quit Otty') }
       ]
     },
     {
-      label: 'File',
+      label: t('File'),
       submenu: [
-        { label: 'New chat', ...shown('Cmd+N'), click: () => frame('new') },
-        { label: 'Ask about highlighted text', ...shown(s.askHotkey), click: () => void askAboutSelection('bubble') },
-        { label: 'Snap part of my screen', ...shown(s.snapHotkey), click: () => void snipScreen() },
-        { label: 'Capture the whole screen', ...shown(s.screenHotkey), click: () => void snapWholeScreen() },
-        { label: 'Attach files…', click: () => frame('attach') },
+        { label: t('New chat'), ...shown('Cmd+N'), click: () => frame('new') },
+        { label: t('Ask about highlighted text'), ...shown(s.askHotkey), click: () => void askAboutSelection('bubble') },
+        { label: t('Snip part of my screen'), ...shown(s.snapHotkey), click: () => void snipScreen() },
+        { label: t('Snip the whole screen'), ...shown(s.screenHotkey), click: () => void snapWholeScreen() },
+        { label: t('Attach files…'), click: () => frame('attach') },
         { type: 'separator' },
-        { label: 'Close window', role: 'close' }
+        { label: t('Close window'), role: 'close' }
       ]
     },
     {
-      label: 'Edit',
+      label: t('Edit'),
       submenu: [
-        { role: 'undo' },
-        { role: 'redo' },
+        { role: 'undo', label: t('Undo') },
+        { role: 'redo', label: t('Redo') },
         { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'pasteAndMatchStyle' },
-        { role: 'delete' },
-        { role: 'selectAll' },
+        { role: 'cut', label: t('Cut') },
+        { role: 'copy', label: t('Copy') },
+        { role: 'paste', label: t('Paste') },
+        { role: 'pasteAndMatchStyle', label: t('Paste and Match Style') },
+        { role: 'delete', label: t('Delete') },
+        { role: 'selectAll', label: t('Select All') },
         { type: 'separator' },
-        { label: 'Find', ...shown('Cmd+F'), click: () => frame('find') }
+        { label: t('Find'), ...shown('Cmd+F'), click: () => frame('find') }
       ]
     },
     {
-      label: 'View',
+      label: t('View'),
       submenu: [
-        { label: 'Home', ...shown('Cmd+1'), click: () => frame('home') },
-        { label: 'Chats', ...shown('Cmd+2'), click: () => frame('chat') },
-        { label: 'Logbook', ...shown('Cmd+3'), click: () => frame('logbook') },
-        { label: 'Notebook', ...shown('Cmd+4'), click: () => frame('notebook') },
-        { label: 'Calendar', ...shown('Cmd+5'), click: () => frame('calendar') },
-        { label: 'Pouch', ...shown('Cmd+6'), click: () => frame('pouch') },
+        { label: t('Home'), ...shown('Cmd+1'), click: () => frame('home') },
+        { label: t('Chats'), ...shown('Cmd+2'), click: () => frame('chat') },
+        { label: t('Logbook'), ...shown('Cmd+3'), click: () => frame('logbook') },
+        { label: t('Notebook'), ...shown('Cmd+4'), click: () => frame('notebook') },
+        { label: t('Calendar'), ...shown('Cmd+5'), click: () => frame('calendar') },
+        { label: t('Pouch'), ...shown('Cmd+6'), click: () => frame('pouch') },
         { type: 'separator' },
-        { label: 'Hide sidebar', ...shown('Ctrl+Cmd+S'), click: () => frame('sidebar') },
+        { label: t('Hide sidebar'), ...shown('Ctrl+Cmd+S'), click: () => frame('sidebar') },
         { type: 'separator' },
-        { label: 'Larger text', accelerator: 'Cmd+Plus', click: () => applySettings({ textSize: nextTextSize(s.textSize, 1) }) },
+        { label: t('Larger text'), accelerator: 'Cmd+Plus', click: () => applySettings({ textSize: nextTextSize(s.textSize, 1) }) },
         // ⌘+ without Shift, as every Mac app takes it.
-        { label: 'Larger text', accelerator: 'Cmd+=', visible: false, click: () => applySettings({ textSize: nextTextSize(s.textSize, 1) }) },
-        { label: 'Smaller text', accelerator: 'Cmd+-', click: () => applySettings({ textSize: nextTextSize(s.textSize, -1) }) },
-        { label: 'Usual text size', accelerator: 'Cmd+0', click: () => applySettings({ textSize: 1 }) },
+        { label: t('Larger text'), accelerator: 'Cmd+=', visible: false, click: () => applySettings({ textSize: nextTextSize(s.textSize, 1) }) },
+        { label: t('Smaller text'), accelerator: 'Cmd+-', click: () => applySettings({ textSize: nextTextSize(s.textSize, -1) }) },
+        { label: t('Usual text size'), accelerator: 'Cmd+0', click: () => applySettings({ textSize: 1 }) },
         { type: 'separator' },
-        { label: 'Shrink to floating', ...shown('Shift+Cmd+E'), click: shrinkPanel },
-        { role: 'togglefullscreen', label: 'Enter full screen' }
+        { label: t('Shrink to floating'), ...shown('Shift+Cmd+E'), click: shrinkPanel },
+        { role: 'togglefullscreen', label: t('Enter full screen') }
       ]
     },
-    { role: 'windowMenu' },
+    { role: 'windowMenu', label: t('Window'), submenu: [{ role: 'minimize', label: t('Minimize') }, { role: 'zoom', label: t('Zoom') }, { type: 'separator' }, { role: 'front', label: t('Bring All to Front') }] },
     {
-      label: 'Help',
+      label: t('Help'),
       submenu: [
-        { label: 'How to use Otty', click: () => frame('help') },
-        { label: 'Copy diagnostics…', click: () => frame('help') }
+        { label: t('How to use Otty'), click: () => frame('help') },
+        { label: t('Copy diagnostics…'), click: () => frame('help') }
       ]
     }
   ]
@@ -309,7 +331,7 @@ export function appMenuTemplate(): Item[] {
 
 /** The Dock icon's own menu, while the roomy window shows it (Spec 06). */
 export function dockMenuTemplate(): Item[] {
-  return [{ label: 'New chat', click: () => frame('new') }, ...pauseItems('Pause everything')]
+  return [{ label: t('New chat'), click: () => frame('new') }, ...pauseItems(t('Pause everything'))]
 }
 
 function refreshTray(): void {
@@ -328,23 +350,18 @@ export function createTray(): void {
 
 export function applySettings(u: SettingsUpdate) {
   settings.update(u)
-  if (u.rememberChats === false) void forgetAllChats()
-  if (u.keepChats !== undefined) void tidyOldChats()
   if (u.workPaused !== undefined) {
     if (u.workPaused) {
-      chat.stopAll()
-      chat.stopShowing()
       beside.stop()
       dropQuestion()
     }
-    void (u.workPaused ? jobs.hold() : jobs.release()).catch((err) => console.error('Could not change what Otty does on its own', err))
     tray?.setToolTip(pausedWords())
-    void activityChanged(false)
     checkPause()
   }
+  if (u.keepAwake !== undefined || u.workPaused !== undefined) updateAwake()
+  brain.settingsApplied(u)
   if (u.textSize !== undefined) applyTextSize()
-  if (u.morningNote !== undefined) morning.check()
-  if (u.deadlineNudge !== undefined || u.workPaused !== undefined || u.petMode !== undefined) nudge.check()
+  if (u.uiLanguage !== undefined) tray?.setToolTip(pausedWords())
   if (HOTKEYS.some((k) => u[k] !== undefined)) registerHotkeys()
   if (u.showBubble !== undefined) {
     const b = getBubble()

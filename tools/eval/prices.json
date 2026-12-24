@@ -1,0 +1,7 @@
+{
+  "asOf": "2026-12-23",
+  "source": "https://api-docs.deepseek.com/quick_start/pricing (deepseek-flash, peak rates; off-peak is half, so a run's cost is at most this. No separate charge for writing the cache.)",
+  "models": {
+    "deepseek-flash": { "uncached": 0.3, "cached": 0.006, "written": 0.3, "output": 1.2 }
+  }
+}

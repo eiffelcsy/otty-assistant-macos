@@ -4,15 +4,21 @@ import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
-import type { AnswerLanguage, ChartCard, ConnectionKind, ConnectionView, HomeLanguage, QuickAction } from '../../../shared/types'
+import type { AnswerLanguage, ChartCard, StepCard, ConnectionKind, ConnectionView, HomeLanguage, QuickAction } from '../../../shared/types'
+import type { MadePicture } from '../../../shared/pictures'
 import { connectionDraft } from '../../../shared/connectionDraft'
 import { ConnectForm } from '../components/ConnectForm'
-import { pebbleIndex } from '../../../shared/pebbles'
+import { pebbleIndex, pebblesOf } from '../../../shared/pebbles'
+import { tablesOf } from '../../../shared/pouchText'
+import { KeepList } from '../components/KeepList'
 import { stripLineNumbers } from '../../../shared/code'
 import { drawingKind, type DrawingKind } from '../../../shared/drawing'
 import { DrawingCard } from '../draw/DrawingCard'
 import { DocCard } from '../draw/DocCard'
-import { wordDiff } from '../../../shared/diff'
+import { decided, hunks, isChange, wordDiff, type Hunk } from '../../../shared/diff'
+import { parseReasons, reasonsFor } from '../../../shared/reasons'
+import { t } from '../../../shared/i18n'
+import { SavePhrase } from '../components/SavePhrase'
 import { LANGUAGE_SHORT } from '../../../shared/languages'
 import { Icon } from '../components/Icon'
 import { draftTile, WHEN_LABELS, type MyTile } from '../../../shared/tiles'
@@ -69,9 +75,10 @@ function ExplainTerm({
     wanted.current = l
     setLang(l)
     setText(null)
-    window.otty.explain(term, around, l).then((t) => {
-      if (wanted.current === l) setText(t)
-    })
+    const show = (words: string) => {
+      if (wanted.current === l) setText(words)
+    }
+    window.otty.explain(term, around, l).then(show, () => show(t('Otty couldn’t fetch that explanation right now.')))
   }
 
   const toggle = () => {
@@ -147,14 +154,14 @@ function ExplainTerm({
             <Icon name="book-alt" />
             <span className="explain-card__term">{term}</span>
             {home && (
-              <div className="lang-pill" role="group" aria-label="Explanation language">
+              <div className="lang-pill" role="group" aria-label={t('Explanation language')}>
                 {(['en', home] as AnswerLanguage[]).map((l) => (
                   <button
                     key={l}
                     type="button"
                     className="lang-pill__opt"
                     aria-pressed={lang === l}
-                    title={`Explain in ${LANGUAGE_SHORT[l]}`}
+                    title={t('Explain in {language}', { language: LANGUAGE_SHORT[l] })}
                     onClick={() => lang !== l && load(l)}
                   >
                     {l === 'en' ? 'EN' : LANGUAGE_SHORT[l]}
@@ -162,9 +169,10 @@ function ExplainTerm({
                 ))}
               </div>
             )}
+            {text !== null && <SavePhrase key={lang} term={term} lang={lang} />}
           </div>
           {text === null ? (
-            <div className="explain-card__waiting" role="status" aria-label="Otty is thinking">
+            <div className="explain-card__waiting" role="status" aria-label={t('Otty is thinking')}>
               <span />
               <span />
             </div>
@@ -189,10 +197,10 @@ function ExplainTerm({
             onClick={() => {
               setOpen(false)
               // Asked in the card's language, so the typed-language rule answers in kind.
-              ask(lang === 'en' ? `Tell me more about "${term}".` : `請再詳細解釋「${term}」。`)
+              ask(lang === 'en' ? `Tell me more about “${term}”.` : `請再詳細解釋「${term}」。`)
             }}
           >
-            Ask more about this <Icon name="arrow-small-right" />
+            {t('Ask more about this')} <Icon name="arrow-small-right" />
           </button>
         </div>
       )}
@@ -231,17 +239,17 @@ function TipCard({ children }: { children?: ReactNode }) {
   if (!done) return null
   return (
     <aside className="tip-card">
-      <div className="tip-card__label">Good to know</div>
+      <div className="tip-card__label">{t('Good to know')}</div>
       <div className="tip-card__body">{children}</div>
     </aside>
   )
 }
 
 /** Answers never load remote pictures: the request alone would send whatever the address holds, with no click. */
-function NoRemoteImage({ alt }: { alt?: string }) {
+export function NoRemoteImage({ alt }: { alt?: string }) {
   return (
     <span className="md-picture">
-      <Icon name="picture" /> Picture not shown, to keep you safe{alt ? `: ${alt}` : ''}
+      <Icon name="picture" /> {alt ? t('Picture not shown, to keep you safe: {alt}', { alt }) : t('Picture not shown, to keep you safe')}
     </span>
   )
 }
@@ -250,11 +258,28 @@ function NoRemoteImage({ alt }: { alt?: string }) {
 const Heading = ({ children }: { children?: ReactNode }) => <h3>{children}</h3>
 
 /** Tables scroll sideways inside their own box, never the column. */
-const Table = ({ children }: { children?: ReactNode }) => (
-  <div className="md-table">
-    <table>{children}</table>
-  </div>
-)
+function Table({ children, node }: { children?: ReactNode; node?: { position?: { start: { line: number } } } }) {
+  return (
+    <div className="md-table">
+      <KeepTable line={node?.position?.start.line} />
+      <table>{children}</table>
+    </div>
+  )
+}
+
+/** What the Markdown below was given, so a table can find itself in it. */
+const SourceContext = createContext('')
+
+/** Keep, on a table in a finished answer (D-121): the same number main counts to. */
+function KeepTable({ line }: { line?: number }) {
+  const { done, answer } = useContext(ProofreadContext)
+  const { text } = useContext(AnswerContext)
+  const source = useContext(SourceContext)
+  if (!done || !answer || !line) return null
+  const here = tablesOf(source).find((x) => x.from === line - 1)
+  const index = here ? pebblesOf({ text, charts: answer.charts, pictures: answer.pictures, steps: answer.steps }).findIndex((p) => p.drawing === 'table' && p.code === here.csv) : -1
+  return index >= 0 ? <KeepList answerId={answer.id} index={index} /> : null
+}
 
 /** A number reads right-aligned in tabular figures. */
 const NUMBER = /^[\s$€£¥+\-−]*[\d.,]+\s*[%kKmM]?$/
@@ -262,31 +287,117 @@ const Cell = ({ children }: { children?: ReactNode }) => <td className={NUMBER.t
 
 /** What the proofread card compares against: the text the user highlighted, and whether the answer has finished (drawings wait for that too). */
 /** The answer around the text: whether it's finished, the highlight a proofread compares against, and which answer it is (for Pebbles). */
-export const ProofreadContext = createContext<{ source: string; done: boolean; answer?: { id: string; charts?: ChartCard[] } }>({ source: '', done: true })
+export const ProofreadContext = createContext<{ source: string; done: boolean; answer?: { id: string; charts?: ChartCard[]; pictures?: MadePicture[]; steps?: StepCard } }>({ source: '', done: true })
 
-/** The corrected text from a proofread answer, marked up here so the marks are always true to what changed. */
+/** One change in a rewrite: press it to keep your own words, or to use Otty's again. */
+function Change({ hunk, why, kept, onKeep }: { hunk: { was: string; now: string }; why?: string; kept: boolean; onKeep: (keep: boolean) => void }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: Event) => !box.current?.contains(e.target as Node) && setOpen(false)
+    // Capture, so Esc closes this and not the window.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      setOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc, true)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc, true)
+    }
+  }, [open])
+  const pick = (keep: boolean, label: string) => (
+    <button
+      type="button"
+      className="menu__item"
+      role="menuitemradio"
+      aria-checked={kept === keep}
+      onClick={() => {
+        onKeep(keep)
+        setOpen(false)
+      }}
+    >
+      {label}
+    </button>
+  )
+  return (
+    <span className="change" ref={box}>
+      <button type="button" className={`change__mark${kept ? ' change__mark--kept' : ''}`} title={why} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)}>
+        {kept ? (
+          hunk.was || <Icon name="minus-small" />
+        ) : (
+          <>
+            {hunk.was && <del>{hunk.was}</del>}
+            {hunk.now && <ins>{hunk.now}</ins>}
+          </>
+        )}
+      </button>
+      {open && (
+        <span className="menu change__menu" role="menu">
+          {pick(true, t('Keep mine'))}
+          {pick(false, t('Use this'))}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** The corrected or rewritten text of an answer, marked up here so the marks are always true to what changed. */
 function FixedCard({ text }: { text: string }) {
-  const { source, done } = useContext(ProofreadContext)
+  const { source, done, answer } = useContext(ProofreadContext)
+  const { text: whole } = useContext(AnswerContext)
   const [copied, setCopied] = useState(false)
+  const [kept, setKept] = useState<ReadonlySet<number>>(new Set())
   const parts = done && source ? wordDiff(source, text) : null
+  const all: Hunk[] | null = parts && hunks(parts)
+  const reasons = done ? parseReasons(whole) : []
+  const why = all ? reasonsFor(all, reasons) : []
+  // With nothing to compare against, the reasons are still worth reading.
+  const listed = all ? all.filter(isChange).flatMap((h, i) => (why[i] ? [{ ...h, why: why[i] }] : [])) : reasons
+  // Each change's place among the changes, which is what `decided` and the reasons count by.
+  const changes = all?.filter(isChange) ?? []
   return (
     <div className="fixed-card">
       <p className="fixed-card__text">
-        {parts
-          ? parts.map((p, i) => (p.kind === 'same' ? p.text : p.kind === 'added' ? <ins key={i}>{p.text}</ins> : <del key={i}>{p.text}</del>))
+        {all
+          ? all.map((h, i) => {
+              if (!isChange(h)) return h.same
+              const n = changes.indexOf(h)
+              return <Change key={i} hunk={h} why={why[n]} kept={kept.has(n)} onKeep={(keep) => setKept((k) => new Set(keep ? [...k, n] : [...k].filter((x) => x !== n)))} />
+            })
           : text}
       </p>
+      {listed.length > 0 && (
+        <details className="fixed-card__why">
+          <summary>{t('Why these changes')}</summary>
+          <ul>
+            {listed.map((r, i) => (
+              <li key={i}>
+                {!r.now.trim()
+                  ? t('“{words}” taken out: {why}', { words: r.was.trim(), why: r.why })
+                  : !r.was.trim()
+                    ? t('“{words}” added: {why}', { words: r.now.trim(), why: r.why })
+                    : t('“{was}” → “{now}”: {why}', { was: r.was.trim(), now: r.now.trim(), why: r.why })}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {done && (
         <button
           className="copy-btn"
           onClick={() => {
-            void window.otty.copyText(text)
+            void window.otty.copyText(all ? decided(all, kept) : text)
+            if (answer && all) void window.otty.learnSlips(answer.id, [...kept])
             setCopied(true)
             setTimeout(() => setCopied(false), 1500)
           }}
         >
           <Icon name={copied ? 'check' : 'copy-alt'} />
-          {copied ? 'Copied' : 'Copy fixed text'}
+          {copied ? t('Copied') : reasons.length ? t('Copy text') : t('Copy fixed text')}
         </button>
       )}
     </div>
@@ -305,11 +416,11 @@ function CopyableCode({ label, children }: { label: string | null; children?: Re
   return (
     <div className="code-block">
       <div className="code-block__bar">
-        <span className="code-block__lang">{label ?? 'Code'}</span>
+        <span className="code-block__lang">{label ?? t('Code')}</span>
         <button
           className="icon-btn icon-btn--sm"
-          title={copied ? 'Copied' : 'Copy code'}
-          aria-label={copied ? 'Copied' : 'Copy code'}
+          title={copied ? t('Copied') : t('Copy code')}
+          aria-label={copied ? t('Copied') : t('Copy code')}
           onClick={() => {
             void window.otty.copyText(stripLineNumbers(textOf(children).replace(/\n$/, '')))
             setCopied(true)
@@ -329,7 +440,7 @@ function Drawing({ kind, code }: { kind: DrawingKind; code: string }) {
   const { done, answer } = useContext(ProofreadContext)
   const { text } = useContext(AnswerContext)
   const ask = useContext(AskContext)
-  const index = answer ? pebbleIndex({ text, charts: answer.charts }, code) : -1
+  const index = answer ? pebbleIndex({ text, charts: answer.charts, pictures: answer.pictures }, code) : -1
   return <DrawingCard kind={kind} code={code} host={{ done, ask: (text) => ask(text) }} pebble={answer && index >= 0 ? { answerId: answer.id, index } : undefined} />
 }
 
@@ -348,20 +459,20 @@ function TileCard({ code }: { code: string }) {
   const tile = draftTile(code)
   if (!done || !tile) return null
   if (said) return <p className="tile-card tile-card--said">{said}</p>
-  const save = async (t: MyTile) => {
+  const save = async (mine: MyTile) => {
     const now = await window.otty.getSettings()
-    const next = await window.otty.setSetting('myTiles', [...now.myTiles, t]).catch(() => null)
-    setSaid(next ? `Saved “${t.name}” to My tiles. It shows under ${WHEN_LABELS[t.when].toLowerCase()} you send.` : 'Couldn’t save that tile. Add it in Settings › My tiles.')
+    const next = await window.otty.setSetting('myTiles', [...now.myTiles, mine]).catch(() => null)
+    setSaid(next ? t('Saved “{name}” to My tiles. It shows under {when} you send.', { name: mine.name, when: WHEN_LABELS[mine.when].toLowerCase() }) : t('Couldn’t save that tile. Add it in Settings › My tiles.'))
   }
   return (
     <div className="tile-card">
-      <TileEditor tile={tile} saveLabel="Save tile" onSave={(t) => void save(t)} />
+      <TileEditor tile={tile} saveLabel={t('Save tile')} onSave={(mine) => void save(mine)} />
     </div>
   )
 }
 
-const CONNECT_NAMES: Record<Exclude<ConnectionKind, 'mcp'>, string> = { apple: 'Apple Calendar', google: 'Google Calendar', canvas: 'Canvas', notion: 'Notion' }
-const CONNECT_GLYPH: Record<ConnectionKind, string> = { apple: 'brand-apple', google: 'brand-google', canvas: 'brand-canvas', notion: 'brand-notion', mcp: 'puzzle-alt' }
+const CONNECT_NAMES: Record<Exclude<ConnectionKind, 'mcp'>, string> = { apple: 'Apple Calendar', google: 'Google Calendar', gmail: 'Gmail', applemail: 'Apple Mail', microsoft: 'Microsoft 365', slack: 'Slack', canvas: 'Canvas', notion: 'Notion' }
+const CONNECT_GLYPH: Record<ConnectionKind, string> = { apple: 'brand-apple', google: 'brand-google', gmail: 'brand-gmail', applemail: 'brand-applemail', microsoft: 'brand-microsoft', slack: 'brand-slack', canvas: 'brand-canvas', notion: 'brand-notion', mcp: 'puzzle-alt' }
 
 /** A ```connection block (D-54): a form to connect, filled from the draft. Keys are typed here, never shown again. */
 function ConnectCard({ code }: { code: string }) {
@@ -377,9 +488,9 @@ function ConnectCard({ code }: { code: string }) {
   // The quick view is too small for a form, and a key typed there would be one window too many (Spec 10, Part 4).
   const quick = document.documentElement.dataset.view === 'quick'
   const name = draft.kind === 'mcp' ? draft.name : CONNECT_NAMES[draft.kind]
-  const title = draft.kind === 'mcp' ? `Add “${draft.name}”` : `Connect ${name}`
+  const title = draft.kind === 'mcp' ? t('Add “{name}”', { name: draft.name }) : t('Connect {name}', { name })
   const host = draft.kind === 'mcp' ? new URL(draft.url).host : null
-  const manage = 'Manage it in Settings › Connections.'
+  const manage = t('Manage it in Settings › Connections.')
   return (
     <div className="tile-card connect-card">
       <div className="connect-card__head">
@@ -390,11 +501,11 @@ function ConnectCard({ code }: { code: string }) {
         </div>
       </div>
       {made ? (
-        <p className="tile-card--said">{name} is connected. {manage}</p>
+        <p className="tile-card--said">{t('{name} is connected.', { name })} {manage}</p>
       ) : have && draft.kind !== 'mcp' ? (
-        <p className="tile-card--said">{name} is already connected. {manage}</p>
+        <p className="tile-card--said">{t('{name} is already connected.', { name })} {manage}</p>
       ) : quick ? (
-        <p className="tile-card--said">Continue in chat to set this up.</p>
+        <p className="tile-card--said">{t('Continue in chat to set this up.')}</p>
       ) : (
         <ConnectForm kind={draft.kind} draft={draft} onDone={(view) => setMade(view)} />
       )}
@@ -405,6 +516,8 @@ function ConnectCard({ code }: { code: string }) {
 function CodeBlock({ children }: { children?: ReactNode }) {
   const code = children as { props?: { className?: string } } | undefined
   if (code?.props?.className === 'language-fixed') return <FixedCard text={textOf(children).replace(/\n$/, '')} />
+  // The reasons are drawn on the card above.
+  if (code?.props?.className === 'language-why') return null
   if (code?.props?.className === 'language-tile') return <TileCard code={textOf(children)} />
   if (code?.props?.className === 'language-doc') return <Doc code={textOf(children).replace(/\n$/, '')} />
   if (code?.props?.className === 'language-connection') {
@@ -428,14 +541,21 @@ export function Markdown({ text, language = 'en' }: { text: string; language?: A
   // Most answers have no math, so they skip the plugins altogether.
   const tidy = tidyMath(text)
   const math = tidy.includes('$$')
+  const { source, done, answer } = useContext(ProofreadContext)
+  // A looked-up word ("What does it mean?") can go in the phrasebook.
+  const word = done && answer && text.startsWith('**Meaning:**') ? source.trim() : ''
+  // Tips arrive as `> 💡 **Good to know:** …` (prompts.ts); the card draws its own label, so drop both.
+  const shownSource = (math ? closedMath(tidy) : tidy).replace(/^(\s*>\s*)💡\s*(\*\*Good to know:?\*\*:?\s*)?/gm, '$1')
   return (
     <div className="md">
       <AnswerContext.Provider value={{ text, language }}>
-        <ReactMarkdown remarkPlugins={math ? mathRemarkPlugins : remarkPlugins} rehypePlugins={math ? mathRehypePlugins : undefined} components={components}>
-          {/* Tips arrive as `> 💡 **Good to know:** …` (prompts.ts); the card draws its own label, so drop both. */}
-          {(math ? closedMath(tidy) : tidy).replace(/^(\s*>\s*)💡\s*(\*\*Good to know:?\*\*:?\s*)?/gm, '$1')}
-        </ReactMarkdown>
+        <SourceContext.Provider value={shownSource}>
+          <ReactMarkdown remarkPlugins={math ? mathRemarkPlugins : remarkPlugins} rehypePlugins={math ? mathRehypePlugins : undefined} components={components}>
+            {shownSource}
+          </ReactMarkdown>
+        </SourceContext.Provider>
       </AnswerContext.Provider>
+      {word && word.length <= 60 && <SavePhrase term={word} lang={language} />}
     </div>
   )
 }

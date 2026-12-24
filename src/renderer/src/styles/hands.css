@@ -1,0 +1,103 @@
+/* D-113: numbers on the controls of the steps to come. */
+.point__mark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  background: var(--straw);
+  color: var(--fur);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* D-114: what the box being drawn does, at the foot of the screen. */
+.point__hint {
+  position: fixed;
+  bottom: var(--s-8);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - var(--s-8));
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  text-align: center;
+  pointer-events: none;
+}
+.icon-btn--on {
+  color: var(--brand);
+}
+/* The step's control on the user's own picture. */
+.step__spot {
+  position: relative;
+  max-width: 100%;
+  margin: var(--s-1) 0 0;
+  overflow: hidden;
+  border-radius: var(--r-xs);
+}
+.step__spot canvas {
+  display: block;
+}
+.step__spot-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--brand);
+  border-radius: var(--r-xs);
+}
+.step__spot-n {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+  padding: 0 var(--s-1);
+  border-radius: var(--r-xs);
+  background: var(--straw);
+  color: var(--fur);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+}
+.step-card__from {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.step-card__from a {
+  color: inherit;
+}
+.step-card__head .keep-list {
+  flex: none;
+}
+/* A kept checklist, on its stone and on its card. */
+.stone__list {
+  white-space: pre-line;
+  text-align: left;
+}
+.pouch-card__list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  max-height: 280px;
+  overflow-y: auto;
+}
+.pouch-card__step {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  overflow-wrap: anywhere;
+}
+.pouch-card__step input:checked + span {
+  color: var(--text-2);
+  text-decoration: line-through;
+}
+
+.pouch-card__buttons {
+  flex-wrap: wrap;
+}

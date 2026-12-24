@@ -1,0 +1,30 @@
+name: audit
+
+# ROADMAP 1.11: known holes in what Otty depends on. A high one in what ships fails; the rest is only reported.
+on:
+  pull_request:
+  schedule:
+    - cron: '47 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: What ships with the app
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Everything, build tools included (report only)
+        if: ${{ !cancelled() }}
+        run: npm audit || true

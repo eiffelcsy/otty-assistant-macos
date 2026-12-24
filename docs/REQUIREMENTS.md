@@ -1,6 +1,6 @@
 # Otty — Functional Requirements
 
-Otty is a cute otter assistant for macOS. It floats on screen as a small button, and it answers questions about whatever you highlight or snap on screen, in plain language that non-technical people can follow.
+Otty is a cute otter assistant for macOS. It lives in a small pool on your screen, and it answers questions about whatever you highlight or snap on screen, in plain language that non-technical people can follow.
 
 **Design principle:** UX comes first. Every feature has to work for someone who has never heard of an "API", a "hotkey" or a "prompt".
 
@@ -22,7 +22,7 @@ Otty is a cute otter assistant for macOS. It floats on screen as a small button,
 | Build | **electron-vite** + Vite | One config for main, preload and renderer, with hot reload |
 | UI | **React + TypeScript**, plain CSS with design tokens | Simple, no CSS framework to learn |
 | Markdown | `react-markdown` + `remark-gfm` | Rich answers with clickable "explain" terms |
-| LLM | The user's choice: DeepSeek by default, Claude, OpenAI, a local model, or any OpenAI-style or Anthropic-style address | One adapter per API format (`src/main/providers/`), so a new service needs no new code |
+| LLM | The user's choice: DeepSeek by default, Claude, OpenAI, a local model, or any OpenAI-style or Anthropic-style address | One adapter per API format (`src/core/providers/`), so a new service needs no new code |
 | Screen capture | macOS built-in `screencapture -i` | The native crosshair box-drawing UX Mac users already know |
 | Selected text | Copy-and-restore clipboard trick (simulated ⌘C via `osascript`) | Works in nearly every app; needs Accessibility permission |
 | Secrets | Electron `safeStorage` (backed by the macOS Keychain) | The API key never touches the renderer or plain disk |
@@ -36,12 +36,12 @@ Otty is a cute otter assistant for macOS. It floats on screen as a small button,
 
 Everything here is built, unless it says *Planned*. Priority: **P0** = core to Otty, **P1** = added since the first release, **P2** = later.
 
-### FR-1 Floating otter button (P0)
-- FR-1.1 A small (~80 px) round otter button floats above all windows and all Spaces, including full-screen apps.
+### FR-1 The floating pool (P0)
+- FR-1.1 Otty floats in a small pool above all windows and all Spaces, including full-screen apps. By default it can leave the pool and swim about the screen (FR-28).
 - FR-1.2 It can be dragged anywhere, and its position is remembered across launches.
 - FR-1.3 **Click**: grab any highlighted text, then open the chat panel next to the otter with that text attached.
-- FR-1.4 **Right-click**: a menu with *Ask about highlighted text*, *Snap part of my screen*, *Open chat*, *Hide floating Otty*, *Settings…*, *Quit Otty*.
-- FR-1.5 The otter is animated: it blinks while idle, bobs while thinking and smiles when an answer is ready.
+- FR-1.4 **Right-click**: a menu with a waiting question's answers, the ways to ask (highlighted text, part of the screen, the whole screen), *Open chat*, *Open the Otty window*, *Work beside me*, *Pause everything*, *Hide floating Otty*, *Desktop pet*, *Settings…*, *Refresh Otty* and *Quit Otty*. The menu bar icon has the same menu.
+- FR-1.5 Otty is one full-body otter that breathes, blinks, looks at the pointer and shows its mood: thinking, cheering, dozing, waiting for you, paused. With Reduce motion on it's a still picture.
 - FR-1.6 Clicking the otter does not steal focus from the current app (a non-activating panel), so the highlight is kept.
 - FR-1.7 **Drop files on the otter** (up to 5): it swells while they're over it, and a new chat opens beside it with them in the tray (D-37, step 1). Main opens only files it registered.
 
@@ -49,8 +49,8 @@ Everything here is built, unless it says *Planned*. Priority: **P0** = core to O
 - FR-2.1 The global shortcut **⌥ Space** grabs the highlighted text and opens the small **quick view** at the mouse cursor.
 - FR-2.2 The global shortcut **⌥ ⇧ Space** starts a screen snip. The user drags a box, and the quick view opens at the cursor with the picture attached.
 - FR-2.3 Neither window ever opens off-screen: both are clamped to the work area of the display the cursor is on.
-- FR-2.4 Both shortcuts can be changed in Settings.
-- FR-2.5 A menu-bar icon (an otter-head template image) gives the same actions, for people who lose the bubble.
+- FR-2.4 Every shortcut can be changed in Settings.
+- FR-2.5 A menu-bar icon (an otter's head) gives the same actions, for people who hide or lose the pool.
 - FR-2.6 In the quick view, ↵ with an empty box runs the capture's first quick action. Once answered, ↵ "continue in chat" swaps it for the full panel with the same conversation, and Esc or a click elsewhere puts it away. An answer still running finishes in the background, and a dot on the otter says when it's ready.
 
 ### FR-3 Ask about highlighted text (P0)
@@ -64,12 +64,13 @@ Everything here is built, unless it says *Planned*. Priority: **P0** = core to O
 - FR-4.1 The native crosshair lets the user draw a box. Esc cancels quietly.
 - FR-4.2 The image is downscaled (max 1600 px on the long side), converted to JPEG and sent to the model as an `image_url` content part (JPEG, PNG, GIF and WebP are supported).
 - FR-4.3 A thumbnail chip of the snip appears in the composer.
-- FR-4.4 If Screen Recording permission is missing, Otty shows the same friendly guide as FR-3.5.
-- FR-4.5 *(Planned, D-14.)* Otty draws its own snip overlay (paw cursor, frozen screen, instant crop).
-
+- FR-4.4 Screen Recording is asked for at the first snip, not before, with the same friendly guide as FR-3.5.
+- FR-4.5 *(Parked, D-14.)* Otty draws its own snip overlay (paw cursor, frozen screen, instant crop).
 - FR-4.6 **Pick up text** opens a snip in a floating window with its words selectable, for ⌘C. The text is read on the Mac, with no model, and nothing is saved or sent.
 - FR-4.7 **Pick up text** copies table rows with tabs, so they paste as cells.
 - FR-4.8 **⌘⌥⇧Space** captures the whole display under the cursor, with Otty's windows left out, at up to 2048 px on the long side. That costs more tokens than a snip. It can include notifications and other windows, so nothing is sent until the user asks, and the welcome page and Settings say so.
+
+### FR-4a Talk to Otty (P1)
 - FR-4.9 Holding **⌃⌥T** listens, and letting go puts the words in the message box after what's there (D-98). Speech becomes words on the Mac only, in English or Cantonese; without that language's model Otty says how to add it and never sends the sound anywhere. Voice never sends a question and never answers a card. At most a minute at a time.
 
 ### FR-5 Chat panel (P0)
@@ -104,6 +105,10 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 | `start_job` | Asks to look into something in the background (FR-19) | **Yes**, every time, showing the whole brief |
 | `schedule_job` | The same, at a later time (FR-19.6), once or repeating (FR-19.14) | **Yes**, every time, showing the time, how often and the whole brief |
 | `make_chart` | Charts a table the user attached or highlighted; code adds up the rows (FR-21.7) | No: it reads only this chat's table and changes nothing |
+| `calendar_events`, `calendar_free` | Read Otty's own calendar and the connected ones (FR-24) | No |
+| `plan_event` | Puts an event on Otty's own calendar | **Yes**, with Undo afterwards |
+| `reminders_due`, `canvas_due`, `canvas_announcements`, `notion_search`, `notion_page` | Read a connected app; offered only once it's connected (FR-22) | No |
+| Tools from an app the user added (MCP) | Whatever that app offers, each turned on by the user (FR-22.4) | **Yes** for any that change something |
 
 - FR-7.1 At most 6 tool round-trips per question, to prevent loops.
 - FR-7.2 Tool failures go back to the model as text, so it can apologise and carry on.
@@ -113,8 +118,8 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-7.6 **Always for this site:** the second time a site asks, the card can stop it asking there. It covers one site and one action (reading, or opening), over https only, and never once private data and outside words have met in an answer. Settings › Privacy lists each site and takes it back.
 
 ### FR-8 Onboarding & settings (P0)
-- FR-8.1 First run shows a 3-step welcome: (1) meet Otty and pick "My other language", (2) choose a service and paste its key, with a link to get one and a **Test** button, (3) grant permissions, with live status ticks.
-- FR-8.2 Settings: a service picker with its key and model (address and API format under Advanced), "Think deeper (slower)" toggle, show/hide the floating otter, shortcuts, "My other language", and Privacy (app awareness, saved chats, how long to keep them).
+- FR-8.1 First run is a 4-step welcome: (1) meet Otty and pick "My other language", (2) choose a service and paste its key, with a link to get one and a test, (3) allow Accessibility, with a live tick, (4) practise: highlight a sentence, press the shortcut and get a real answer. It ends by asking whether Otty may swim about the screen or should stay in its pool.
+- FR-8.2 Settings has eight sections: You & Otty, My tiles, Shortcuts, Privacy, Connections, Usage & limit, Connection (the AI service) and Help. Changes apply as they're made, and it can be searched.
 - FR-8.3 Each service has its own key, stored encrypted and never sent to the renderer or to another service. The renderer only sees which services have a key. When the Keychain can't be reached, a key isn't saved at all, and Otty says why (D-51).
 - FR-8.4 Settings › Help › **Copy diagnostics** shows, then copies, facts about the Mac and Otty and the log's last lines, for a message to Otty's team. Never a key, a custom address or anything from a chat (D-50).
 - FR-8.5 Run from outside Applications, the installed app offers once to move itself there (D-53).
@@ -133,8 +138,8 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-10.5 **Search** at the top of Recent chats (⇧⌘F in the panel, or ⌘F with no chat open) finds chats by their title, messages and text captures, in English or Chinese. Every word must appear; quotes keep a phrase. Results show a highlighted snippet, and clicking one reopens the chat at the matching message.
 - FR-10.6 **Find in this chat** (⌘F, or the search button in the header) highlights every match in the open conversation with the same matching rules, shows "2 of 5", and steps with ↵ / ⇧↵. Esc closes the bar before it closes the panel.
 - FR-10.7 **Keep chats for** 30 days / 1 year / forever (Settings → Privacy, default 1 year), counted from a chat's last message. Older chats are forgotten at launch, after each answer and when the setting changes. Forgotten chats are overwritten on disk, not just unlinked.
-- FR-10.9 The latest answer has **Try again** and **Edit question**. Before it goes, Otty lists what that answer did that it can undo (memories noted, looks started), ticked by default, and what can't be undone. Earlier turns stay exactly as they were sent.
 - FR-10.8 After the first answer, a model-written title of a few words replaces the instant one, in the chat's language.
+- FR-10.9 The latest answer has **Try again** and **Edit question**. Before it goes, Otty lists what that answer did that it can undo (memories noted, looks started), ticked by default, and what can't be undone. Earlier turns stay exactly as they were sent.
 
 ### FR-12 File attachments (P1)
 - FR-12.1 The panel's paperclip button, dragging files onto the panel, or pasting a file copied in Finder attaches up to 5 files (25 MB each) to the next message. Each shows as a chip with its type, name and page count, "Reading…" while it's read, and a friendly reason when it can't be.
@@ -203,26 +208,28 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-19.14 *Repeating looks:* "every Monday at 9" shows the repeat in words and how many looks a month on the card. Daily, weekdays or weekly only; at most three series; never two runs of one at once; missed runs become one late run. **Stop repeating** in Coming up ends it and keeps every note.
 - FR-19.15 With **Remember my chats** off, nothing about a job is written to disk. Forgetting a chat removes its jobs.
 
+### FR-20 Look after me (P1, D-105)
+1. Anything unprompted waits for a good moment (not on a call, in a full-screen app, while typing or late at night), can say why it came, and can be quieted for good.
+2. **Look after me** is off until the user says yes, offered once. It only suggests: a clash or a meeting with no gap tomorrow, a stretch, bed, and one honest question about a goal that keeps moving. Its page says what it looks at and what it said.
+3. It never guilts, and never says anything about health, people, weight, mood or money. Code checks each line.
+4. **Ready for you** holds what's prepared: the brief, drafted replies, a clash with other times. Nothing is done until the user says so, and the facts are read again first.
+
 ### FR-21 Drawings: diagrams and slides (P1)
 - FR-21.1 When a picture explains better, or the user asks for one, answers can include a diagram (flowchart, sequence, mind map, timeline, simple chart), a simple SVG picture, or a slide deck, drawn on the Mac with nothing fetched.
 - FR-21.2 Each drawing is a card with a one-sentence summary, **Show big**, **Copy as picture**, **Save as PNG / PDF** and **See the text**. Slides also have a present view (← →, Esc).
 - FR-21.3 A follow-up ("left to right", "add a slide on costs") makes a new card; earlier ones stay as they were.
 - FR-21.4 A drawing that doesn't come out never shows an error message from the drawing library; it offers **Try again**, which asks the model to fix it.
 - FR-21.5 Drawings never run scripts, follow links or load anything from the internet, whatever the model or a page writes. They survive saved chats, because they're kept as text.
-- FR-21.7 "Chart this" on an attached CSV or TSV, or a highlighted table, gives a bar, line or pie chart card with **See the numbers**. Code reads the rows and works out every number (sum, count, mean, min or max, by value, day, month or year), and the answer uses those numbers. Nothing in the data can become part of the chart's code.
 - FR-21.6 Slides are written as Markdown with `---` (or `# ` headings) between slides, and Otty draws them with its own theme, in light and dark. Present shows them full screen with ← →, speaker notes and Esc.
-
-### FR-20 Look after me (P2, *Planned*)
-- FR-20.1 One permission, asked for at onboarding and changeable in Settings, lets Otty offer wellbeing and productivity suggestions unprompted, including a greeting with a priority list for the next few hours. It says plainly what's sent and how often.
-- FR-20.2 Suggestions never act. Anything with side effects stays the user's click, and each connection is opted into separately.
-- FR-20.3 How often Otty looks and speaks is limited in code, and local checks come first, so it stays quiet when the user is away, on a call or in Focus mode.
-- FR-20.4 Tasks and calendars come from read-only connections to other apps and services. Their content is treated as data, never as instructions.
+- FR-21.7 "Chart this" on an attached CSV or TSV, or a highlighted table, gives a bar, line or pie chart card with **See the numbers**. Code reads the rows and works out every number (sum, count, mean, min or max, by value, day, month or year), and the answer uses those numbers. Nothing in the data can become part of the chart's code.
 
 ### FR-22 Connections (P2, D-54)
 - FR-22.1 The user can connect other apps and services one at a time: Apple Calendar and Reminders (on the Mac), Google Calendar (browser sign-in), Canvas and Notion (a pasted token), and any app that offers an MCP address. Each is opted into separately, read-only first, and disconnected with a hold (which revokes the sign-in). A connection can also be offered from a chat as a card with the form filled in; keys never go through the chat.
-- FR-22.4 An MCP app's tools arrive off and are turned on one at a time. Turning one on locks in what it does; if the app changes it, Otty turns it off until the user looks. A tool that changes something always asks first.
 - FR-22.2 What a connection returns is treated as data, never instructions. A run that has read it can't search silently or use tools that send or change anything without a card.
 - FR-22.3 What Otty read from a connection, and where it sent it, shows in What left your Mac. Sign-in tokens stay in the Keychain and never reach the panel.
+- FR-22.4 An MCP app's tools arrive off and are turned on one at a time. Turning one on locks in what it does; if the app changes it, Otty turns it off until the user looks. A tool that changes something always asks first.
+- **Changing things (D-107):** each connection has its own switch, off until turned on. Each change is one card showing all of it, with Undo where the service allows. No event ever gets guests.
+- **Mail, Microsoft 365 and Slack (D-108, D-111):** read, search and draft. Otty never sends mail or messages; no code can.
 
 ### FR-23 Your own tiles (P2, D-56)
 - FR-23.1 The user can add up to 12 tiles of their own (a name, an icon, a question, and which captures it's for), or ask Otty to draft one, which is saved only from its card.
@@ -251,7 +258,7 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-28.2 When roaming, Otty yields to pointer clicks and drags, perches lightly near active window edges, returns to its pool during Pause everything or safety confirmation prompts, and obeys `prefers-reduced-motion`.
 - FR-28.3 `tools/otty-pet-sensor` emits metadata-only pointer, drag, visible-window-bounds, and typing-cadence events (never keystrokes, text contents, paths, or `AXSecureTextField` focus); **Peek while I type** (`petCaretPeek`) is off by default and disabled unless roaming is active.
 
-### FR-29 Looking after (P1, D-91, D-92, D-93, D-96, D-97)
+### FR-29 Small ways Otty looks after you (P1)
 - FR-29.1 When no window shows the chat, Otty says short lines from the pool after a change it made, a finished look-up or a habit it noticed; never over a question, and off in Settings › You.
 - FR-29.2 Asked for help starting, Otty gives three to seven small steps, the first under five minutes, and can put the first one on its calendar with Undo.
 - FR-29.3 An opt-in morning note at a chosen time: the model plans the day (what matters, why, a first step to start) from facts Otty gathers, citing them by id while code prints every time and event; kept as a chat and shown on Home; skipped while paused, and only the list past the monthly limit.
@@ -259,8 +266,67 @@ The model may call these tools through OpenAI-style function calling. The UI sho
 - FR-29.5 The user can have Otty work beside them for 25 or 50 minutes, from its menu. It says nothing by itself meanwhile, then asks once how it went, and only an answer is kept, on Otty's calendar. No AI request, and Pause everything ends it.
 - FR-29.6 An opt-in nudge a chosen number of days before something's due on Canvas and not handed in, brought up once, with free time the user can put on Otty's calendar in one press. Everything unprompted shares one attention budget: one thing a day at most, less often after each Not now, and never while paused or on Quiet.
 
+### FR-30 Work that runs side by side, checks itself and goes deep (P1, D-100, D-104)
+1. Up to three look-ups run at once, and one may split into up to three parts that end in one report. A part never gets more than the look-up that made it.
+2. A finished report is checked: its sums are redone and its cited pages read again. It says what couldn't be confirmed.
+3. A deep look reads about 40 pages in up to half an hour, and ends with what it couldn't find and its sources.
+4. A run given the user's private things can read them and write a report, and can send nothing anywhere but to the model.
+5. The user may choose a second model for harder work. It's empty by default, and then every request is unchanged.
+
+### FR-31 Files and folders (P1, D-109)
+1. Otty finds, reads and, with one card per batch and an Undo, changes files in folders the user picks. A folder is Look only until they say otherwise.
+2. Nothing outside those folders can be reached, links included. Nothing is deleted: it goes to the Trash, with a copy kept for 30 days.
+3. Excel, PowerPoint, Pages, Numbers, Keynote and scanned PDFs can be read (60 scanned pages at most). Long files are searched as needed and kept only while Otty runs.
+
+### FR-32 Plans: goals, and things Otty does for you (P1, D-110)
+1. A recipe or goal exists only after the user presses its card or form. A run gets only what the card listed, and can't send, change or open anything.
+2. Three misses in a row stop a recipe, and Otty says so. A missed time becomes one run, never several.
+3. A goal that slips is brought up once, through the shared budget.
+
+### FR-33 Earlier chats, found by meaning (P1, D-112)
+1. On the Mac only, while Remember my chats is on. A deleted chat leaves the index with it. When nothing is found, Otty says so.
+
+### FR-34 One way in, and following along (P1, D-113, D-114, D-115)
+1. The Ask shortcut works out what is meant: selected words, files selected in Finder, else a box to draw; pressed again, the whole screen.
+2. A message sent while an answer is running joins it (quick actions still replace it; ⌘. stops).
+3. Otty can read the words in the window in front, after a yes each time. Password fields are never read; card numbers and one-time codes are hidden.
+4. A picture of a window leaves the Mac to find a button only with that setting on and a yes on its card.
+
+### FR-35 Why, and Rewind (P1, D-116)
+1. Every change and memory can say what led to it and when the user agreed.
+2. One thing, one look-up, one day, one chat from an answer on, or one memory can be taken back with what rests on it. What can't be undone is listed first, and what the user changed since is left alone.
+
+### FR-36 Documents, slides and sheets (P1, D-118)
+1. Otty makes and suggests changes to documents, decks and sheets, edited in Otty, with versions. Every change by Otty is a proposal the user keeps or leaves.
+2. Out: Word, PowerPoint, Excel with live formulas, CSV, PDF, Markdown or a copy. In: Excel and CSV.
+3. Numbers are worked out by code or come from the user's data. One that doesn't is marked.
+4. Questions over a table may run code sealed off from the Mac and the network, shown on request (D-119).
+
+### FR-37 Pictures and pages (P1, D-120)
+1. Making pictures is off until the user picks a service. Only the description is sent.
+2. Posters and one-pagers run no scripts and load nothing.
+
+### FR-38 Writing that sounds right, and a phrasebook (P1, D-122)
+1. Tones, with each change kept or left, and its reason. Fixes that keep coming back are kept as small word pairs, on the Mac, and only while Otty may learn.
+2. Saved words come back when they're due. No score and no streak.
+
+### FR-39 Teach Otty, and your features (P1, D-123, D-55)
+1. A routine is taught by clicking through it. Only controls are kept, never typed words, and only on Save. When it plays, each press is the user's.
+2. The user can ask for a small feature, try it, keep it, change it, go back a version and remove it. It has no way to reach chats, files or the web.
+
+### FR-40 Otty's den (P2, D-124)
+1. Real help earns a small, capped treat. Nothing decays, nothing guilts, nothing is for sale. Our story holds only names, counts and dates. It can be switched off and started again.
+
+### FR-42 The first run, and one name for each thing (P0, D-127)
+1. The first run reaches a result without a key, and never asks for a choice before it. Every step can be left for later, and a relaunch carries on at the same step.
+2. Each thing has one name in every screen, in English and in Traditional Chinese, and the app follows the Mac's language or the one picked in Settings.
+
+### FR-41 The user's data is theirs (P0, D-101)
+1. Chats, notes and calendar are encrypted at rest with a key the Keychain holds. Without a Keychain they stay plain, and Settings says so.
+2. Back up, restore and export work with no account and no network.
+
 ### FR-11 Later (P2)
-See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice input (shipped, D-98) · choosing an answer language (shipped, D-2) · inserting text back into the source app (shipped, D-11) · launch at login (shipped, D-28) · auto-update (shipped, D-88) · signed and notarized builds (self-signed so far, D-88) · a custom app icon (shipped, D-71) · a cursor-following mini otter · local OCR fallback for non-vision models · full computer-use actions.
+See [ROADMAP.md](ROADMAP.md) for what's planned and in what order, and [BRAINSTORM.md](BRAINSTORM.md) for the living list of ideas.
 
 ## 4. Non-functional requirements
 
@@ -268,21 +334,24 @@ See [BRAINSTORM.md](BRAINSTORM.md) for the living list. Originally listed: voice
 | --- | --- |
 | NFR-1 | Shortcut-to-panel time is under 400 ms for text (excluding model latency) |
 | NFR-2 | First token is under 2 s on a normal connection with thinking off |
-| NFR-3 | Idle: under 0.5% of one core on average, measured with `OTTY_METRICS=1`. On an M4 on battery, with the bubble showing: about 0.25% before the moving otter (D-95). **Since D-95: over this budget** (2026-12-22, `metrics.ts`'s unit bug fixed the same day: earlier readings here were a share of the whole machine, not of one core). Measured directly: resting in the pool about 14% of a core, perched about 13%, swimming about 20% while it moves, against a 1.2% floor with the rig turned off entirely (reduced motion) — so even an always-on transparent window with nothing moving is already over 0.5%. See DEVLOG, D-95. Memory read 150–700 MB, because macOS compresses idle apps, so no memory limit is set until there are more runs. Re-measure when what runs while idle changes |
+| NFR-3 | CPU: while Otty is on show, resting, perched or swimming, at most 25% of one core on average; when nobody can see it (hidden, asleep, screen locked), under 0.5%. Measured with `OTTY_METRICS=1`. Raised from 0.5% throughout by the owner on 2026-12-23, because a moving Otty is a core feature. **Met on show:** `ps` on 2026-12-22 read about 14% of a core resting in the pool, 13% perched and 20% swimming (1.2% with reduced motion). With someone using the Mac it has read over the limit (ROADMAP's budget table), which isn't explained yet. Memory read 150–700 MB, because macOS compresses idle apps, so there's no memory limit until there are more runs. Re-measure when what runs while idle changes |
 | NFR-4 | Security: `contextIsolation` on, `nodeIntegration` off, sandboxed renderer, a narrow typed preload API, all network calls from the main process through one door (`net.ts`, which refuses anything off the Mac with a local model), a Content Security Policy on built pages so they can only reach their own files, and Electron fuses that stop the app running as Node or taking a debugger |
 | NFR-5 | Privacy: nothing is sent anywhere until the user asks, or has agreed to something that says so, such as a job scheduled for later (FR-19.6). Pause everything stops it at once. Screenshots are deleted from disk right after encoding and are never saved with chats; attached files are only read, never copied, and pictures from them are never saved. App context and chat saving can each be turned off. With DeepSeek, web searches and page reads send only the query or the page address, to the same provider as the model, and never the user's cookies; DeepSeek fetches the page itself. With another provider, or when DeepSeek's search fails, the query goes straight from the Mac to Wikipedia and DuckDuckGo, which see the user's IP address |
 | NFR-6 | Accessibility: keyboard usable, every control named for VoiceOver, text up to 130%, 4.5:1 contrast, works in light and dark mode, respects `prefers-reduced-motion` |
 | NFR-7 | Supports macOS 13+ on Apple Silicon and Intel (Electron 45's minimum) |
 | NFR-8 | Saved chats: saving a turn ≤ 1 ms for a typical chat (and never before the request is sent), opening a chat ≤ 5 ms, searching 2,000 chats ≤ 50 ms |
 | NFR-9 | Logs: warnings and errors only, in ~/Library/Logs/Otty, each line masked for keys, without the home folder's path and cut to 300 characters; at most about 2 MB on disk. Never a chat, a highlight, a file, an answer or a request body |
+| NFR-10 | The brain runs apart from the UI, in its own process, and the same brain runs on Linux as a command line (one question, one look-up, one restore), with no secret written to disk; later on another machine the user owns, one process per person, with the Mac app as its face (ROADMAP, "Built to split") |
 
 ## 5. Permissions (macOS)
 
 | Permission | Needed for | How the user is asked |
 | --- | --- | --- |
-| Accessibility | Simulating ⌘C to read the selection, plus optional caret-rect lookup for Desktop pet peek | A friendly onboarding card, then the system prompt |
-| Screen Recording | Snips that include other apps' windows | A friendly onboarding card, with a deep link to System Settings |
-| Automation → Reminders / System Events / browsers | `create_reminder`, simulated copy, frontmost app and page address | The system prompt on first use. If a browser is refused, Otty just leaves out the address |
+| Accessibility | Reading the selection (a simulated ⌘C), step buttons, Show me, Guide me and Press it for me, and where the desktop pet may sit | Onboarding's third step, then the system prompt |
+| Screen Recording | Snips, the whole-screen shortcut, and finding words on the screen for Show me | At the first snip, with a link to System Settings |
+| Automation → Reminders / System Events / browsers / Mail / Finder | `create_reminder`, simulated copy, frontmost app and page address | The system prompt on first use. If a browser is refused, Otty just leaves out the address |
+| Calendars, Reminders | Reading Apple Calendar and Reminders when the user connects them, and changing them only with that connection’s switch on and a card | The system prompt, from Settings › Connections |
+| Microphone, Speech Recognition | Talk to Otty, only while its keys are held | The system prompt, the first time the keys are held |
 
 > In development (`npm run dev`), macOS grants these permissions to the **terminal app** that launched Electron, such as Terminal or iTerm.
 

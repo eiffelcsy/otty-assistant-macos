@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import type { CalendarItem } from '../../../shared/types'
 import { Icon } from '../components/Icon'
 import { addDays, dayLabel, eventLabel, timeRange } from './time'
@@ -31,7 +32,7 @@ export function Days({ start, items, today, waiting, onOpen }: Props) {
                 ))}
               </div>
             ) : here.length === 0 ? (
-              <div className="cal-day__none">Nothing planned</div>
+              <div className="cal-day__none">{t('Nothing planned')}</div>
             ) : (
               <ul className="cal-day__rows">
                 {here.map((i) => (

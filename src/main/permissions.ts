@@ -17,6 +17,7 @@ const PANES: Record<PermissionKind, string> = {
   accessibility: `${PRIVACY}Accessibility`,
   screen: `${PRIVACY}ScreenCapture`,
   calendars: `${PRIVACY}Calendars`,
+  automation: `${PRIVACY}Automation`,
   microphone: `${PRIVACY}Microphone`,
   speech: `${PRIVACY}SpeechRecognition`,
   // Where macOS keeps the languages it can turn into words by itself.

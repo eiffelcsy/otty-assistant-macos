@@ -5,7 +5,8 @@
  */
 import { _electron as electron, expect, test as base, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { execFileSync } from 'child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
+import Database from 'libsql'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import type { SmokeControl } from './app/main'
@@ -32,6 +33,25 @@ export const ONBOARDED: Record<string, unknown> = {
   apiKeys: { deepseek: { enc: Buffer.from(SMOKE_KEY).toString('base64'), plain: true } }
 }
 
+/** A decrypted copy of the database in `home`, as bytes. */
+export function decrypted(home: string, key: string): Buffer {
+  const dir = mkdtempSync(join(tmpdir(), 'otty-smoke-db-'))
+  const copy = join(dir, 'otty.db')
+  try {
+    for (const f of ['otty.db', 'otty.db-wal']) if (existsSync(join(home, f))) copyFileSync(join(home, f), join(dir, f))
+    // libsql's types don't list the encryption options.
+    const options: object = { encryptionCipher: 'aes256cbc', encryptionKey: key }
+    const db = new Database(copy, options)
+    db.prepare('pragma wal_checkpoint(truncate)').all()
+    db.prepare('pragma journal_mode = delete').all()
+    db.exec("pragma rekey = ''")
+    db.close()
+    return readFileSync(copy)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 /** Only what Electron needs from the environment. In particular, no real API keys reach the app. */
 function appEnv(extra: Record<string, string>): Record<string, string> {
   const keep = ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', '__CF_USER_TEXT_ENCODING']
@@ -48,7 +68,8 @@ export class Otty {
   constructor(
     readonly home: string,
     readonly world: World,
-    private worldUrl: string
+    private worldUrl: string,
+    private languages = ''
   ) {}
 
   async launch(): Promise<void> {
@@ -56,7 +77,7 @@ export class Otty {
     this.app = await electron.launch({
       args: [ENTRY],
       cwd: ROOT,
-      env: appEnv({ OTTY_SMOKE_HOME: this.home, OTTY_SMOKE_WORLD: this.worldUrl })
+      env: appEnv({ OTTY_SMOKE_HOME: this.home, OTTY_SMOKE_WORLD: this.worldUrl, ...(this.languages ? { OTTY_SMOKE_LANGUAGES: this.languages } : {}) })
     })
     this.app.on('window', (page) => this.watch(page))
     for (const page of this.app.windows()) this.watch(page)
@@ -114,6 +135,20 @@ export class Otty {
   }
 
   // ── Helpers shared by specs ──
+
+  /** The key `otty.db` is encrypted with. Otty must be running, for the mock keychain. */
+  async databaseKey(): Promise<string> {
+    const { dbKey } = JSON.parse(readFileSync(join(this.home, 'settings.json'), 'utf8')) as { dbKey: string }
+    return this.control((c, locked) => c.unlock(locked), dbKey)
+  }
+
+  /**
+   * Every byte of `otty.db` and its log, decrypted, free pages and all, to look for words in. The files on disk are
+   * encrypted, so reading them as they are would find nothing whatever they held.
+   */
+  async databaseBytes(): Promise<string> {
+    return decrypted(this.home, await this.databaseKey()).toString('latin1')
+  }
 
   /** The full panel, opened the way the menu bar's "Open chat" does. */
   async openPanel(): Promise<Page> {
@@ -243,8 +278,10 @@ function writeClipboard(text: string): void {
   }
 }
 
-export const test = base.extend<{ seed: Seed; world: World; otty: Otty }, { worldServer: { world: World; url: string } }>({
+export const test = base.extend<{ seed: Seed; languages: string; world: World; otty: Otty }, { worldServer: { world: World; url: string } }>({
   seed: [ONBOARDED, { option: true }],
+  /** The Mac's preferred languages, comma separated. Empty is the machine's own. */
+  languages: ['', { option: true }],
 
   worldServer: [
     // oxlint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern
@@ -262,14 +299,14 @@ export const test = base.extend<{ seed: Seed; world: World; otty: Otty }, { worl
     await use(worldServer.world)
   },
 
-  otty: async ({ seed, world, worldServer }, use, info) => {
+  otty: async ({ seed, languages, world, worldServer }, use, info) => {
     const clipboard = readClipboard()
     const home = mkdtempSync(join(tmpdir(), 'otty-smoke-'))
     if (seed) {
       mkdirSync(home, { recursive: true })
       writeFileSync(join(home, 'settings.json'), JSON.stringify(seed, null, 2))
     }
-    const otty = new Otty(home, world, worldServer.url)
+    const otty = new Otty(home, world, worldServer.url, languages)
     await otty.launch()
     try {
       await use(otty)

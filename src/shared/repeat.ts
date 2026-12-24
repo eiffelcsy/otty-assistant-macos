@@ -1,3 +1,4 @@
+import { fill, t, uiLocale } from './i18n'
 // Repeating looks (D-34): "every Monday at 9". Pure, so the runner, the card and the tests agree. The time of day
 // comes from the first run, so a repeat is only ever which days. Daily is the most often a look can come round, and
 // weekly the least, so a series can't run away or go so quiet it's forgotten.
@@ -53,11 +54,15 @@ export function nextRun(r: Repeat, timeOf: number, after: number): number {
 }
 
 /** "every Monday at 9:00 AM". */
-export function repeatWords(r: Repeat, timeOf: number, locale?: string): string {
-  const time = new Date(timeOf).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
-  if (r.every === 'day') return `every day at ${time}`
-  if (r.every === 'weekday') return `every weekday at ${time}`
-  return `every ${DAY_NAMES[r.day]} at ${time}`
+export function repeatWords(r: Repeat, timeOf: number, named?: string | false): string {
+  const english = named !== undefined
+  const time = new Date(timeOf).toLocaleTimeString(english ? named || undefined : uiLocale(), { hour: 'numeric', minute: '2-digit' })
+  const say = english ? fill : t
+  if (r.every === 'day') return say('every day at {time}', { time })
+  if (r.every === 'weekday') return say('every weekday at {time}', { time })
+  // 2023-01-01 was a Sunday.
+  const day = !english && uiLocale() ? new Date(2023, 0, 1 + r.day).toLocaleDateString(uiLocale(), { weekday: 'long' }) : DAY_NAMES[r.day]
+  return say('every {day} at {time}', { day, time })
 }
 
 /** Roughly how many runs a month, for the card. */

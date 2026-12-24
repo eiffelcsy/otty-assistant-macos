@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BubbleMood, BubbleState } from '../../../shared/types'
 import { createTickleDetector, type OttyMoodSnapshot } from '../../../shared/ottyMood'
 import { DEFAULT_PET_STATE, petArtboardFor, type PetStateSnapshot } from '../../../shared/ottyPet'
+import { t } from '../../../shared/i18n'
 import { Icon } from '../components/Icon'
 import { InWater, Ripple, RefractFilter } from '../components/InWater'
 import { poolToMood, RigGroup, RigOtty, type PoolPose, type RigEmoteEvent } from '../components/RigOtty'
@@ -44,13 +45,13 @@ const PADDLE: [string, string][] = [
 
 const WATER: Record<CoveTime, string> = { dawn: dawnWater, day: dayWater, golden: goldenWater, night: nightWater }
 
-const TITLES: Record<NonNullable<BubbleMood> | 'badge' | 'idle', string> = {
-  idle: 'Click to ask Otty · Right-click for more',
-  badge: 'Otty has an answer for you · Click to see it',
-  working: 'Otty is looking into something for you · Click to ask Otty',
-  waiting: 'Otty needs your OK on something · Click to see it',
-  paused: 'Otty is paused · Right-click to let it carry on'
-}
+const titles = (): Record<NonNullable<BubbleMood> | 'badge' | 'idle', string> => ({
+  idle: t('Click to ask Otty · Right-click for more'),
+  badge: t('Otty has an answer for you · Click to see it'),
+  working: t('Otty is looking into something for you · Click to ask Otty'),
+  waiting: t('Otty needs your OK on something · Click to see it'),
+  paused: t('Otty is paused · Right-click to let it carry on')
+})
 
 /** What the pool shows, in order: the first that's true is the one (Spec 13, Part 2). */
 type PoolState = PoolPose
@@ -164,6 +165,9 @@ export function Bubble() {
     []
   )
   useEffect(() => window.otty.onBubbleBadge(setBadge), [])
+  /** D-123: how many steps Otty has watched, or null when it isn't watching. */
+  const [watched, setWatched] = useState<number | null>(null)
+  useEffect(() => window.otty.onBubbleWatching?.(setWatched), [])
   useEffect(() => window.otty.onBubbleMood(setMood), [])
   useEffect(
     () =>
@@ -276,7 +280,7 @@ export function Bubble() {
         }
       />
     )
-  const title = TITLES[mood ?? (badge ? 'badge' : 'idle')]
+  const title = titles()[mood ?? (badge ? 'badge' : 'idle')]
 
   return (
     <div
@@ -388,7 +392,6 @@ export function Bubble() {
                   emote={rigEmote}
                   active={rigActive}
                   paused={!roaming || roamArtboard !== 'Swim'}
-                  idleFps={30}
                   numbers={roamNumbers}
                   lookMode="global"
                   flipX={pet.facing === 'left'}
@@ -408,7 +411,6 @@ export function Bubble() {
                   emote={rigEmote}
                   active={rigActive}
                   paused={!roaming || roamArtboard !== 'Sit'}
-                  idleFps={14}
                   lookMode="global"
                   flipX={pet.facing === 'left'}
                   faceCenter={sitFace}
@@ -428,6 +430,11 @@ export function Bubble() {
         </span>
       )}
       {badge && <span className="bubble__badge" />}
+      {watched !== null && (
+        <span className="bubble__watching" role="status">
+          <span className="bubble__watching-words">{t('Watching · {n} steps', { n: watched })}</span>
+        </span>
+      )}
       {pool === 'asleep' && (
         <span className="pool__zs" aria-hidden="true">
           <span>z</span>

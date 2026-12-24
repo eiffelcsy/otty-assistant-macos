@@ -1,19 +1,14 @@
 import { app, shell } from 'electron'
-import { activeProfile } from '../providers'
-import { diagnosticsReport, feedbackText } from '../diagnostics'
-import { lastDay, lastLines, logFolder } from '../log'
+import { activeProfile } from '../../core/providers'
+import { diagnosticsReport, feedbackText } from '../../core/diagnostics'
+import { lastDay, lastLines, logFolder } from '../../core/log'
 import { copyText } from '../macHands'
-import type { Grant, KeepChats, PermissionKind, SettingsCounts, SettingsUpdate, UsageReport } from '../../shared/types'
+import type { PermissionKind, SettingsUpdate } from '../../shared/types'
 import type { HotkeySetting } from '../../shared/hotkeys'
 import { serviceAt, serviceById } from '../../shared/services'
-import * as settings from '../settings'
+import * as settings from '../../core/settings'
 import { applySettings, suggestHotkey } from '../controls'
-import { cap, pebbles, setGrant, usageMeter } from '../core'
-import { testConnection } from '../chat/background'
 import { getPermissions, openPermissionSettings } from '../permissions'
-import { chatStore } from '../store'
-import { retentionCutoff } from '../store/retention'
-import { memoryStore } from '../memory'
 import { handle, SETTABLE } from './check'
 
 /** The build's feedback address (D-79). Unset means the sheet offers Copy it. */
@@ -49,17 +44,6 @@ export function registerSettings(): void {
   handle('settings:save', (_e, u: SettingsUpdate) => applySettings(u))
   // One setting, saved as it changes (D-61). The value is checked against its key's guard; null means refused.
   handle('settings:set', (_e, key: keyof typeof SETTABLE, value: unknown) => (SETTABLE[key](value) ? applySettings({ [key]: value }) : null))
-  // The real numbers for the forget prompts: chats kept, how many each retention would forget, and notes.
-  handle('grants:remove', (_e, tool: Grant['tool'], host: string) => setGrant(tool, host, false))
-  handle('settings:counts', async (): Promise<SettingsCounts> => {
-    const chats = settings.getStored().rememberChats ? await chatStore().list() : []
-    const older = (keep: KeepChats) => {
-      const cutoff = retentionCutoff(keep)
-      return cutoff === null ? 0 : chats.filter((c) => c.updatedAt < cutoff).length
-    }
-    return { chats: chats.length, olderThan: { '30d': older('30d'), '1y': older('1y'), forever: 0 }, notes: memoryStore().list().length, pebbles: pebbles().count() }
-  })
-  handle('settings:test', () => testConnection())
   handle('permissions:get', () => getPermissions())
   handle('permissions:open', (_e, kind: PermissionKind) => openPermissionSettings(kind))
   handle('app:relaunch', () => {
@@ -78,19 +62,4 @@ export function registerSettings(): void {
   })
   handle('help:logs', () => shell.openPath(logFolder()))
   handle('hotkeys:suggest', (_e, key: HotkeySetting) => suggestHotkey(key))
-  handle('usage:get', (): UsageReport => {
-    const service = serviceById(serviceAt(settings.getStored().baseUrl))
-    const empty = { days: 30, questions: 0, tokens: 0, searches: 0, pages: 0, jobs: 0 }
-    const meter = usageMeter()
-    const { requests: _r, ...summary } = meter?.summary() ?? { ...empty, requests: 0 }
-    const month = meter?.month()
-    const status = cap()
-    return {
-      ...summary,
-      month: { questions: month?.questions ?? 0, tokens: month?.tokens ?? 0 },
-      service: service.label,
-      ...(service.usageUrl ? { usageUrl: service.usageUrl } : {}),
-      ...(status ? { cap: status } : {})
-    }
-  })
 }

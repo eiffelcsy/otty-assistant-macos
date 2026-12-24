@@ -1,0 +1,266 @@
+/* Slides on their document page (D-118b): the strip, the slide on show and its notes. The slides themselves are
+   drawn by `docs/deck/slideCss.ts`, in the deck's own colours. */
+
+.deck-scaled {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.deck-scaled__page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+}
+
+.doc-scroll--deck {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.doc-scroll--deck > .doc-bar {
+  flex: none;
+  width: 100%;
+}
+.deck {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--s-4);
+  padding-top: var(--s-3);
+}
+.deck--mid {
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.deck--narrow,
+.deck--stack,
+.deck--empty {
+  flex-direction: column;
+}
+.deck--empty {
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+}
+
+.deck-strip {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-1) var(--s-1) var(--s-4);
+  list-style: none;
+}
+.deck--wide .deck-strip {
+  width: 176px;
+  overflow-y: auto;
+}
+.deck--mid .deck-strip {
+  flex-direction: row;
+  overflow-x: auto;
+}
+.deck--mid .deck-thumb {
+  flex: none;
+  width: 136px;
+}
+.deck--mid .deck-strip__new {
+  flex: none;
+  align-self: center;
+}
+.deck--stack .deck-strip {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  gap: var(--s-3);
+}
+.deck-thumb {
+  position: relative;
+  flex: none;
+}
+.deck-thumb > button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-xs);
+  background: none;
+  cursor: pointer;
+}
+.deck-thumb--on > button {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.deck-thumb--changed::before {
+  content: '';
+  position: absolute;
+  top: var(--s-1);
+  bottom: var(--s-6);
+  left: calc(var(--s-1) * -1);
+  width: 3px;
+  border-radius: var(--r-xs);
+  background: var(--brand);
+}
+.deck-thumb--remove > button {
+  opacity: 0.45;
+}
+.deck-thumb__n {
+  display: block;
+  text-align: center;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-2);
+}
+.deck-thumb__warn {
+  position: absolute;
+  top: var(--s-1);
+  right: var(--s-1);
+  display: flex;
+  padding: var(--s-0);
+  border-radius: var(--r-xs);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font-size: var(--i-sm);
+}
+.deck-new {
+  width: 100%;
+}
+
+.deck-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--s-1) var(--s-6);
+}
+.deck--mid .deck-stage {
+  flex: 0 1 auto;
+}
+.deck-stage > * {
+  max-width: 860px;
+  margin: 0 auto var(--s-2);
+}
+.deck-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+.deck-tools__n {
+  flex: 1;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.deck-slide {
+  border-radius: var(--r-sm);
+  box-shadow: var(--elev-2);
+}
+.deck-slide--gone {
+  opacity: 0.45;
+}
+.deck-warn {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--danger-ink);
+}
+.deck-notes {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  field-sizing: content;
+  resize: none;
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+}
+.deck-change {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-1) var(--s-2) var(--s-1) var(--s-3);
+  border-radius: var(--r-xs);
+  box-shadow: inset 2px 0 0 var(--brand);
+  background: var(--brand-soft);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+}
+.deck-change__words {
+  flex: 1;
+}
+
+.deck-menu .menu {
+  top: 100%;
+  bottom: auto;
+  right: 0;
+  left: auto;
+  z-index: 10;
+}
+.deck-layouts {
+  display: grid;
+  grid-template-columns: repeat(2, 128px);
+  gap: var(--s-1);
+}
+.deck-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-1);
+}
+.deck-layout .deck-scaled {
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-xs);
+}
+.deck-layout--on {
+  background: var(--fill-strong);
+}
+.deck-theme {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 160px;
+}
+.deck-theme__swatch {
+  width: 28px;
+  height: 18px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: inset 0 -5px 0 currentColor;
+}
+.deck-pictures {
+  width: 240px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.deck-pictures .menu__item {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.deck-pictures__none {
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+
+/* A deck's stone shows its first slide. */
+.stone__pic .deck-scaled {
+  margin: 0;
+}
+
+/* Present: the counter fades once the slides are under way. */
+.viewer--present .viewer__bar {
+  transition: opacity var(--t-settle);
+}
+.viewer--present.viewer--still .viewer__bar:not(:hover, :focus-within) {
+  opacity: 0;
+}
+.viewer__stage {
+  display: contents;
+}

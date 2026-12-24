@@ -1,5 +1,5 @@
 /**
- * The search and reading services the app calls (D-47): DeepSeek's Search and Fetch APIs (`src/main/web.ts`), and the
+ * The search and reading services the app calls (D-47): DeepSeek's Search and Fetch APIs (`src/core/web.ts`), and the
  * keyless lookup's DuckDuckGo and Wikipedia (`lookup` in `src/main/tools.ts`). Each answers only what a spec scripted.
  */
 

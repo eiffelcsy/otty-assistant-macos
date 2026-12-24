@@ -6,15 +6,17 @@ This is a starting point, not a plan of record. Facts about the code were checke
 
 Sizes use the DEVLOG's effort scale (S, M, L, defined under "How to use this doc"): the amount and complexity of the work, never a time.
 
+**This comes after 1.0 (2026-12-23).** The owner put the finished product first: sign-in, payments, the website and the beta wait until it's done ([ROADMAP](ROADMAP.md)). Security doesn't wait. Its items here (§10) are pulled into the roadmap's milestones, along with the quality checks in §13, §15 and §16. **To settle before launch:** the hosted AI in the decisions below was chosen before "Otty stays local", so the two have to be squared.
+
 ---
 
 ## 0. Summary
 
-**Where Otty stands.** The product is well ahead of the business around it. Otty has a broad feature set, an unusually careful safety design, 1,522 passing unit tests, 203 smoke tests, a real-model eval, and CI on every PR (checked 2026-12-22). Since the first look it has also gained self-updates (D-88), log files and Copy diagnostics (D-50), and Send feedback (D-79). It still isn't notarized, and it has no accounts, no payments, no crash reports, no privacy policy and no licence.
+**Where Otty stands.** The product is well ahead of the business around it. Otty has a broad feature set, an unusually careful safety design, about 1,600 passing unit tests, over 200 smoke tests, a real-model eval, and CI on every PR (checked 2026-12-23). Since the first look it has also gained self-updates (D-88), log files and Copy diagnostics (D-50), and Send feedback (D-79). It still isn't notarized, and it has no accounts, no payments, no crash reports, no privacy policy and no licence.
 
 **The biggest issue isn't technical: the business model and the main user don't fit together.** Otty is built for "someone who has never heard of an API" (REQUIREMENTS §1), but today the first thing it asks for is an API key from DeepSeek, Anthropic or OpenAI. That works for you and for technical friends. It will lose most of the people Otty is designed for in the first minute. It also leaves you nothing to charge for: users pay the AI company, not you. **Decide how Otty makes money (§2) before anything else**, because the answer decides whether you need a server, accounts and billing, which together are most of the work.
 
-**The closed beta is postponed (2026-12-02),** by the owner's choice, to refine the product first (still true in DEVLOG, Priority 2026-12-22). The list below stands for when it returns.
+**The closed beta is postponed (2026-12-02),** by the owner's choice, to refine the product first (still true in [ROADMAP](ROADMAP.md)). The list below stands for when it returns.
 
 **The five things blocking even a closed beta** (status as of 2026-12-22: 2 is done and 3 nearly; notarization and the privacy notice remain, and 4 is done):
 
@@ -54,9 +56,9 @@ Worth listing, because a lot of this is rare in early apps and it's the base for
 | Transparency | "What left the Mac" (`sent.ts`, Activity), usage meter, monthly limit, Pause everything | Directly reusable as marketing and as compliance evidence |
 | Providers | One adapter per API format (`providers/`), profiles, presets for DeepSeek, Claude, OpenAI, local and custom | Makes a hosted "Otty" service a new preset rather than a rewrite (§9) |
 | Data | SQLite with forward-only migrations, a guard against a newer schema (`db.ts` throws), retention setting, old shapes read by `upgrade.ts` | Updates won't silently corrupt chats |
-| Tests | 150 test files, 1,522 tests, 203 smoke tests, a search contract test, a cache byte-for-byte test, a real-model eval (118/120 baseline) with injection cases | Strong base for a release gate |
+| Tests | 158 test files, 1,614 tests, over 200 smoke tests, a search contract test, a cache byte-for-byte test, a real-model eval (118/120 baseline) with injection cases | Strong base for a release gate |
 | CI | `ci.yml` (typecheck, test and build on Linux for every PR, screens and smoke on macOS for PRs into main, `main` protected), `dmg.yml` (self-signed arm64 and x64 DMGs and the update feed, published on `v*` tags), Dependabot | Half of a release pipeline exists |
-| Docs | REQUIREMENTS, DEVLOG with a 222-step smoke checklist, CHANGELOG, BRAINSTORM, AUTONOMY | Makes it possible to hand parts of this to someone else |
+| Docs | REQUIREMENTS, DEVLOG with a 239-step smoke checklist, CHANGELOG, BRAINSTORM, AUTONOMY | Makes it possible to hand parts of this to someone else |
 
 ---
 
@@ -177,6 +179,8 @@ A free hosted allowance will be farmed by people creating many accounts to get f
 | Apple Intelligence (Writing Tools, Siri) | Proofreading and summaries built into macOS, free | Explains *why*, works in any app including where Writing Tools don't, any language pair, any model |
 | OpenAI's Skydive (2026-12-14; macOS 26, paid plans) | Points at the button to press, or operates the Mac itself by voice from a live view of the screen | Finds the control on the Mac with no picture sent, waits for a real yes, shows and undoes what it did, works with any model from macOS 13. Skydive is faster and reaches further. Pointing is built (D-94). [Research](design/skydive-research.md) |
 | Raycast AI and similar launchers | Power-user AI at a hotkey | Built for non-technical people; no commands to learn |
+| Google's Gemini agent (2026-12-14; free, macOS included), OpenAI's dots (Plus and up), xAI's Grok Bot, Claude Duet | They start by themselves: a morning rundown, checks between chats, suggested routines, approvals for sending. All run in the maker's cloud | Otty's version is local, says what left the Mac, and undoes what it did, which none of the pages read describes. They're far ahead on reach (email, web work, phones). [What they do](AUTONOMY.md#what-other-assistants-do-2026-12-23) |
+| Siri AI in macOS 27 (beta) | Asks about what's on screen or in a window, uses personal context, acts through apps, free | Works from macOS 13, teaches instead of only answering, points at the control, any model, Cantonese |
 | Browser extensions | Explain this page | Works across every app, not just the browser |
 | Meta's Muse (US-only since 2026-09-08; free, plus $20 and $100 plans) | A personal agent with goals, background work, approvals, an activity log, artifacts, connectors with read or write, memory, an avatar and a name, macOS control, and building its own tools | Muse runs in Meta's cloud, acts (buys, calls, emails) and trains on queries unless you opt out. Otty lives on your Mac and sees your screen; it prepares and asks, undoes what it does, shows everything that left, works in Cantonese for SG and HK, and is a pet in a place rather than an assistant with a face. BRAINSTORM, [Learning from Muse](BRAINSTORM.md#learning-from-muse-2026-11-24) |
 
@@ -219,7 +223,7 @@ Today (2026-12-22): releases are signed with a self-signed certificate by `build
 | 6.5 | Downgrades | S | `db.ts` already throws when `otty.db` is from a newer schema. Check that the user then sees a friendly message ("This chat history is from a newer Otty — please update") rather than a crash, and add a smoke step |
 | 6.6 | Electron upgrades | ongoing | Electron releases a major version every 8 weeks and supports only the latest three (**verify**). Electron 45 will be unsupported within months. Budget a small upgrade every couple of months; this is a security requirement, and the reason 6.1 is a beta blocker |
 | 6.7 | Versioning | S | `0.5.0` is set by hand. Decide on semver for the app, a single place to bump it, and a release script that bumps, tags and writes release notes from CHANGELOG |
-| 6.8 | Release checklist | S | Turn DEVLOG's 127-step smoke test into a short **release gate** (about 20 critical steps on a clean Mac, both architectures, the oldest supported macOS), and keep the long list for big releases |
+| 6.8 | Release checklist | S | Turn DEVLOG's long smoke test into a short **release gate** (about 20 critical steps on a clean Mac, both architectures, the oldest supported macOS), and keep the long list for big releases |
 
 ---
 
@@ -256,6 +260,14 @@ None of this exists. What you need depends on §2.1.
 
 ---
 
+### Connections to register (2026-12-24)
+
+Register these, and put the ids in the repo's secrets (`dmg.yml` already passes them):
+- **Google** (the existing desktop client): add the Gmail API; add scopes `calendar.events`, `gmail.readonly`, `gmail.compose`. The Gmail ones are *restricted*: publishing needs Google's verification (and likely a security assessment). Test users work before that.
+- **Microsoft Entra** (`MAIN_VITE_MICROSOFT_CLIENT_ID`): app for “accounts in any directory and personal accounts”, platform *Mobile and desktop*, redirect URI `http://localhost/callback` (the port is ignored), “Allow public client flows” on, no secret. Delegated Graph scopes: `offline_access User.Read Calendars.Read Mail.Read Calendars.ReadWrite Mail.ReadWrite`. Work tenants may need an admin's consent.
+- **Slack** (`MAIN_VITE_SLACK_CLIENT_ID`): enable PKCE (one-way), redirect URL `http://localhost:47813/callback`, **user** token scopes `search:read channels:read channels:history groups:history im:history mpim:history users:read`, no bot scopes. PKCE refresh tokens expire after 30 days, so people sign in again monthly if unused. A distributed app that isn't in the Marketplace gets very low limits on `conversations.replies` (checked 2026-12-23): https://docs.slack.dev/authentication/using-pkce, https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps.
+- Microsoft docs checked 2026-12-23: https://learn.microsoft.com/entra/identity-platform/reply-url, https://learn.microsoft.com/entra/identity-platform/refresh-tokens.
+
 ## 9. The hosted service (models B and C)
 
 The biggest new piece of work. The provider design makes it smaller than it sounds: to the app, the hosted service is one more `Service` preset whose key is the user's session token.
@@ -284,10 +296,10 @@ Otty's design is strong. These are the gaps that matter once strangers use it.
 | 10.1 | Electron fuses | S | ✅ Done (D-49). See 5.7. The most important item here, because of the permissions Otty holds |
 | 10.2 | No plain-text key fallback | S | ✅ Done (D-51, 2026-11-18): a key isn't saved without the Keychain, and an old plain one moves in. Was: `settings.ts` saves the key base64-encoded but **unencrypted** when `safeStorage` isn't available. On a signed Mac build that should essentially never happen; when it does, refuse to save and say so in friendly words rather than writing the key to `settings.json` |
 | 10.3 | Ignore `DEEPSEEK_API_KEY` in the packaged app | S | ✅ Done (D-51). Was: `envKey` reads it in every build. Limit it to `!app.isPackaged` so a production build's key source is only the Keychain |
-| 10.4 | Encrypt `otty.db` | M | BRAINSTORM lists it. Memories and saved chats are a record of someone's life, readable by any process running as the user. SQLite encryption with a key in the Keychain (**verify** what `node:sqlite` supports, or encrypt sensitive columns). At least make sure FileVault is mentioned in the privacy page |
+| 10.4 | Encrypt `otty.db` | M | ✅ Done (D-101, 2026-12-24): encrypted, with the key in the Keychain. Was: BRAINSTORM lists it. Memories and saved chats are a record of someone's life, readable by any process running as the user. SQLite encryption with a key in the Keychain (**verify** what `node:sqlite` supports, or encrypt sensitive columns). At least make sure FileVault is mentioned in the privacy page |
 | 10.5 | Check IPC inputs | S–M | ✅ Done (D-44, 2026-11-17): every channel is in one table with the views that may use it and a check per argument, and a rule test and a fuzz test keep it so. |
 | 10.6 | Red-team before release | M | BRAINSTORM: grow the injection set and run it before each release (7.5). Add cases for pages, files and highlights that try to make Otty send data out or change memory |
-| 10.7 | A security policy | S | `SECURITY.md` with how to report a problem privately (GitHub's private vulnerability reporting is free), and a promise on response time |
+| 10.7 | A security policy | S | ✅ Written (`SECURITY.md`, 2026-12-24); the owner turns on private vulnerability reporting in the repository's settings. Was: `SECURITY.md` with how to report a problem privately (GitHub's private vulnerability reporting is free), and a promise on response time |
 | 10.8 | Server security | M | If hosted: least-privilege cloud accounts, 2FA everywhere (Apple, GitHub, merchant, cloud, domain registrar, email), secrets in a manager, dependency scanning on the server too |
 | 10.9 | Account security for you | S | 2FA on GitHub (who can push to `main`), Apple Developer, the merchant and the domain. A compromised GitHub account could ship a signed malicious update to every user |
 
@@ -330,19 +342,19 @@ Otty's whole pitch is trust, so this has to be excellent, not just compliant.
 | # | Item | Size | Notes |
 | --- | --- | --- | --- |
 | 13.1 | Land the stack | M | ✅ PRs 51–53 merged (2026-11-16), and steps 107–127 run through `npm run smoke` (D-47); the bugs it found are fixed. Left: the ✋ steps on a Mac |
-| 13.2 | Feature freeze for the beta | — | D-37 to D-40 and Look after me wait. A beta is for finding problems in what exists, and every new feature is a new thing to support |
+| 13.2 | Feature freeze for the beta | — | Pick the date and stop adding from then (Look after me waits). A beta is for finding problems in what exists, and every new feature is a new thing to support |
 | 13.3 | The device matrix | M | Apple Silicon and Intel; the oldest supported macOS (13, NFR-7) through the current one; one and two displays; Spaces and full-screen apps (BRAINSTORM notes); a Chinese input method; dark mode; Retina and non-Retina; a fresh user account with no permissions. Borrow Macs or use testers for the ones you don't have |
 | 13.4 | Permission flows on a signed build | S | The single most likely place for a tester to get stuck. Fresh install → onboarding → grant each permission → quit → update → check grants survive. Also: a user who says no to everything still gets a working Otty with friendly guidance |
 | 13.5 | Launch at login on the installed app | S | DEVLOG "checks waiting". Only possible after signing |
 | 13.6 | Model coverage | S | The eval baseline is on `deepseek-flash`. Run it on every model you'll offer or default to, and record each baseline |
 | 13.7 | Long-running stability | S–M | Leave Otty running for days with repeating looks, sleep and wake, network changes and a full disk. Watch memory (NFR-3 notes 150–700 MB, which users will see in Activity Monitor and question) |
-| 13.8 | Error paths | S | Every failure ends in friendly words: no network, provider down, out of credit, out of allowance, signed out, licence expired, disk full, `otty.db` from a newer version, OCR helper missing |
+| 13.8 | Error paths | S | Every failure ends in friendly words: no network, provider down, out of credit, out of allowance, signed out, licence expired, disk full (said since 2026-12-24, and the chat is saved whole once there's room), `otty.db` from a newer version, OCR helper missing |
 
 ---
 
 ## 14. Observability and support
 
-You can't see what happens on a tester's Mac today. Errors go to `console.error` (24 places in main) and are lost in a packaged app.
+What a tester's Mac did is in its own log, and they can send it with Send feedback or Copy diagnostics. What's still missing is anything Otty reports by itself: crashes, and whether people get through onboarding.
 
 | # | Item | Size | Notes |
 | --- | --- | --- | --- |
@@ -360,11 +372,11 @@ You can't see what happens on a tester's Mac today. Errors go to `console.error`
 
 | # | Item | Size | Notes |
 | --- | --- | --- | --- |
-| 15.1 | The first minute | M | Onboarding today: choose a service, paste a key, test, grant permissions. With hosted AI it becomes: sign in (or skip with a free allowance), grant permissions, try one guided question. Measure every step in the beta (14.4) |
+| 15.1 | The first minute | M | Onboarding today: language, choose a service and paste a key, allow Accessibility, practise the shortcut with a real answer ([FIRST_RUN](FIRST_RUN.md)). With hosted AI the key step becomes signing in (or skipping with a free allowance). Measure every step in the beta (14.4) |
 | 15.2 | Finding Otty again | S | `LSUIElement: true` means no Dock icon. If someone hides the bubble, Otty lives only in the menu bar, and new Mac users may think it quit. Make sure reopening the app from Applications brings Otty back visibly, and onboarding shows where the menu bar icon is |
 | 15.3 | Plan and limit messages | S | Allowance used up, trial ended, payment failed, signed out: each a friendly otter message with one clear button, never an error code |
 | 15.4 | What's new | S | After an update, a short card on what changed (6.2) |
-| 15.5 | Help inside the app | S | ✅ Done (D-79): How do I… in Settings › Help. A "How do I…" page reachable from the otter menu: the three hotkeys, how to snip, how to stop Otty, how to see what was sent |
+| 15.5 | Help inside the app | S | ✅ Done (D-79): How do I… in Settings › Help. |
 | 15.6 | Interface language | M | Help answers can be in zh-HK, but is the interface itself? If the beta targets Cantonese speakers, the onboarding, Settings and error messages need translating too, with a way to keep strings in one place |
 | 15.7 | Feature count | — | The README lists twenty capabilities. For the persona, that's a lot. Consider surfacing them gradually (try-asking chips already help; BRAINSTORM's feature-teaching idea fits here) |
 | 15.8 | Accessibility audit | S–M | Mostly done (2026-12-22): names, headings, keyboard, Reduce motion and text size. Left: VoiceOver on a real Mac through onboarding, the panel and confirm cards |
@@ -375,7 +387,7 @@ You can't see what happens on a tester's Mac today. Errors go to `console.error`
 
 | Item | Today | For launch |
 | --- | --- | --- |
-| Idle CPU | About 0.25% of a core on an M4 (NFR-3), well under budget | Re-measure on an Intel Mac and on the oldest supported macOS |
+| Idle CPU | About 14% of one core at rest and 20% while swimming, inside NFR-3's 25% (raised 2026-12-23: a moving Otty is a core feature). 1.2% with reduced motion | Measure on an Intel Mac and the oldest supported macOS, and check the battery row below: people blame an always-on companion for a warm Mac, so keep **Stay in pool** and **Quiet** easy to find |
 | Memory | 150–700 MB as read by macOS | Users judge a menu-bar companion by this number. Measure what's using it (several windows, the drawing window, the file worker) and whether hidden windows can be closed rather than kept |
 | Download | About 145 MB per architecture | Fine for a beta; trim later (5.11) |
 | Startup | Not measured | Time from login to the otter appearing, especially with launch at login |
@@ -482,6 +494,8 @@ Goal: prove people will pay, and what it costs to serve them.
 ---
 
 ## 20. A suggested order
+
+For launch only. The order of product work, which comes first, is in [ROADMAP](ROADMAP.md).
 
 1. **Stage 1 — land and go private.** Merge the stack, run the smoke test, pick a domain and change the bundle id, enrol in the Apple Developer Program as an individual, add a licence, split CI onto Linux, then make the repo private.
 2. **Stage 2 — a build strangers can install.** Signing, notarization, fuses, the OCR helper, the zip target and auto-update with a beta channel, then the release workflow.

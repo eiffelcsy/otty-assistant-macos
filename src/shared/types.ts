@@ -1,11 +1,22 @@
+import type { TeachSave } from './routines'
+import type { Lately, LookAfterMe, ReadyDetail, ReadyItem } from './care'
+import type { PebbleKind, PebbleSource } from './pebbles'
+import type { GoalDraft, NewRecipe, PlansPage, RecipeCardLines } from './plans'
+import type { Json as FeatureJson, Node as FeatureNode, Use } from './features/kit'
+import type { PageSize } from './page'
+import type { MadePicture, PictureData, PictureService } from './pictures'
+import type { UiLanguage, UiLanguageSetting } from './i18n'
 import type { ServiceId } from './services'
 import type { HotkeySetting } from './hotkeys'
 import type { MyTile } from './tiles'
 import type { HomeWidget } from './homeWidgets'
+import type { DenPage } from './den'
 import type { OttyMoodSnapshot, PetInteraction } from './ottyMood'
 import type { PetMode, PetStateSnapshot } from './ottyPet'
 
 // Types shared by main, preload and renderer. Type-only: no runtime code here.
+
+import type { Change } from './docs/blocks'
 
 export type ScreenContext =
   | { kind: 'text'; text: string }
@@ -20,7 +31,7 @@ export interface Capture {
 }
 
 /** `doc` is `.doc`, `.rtf` and `.odt` (read by macOS `textutil`); `code` has a language and line numbers. */
-export type FileKind = 'pdf' | 'docx' | 'doc' | 'image' | 'text' | 'code' | 'notebook'
+export type FileKind = 'pdf' | 'docx' | 'doc' | 'image' | 'text' | 'code' | 'notebook' | 'xlsx' | 'pptx' | 'pages' | 'numbers' | 'keynote'
 
 /** A drawing on its way out of the chat (D-30): an SVG picture, or a deck's whole HTML. */
 export type DrawingExport =
@@ -28,12 +39,16 @@ export type DrawingExport =
   | { kind: 'slides'; html: string; name: string }
   /** A look-up's report (D-87): HTML React made from its Markdown, printed by main with no scripts. */
   | { kind: 'doc'; html: string; name: string }
+  /** A poster or one-pager (D-120): the cleaned HTML, drawn by the hidden window at its page's size. */
+  | { kind: 'page'; html: string; size: PageSize; name: string }
+  /** A picture a service made (D-120): the bytes as a data address, and who made it, written into the file. */
+  | { kind: 'image'; src: string; by: string; name: string }
 
 export type DrawingResult = 'copied' | 'saved' | 'cancelled' | 'failed'
 
 /** What the bigger view shows: a picture, or one HTML page per slide with its speaker notes. */
 export type DrawingView =
-  | { kind: 'picture'; dataUrl: string; width: number; height: number; screenshot?: boolean }
+  | { kind: 'picture'; dataUrl: string; width: number; height: number; screenshot?: boolean; made?: boolean }
   | { kind: 'slides'; pages: string[]; notes: string[][]; present?: boolean }
   /** A doc (D-87), shown as Markdown in a reading column. */
   | { kind: 'doc'; title: string; text: string }
@@ -63,6 +78,15 @@ export interface FileAttachment {
   note?: string
   /** A small preview for pictures. Never saved. */
   thumb?: string
+  slides?: number
+  sheets?: number
+}
+
+/** How far reading a file's scanned pages has got. */
+export interface FileProgress {
+  id: string
+  page: number
+  total: number
 }
 
 export type AttachResult = { ok: true; file: FileAttachment } | { ok: false; message: string }
@@ -109,7 +133,7 @@ export interface FoundTarget {
   width: number
   height: number
   /** How it was found: the app's Accessibility tree, its menu bar, or its words read off its window. */
-  how: 'ax' | 'menu' | 'words'
+  how: 'ax' | 'menu' | 'words' | 'picture'
   /** What the control calls itself, which may be more than the label asked for ("Delete all photos"). */
   name?: string
   /** The app it's in and its kind, so Press it for me presses this very control or nothing. */
@@ -124,10 +148,41 @@ export interface FoundTarget {
 }
 
 /** After Show me: Otty can press that control (`ask`: only after a "Sure?"), or null when it's the user's to press. */
-export type PressOffer = 'press' | 'ask' | null
+export type PressOffer = 'press' | 'ask' | { look: ConfirmCard } | null
+
+/** A step's control found on a picture the question carried (D-113), in that picture's pixels. */
+export interface StepSpot {
+  index: number
+  src: string
+  width: number
+  height: number
+  box: { x: number; y: number; width: number; height: number }
+}
+
+/** D-105: Home's next event and what's due, read from the connections after Home has drawn. */
+export interface DayPage {
+  next?: { title: string; time: string; at: number }
+  due: { title: string; when: string; source: 'reminders' | 'canvas' | 'otty' }[]
+  /** How many more are due than are listed. */
+  more: number
+  /** A line for each source that couldn't be read. */
+  failed: string[]
+}
 
 /** What the pointing window shows (D-94): where, in the window's own points, and what Otty says beside it. */
+/** A small numbered mark on a control of a later step (D-113). */
+export interface PointMark {
+  n: number
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 export interface PointPage {
+  marks?: PointMark[]
+  /** Only a line at the bottom of the screen, no paw: what the box being drawn does (D-114). */
+  hint?: string
   x: number
   y: number
   width: number
@@ -152,20 +207,28 @@ export interface Step {
   manual?: boolean
   /** Asks "Sure?" first. Set by Otty, never the model. */
   risky?: boolean
+  /** D-123: the user's to do, so Otty never presses it. */
+  you?: true
 }
 
 /** The app a step card acts in. */
-export type StepApp = Pick<AppInfo, 'name' | 'bundleId' | 'pid'>
+export type StepApp = Pick<AppInfo, 'name' | 'bundleId' | 'pid' | 'version'>
+
+/** Where a card's steps came from, when it isn't just what the model knows (D-113). */
+export type StepSource = { kind: 'knowhow'; app: string; version: string; now?: string } | { kind: 'page'; url: string }
 
 export interface StepCard {
   title: string
   steps: Step[]
   app?: StepApp
+  from?: StepSource
   /**
    * Tiny first step (D-92): the card helps the user get started, and its first step takes `minutes`. Start the first
    * one puts it on Otty's calendar from now; `eventId` and `until` say it's there.
    */
   start?: { minutes: number; eventId?: string; until?: number }
+  /** D-123: a routine being played, so a step can be watched again. */
+  routine?: { id: string }
 }
 
 /** The language an answer is written in. Keyed by language (not "Chinese") so zh-TW can slot in later. */
@@ -184,6 +247,12 @@ export type QuickAction =
   | 'read-text'
   | 'read-page'
   | 'proofread'
+  /** Change how writing sounds. */
+  | 'tone-shorter'
+  | 'tone-warmer'
+  | 'tone-firmer'
+  | 'tone-formal'
+  | 'tone-plain'
   /** "Explain the working" on an instant answer. */
   | 'working'
   | 'explain-home'
@@ -219,6 +288,12 @@ export type KeepChats = '30d' | '1y' | 'forever'
 /** Which API shape the server speaks. `auto` goes by the address, and OpenAI's is the default for an unknown one. */
 export type ApiFormat = 'auto' | 'openai' | 'anthropic'
 
+export interface BestModel {
+  baseUrl: string
+  apiFormat: ApiFormat
+  model: string
+}
+
 export interface PublicSettings {
   hasApiKey: boolean
   /** False for a service that works with no key, such as a local model. */
@@ -233,11 +308,21 @@ export interface PublicSettings {
   baseUrl: string
   model: string
   thinking: boolean
+  /** D-120: who makes pictures, the model ('' for the service's usual one), and their own address. */
+  picturesService: PictureService
+  picturesModel: string
+  picturesAddress: string
+  /** Whether a picture could be asked for right now. */
+  picturesReady: boolean
+  /** For harder work (D-25). Null: everything goes to the usual model. */
+  bestModel: BestModel | null
   showBubble: boolean
   /** Desktop-pet roaming behavior (`roam`, `pool`, or `quiet`). */
   petMode?: PetMode
   /** Whether Otty peeks out near the text caret while typing. */
   petCaretPeek?: boolean
+  /** Otty’s den (D-124). */
+  den: boolean
   askHotkey: string
   snapHotkey: string
   screenHotkey: string
@@ -247,15 +332,27 @@ export interface PublicSettings {
   grants: Grant[]
   /** How large Otty's words are, as a share of the usual size. */
   textSize: number
+  /** The app's own words: the Mac's language, English or Traditional Chinese (ROADMAP 5.5). */
+  uiLanguage: UiLanguageSetting
+  /** What `uiLanguage` came to. Main works it out. */
+  uiShown: UiLanguage
   /** The language Otty listens for: English, or Cantonese. */
   talkLanguage: 'en' | 'yue'
   /** Shortcuts another app already owns, so they do nothing. */
   takenHotkeys: string[]
   /** True when `otty.db` couldn't be opened, so nothing new is kept after a quit. */
-  databaseFailed: boolean
+  databaseFailed: boolean | 'locked'
+  /** True while a chat couldn't be saved, such as on a full disk. */
+  notSaving: boolean
+  /** D-101: `otty.db` is encrypted with a key in the Keychain. */
+  dataLocked: boolean
+  /** D-90: Otty's brain kept stopping, and wasn't started again. */
+  brainStopped?: boolean
   onboarded: boolean
   /** Send the frontmost app's name, window title and page address with each question. */
   shareAppContext: boolean
+  /** "Let Otty look at a window to find a button": one picture of that window may go to the model. */
+  pointPicture: boolean
   /** Save chats (text only) to disk so they show under Recent chats. */
   rememberChats: boolean
   keepChats: KeepChats
@@ -283,6 +380,12 @@ export interface PublicSettings {
   morningNote: string | null
   /** D-97: a nudge this many days before something's due on Canvas, or null for none. Off until chosen. */
   deadlineNudge: number | null
+  /** D-105b: Look after me, or null until it was chosen. */
+  lookAfterMe: LookAfterMe | null
+  /** D-105: how often "Less of this" was said, by kind. A window can only reset it. */
+  quieted: Record<string, number>
+  /** D-126: keep the Mac awake while a look-up runs, on power only. */
+  keepAwake: boolean
   /** Otty has asked for Screen Recording, at the first snip (FIRST_RUN). Until then the health banner doesn't mention it. */
   screenAsked: boolean
   /** The message box's language switch: shown or hidden by the user's choice, or null to show it once `homeUsed`. */
@@ -325,7 +428,7 @@ export interface UsageReport {
 }
 
 /** Why something left the Mac (D-31). */
-export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning'
+export type SentKind = 'question' | 'job' | 'title' | 'explain' | 'check' | 'search' | 'page' | 'connection' | 'morning' | 'picture' | 'feature'
 
 /** One row of "What Otty changed" (D-46): a change Otty made, in plain words. */
 /** One row of "What left your Mac". Built in code from what was sent, never the text itself. */
@@ -347,7 +450,9 @@ export interface SentItem {
   group?: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'canOpenAtLogin' | 'keychain'>> {
+export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'notSaving' | 'dataLocked' | 'brainStopped' | 'canOpenAtLogin' | 'keychain' | 'picturesReady'>> {
+  /** A key for the Best model's service, saved with it. */
+  bestApiKey?: string
   /** Plaintext key from the settings form; main encrypts it. Empty string clears it. */
   apiKey?: string
 }
@@ -360,6 +465,8 @@ export interface SettingsCounts {
   notes: number
   /** D-77: Pebbles in the Pouch. */
   pebbles: number
+  /** Words in the phrasebook. */
+  phrases: number
 }
 
 /** A setting Settings saves on its own as it changes (`SETTABLE` in main checks each). */
@@ -368,10 +475,18 @@ export type SettableKey =
   | 'speaks'
   | 'morningNote'
   | 'deadlineNudge'
+  | 'lookAfterMe'
+  | 'quieted'
+  | 'keepAwake'
   | 'notifyDone'
   | 'openAtLogin'
   | 'thinking'
+  | 'bestModel'
+  | 'picturesService'
+  | 'picturesModel'
+  | 'picturesAddress'
   | 'shareAppContext'
+  | 'pointPicture'
   | 'rememberChats'
   | 'learn'
   | 'keepChats'
@@ -380,12 +495,14 @@ export type SettableKey =
   | HotkeySetting
   | 'talkLanguage'
   | 'textSize'
+  | 'uiLanguage'
   | 'monthlyCap'
   | 'capNoticed'
   | 'myTiles'
   | 'homeWidgets'
   | 'petMode'
   | 'petCaretPeek'
+  | 'den'
 
 export interface Permissions {
   platform: string
@@ -393,7 +510,7 @@ export interface Permissions {
   screen: boolean
 }
 
-export type PermissionKind = 'accessibility' | 'screen' | 'calendars' | 'microphone' | 'speech' | 'dictation'
+export type PermissionKind = 'accessibility' | 'screen' | 'calendars' | 'automation' | 'microphone' | 'speech' | 'dictation'
 
 /** Main's say in the otter's face: `happy` when an answer lands, `oops` (a head tilt) when one fails (D-38). */
 export type BubbleState = 'idle' | 'thinking' | 'happy' | 'oops'
@@ -409,7 +526,13 @@ export interface ToolChipInfo {
   status: 'running' | 'done' | 'denied' | 'error'
   /** What tapping the chip copies. */
   copy?: string
+  /** An earlier chat the answer drew on: tapping the chip opens it at that message (D-112). */
+  open?: { chatId: string; messageId: string }
 }
+
+/** D-101: how a backup or an export went. `null` is the user closing the Mac's panel. Only ids cross, never paths. */
+export type DataSaved = { id: string; folder: string } | { error: string } | null
+export type RestoreLook = { made: number; chats: number; notes: number } | { error: string }
 
 /** A finished message as the UI shows it. Saved chats store these, so reopening one needs no model call. */
 export type ChatMessage =
@@ -425,14 +548,20 @@ export type ChatMessage =
       files?: FileAttachment[]
       /** When it was sent (ms since epoch). Absent in chats saved before 0.4. */
       at?: number
+      /** A proofread, the only kind of answer whose fixes count as mistakes. */
+      action?: 'proofread'
       /** Keys or passwords in the typed words or highlighted text, hidden before anything was sent or saved (D-32). */
       hidden?: number
+      /** Sent while an answer or a guide was under way, so it joined it (D-115). */
+      joined?: true
     }
   | {
       id: string
       role: 'assistant'
       text: string
       tools: ToolChipInfo[]
+      /** Its fixes are already counted, so copying twice doesn't count them twice. */
+      learned?: boolean
       error?: string
       /** What kind of failure, so its card offers the one button that helps (D-62). */
       errorKind?: ErrorKind
@@ -449,12 +578,24 @@ export type ChatMessage =
       steps?: StepCard
       /** Charts drawn from the user's own data, with every number worked out by Otty (D-35). */
       charts?: ChartCard[]
+      /** Pictures a service made for this answer (D-120). */
+      pictures?: MadePicture[]
+      /** D-55: features this answer built, each a card with a preview. */
+      features?: FeatureCard[]
+      /** Code run over the user's tables to work numbers out (D-119), for "How this was worked out". */
+      worked?: Worked[]
       /** Looks this answer started or scheduled, so Try again can offer to stop them (D-36). */
       jobs?: { id: string; title: string }[]
+      /** Documents it made or suggested changes to (D-118), drawn as cards. */
+      docs?: DocRef[]
+      /** A sum in it that code worked out differently (ROADMAP 1.8), in words. */
+      mismatch?: string
       /** A look-up's report, added by Otty at the end of the chat that asked for it (D-87). It has no question to try again. */
       report?: { jobId: string }
       /** What it did that can't be taken back, in words: a reminder added, a link opened (D-36). */
       lasting?: string[]
+      /** D-121: what it looked up: only the web, or something of the user's too. */
+      looked?: 'web' | 'private'
       /** What each confirm card was answered with, in order, so the decision stays in the chat (D-60). */
       receipts?: Receipt[]
     }
@@ -463,7 +604,7 @@ export type ChatMessage =
 export type ErrorKind = 'network' | 'key' | 'too-long' | 'other'
 
 /** Why a card looks different, decided in main from the tool's arguments, never by the model (D-60). */
-export type Unusual = 'alphabet' | 'http' | 'private' | 'cap'
+export type Unusual = 'alphabet' | 'http' | 'private' | 'cap' | 'from-mail' | 'files' | 'page'
 
 /**
  * A confirm card, already split into its parts by main, so the renderer never parses an address and the host shown
@@ -478,9 +619,23 @@ export interface Grant {
 
 export interface ConfirmCard {
   /** `use`: a tool of a connection of the user's own (D-54). */
-  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event'
+  /** `write`: a change through a connection (D-107), laid out by `rows` and `body`. */
+  kind: 'read' | 'open' | 'search' | 'reminder' | 'job' | 'use' | 'event' | 'write' | 'files' | 'folder' | 'recipe' | 'goal' | 'goal-change' | 'teach' | 'window'
+  /** write: its icon, each field with its name, any longer text, the other button, and the receipt's first words. */
+  icon?: string
+  rows?: { label: string; value: string }[]
+  body?: string
+  no?: string
+  verb?: string
+  /** write: where "Open Mail" goes once it's done. */
+  mail?: MailApp
+  /** files (D-109): the changes counted by kind, and each one. */
+  summary?: string
+  files?: FileLine[]
+  /** folder: set when the question is about allowing changes in one already picked. */
+  folderId?: string
   title: string
-  /** The primary button's words; the other is always Skip. */
+  /** The primary button's words; the other is Skip, or Not now for a window. */
   yes: string
   /** read, open: the host as the tool will reach it (`xn--` form for another alphabet), and the rest of the address, cut short. */
   host?: string
@@ -498,8 +653,33 @@ export interface ConfirmCard {
   /** job: the card's longer words. */
   detail?: string
   unusual?: Unusual
+  /** recipe: its lines, the time editable. goal: the draft, editable. goal-change: old → new, one line each (D-110). */
+  plan?: RecipeCardLines
+  goal?: GoalDraft
+  changes?: string[]
   /** Offers "Always for this site" beside the yes. Main decides, and only counts it for a card that offered it. */
   always?: true
+}
+
+/** One change on a files card. `diff` is for a file whose words are replaced. */
+export interface FileLine {
+  text: string
+  warn?: boolean
+  diff?: { kind: 'same' | 'removed' | 'added'; text: string }[]
+}
+
+/** D-109: a folder the user picked, as a window sees it. `where` is its parent, with the home folder as `~`. */
+export interface FolderView {
+  id: string
+  name: string
+  where: string
+  change: boolean
+}
+
+/** What picking a folder came to. No `folder` and no `message`: the panel was closed. */
+export interface FolderPicked {
+  folder?: FolderView
+  message?: string
 }
 
 /** A confirm card once answered: one line that stays in the chat (D-60). The words come from main. */
@@ -512,9 +692,13 @@ export interface Receipt {
   /** Why it was skipped, when it wasn't the user's Skip ("you asked something else"), or "always from now on". */
   why?: string
   /** How to take it back, when Otty can (a reminder, a look). The renderer only sends the receipt's place. */
-  undo?: { kind: 'reminder' | 'job' | 'event'; ref: string; label: string }
+  undo?: { kind: 'reminder' | 'job' | 'event' | 'link' | 'files' | 'recipe' | 'goal'; ref: string; label: string }
   undone?: boolean
+  /** A draft was saved: the receipt offers to open where it is. */
+  open?: MailApp
 }
+
+export type MailApp = 'gmail' | 'outlook' | 'applemail'
 
 /** Try again with a twist (D-58). */
 export type Twist = 'shorter' | 'simpler' | 'detail'
@@ -531,6 +715,13 @@ export interface EditDraft {
   text: string
   captures: Capture[]
   files: string[]
+}
+
+/** One run over the user's tables: which, why in a sentence, and the code. */
+export interface Worked {
+  table: string
+  explain: string
+  code: string
 }
 
 /** A chart under an answer. `code` is Mermaid that Otty wrote from the numbers, never the model. */
@@ -594,13 +785,13 @@ export interface WindowGlide {
 }
 
 /** What the app menu asks the Otty window to do on its own screen (D-65); navigation lives in the renderer (D-64). */
-export type FrameCommand = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'settings' | 'new' | 'sidebar' | 'find' | 'attach' | 'help'
+export type FrameCommand = 'home' | 'chat' | 'chats' | 'logbook' | 'notebook' | 'calendar' | 'pouch' | 'den' | 'settings' | 'new' | 'sidebar' | 'find' | 'attach' | 'help'
 
 /** The Logbook's views (D-63, Spec 04). The last three are the "Looking for…" ones. */
 export type LogView = 'wait' | 'next' | 'all' | 'sent' | 'changed' | 'noted'
 
 /** What one press on an entry or in its details does. The renderer maps each to a channel, with the entry's id. */
-export type LogControlKind = 'allow' | 'deny' | 'resume' | 'retry' | 'stop' | 'open' | 'carry-on' | 'undo' | 'decide' | 'open-work'
+export type LogControlKind = 'allow' | 'deny' | 'resume' | 'retry' | 'stop' | 'open' | 'carry-on' | 'undo' | 'decide' | 'open-work' | 'remove'
 
 export interface LogControl {
   kind: LogControlKind
@@ -664,6 +855,47 @@ export interface LogPage {
   paused?: string
 }
 
+/** D-116: what Why can be asked about. A run is a look-up. */
+export type WhyKind = 'action' | 'memory' | 'run'
+
+/** One step back from a change towards what the user did. */
+export interface WhyStep {
+  line: string
+  at: number
+  /** `at`, worded by main. */
+  when?: string
+  open?: { chatId: string; messageId: string } | { entry: string }
+}
+
+/** D-116: what Rewind can be asked for. `from` is an answer in the chat on show. */
+export type RewindKind = 'action' | 'run' | 'day' | 'from' | 'memory'
+
+export interface RewindItem {
+  id: string
+  label: string
+  at: number
+  rowId?: number
+  memoryId?: number
+}
+
+export interface RewindSheetPlan {
+  title: string
+  undo: RewindItem[]
+  cannot: RewindItem[]
+  /** Memories that would go or be put back, each with a tick. */
+  learned: RewindItem[]
+  /** Changes that rest on one of those memories. */
+  built: RewindItem[]
+  /** Changed by the user since, so left. */
+  changed: RewindItem[]
+}
+
+export interface RewindDone {
+  line: string
+  /** Empty when everything was undone. */
+  failed: string
+}
+
 export interface LogDetails {
   id: string
   title: string
@@ -671,6 +903,8 @@ export interface LogDetails {
   why: string
   sent: string[]
   changes: { line: string; note: string; action?: LogControl }[]
+  /** A split look-up's parts (D-100): each one's title and how far it got. */
+  parts?: { title: string; state: string }[]
   partOf?: { label: string; chatId: string }
   controls: LogControl[]
   /** A look-up's waiting question: the address it wants to read. */
@@ -712,7 +946,17 @@ export interface HomeAfter {
 }
 
 /** Everything Home shows (D-66, Spec 06), worded by main. A block with nothing in it is left out. */
+/** D-110: a goal's card on Home. */
+export interface HomeGoal {
+  id: string
+  title: string
+  next: string
+  done: number
+  total: number
+  behind: boolean
+}
 export interface HomePage {
+  goals?: HomeGoal[]
   /** The date over the greeting on the cove, "Tuesday 18 November" (Spec 07). */
   date: string
   greeting: string
@@ -768,7 +1012,15 @@ export interface SayItem {
 export interface SayPage {
   items: SayItem[]
   /** A question with a few answers to pick from (D-96), shown only while no look-up's question is waiting. */
-  ask?: { title: string; detail: string; answers: string[] }
+  ask?: {
+    title: string
+    detail: string
+    answers: string[]
+    /** D-105: Otty brought this up by itself, so it has a menu. */
+    offered?: boolean
+    /** The reasons, once “Why this?” was chosen. */
+    why?: string[]
+  }
   /** A short line Otty says on its own (D-91), shown only while no question is waiting. */
   line?: string
   /** The tail's tip, in px from the box's left edge, over Otty's head. */
@@ -789,7 +1041,7 @@ export interface WorkCard {
   /** What the user said to each page it asked about, oldest first, whichever window answered. */
   receipts: Receipt[]
   /** Folded to one line: what it did, and where the report is. */
-  ended?: { tone: 'done' | 'failed' | 'stopped'; line: string; reportHere: boolean }
+  ended?: { tone: 'done' | 'failed' | 'stopped'; line: string; reportHere: boolean; checked?: string }
 }
 
 export interface ChatSummary {
@@ -841,8 +1093,16 @@ export type ChatEvent =
   | { type: 'guide'; id: string; on: boolean }
   /** The answer started a look-up, now drawn as its work card (D-87). */
   | { type: 'job'; id: string; job: { id: string; title: string } }
+  /** The answer made a document, or suggested changes to one (D-118). */
+  | { type: 'doc'; id: string; doc: DocRef }
   /** A chart of the user's data, worked out by Otty (D-35). */
   | { type: 'chart'; id: string; chart: ChartCard }
+  /** A picture was asked for, made, or couldn't be (D-120). Replaces the one with the same id. */
+  | { type: 'picture'; id: string; picture: MadePicture }
+  | { type: 'feature'; id: string; feature: FeatureCard }
+  /** Code was run over the user's tables (D-119). */
+  | { type: 'worked'; id: string; worked: Worked }
+  | { type: 'mismatch'; id: string; note: string }
   /** "Don't learn from this chat" changed. */
   | { type: 'learn'; on: boolean }
   /** A whole message added at the end, such as a look-up's report arriving in the chat that asked for it (D-87). */
@@ -884,7 +1144,7 @@ export interface PickupPicture {
 }
 
 /** D-54: the kinds of connection. `mcp` is one of the user's own, by its MCP address. */
-export type ConnectionKind = 'apple' | 'google' | 'canvas' | 'notion' | 'mcp'
+export type ConnectionKind = 'apple' | 'google' | 'gmail' | 'applemail' | 'microsoft' | 'slack' | 'canvas' | 'notion' | 'mcp'
 
 /** How one of the user's own connections signs in. */
 export type McpAuth = 'none' | 'token' | 'oauth'
@@ -915,6 +1175,8 @@ export interface ConnectionView {
   /** One line on where what it reads goes. */
   privacy: string
   tools: ConnectionToolView[]
+  /** "Let Otty add things" (D-107). Absent where there's no such switch. */
+  writes?: boolean
 }
 
 /** A built-in connection that can be added, and whether this build and setup allow it. */
@@ -928,7 +1190,7 @@ export interface ConnectionOffer {
 
 export interface ConnectionsState {
   connected: ConnectionView[]
-  /** Built-ins not yet connected, in Settings' order (apple, google, canvas, notion). */
+  /** Built-ins not yet connected, in Settings' order. */
   offers: ConnectionOffer[]
   /** False while a model on this Mac keeps everything on it: no own connection can be added. */
   online: boolean
@@ -937,7 +1199,7 @@ export interface ConnectionsState {
 /** What a form sends to connect. Checked by `connections:connect`'s guard and again in main. */
 export type ConnectRequest =
   | { kind: 'apple' }
-  | { kind: 'google' }
+  | { kind: 'google' | 'gmail' | 'applemail' | 'microsoft' | 'slack' }
   | { kind: 'canvas'; url: string; token: string }
   | { kind: 'notion'; token: string }
   | { kind: 'mcp'; name: string; url: string; auth: McpAuth; token?: string }
@@ -964,9 +1226,11 @@ export interface CalendarItem {
   /** Otty's own events only: who added it. */
   madeBy?: 'you' | 'otty'
   /** 'Otty' for Otty's own; otherwise the connection, such as 'Apple Calendar'. */
-  source: 'Otty' | 'Apple Calendar' | 'Google Calendar'
+  source: 'Otty' | 'Apple Calendar' | 'Google Calendar' | 'Outlook Calendar'
   /** The connected calendar's own name, such as "Home". */
   calendar?: string
+  /** How many other people are on it, from a connected calendar. */
+  others?: number
   /** True for anything not Otty's own: it can't be changed here. */
   readOnly: boolean
 }
@@ -989,12 +1253,14 @@ export interface CalendarRange {
 
 /** D-77: one kept Pebble in the Pouch. Keyed by its answer and its place in that answer's Pebbles. */
 export interface PouchItem {
+  /** A checklist's ticks, by step. */
+  state?: boolean[]
   answerId: string
   index: number
-  kind: 'chart' | 'deck' | 'diagram' | 'picture' | 'doc'
+  kind: PebbleKind
   title: string
   /** The fence language and source, drawn by Otty's own renderer. */
-  drawing: 'mermaid' | 'svg' | 'slides' | 'doc'
+  drawing: PebbleSource
   code: string
   /** Absent when no shelf. */
   shelf?: string
@@ -1004,14 +1270,70 @@ export interface PouchItem {
   /** When the chat was last updated, as the keep saw it. Epoch ms. */
   chatAt: number
   kept: number
+  /** D-121: present when its question was a look-up, so it can be asked again. */
+  refresh?: { checking?: true; fresh?: { code: string; at: number } }
+}
+
+/** A kept thing's place: its answer and number, or a document's id with -1. */
+export interface PouchExtras {
+  /** What only the window can draw, for the file a stone becomes. */
+  drawing?: DrawingExport
+  /** The stone's picture on the page, for the drag's ghost. */
+  rect?: { x: number; y: number; width: number; height: number }
 }
 
 export interface OttyApi {
+  features(): Promise<FeatureSummary[]>
+  /** `version` asks for the card's preview of that version, which saves nothing. */
+  featureView(id: string, version: number | null): Promise<FeaturePageView>
+  featureEvent(id: string, version: number | null, event: string, value: FeatureJson): Promise<FeaturePageView>
+  changeFeature(id: string, action: FeatureAction, version: number): Promise<FeatureSummary[]>
+  featureWidgets(): Promise<FeatureWidget[]>
+  onFeaturesChanged(cb: () => void): () => void
+  /** D-105b: what Otty brought up lately, newest first, and fewer like one of them. */
+  careLately(): Promise<Lately[]>
+  careLess(offerId: number): Promise<Lately[]>
+  /** D-105b: what's prepared and waiting. Opening reads its facts again; `what` is `yes`, `no`, `refresh` or a choice. */
+  readyList(): Promise<ReadyItem[]>
+  readyOpen(id: string): Promise<ReadyDetail | null>
+  readyAct(id: string, what: string): Promise<ReadyDetail | null>
+  /** D-118: documents. Windows send ids; main looks each one up. */
+  listDocs(): Promise<DocSummary[]>
+  getDoc(id: string): Promise<DocView | null>
+  /** The user's own edit, measured from version `base`. `done`: they're leaving the page. Resolves to the version now on show. */
+  saveDoc(id: string, body: string, base: number, done?: boolean): Promise<number | null>
+  /** Keeps or leaves some of the changes of proposal `n`. */
+  decideDoc(id: string, n: number, changeIds: string[], keep: boolean): Promise<boolean>
+  docVersions(id: string): Promise<DocVersionInfo[]>
+  docVersion(id: string, n: number): Promise<DocVersion | null>
+  restoreDoc(id: string, n: number): Promise<boolean>
+  renameDoc(id: string, title: string): Promise<boolean>
+  /** A new empty one, or one made from the report that is Pebble `index` of an answer. Resolves to its id. */
+  createDoc(kind: DocKind, answerId?: string, index?: number): Promise<string | null>
+  removeDoc(id: string): Promise<boolean>
+  undoRemoveDoc(id: string): Promise<boolean>
+  exportDoc(id: string, how: DocExportKind, extras?: DocExtras): Promise<DrawingResult>
+  /** Shows the file last saved from a document in the Finder. */
+  revealExport(): Promise<void>
+  /** Shows the document's own chat. `create` starts one. Resolves to its id, or null when there's none yet. */
+  docChat(id: string, create: boolean, focus?: string): Promise<string | null>
+  onDocs(cb: (e: { id: string }) => void): () => void
+  /** Makes a sheet of a spreadsheet attached to a chat (D-118c). Resolves to its id, or to a line saying why not. */
+  sheetFromFile(fileId: string): Promise<{ id: string } | { error: string }>
   getSettings(): Promise<PublicSettings>
   saveSettings(update: SettingsUpdate): Promise<PublicSettings>
   /** Saves one setting as it changes (D-61). Null when main refused it. */
   setSetting<K extends SettableKey>(key: K, value: PublicSettings[K]): Promise<PublicSettings | null>
+  backUpData(passphrase: string): Promise<DataSaved>
+  pickBackup(): Promise<{ id: string; name: string } | null>
+  lookAtBackup(id: string, passphrase: string): Promise<RestoreLook>
+  /** Restarts Otty on success. */
+  restoreBackup(id: string, passphrase: string): Promise<{ error: string } | null>
+  exportData(): Promise<DataSaved>
+  revealData(id: string): Promise<void>
   settingsCounts(): Promise<SettingsCounts>
+  /** Onboarding's key step only: the clipboard's text when it's shaped like this service's key, else null. */
+  copiedKey(service: 'deepseek' | 'claude' | 'openai'): Promise<string | null>
   testConnection(): Promise<{ ok: boolean; message: string }>
   getPermissions(): Promise<Permissions>
   openPermissionSettings(kind: PermissionKind): Promise<void>
@@ -1036,6 +1358,10 @@ export interface OttyApi {
   setConnectionTool(id: string, tool: string, on: boolean): Promise<ConnectResult>
   recheckConnection(id: string): Promise<ConnectResult>
   signInAgain(id: string): Promise<ConnectResult>
+  /** "Let Otty add things" for one connection (D-107). Google and Microsoft sign in again to turn it on. */
+  setConnectionWrites(id: string, on: boolean): Promise<ConnectResult>
+  /** Open Mail on a draft's receipt. */
+  openReceipt(answerId: string, at: number): Promise<boolean>
   removeConnection(id: string): Promise<ConnectionsState>
   /** D-73: the Calendar screen. `from` and `to` are epoch ms, at most 42 days apart. */
   calendarRange(from: number, to: number): Promise<CalendarRange>
@@ -1050,6 +1376,18 @@ export interface OttyApi {
   putBack(answerId: string, index: number): Promise<boolean>
   undoPutBack(answerId: string, index: number): Promise<boolean>
   forgetPouch(): Promise<void>
+  /** D-121: the kept things and documents whose words match, as `answerId:index` and `doc:id`. */
+  searchPouch(query: string): Promise<string[]>
+  /** Makes the file a stone would be dragged out as. False when there's none for this kind. */
+  prepareKept(id: string, index: number, extras: PouchExtras): Promise<boolean>
+  dragKept(id: string, index: number): void
+  saveKept(id: string, index: number, extras: PouchExtras): Promise<DrawingResult>
+  /** Starts a new chat and hands back the kept thing as a file for its box. */
+  askKept(answerId: string, index: number): Promise<PendingFile | null>
+  /** Looks its question up again. Resolves to the Pouch and, if it couldn't start, a line saying why. */
+  refreshKept(answerId: string, index: number): Promise<{ items: PouchItem[]; problem?: string }>
+  /** Takes the new version, or keeps the old one. */
+  takeFresh(answerId: string, index: number, use: boolean): Promise<PouchItem[]>
 
   sendMessage(text: string, captures: Capture[], opts?: SendOptions): Promise<void>
   stop(): Promise<void>
@@ -1057,6 +1395,8 @@ export interface OttyApi {
   listChats(): Promise<ChatSummary[]>
   /** Reopens a chat; `focusMessageId` scrolls to (and briefly highlights) that message. */
   openChat(id: string, focusMessageId?: string): Promise<void>
+  /** Chats close in meaning to the words, for under History's word results (D-112). */
+  searchMeaning(query: string): Promise<ChatSearchHit[]>
   searchChats(q: string): Promise<ChatSearchHit[]>
   deleteChat(id: string): Promise<void>
   clearChats(): Promise<void>
@@ -1078,6 +1418,13 @@ export interface OttyApi {
   showStep(answerId: string, index: number): Promise<PressOffer>
   /** D-94: presses the one control Show me just found. Nothing when the paw isn't on it any more. */
   pressStep(answerId: string, index: number, sure?: boolean): Promise<void>
+  /** Yes or no to one picture of the window, after Show me couldn't find the step's control. */
+  lookStep(answerId: string, index: number, yes: boolean): Promise<PressOffer>
+  stepSpots(answerId: string): Promise<StepSpot[]>
+  /** Ticks a step of a kept checklist; step -1 clears them all. */
+  checkKept(answerId: string, index: number, step: number, on: boolean): Promise<PouchItem[]>
+  /** A new chat with the kept steps as a step card. */
+  doKept(answerId: string, index: number): Promise<{ chatId: string; answerId: string } | null>
   stopShowing(): Promise<void>
   /** Guide me (D-94): the paw goes from step to step as you do them. `stopShowing` ends it. */
   guideMe(answerId: string): Promise<void>
@@ -1104,10 +1451,32 @@ export interface OttyApi {
   logbookEntry(id: string): Promise<LogDetails | null>
   /** Undo a change from the Logbook, by its entry id. False when it can't be undone. */
   undoChange(id: string): Promise<boolean>
+  /** D-109: the picked folders. Picking opens the Mac's panel; windows name a folder by id. */
+  folders(): Promise<FolderView[]>
+  pickFolder(): Promise<FolderPicked>
+  setFolderChange(id: string, change: boolean): Promise<FolderView[]>
+  removeFolder(id: string): Promise<FolderView[]>
   /** A steering note on a look-up that hasn't finished (D-63). */
   noteJob(id: string, text: string): Promise<boolean>
+  /** D-116: why a change was made or a memory kept, newest first. */
+  why(kind: WhyKind, id: string): Promise<WhyStep[]>
+  /** What a Rewind would do. `keep` are memories left unticked. Null when there's nothing by that id. */
+  planUndo(kind: RewindKind, id: string, keep: string[]): Promise<RewindSheetPlan | null>
+  runUndo(kind: RewindKind, id: string, keep: string[]): Promise<RewindDone | null>
   /** Home's page, every word from main (D-66). */
   home(): Promise<HomePage>
+  /** The fixed text of a proofread was copied; `kept` are the changes left as they were. */
+  learnSlips(answerId: string, kept: number[]): Promise<void>
+  /** Fixes made more than once. */
+  listSlips(): Promise<Slip[]>
+  removeSlip(id: number): Promise<Slip[]>
+  listPhrases(): Promise<Phrase[]>
+  /** Main takes the meaning and example from what it showed, never from the window. */
+  savePhrase(term: string, lang: AnswerLanguage): Promise<Phrase[]>
+  removePhrase(id: string): Promise<Phrase[]>
+  answerPhrase(id: string, answer: PracticeAnswer): Promise<Phrase[]>
+  /** D-105: the next event and what's due. `fresh` reads the sources again. */
+  homeDay(fresh: boolean): Promise<DayPage>
   /** What Try again or Edit on the latest turn would undo (D-36). Null when it isn't the latest turn. */
   rewindPlan(messageId: string): Promise<RewindPlan | null>
   /** Takes the latest turn back, undoing the ticked items. `retry` asks again; `edit` returns the question. */
@@ -1139,6 +1508,7 @@ export interface OttyApi {
   readFile(id: string): Promise<AttachResult>
   /** Forgets a file that won't be sent. */
   discardFile(id: string): Promise<void>
+  onFileProgress(cb: (p: FileProgress) => void): () => void
   /** The lines where Otty hid something in a message or file, each value cut to a hint; null once Otty restarted (D-40). */
   hiddenLines(id: string): Promise<string[] | null>
 
@@ -1150,6 +1520,26 @@ export interface OttyApi {
   openExternal(url: string): Promise<void>
   copyText(text: string): Promise<void>
 
+  // D-110: Plans. Windows send ids and form fields; main checks them.
+  /** D-123: starts watching what the user clicks, or one step of a routine again. */
+  teachStart(routineId?: string, index?: number): Promise<boolean>
+  teachSave(form: TeachSave): Promise<boolean>
+  teachDiscard(): Promise<void>
+  playRoutine(id: string): Promise<{ chatId: string; answerId: string } | null>
+  removeRoutine(id: string): Promise<void>
+  /** "Do the next step": presses one control. 'ask' when it wants a second press first. */
+  doNextStep(answerId: string, sure?: boolean): Promise<'ask' | null>
+  onBubbleWatching(cb: (count: number | null) => void): () => void
+  plans(): Promise<PlansPage>
+  newRecipe(form: NewRecipe): Promise<boolean>
+  recipeAction(id: string, action: 'on' | 'off' | 'run' | 'remove' | 'time', time?: string): Promise<PlansPage>
+  newGoal(draft: GoalDraft): Promise<string | null>
+  goalAction(id: string, action: 'pause' | 'resume' | 'done' | 'drop' | 'add', step?: { title: string; due?: string }): Promise<PlansPage>
+  stepAction(id: string, action: 'tick' | 'untick' | 'remove' | 'date' | 'otty', date?: string): Promise<PlansPage>
+  /** The edits made on a recipe or goal card before its yes. */
+  editCard(confirmId: string, edit: { time?: string; goal?: GoalDraft }): Promise<boolean>
+  onPlans(cb: () => void): () => void
+
   /** Opens the Pick up text window for a picture. */
   pickUpText(dataUrl: string): Promise<void>
   pickupPicture(): Promise<PickupPicture | null>
@@ -1159,6 +1549,12 @@ export interface OttyApi {
 
   /** Copy a drawing as a picture, or save it as PNG or PDF (through the Mac's save dialog). */
   exportDrawing(d: DrawingExport, how: 'copy' | 'png' | 'pdf'): Promise<DrawingResult>
+  /** A made picture in the chat on show (D-120), or null when it's gone. */
+  picture(answerId: string, pictureId: string): Promise<PictureData | null>
+  /** Saves the key for whoever makes pictures. */
+  savePictureKey(key: string): Promise<PublicSettings>
+  /** A page drawn in the hidden window, as a PNG, or null when it couldn't be (D-120). */
+  drawPage(html: string, size: PageSize): Promise<{ dataUrl: string; width: number; height: number } | null>
   /** Opens the bigger view: a picture, or slides (full screen when `present`). */
   showDrawing(v: DrawingView): Promise<void>
   /** Keep (or put back) a chart or drawing from an answer in the chat on show, by its place (Pebbles, step 1). */
@@ -1229,7 +1625,161 @@ export interface OttyApi {
   /** Opens the chat with the card. */
   sayOpen(id: string): Promise<void>
   /** The answer picked, by its place in `SayPage.ask`, or null for Not now. */
+  /** D-105: opens the menu of something Otty brought up: Why this?, Less of this, Not now. */
+  sayMenu(): Promise<void>
   sayAnswer(index: number | null): Promise<void>
   /** The box's height, so the window fits its words. */
   sayHeight(height: number): void
+  // D-124: Otty's den. Null while it's switched off.
+  den(): Promise<DenPage | null>
+  feedDen(): Promise<DenPage | null>
+  addPromise(words: string, everyDay: boolean): Promise<DenPage | null>
+  tickPromise(id: string, on: boolean): Promise<DenPage | null>
+  dropPromise(id: string): Promise<DenPage | null>
+  resetDen(): Promise<DenPage | null>
 }
+
+/** A word or phrase saved to practise. */
+export interface Phrase {
+  id: string
+  term: string
+  lang: AnswerLanguage
+  meaning: string
+  example: string
+  /** The app it came from, '' when unknown. */
+  source: string
+  dueAt: number
+  /** Days until the next practice after the last answer; 0 before the first. */
+  days: number
+  ease: number
+  seen: number
+  knew: number
+  createdAt: number
+}
+
+export type PracticeAnswer = 'again' | 'good' | 'easy'
+
+/** A fix made to the user's writing more than once: the words only, never the sentence. */
+export interface Slip {
+  id: number
+  lang: string
+  was: string
+  now: string
+  kind: string
+  count: number
+}
+
+// D-118: Otty docs (and later slides and sheets).
+
+export type DocKind = 'doc' | 'slides' | 'sheet'
+
+export interface OttyDoc {
+  id: string
+  kind: DocKind
+  title: string
+  chatId?: string
+  /** The version on show: the last one the user made or accepted. */
+  current: number
+  createdAt: number
+  updatedAt: number
+}
+
+export interface DocVersionInfo {
+  n: number
+  madeBy: 'user' | 'otty'
+  status: 'current' | 'proposed' | 'accepted' | 'rejected'
+  note: string
+  at: number
+}
+
+export interface DocVersion extends DocVersionInfo {
+  docId: string
+  base: number
+  /** The document's text. */
+  body: string
+}
+
+export interface DocSummary extends OttyDoc {
+  /** A deck's first slide, for its stone. */
+  face?: string
+  /** Its first words, without Markdown marks. */
+  preview: string
+  /** How many of Otty's changes wait to be looked at. */
+  waiting: number
+}
+
+/** Changes Otty suggests, worked out against what's on show. `stale`: the document moved too far to place them. */
+export interface DocProposal {
+  n: number
+  note: string
+  changes: Change[]
+  stale: boolean
+}
+
+export interface DocView {
+  doc: OttyDoc
+  /** The text on show. */
+  body: string
+  proposal?: DocProposal
+}
+
+/** An answer made a document, or suggested changes to one. */
+export interface DocRef {
+  id: string
+  title: string
+  kind: DocKind
+  /** The proposed version; absent for a document it made. */
+  proposal?: number
+}
+
+export type DocExportKind = 'docx' | 'pdf' | 'md' | 'copy' | 'pptx' | 'xlsx' | 'csv'
+
+/** What only the window can make: the page as HTML for the PDF, and drawn blocks as pictures for Word. */
+export interface DocExtras {
+  html?: string
+  pictures?: (DrawingExport | null)[]
+  /** The sheet on show, for CSV and Copy. */
+  sheet?: number
+}
+
+/** D-55: the card under an answer that built a feature. Whether it's been added is read from the features list. */
+export interface FeatureCard {
+  /** This card, from "building" to "ready". */
+  card: string
+  id: string
+  version: number
+  name: string
+  icon: string
+  about?: string
+  uses: Use[]
+  state: 'building' | 'ready' | 'failed'
+  /** A new version of one already made. */
+  update?: boolean
+  /** The chat had read outside text, so only the user's words went to the builder. */
+  outside?: boolean
+}
+
+export interface FeatureSummary {
+  id: string
+  name: string
+  icon: string
+  about: string
+  uses: Use[]
+  version: number
+  state: 'draft' | 'on' | 'off' | 'broken'
+  versions: { n: number; asked: string; at: number }[]
+  notified: number
+  asked: number
+}
+
+/** A feature's page as drawn, or why it can't be. */
+export type FeaturePageView = { tree: FeatureNode } | { broken: string }
+
+export interface FeatureWidget {
+  id: string
+  name: string
+  icon: string
+  tree: FeatureNode
+}
+
+export type FeatureAction = 'add' | 'dismiss' | 'on' | 'off' | 'remove'

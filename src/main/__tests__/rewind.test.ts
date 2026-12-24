@@ -3,6 +3,7 @@ import type { ChatEvent } from '../../shared/types'
 
 // Try again and Edit (D-36), through a real ChatSession and the real tools, with the network stubbed.
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   clipboard: { writeText: async () => {}, write: async () => {} },
   ClipboardItem: class {},
@@ -10,16 +11,17 @@ vi.mock('electron', () => ({
   nativeImage: { createFromBitmap: () => ({ toPNG: () => Buffer.from('png') }) },
   app: { isPackaged: true, getPath: () => '' }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking: false, homeLanguage: null, rememberChats: false, learn: false }),
   getApiKey: () => 'key'
 }))
-vi.mock('../store', () => ({ chatStore: () => ({ write: async () => {}, delete: async () => {} }), pruneOldChats: async () => {} }))
+vi.mock('../../core/store', () => ({ chatStore: () => ({ write: async () => {}, delete: async () => {} }), pruneOldChats: async () => {} }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
-const { ChatSession } = await import('../llm')
-const { liveDeps } = await import('../sessionDeps')
-const { MemoryLedger, canUndo, setLedger } = await import('../ledger')
+const { ChatSession } = await import('../../core/llm')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
+const { MemoryLedger, canUndo, setLedger } = await import('../../core/ledger')
 
 let requests: { messages: unknown[] }[] = []
 let replies: object[][] = []

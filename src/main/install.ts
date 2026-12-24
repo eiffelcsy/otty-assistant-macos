@@ -1,5 +1,6 @@
+import { t } from '../shared/i18n'
 import { app, dialog } from 'electron'
-import { getStored, saveMoveDeclined } from './settings'
+import { getStored, saveMoveDeclined } from '../core/settings'
 
 // D-53: macOS ties Otty's permissions and updates to where the app lives, so one run from the DMG or Downloads
 // offers, once, to move it into Applications. A no is kept; a move relaunches from there.
@@ -9,9 +10,9 @@ export async function offerMove(): Promise<void> {
   app.focus({ steal: true }) // Otty has no Dock icon, so the question would open behind the app in front
   const { response } = await dialog.showMessageBox({
     type: 'question',
-    message: 'Move Otty to your Applications folder?',
-    detail: 'Otty keeps its permissions and updates there. Right now it’s running from somewhere macOS may forget it.',
-    buttons: ['Move to Applications', 'Not now'],
+    message: t('Move Otty to your Applications folder?'),
+    detail: t('Otty keeps its permissions and updates there. Right now it’s running from somewhere macOS may forget it.'),
+    buttons: [t('Move to Applications'), t('Not now')],
     defaultId: 0,
     cancelId: 1
   })
@@ -23,8 +24,8 @@ export async function offerMove(): Promise<void> {
     console.error('Could not move Otty to Applications', err)
     await dialog.showMessageBox({
       type: 'info',
-      message: 'Otty couldn’t move itself',
-      detail: 'Drag Otty into your Applications folder in Finder, then open it from there. Otty will keep working meanwhile.'
+      message: t('Otty couldn’t move itself'),
+      detail: t('Drag Otty into your Applications folder in Finder, then open it from there. Otty will keep working meanwhile.')
     })
   }
 }

@@ -1,12 +1,12 @@
-import { BrowserWindow, Menu, shell } from 'electron'
+import { BrowserWindow, clipboard, Menu, shell } from 'electron'
+import type { PageSize } from '../../shared/page'
 import type { PanelOpenPayload, QuickState } from '../../shared/types'
 import { captureScreenshot, captureSelection, frontmostApp, MAX_TEXT } from '../capture'
 import { askAboutSelection, practiceAsk, setPracticing } from '../captureRoute'
 import { signalOtty } from '../mood'
-import { answerPool, dismissSay, poolOpens, sayFits } from '../notify'
+import { answerPool, dismissSay, poolOpens, sayFits, sayMenu } from '../notify'
 import { menuTemplate, recallPet } from '../controls'
-import { closeViewer, exportDrawing, showDrawing, viewerContent } from '../draw'
-import { pendingFiles } from '../files'
+import { closeViewer, drawPage, exportDrawing, showDrawing, viewerContent } from '../draw'
 import { copyText } from '../macHands'
 import {
   endBubbleDrag,
@@ -30,7 +30,10 @@ import {
   webPreferences
 } from '../windows'
 import { glideReady } from '../roomy'
-import { jobs } from '../core'
+import { brain } from '../brain'
+import { getStored, savePictureKey } from '../../core/settings'
+import { copiedKeyFor } from '../../shared/services'
+import { tellSettings } from '../notify'
 import { handle, on } from './check'
 
 export function registerWindows(): void {
@@ -56,6 +59,10 @@ export function registerWindows(): void {
   })
 
   handle('panel:close', () => getPanel()?.hide())
+  // Read only for onboarding's key step (which asks on focus), and only while the window is on show. Never logged or kept, and only a key's shape gets back.
+  handle('onboarding:copied-key', async (_e, service: 'deepseek' | 'claude' | 'openai') =>
+    getStored().onboarded || !getPanel()?.isVisible() ? null : copiedKeyFor(service, await clipboard.readText())
+  )
   handle('practice:set', (_e, on: boolean) => setPracticing(on))
   handle('practice:ask', () => practiceAsk())
   handle('quick:close', () => getQuick()?.hide())
@@ -79,6 +86,12 @@ export function registerWindows(): void {
   handle('pickup:close', () => getPickup()?.close())
 
   handle('drawing:export', (e, d: unknown, how: 'copy' | 'png' | 'pdf') => exportDrawing(d, how, BrowserWindow.fromWebContents(e.sender)))
+  handle('pictures:key', (_e, key: string) => {
+    const next = savePictureKey(key)
+    tellSettings(next)
+    return next
+  })
+  handle('drawing:page', (_e, html: string, size: PageSize) => drawPage(html, size))
   handle('drawing:show', (_e, v: unknown) => showDrawing(v, (win) => load(win, 'viewer'), webPreferences))
   handle('viewer:content', () => viewerContent())
   handle('viewer:close', () => closeViewer())
@@ -92,8 +105,8 @@ export function registerWindows(): void {
     else void askAboutSelection('bubble')
   })
   // D-37: files dropped on the otter start a new chat with them in the tray, in the window beside it.
-  handle('bubble:feed', (_e, ids: string[]) => {
-    const files = pendingFiles(ids)
+  handle('bubble:feed', async (_e, ids: string[]) => {
+    const files = await brain.pendingFiles(ids)
     if (files.length) openPanel({ context: null, files }, 'bubble')
   })
   // D-37 step 2: dragged text is a highlight. A drag doesn't bring the bubble forward, so the app it came from is still in front.
@@ -103,13 +116,14 @@ export function registerWindows(): void {
   })
   // D-87: the pool's speech box. It sends a look-up's id; main acts only on the question the box was shown.
   handle('say:decide', async (_e, id: string, allow: boolean) => {
-    if (sayFits(id)) await jobs.answer(id, allow)
+    if (sayFits(id)) await brain.jobsAnswer(id, allow)
   })
   handle('say:dismiss', (_e, id: string) => dismissSay(id))
   handle('say:open', (_e, id: string) => {
     if (sayFits(id)) openPanel({ context: null, notice: `open-work:${id}` }, 'bubble')
   })
   // D-96: the answer picked, by its place. Main knows what it asked and what that answer does.
+  handle('say:menu', () => sayMenu())
   handle('say:answer', (_e, index: number | null) => answerPool(index))
   on('say:height', (_e, height: number) => resizeSay(height))
   on('bubble:menu', () => {

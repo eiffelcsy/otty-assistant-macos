@@ -1,9 +1,11 @@
-import { BrowserWindow, Notification } from 'electron'
+import { BrowserWindow, Menu, Notification } from 'electron'
 import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings, SayPage } from '../shared/types'
 import { onOttyMoodChange, signalOtty } from './mood'
-import { getStored } from './settings'
+import { getStored } from '../core/settings'
 import { getBubble, getPanel, getQuick, openPanel, sayAsk, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
-import { sayKey, sayQueue } from './say'
+import { sayKey, sayQueue } from '../core/say'
+import { OFF_AT } from '../core/attention'
+import { t } from '../shared/i18n'
 
 // D-45: what the user is told, and where: chat events to the windows, the otter's face and badge, the Logbook and
 // macOS notifications.
@@ -71,6 +73,15 @@ export function forward(e: ChatEvent): void {
   }
 }
 
+/** D-55: a feature's own words, under its name, so they can't pass for Otty's. Paused, it says nothing. */
+export function featureNotify(id: string, name: string, text: string): void {
+  if (getStored().workPaused) return
+  if (!Notification.isSupported()) return sayLineNow(`${name}: ${text}`)
+  const note = new Notification({ title: name, body: text })
+  note.on('click', () => openPanel({ context: null, notice: `open-feature:${id}` }, 'bubble'))
+  note.show()
+}
+
 /** What each job was last time, so a notification fires once, on the change. Null until the first look. */
 let lastStates: Map<string, ActivityItem['state']> | null = null
 
@@ -82,7 +93,7 @@ function notifyChanges(items: ActivityItem[]): void {
   for (const item of items) {
     if (item.kind !== 'job' || before.get(item.id) === item.state) continue
     const body =
-      item.state === 'done' ? `Ready: ${item.title}` : item.state === 'waiting' ? `${item.title} needs your OK to read a page.` : item.state === 'failed' ? `${item.title} couldn’t finish.` : null
+      item.state === 'done' ? t('Ready: {title}', { title: item.title }) : item.state === 'waiting' ? t('{title} needs your OK to read a page.', { title: item.title }) : item.state === 'failed' ? t('{title} couldn’t finish.', { title: item.title }) : null
     if (!body) continue
     const note = new Notification({ title: 'Otty', body, silent: false })
     // D-87: a question from a look-up started in a chat opens that chat at its card; anything else, the Logbook.
@@ -127,11 +138,19 @@ export function speak(chatId: string, line: string): void {
 let quiet = false
 export function setQuiet(on: boolean): void {
   quiet = on
+  tellBusy(busyAsking())
+}
+
+/** The brain mirrors this: it decides what to bring up. */
+let tellBusy: (busy: boolean) => void = () => {}
+export function onBusy(fn: (busy: boolean) => void): void {
+  tellBusy = fn
 }
 
 type Question = NonNullable<SayPage['ask']>
 /** The question the pool is asking, and whoever waits on it. */
-let pick: { question: Question; answer: (index: number | null) => void } | null = null
+type Offered = { why: string[]; less: () => number | Promise<number> }
+let pick: { question: Question; answer: (index: number | null) => void; offered?: Offered } | null = null
 export const askedNow = (): Question | null => pick?.question ?? null
 /** The menu bar shows the question too. */
 let tellAsking = (): void => {}
@@ -146,10 +165,11 @@ export const busyAsking = (): boolean => quiet || pick !== null
  * The pool asks something with a few answers to pick from (D-96, D-97). `answer` hears the pick's place, or null for
  * Not now. With the pool hidden, macOS says `otherwise` instead, and there's nothing to answer.
  */
-export function askFromPool(question: Question, otherwise: string, answer: (index: number | null) => void): void {
+export function askFromPool(question: Question, otherwise: string, answer: (index: number | null) => void, offered?: Offered): void {
   if (getBubble()?.isVisible()) {
-    pick = { question, answer }
-    sayAsk(question)
+    pick = { question, answer, offered }
+    tellBusy(true)
+    sayAsk(offered ? { ...question, offered: true } : question)
     tellAsking()
   } else if (Notification.isSupported()) new Notification({ title: 'Otty', body: otherwise }).show()
 }
@@ -157,6 +177,7 @@ export function askFromPool(question: Question, otherwise: string, answer: (inde
 /** Pause everything takes an open question back, and nobody hears an answer. */
 export function dropQuestion(): void {
   pick = null
+  tellBusy(busyAsking())
   sayAsk(null)
   tellAsking()
 }
@@ -166,6 +187,28 @@ export function answerPool(index: number | null): void {
   const asked = pick
   dropQuestion()
   asked?.answer(index)
+}
+
+/** D-105: the menu on something Otty brought up by itself. */
+export function sayMenu(): void {
+  const asked = pick
+  const offered = asked?.offered
+  if (!offered) return
+  const still = () => pick === asked
+  Menu.buildFromTemplate([
+    { label: t('Why this?'), click: () => still() && sayAsk({ ...asked.question, offered: true, why: offered.why }) },
+    {
+      label: t('Less of this'),
+      click: () => void (async () => {
+        if (!still()) return
+        // Asked for first: dropping the question forgets what "less" means.
+        const counted = offered.less()
+        dropQuestion()
+        if ((await counted) >= OFF_AT) sayLineNow(t('Otty won’t bring these up. You can turn them back on in Settings.'))
+      })()
+    },
+    { label: t('Not now'), click: () => still() && answerPool(null) }
+  ]).popup()
 }
 
 /** What the box was last shown, by look-up: an answer counts only for the question the user saw. */

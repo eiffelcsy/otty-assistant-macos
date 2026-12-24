@@ -119,6 +119,8 @@ Craft notes, learned on the way:
 
 ## The cost question (NFR-3)
 
+**Settled 2026-12-23:** NFR-3 now allows 25% of one core while Otty is on show. What follows was written against the old 0.5%.
+
 The biggest risk. A continuously breathing, blinking, WebGL-drawn Otty at 60 fps will almost certainly cost more than 0.5% of a core. Following "smoothest first, step down only as far as measured":
 
 - Measure Rive at full rate first with `OTTY_METRICS=1`, bubble showing.
@@ -152,7 +154,7 @@ Small places (34 px) show the tread pose framed close, the same rig with a close
 2. **The float everywhere it's used (M).** The pool's states and the cove's Otty from the rig; `float-*` frames retire to fallback.
 3. **The tread pose (L).** Replaces every bust; the float ↔ tread roll.
 4. **Emotes (M each batch).** Props painted in style, triggers wired from main's events with cooldowns.
-5. **Play (M).** Pat, tickle, toss a shell (BRAINSTORM's "Play with Otty"), all local.
+5. **Play (M).** Pat, tickle, toss a shell (BRAINSTORM, "Otty's den"), all local.
 6. **Swim and the desktop pet (L).** Otty leaves the pool: swims along the screen's edges and between windows in Show me's click-through window, peeks, and comes home. The Show me paw becomes Otty's own paw.
 7. **Sit (M).** On the screen's edges and on windows.
 

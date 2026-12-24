@@ -1,6 +1,8 @@
 // The Pouch (D-77, Spec 12): kept Pebbles get their own screen, outlive their chats, sit on shelves, and can be put back.
+import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import type { ModelBody } from '../world/server'
+import { readXlsx } from '../../../src/core/files/xlsx'
+import type { ModelBody, World } from '../world/server'
 import { expect, test, type Otty } from '../fixtures'
 
 /** Only streamed answers: a background call (the chat's title) quotes the question too, and mustn't use up its reply. */
@@ -198,4 +200,65 @@ test('Put back takes a stone away with Undo, and Forget my Pouch leaves the empt
   await expect(panel.getByText('Keep a chart, a diagram or slides from any answer, and it lands here.')).toBeVisible()
   await expect(stone(panel, 'Tide times')).toHaveCount(0)
   await expect(stone(panel, 'Rainfall by month')).toHaveCount(0)
+})
+
+const PHONES = '| Phone | Price |\n| --- | --- |\n| Pixel | 6299 |\n| iPhone | 6899 |'
+const ANSWER = `Here are the two phones.\n\n${PHONES}\n\nThe cheaper one has the longer battery.`
+
+/** Asks for the phones, and keeps the table and then the whole answer. */
+async function keepPhones(otty: Otty, world: World): Promise<Page> {
+  world.reply(streamed('Compare the phones'), { say: ANSWER })
+  world.backgroundReply = 'Phone notes'
+  const panel = await otty.openPanel()
+  await ask(otty, panel, world, 'Compare the phones')
+  await panel.locator('.md-table').getByRole('button', { name: 'Keep in your Pouch' }).click()
+  await expect(panel.locator('.md-table').getByRole('button', { name: 'Kept in your Pouch. Take it out' })).toBeVisible()
+  await panel.getByRole('button', { name: 'More', exact: true }).click()
+  await panel.getByRole('menuitem', { name: 'Keep this answer' }).click()
+  return panel
+}
+
+test('a table and a whole answer can be kept', { tag: ['@step-324'] }, async ({ otty, world }) => {
+  const panel = await keepPhones(otty, world)
+  await openPouch(otty, panel)
+  await expect(panel.getByRole('button', { name: /, Table, / })).toBeVisible()
+  await expect(panel.getByRole('button', { name: /, Answer, / })).toBeVisible()
+})
+
+test('dragging a kept table hands a real Excel file to the Mac', { tag: ['@step-325'] }, async ({ otty, world }) => {
+  const panel = await keepPhones(otty, world)
+  await openPouch(otty, panel)
+  await otty.app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('view=panel'))!
+    win.webContents.startDrag = (item) => void ((globalThis as { dragged?: string }).dragged = item.file)
+  })
+  const table = panel.getByRole('button', { name: /, Table, / })
+  await table.hover()
+  const dragged = () => otty.app.evaluate(() => (globalThis as { dragged?: string }).dragged ?? '')
+  // The file is made on the resting pointer; dragstart then hands it over.
+  await expect.poll(async () => (await table.dispatchEvent('dragstart'), dragged())).toContain('.xlsx')
+  const bytes = readFileSync(await dragged())
+  expect(readXlsx(bytes).sheets[0].rows.map((r) => r.map((c) => c.v))).toEqual([['Phone', 'Price'], ['Pixel', 6299], ['iPhone', 6899]])
+})
+
+test('Ask Otty about a kept thing starts a new chat with it attached', { tag: ['@step-326'] }, async ({ otty, world }) => {
+  const panel = await keepPhones(otty, world)
+  await openPouch(otty, panel)
+  await panel.getByRole('button', { name: /, Table, / }).click()
+  await panel.locator('.pouch-card').getByRole('button', { name: 'Ask Otty' }).click()
+  // A new chat, the kept table's chip on the box, and the focus there.
+  await expect(panel.getByRole('textbox', { name: 'Ask about your files…' })).toBeFocused()
+  await expect(panel.getByText('The cheaper one has the longer battery.')).toHaveCount(0)
+  world.reply(streamed('Which is cheaper?'), { say: 'The Pixel.' })
+  await otty.ask(panel, 'Which is cheaper?')
+  await expect(panel.getByText('The Pixel.')).toBeVisible()
+  expect(world.modelRequests().some((b) => b.stream && JSON.stringify(b.messages).includes('| iPhone | 6899 |'))).toBe(true)
+})
+
+test('the Pouch finds words inside what it keeps', { tag: ['@step-327'] }, async ({ otty, world }) => {
+  const panel = await keepPhones(otty, world)
+  await openPouch(otty, panel)
+  await panel.getByRole('textbox', { name: 'Find in your Pouch' }).fill('longer battery')
+  await expect(panel.getByRole('button', { name: /, Answer, / })).toBeVisible()
+  await expect(panel.getByRole('button', { name: /, Table, / })).toHaveCount(0)
 })

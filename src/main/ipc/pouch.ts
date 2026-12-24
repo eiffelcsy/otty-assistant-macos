@@ -1,17 +1,10 @@
-import { cleanShelf } from '../../shared/pebbles'
-import { forgetPouch, pebbles, pouch, putBack, undoPutBack } from '../core'
-import { handle } from './check'
+import { BrowserWindow } from 'electron'
+import { prepareDrag, saveKept, startDrag } from '../pouchFiles'
+import { handle, on } from './check'
 
-// D-77: the Pouch screen. Main looks every Pebble up by its answer and place; a window sends only those.
+// D-121: a kept thing as a file, to drag out or save.
 export function registerPouch(): void {
-  handle('pouch:list', () => pouch())
-  handle('pouch:shelf', (_e, answerId: string, index: number, shelf: unknown) => {
-    const name = cleanShelf(shelf)
-    if (name === undefined) return pouch()
-    pebbles().setShelf(answerId, index, name)
-    return pouch()
-  })
-  handle('pouch:drop', (_e, answerId: string, index: number) => putBack(answerId, index))
-  handle('pouch:undo-drop', (_e, answerId: string, index: number) => undoPutBack(answerId, index))
-  handle('pouch:forget', () => forgetPouch())
+  handle('pouch:prepare', (e, id: string, index: number, extras: unknown) => prepareDrag(id, index, extras, e.sender))
+  on('pouch:drag', (e, id: string, index: number) => startDrag(id, index, e.sender))
+  handle('pouch:save', (e, id: string, index: number, extras: unknown) => saveKept(id, index, extras, BrowserWindow.fromWebContents(e.sender)))
 }

@@ -200,6 +200,17 @@
   --logo-google-yellow: #fbbc05;
   --logo-google-green: #34a853;
   --logo-canvas: #e72429;
+  --logo-gmail: #ea4335;
+  --logo-applemail: #1e90ff;
+  --logo-on: #ffffff;
+  --logo-ms-red: #f25022;
+  --logo-ms-green: #7fba00;
+  --logo-ms-blue: #00a4ef;
+  --logo-ms-yellow: #ffb900;
+  --logo-slack-blue: #36c5f0;
+  --logo-slack-yellow: #ecb22e;
+  --logo-slack-red: #e01e5a;
+  --logo-slack-green: #2eb67d;
 
   /* Radius scale. Nested shapes step down by their padding so corners stay concentric. */
   --r-xs: 6px;
@@ -2009,6 +2020,16 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   --cove-sub: var(--cv-night-sub);
   --cove-halo-solid: var(--cv-night-surface);
 }
+/* On the sky the words keep the page's roles, so its glass follows the theme too, not the hour: at night in light mode
+   dark glass left dark words on it. */
+.frame__main--cove.frame__main--wash:has(> .cove[data-time]) {
+  --cove-glass: var(--cv-glass-day);
+}
+@media (prefers-color-scheme: dark) {
+  .frame__main--cove.frame__main--wash:has(> .cove[data-time]) {
+    --cove-glass: var(--cv-glass-dark-day);
+  }
+}
 /* Text on glass: the paper roles a step darker (light glass), or the dark set (dark glass), wherever words sit over the
    cove. On the sky (wash) everything, the header included, sits on the reading sheet, so it keeps the page's roles. */
 .frame__main--full {
@@ -2134,6 +2155,54 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .cove[data-time='dawn'] .cove__ghost {
   filter: sepia(0.1) hue-rotate(-8deg);
 }
+/* The swimmer (D-103): where the still Otty floats. Motion moves it; CSS places it and kicks its feet. */
+.cove__swimmer {
+  position: absolute;
+  left: calc(50% + var(--cove-shift, 0px) / 2 - var(--otty-w) / 2);
+  top: calc(var(--horizon) + var(--waterline) - var(--otty-w) * 0.419);
+  width: var(--otty-w);
+}
+.cove__facing {
+  display: block;
+  position: relative;
+}
+.cove__facing--right {
+  transform: scaleX(-1);
+}
+.cove__facing .pool__swap {
+  display: block;
+  animation-duration: 900ms;
+}
+.cove__facing .pool__swap--kick {
+  animation-delay: -675ms;
+}
+.cove__facing .pool__swap--kick-back {
+  animation-delay: -225ms;
+}
+.cove[data-time='night'] .cove__swimmer {
+  filter: brightness(0.8) saturate(0.85);
+}
+.cove[data-time='golden'] .cove__swimmer {
+  filter: sepia(0.18) saturate(1.1);
+}
+.cove[data-time='dawn'] .cove__swimmer {
+  filter: sepia(0.1) hue-rotate(-8deg);
+}
+/* While he's swimming or gone, or swimming home, there's no still Otty. */
+.cove[data-otty='out'] .cove__ghost,
+.cove[data-otty='in'] .cove__ghost,
+.cove[data-otty='gone'] .cove__ghost,
+.frame__main--cove > .cove[data-otty='in'] ~ .frame__body .cove-otty {
+  opacity: 0;
+  transition: none;
+}
+/* A question sent: he dips under as the camera looks up, and comes up beside the answer. */
+.cove[data-otty='dip'] .cove__ghost .in-water__frames {
+  animation: otty-under var(--t-settle) var(--ebb) forwards;
+}
+@keyframes otty-under {
+  to { translate: 0 60%; }
+}
 .cove__scene,
 .cove__far,
 .cove__near,
@@ -2145,13 +2214,13 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   animation: cove-in var(--t-drift) var(--glide) both;
 }
 .cove__far {
-  translate: calc(var(--px) * -4px) calc(var(--py) * -2px);
+  translate: calc(var(--px) * -6px) calc(var(--py) * -2px);
 }
 .cove__near {
-  translate: calc(var(--px) * -10px) calc(var(--py) * -4px);
+  translate: calc(var(--px) * -8px) calc(var(--py) * -3px);
 }
 .cove__front {
-  translate: calc(var(--px) * -16px) calc(var(--py) * -6px);
+  translate: calc(var(--px) * -10px) calc(var(--py) * -4px);
 }
 /* The first cove of a window: the painting is there and the pieces rise into it; Otty follows, in the hero. */
 .cove[data-arriving] .cove__front {
@@ -2214,16 +2283,16 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   top: calc(var(--horizon) + 48px);
   width: 72px;
 }
-/* The leaf rests by the lily pad and drifts with each gust, in four steps (D-84). */
+/* The leaf rests by the lily pad and drifts with each gust (D-84). */
 .cove__leaf {
   position: absolute;
   right: calc(12% + 96px);
   top: calc(var(--horizon) + 96px);
   width: 22px;
   height: auto;
-  transition: translate 1.6s steps(4);
+  transition: translate var(--t-drift) var(--glide);
 }
-/* The visitors (D-84): one element each, placed on the cove's layers and removed when its life ends. Each is stepped. */
+/* The visitors (D-84): one element each, placed on the cove's layers and removed when its life ends. One-shot, so smooth. */
 .cove__visit {
   position: absolute;
   inset: 0;
@@ -2235,6 +2304,45 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .cove__visit--birds { animation-duration: 4.8s; }
 .cove__visit--fireflies { animation-duration: 4s; }
 .cove__visit--fish { animation-duration: 1.2s; }
+.cove__visit--leaf { animation-duration: 7s; }
+.cove__visit--light { animation-duration: 9s; }
+/* A leaf comes down on the air, rocking, and settles on the water. */
+.cove__falling {
+  position: absolute;
+  top: calc(var(--horizon) - 96px);
+  width: 18px;
+  height: auto;
+}
+.cove__falling--ltr { left: 24%; animation: cove-leaf-fall 7s ease-in-out both; }
+.cove__falling--rtl { left: 68%; animation: cove-leaf-fall 7s ease-in-out both; }
+@keyframes cove-leaf-fall {
+  0% { opacity: 0; translate: 0 0; rotate: -20deg; }
+  12% { opacity: 1; }
+  30% { translate: 22px 48px; rotate: 18deg; }
+  55% { translate: -6px 100px; rotate: -14deg; }
+  75% { translate: 14px 140px; rotate: 6deg; }
+  85% { opacity: 1; }
+  100% { opacity: 0; translate: 20px 144px; rotate: 0deg; }
+}
+/* The sun's glint sliding over the water, the painted waterline light as its shape; at night the moon's. */
+.cove__light {
+  position: absolute;
+  left: 0;
+  top: calc(var(--horizon) + 20px);
+  width: 56%;
+  height: 28px;
+  background: var(--ripple);
+  mask: url('./assets/cove/waterline.webp') center / 100% 100% no-repeat;
+  animation: cove-light 9s ease-in-out both;
+}
+.cove[data-time='night'] .cove__light {
+  background: color-mix(in srgb, var(--cv-night-ink) 45%, transparent);
+}
+@keyframes cove-light {
+  0% { opacity: 0; translate: -60% 0; }
+  35%, 65% { opacity: 1; }
+  100% { opacity: 0; translate: 180% 24px; }
+}
 @keyframes cove-visit-life {
   from { opacity: 1; }
   to { opacity: 1; }
@@ -2246,8 +2354,8 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   width: 28px;
   height: auto;
 }
-.cove__dragonfly--ltr { animation: cove-dragonfly-ltr 3.6s steps(12) both; }
-.cove__dragonfly--rtl { animation: cove-dragonfly-rtl 3.6s steps(12) both; }
+.cove__dragonfly--ltr { animation: cove-dragonfly-ltr 3.6s ease-in-out both; }
+.cove__dragonfly--rtl { animation: cove-dragonfly-rtl 3.6s ease-in-out both; }
 @keyframes cove-dragonfly-ltr {
   0% { left: -5%; }
   30% { left: 22%; }
@@ -2270,8 +2378,8 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   width: 60px;
   height: auto;
 }
-.cove__birds--ltr { animation: cove-birds-ltr 4.8s steps(16) both; }
-.cove__birds--rtl { animation: cove-birds-rtl 4.8s steps(16) both; }
+.cove__birds--ltr { animation: cove-birds-ltr 4.8s linear both; }
+.cove__birds--rtl { animation: cove-birds-rtl 4.8s linear both; }
 @keyframes cove-birds-ltr {
   0% { left: -8%; top: calc(var(--horizon) - 96px); opacity: 0; }
   15% { opacity: 1; }
@@ -2291,7 +2399,7 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   height: 4px;
   border-radius: 50%;
   background: radial-gradient(circle, var(--straw), transparent 70%);
-  animation: cove-firefly 2.8s steps(8) both;
+  animation: cove-firefly 2.8s ease-in-out both;
 }
 @keyframes cove-firefly {
   0% { opacity: 0; translate: 0 0; }
@@ -2311,10 +2419,10 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   left: 0;
   width: 90px;
 }
-/* The reeds lean 2 degrees and back, in four steps, on a wind visit. */
+/* The reeds lean 2 degrees and back on a wind visit. */
 .cove__reeds--lean {
   transform-origin: bottom center;
-  animation: cove-lean 1.6s steps(4);
+  animation: cove-lean 1.6s ease-in-out;
 }
 @keyframes cove-lean {
   50% { rotate: 2deg; }
@@ -2377,8 +2485,13 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   color: var(--cove-ink);
 }
 /* What scrolls under the header fades out just below it, on the painting, instead of the header frosting over. */
-.frame__main--full .cove-scroll {
+.frame__main--full .den.cove-scroll {
   mask-image: linear-gradient(transparent 44px, black calc(44px + var(--s-4)));
+}
+/* Each piece fades itself as it passes the header (scroll-driven below). One mask on the scroller would cut the cards'
+   frost off from the painting behind it, and the words on them need that frost to be read. */
+.frame__main--full .cove-scroll {
+  --fade-at: 44px;
 }
 .frame__main--full > .panel__header--scrolled .panel__title {
   visibility: visible;
@@ -2472,8 +2585,11 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   text-wrap: balance;
   color: var(--cove-sub);
 }
+/* It sits on the painting, so it follows the painting's ink, not the theme's. */
 .cove-hero kbd {
-  background: var(--fill-strong);
+  background: color-mix(in srgb, var(--cove-ink) 9%, transparent);
+  border-color: color-mix(in srgb, var(--cove-ink) 16%, transparent);
+  color: var(--cove-sub);
 }
 
 /* Otty, placed by its waterline (70% down the float pose, which is 768 × 447), in the water (InWater, D-83), with its reflection. */
@@ -2603,6 +2719,10 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .frame__main--full .frame__screen:has(> .health) .cove-hero {
   height: calc(var(--horizon) + var(--hero-gap) - var(--header-h));
 }
+/* The scroller already starts below the header, so only its own edge fades. */
+.frame__main--full .frame__screen:has(> .health) .cove-scroll {
+  --fade-at: 0px;
+}
 .frame__main--full .frame__screen:has(> .health) .cove-hero__words {
   margin-top: var(--hero-top);
 }
@@ -2637,6 +2757,17 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
     animation-timeline: --cove;
     animation-range: 0 var(--horizon);
   }
+  .cove-scroll :is(.cove-hero, .home-block, .home-left, .home-now, .home-morning, .home-first-tip, .try) {
+    /* 16px larger than the piece all round, so its shadow and a button's focus ring stay. !important, because a fade
+       isn't motion: with reduced motion the words would otherwise run under the header. Not the
+       shorthand, which would also overrule the pause while Otty is asleep. */
+    mask: linear-gradient(transparent var(--gone), black calc(var(--gone) + 16px)) -16px -16px / calc(100% + 32px) calc(100% + 32px) no-repeat no-clip;
+    animation-name: cove-gone !important;
+    animation-duration: auto !important;
+    animation-timing-function: linear !important;
+    animation-timeline: view(y var(--fade-at) 0px) !important;
+    animation-range: exit-crossing 0% exit-crossing 100% !important;
+  }
   .cove-hero__words {
     animation: cove-words linear both;
     animation-timeline: --cove;
@@ -2657,6 +2788,15 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 }
 @keyframes cove-near {
   to { transform: translateY(-36px); }
+}
+/* How much of a piece has gone under the header. */
+@property --gone {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes cove-gone {
+  to { --gone: calc(100% - 16px); }
 }
 @keyframes cove-words {
   to { opacity: 0; transform: translateY(-24px); }
@@ -3183,6 +3323,12 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   color: var(--text);
 }
 
+.thinking > .otter {
+  animation: otty-up var(--t-travel) var(--glide) both;
+}
+@keyframes otty-up {
+  from { opacity: 0; translate: 0 14px; }
+}
 .thinking {
   display: flex;
   align-items: center;
@@ -3807,6 +3953,11 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   font-weight: 600;
   color: var(--text);
 }
+/* On the bare water by the message box, which is dark at every hour. */
+.frame__main--full .composer > .app-tag :is(b, .icon),
+.frame__main--full .composer > .app-tag {
+  color: var(--cv-night-heading);
+}
 .app-tag .icon {
   font-size: var(--i-sm);
   flex-shrink: 0;
@@ -4102,13 +4253,6 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   line-height: var(--lh-ui);
   color: var(--heading);
 }
-.onboarding__field {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  text-align: left;
-}
 .settings {
   flex: 1;
   overflow-y: auto;
@@ -4233,7 +4377,9 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .set-row + .set-row::before,
 .set-row + .meter::before,
 .meter + .set-row::before,
-.set-prompt + .set-row::before {
+.set-prompt + .set-row::before,
+/* A connection's row sits in a wrapper with what it opens. */
+.set-group__box > div + div > .set-row:first-child::before {
   content: '';
   position: absolute;
   top: 0;
@@ -4242,6 +4388,7 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   border-top: 1px solid var(--hairline);
 }
 .set-row--tap {
+  width: 100%;
   cursor: pointer;
   transition: background var(--t-tap) var(--glide);
 }
@@ -4562,35 +4709,6 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   width: 18px;
   background: var(--brand);
 }
-.perm-row {
-  width: 100%;
-  display: flex;
-  gap: var(--s-3);
-  align-items: center;
-  text-align: left;
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-lg);
-  background: var(--mist-card);
-  box-shadow: var(--glass-lift);
-}
-.perm-row__status {
-  font-size: var(--i-xl);
-  color: var(--hairline-strong);
-}
-.perm-row__status--ok {
-  color: var(--brand);
-}
-.perm-row__text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
-  gap: var(--s-0);
-}
-.perm-row__text span {
-  color: var(--text-2);
-}
 
 /* ---------- Quick view (hotkey popover at the cursor) ---------- */
 html[data-view='quick'] body {
@@ -4685,6 +4803,7 @@ html[data-view='quick'] body {
   padding: 0 var(--s-0);
 }
 .quick__key {
+  white-space: nowrap;
   border: none;
   background: none;
   display: inline-flex;
@@ -6966,6 +7085,7 @@ html[data-view='viewer'] body {
 }
 .cal-block {
   position: absolute;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -7009,10 +7129,31 @@ html[data-view='viewer'] body {
   font-size: var(--i-sm);
   color: var(--brand-text);
 }
+.cal-block__title,
 .cal-block__time {
+  flex: none;
+}
+.cal-block__time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
   color: var(--text-2);
+}
+/* Side by side there's no room for a time, and the hours beside it say it. The name takes the lines instead. */
+@container (max-width: 56px) {
+  .cal-block__title {
+    flex: initial;
+    margin: 0 calc(-1 * var(--s-1));
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cal-block__time {
+    display: none;
+  }
 }
 .cal-ghost {
   position: absolute;
@@ -7378,10 +7519,9 @@ button.cal-mday {
   padding-top: var(--s-2);
   padding-bottom: var(--s-2);
 }
-.pouch--list .pouch-bar__title {
-  flex-basis: 100%;
-}
+/* The menus stay beside the title, and Find gets a row of its own. */
 .pouch--list .pouch-find {
+  order: 1;
   width: 100%;
 }
 .pouch-ok {
@@ -7833,20 +7973,23 @@ html[data-view='say'] body {
   color: var(--text-2);
 }
 .doc-card__preview {
-  display: block;
-  width: 100%;
+  position: relative;
   max-height: calc(var(--lh-small) * 5);
   margin: var(--s-2) 0 0;
   padding: 0 var(--s-4);
   overflow: hidden;
-  border: none;
-  background: none;
-  text-align: left;
   font-size: var(--fs-small);
   line-height: var(--lh-small);
   color: var(--text-2);
-  cursor: pointer;
   mask-image: linear-gradient(180deg, black calc(100% - 24px), transparent);
+}
+/* The whole preview opens the doc. It lies over the words, because a table in them has a button of its own. */
+.doc-card__open {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
 }
 .doc-card__preview .md,
 .doc-card__preview .md * {

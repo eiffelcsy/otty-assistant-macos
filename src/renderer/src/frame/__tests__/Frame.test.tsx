@@ -24,8 +24,8 @@ describe('the frame (Spec 05)', () => {
     const { onGo } = frame()
     expect(screen.queryByText('The list')).toBeNull()
     expect(screen.queryByRole('navigation')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Chat, switch screen, 2 needs you' }))
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Home⌘1', 'Chat⌘2', 'Chats⇧⌘F', 'Logbook2⌘3', 'Notebook⌘4', 'Calendar⌘5', 'Pouch⌘6', 'Settings⌘,'])
+    fireEvent.click(screen.getByRole('button', { name: 'Chat, switch screen, 2 need you' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Home⌘1', 'Chat⌘2', 'Chats⇧⌘F', 'Logbook2⌘3', 'Notebook⌘4', 'Calendar⌘5', 'Pouch⌘6', 'Plans⌘7', 'Den⌘8', 'Settings⌘,'])
     fireEvent.click(screen.getByRole('menuitem', { name: /^Logbook/ }))
     expect(onGo).toHaveBeenCalledWith('logbook')
   })
@@ -42,7 +42,7 @@ describe('the frame (Spec 05)', () => {
     frame()
     // The Logbook is in the screen menu, so the header doesn't repeat it.
     expect(screen.queryByRole('button', { name: /^Logbook/ })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Chat, switch screen, 2 needs you' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Chat, switch screen, 2 need you' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Pause everything' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'New chat' })).toBeTruthy()
   })
@@ -61,7 +61,7 @@ describe('the frame (Spec 05)', () => {
     frame({ width: 1200 })
     expect(document.querySelector('.frame__nav--sidebar')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Otty: 2 need you' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Logbook, 2 needs you' }).textContent).toContain('2')
+    expect(screen.getByRole('button', { name: 'Logbook, 2 need you' }).textContent).toContain('2')
     cleanup()
     frame({ width: 1200, sides: { ...SIDES, navFolded: true } })
     expect(document.querySelector('.frame__nav--rail')).not.toBeNull()
@@ -81,7 +81,7 @@ describe('the frame (Spec 05)', () => {
 
   it('leaves Chats out when chats aren’t remembered', () => {
     frame({ noChats: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Chat, switch screen, 2 needs you' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chat, switch screen, 2 need you' }))
     expect(screen.queryByRole('menuitem', { name: /^Chats/ })).toBeNull()
   })
 })

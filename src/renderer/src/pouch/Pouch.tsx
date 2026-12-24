@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
-import type { PouchItem } from '../../../shared/types'
-import { KIND_LABELS } from '../../../shared/pebbles'
+import type { DocSummary, PendingFile, PouchItem } from '../../../shared/types'
+import { t } from '../../../shared/i18n'
+import { MenuButton } from '../components/MenuButton'
+import { KIND_LABELS, kindLabel, type PebbleKind } from '../../../shared/pebbles'
 import { findRanges, parseQuery } from '../../../shared/match'
 import type { Band } from '../frame/bands'
 import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
-import { Stone } from './Stone'
+import { DocStone, Stone } from './Stone'
 import { StoneCard } from './StoneCard'
 
 // The Pouch (D-77, Spec 12): what you kept, on shelves. It's a wall, not a file browser: no folders, no sort menu.
 // The Put back line stays for six seconds, and Undo puts the stone back.
 
 const OK_MS = 6000
-const LOOSE = 'Not on a shelf'
 
 export const keyOf = (i: PouchItem): string => `${i.answerId}:${i.index}`
 
@@ -23,15 +24,35 @@ export function shelvesOf(items: PouchItem[]): { label: string | null; shelf: st
   const names = [...first.keys()].sort((a, b) => first.get(a)! - first.get(b)!)
   const groups: { label: string | null; shelf: string | null; items: PouchItem[] }[] = names.map((shelf) => ({ label: shelf, shelf, items: items.filter((i) => i.shelf === shelf) }))
   const loose = items.filter((i) => !i.shelf)
-  if (loose.length) groups.push({ label: names.length ? LOOSE : null, shelf: null, items: loose })
+  if (loose.length) groups.push({ label: names.length ? t('Not on a shelf') : null, shelf: null, items: loose })
   return groups
 }
 
 /** Search over the title, the kind's label, the shelf and the chat's title (`shared/match.ts`, as Find does). */
 const matches = (i: PouchItem, terms: string[]): boolean =>
-  terms.every((t) => findRanges([i.title, KIND_LABELS[i.kind], i.shelf ?? '', i.chatTitle].join(' '), [t]).length > 0)
+  terms.every((t) => findRanges([i.title, KIND_LABELS[i.kind], kindLabel(i.kind), i.shelf ?? '', i.chatTitle].join(' '), [t]).length > 0)
 
-export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: string, answerId: string) => void }) {
+const docKind = (d: DocSummary): PebbleKind => (d.kind === 'slides' ? 'deck' : d.kind === 'sheet' ? 'table' : 'doc')
+
+interface Props {
+  band: Band
+  onOpenChat: (chatId: string, answerId: string) => void
+  onOpenDoc?: (id: string) => void
+  /** A kept thing to ask about, for a new chat's box. */
+  onAsk?: (file: PendingFile) => void
+}
+
+export function Pouch({ band, onOpenChat, onOpenDoc, onAsk }: Props) {
+  const [docs, setDocs] = useState<DocSummary[]>([])
+  useEffect(() => {
+    const load = () => void window.otty.listDocs().then(setDocs, () => setDocs([]))
+    load()
+    return window.otty.onDocs(load)
+  }, [])
+  const newDoc = async (kind: 'doc' | 'slides' | 'sheet') => {
+    const id = await window.otty.createDoc(kind)
+    if (id) onOpenDoc?.(id)
+  }
   const compact = band === 'compact'
   const [all, setAll] = useState<PouchItem[] | null>(null)
   const [query, setQuery] = useState('')
@@ -41,6 +62,25 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
   useEffect(() => {
     void window.otty.pouch().then(setAll, () => setAll([]))
   }, [])
+
+  // A look-up that finishes while the Pouch is open leaves its new version on the stone.
+  const checking = all?.some((i) => i.refresh?.checking)
+  useEffect(() => {
+    if (checking) return window.otty.onActivity(() => void window.otty.pouch().then(setAll, () => undefined))
+  }, [checking])
+
+  // Main reads inside the things themselves; titles are matched here, at once.
+  const [hits, setHits] = useState<{ query: string; keys: ReadonlySet<string> }>({ query: '', keys: new Set() })
+  useEffect(() => {
+    if (!query.trim()) return
+    let live = true
+    void window.otty.searchPouch(query.slice(0, 200)).then((keys) => live && setHits({ query, keys: new Set(keys) }), () => undefined)
+    return () => {
+      live = false
+    }
+  }, [query])
+  const [only, setOnly] = useState<PebbleKind | null>(null)
+  const [problem, setProblem] = useState('')
 
   // The Put back line goes after OK_MS, or at the next Put back.
   useEffect(() => {
@@ -68,9 +108,17 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
   }
 
   const items = all ?? []
+  const inside = hits.query === query ? hits.keys : new Set<string>()
   const terms = parseQuery(query)
-  const shown = terms.length ? items.filter((i) => matches(i, terms)) : items
+  const shown = items.filter((i) => (!only || i.kind === only) && (!terms.length || inside.has(keyOf(i)) || matches(i, terms)))
+  const found = docs.filter(
+    (d) => (!only || docKind(d) === only) && (!terms.length || inside.has(`doc:${d.id}`) || terms.every((term) => findRanges(`${d.title} ${d.kind} ${d.preview}`, [term]).length > 0))
+  )
+  const kinds = [...new Set([...items.map((i) => i.kind), ...docs.map(docKind)])]
   const groups = shelvesOf(shown)
+  // Documents sit with the loose stones, ahead of them.
+  if (found.length && !groups.some((g) => g.shelf === null)) groups.push({ label: groups.length ? t('Not on a shelf') : null, shelf: null, items: [] })
+  const total = items.length + docs.length
   const shelves = shelvesOf(items).flatMap((g) => (g.shelf ? [g.shelf] : []))
   const current = open ? items.find((i) => keyOf(i) === open) : undefined
 
@@ -78,14 +126,14 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
     <div className={`frame__screen pouch${compact ? ' pouch--list' : ''}`}>
       <div className="pouch-bar">
         <h2 className="pouch-bar__title">
-          Pouch
-          {items.length > 0 && <span className="pouch-bar__count"> · {items.length}</span>}
+          {t('Pouch')}
+          {total > 0 && <span className="pouch-bar__count"> · {total}</span>}
         </h2>
         <label className="set-find pouch-find">
           <Icon name="search" />
           <input
-            placeholder="Find in your Pouch"
-            aria-label="Find in your Pouch"
+            placeholder={t('Find in your Pouch')}
+            aria-label={t('Find in your Pouch')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -96,29 +144,78 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
             }}
           />
         </label>
+        {(kinds.length > 1 || only) && (
+          <MenuButton
+            glyph="apps"
+            label={t('Show one kind')}
+            className="pouch-kind"
+            trigger={{
+              className: 'btn btn--quiet btn--small',
+              content: (
+                <>
+                  {only ? kindLabel(only) : t('All kinds')}
+                  <Icon name="angle-small-down" />
+                </>
+              )
+            }}
+          >
+            {(close) =>
+              [null, ...kinds].map((k) => (
+                <button key={k ?? 'all'} className="menu__item" role="menuitemradio" aria-checked={only === k} onClick={() => (close(), setOnly(k))}>
+                  {k ? kindLabel(k) : t('All kinds')}
+                  {only === k && <Icon name="check" />}
+                </button>
+              ))
+            }
+          </MenuButton>
+        )}
+        <MenuButton glyph="plus" label={t('New')} className="pouch-new">
+          {(close) => (
+            <>
+              <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('doc'))}>
+                {t('Doc')}
+              </button>
+              <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('slides'))}>
+                {t('Slides')}
+              </button>
+              <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('sheet'))}>
+                {t('Sheet')}
+              </button>
+            </>
+          )}
+        </MenuButton>
       </div>
       {ok && (
         <div className="ok-card pouch-ok">
-          <span className="pouch-ok__text">Put back “{ok.title}”</span>
-          <button className="btn btn--quiet btn--small" aria-label="Undo" onClick={() => void undo()}>
-            Undo
+          <span className="pouch-ok__text">{t('Put back “{title}”', { title: ok.title })}</span>
+          <button className="btn btn--quiet btn--small" aria-label={t('Undo')} onClick={() => void undo()}>
+            {t('Undo')}
           </button>
         </div>
       )}
-      {all && items.length === 0 && (
+      {all && total === 0 && (
         <div className="pouch-empty">
           <Otter state="idle" size={64} />
-          <p className="pouch-empty__line">Keep a chart, a diagram or slides from any answer, and it lands here.</p>
+          <p className="pouch-empty__line">{t('Keep a chart, a diagram or slides from any answer, and it lands here.')}</p>
         </div>
       )}
-      {items.length > 0 && terms.length > 0 && shown.length === 0 && <div className="pouch-note">Nothing in your Pouch matches “{query.trim()}”.</div>}
+      {total > 0 && terms.length > 0 && shown.length + found.length === 0 && <div className="pouch-note">{t('Nothing in your Pouch matches “{query}”.', { query: query.trim() })}</div>}
+      {only && !terms.length && shown.length + found.length === 0 && <div className="pouch-note">{t('Nothing of this kind is in your Pouch.')}</div>}
       <div className="pouch-body">
         {groups.map((g, n) => (
           <section key={`${n}:${g.label ?? ''}`} className="pouch-group">
             {g.label && <div className="set-group__label">{g.label}</div>}
             <div className="pouch-grid">
+              {g.shelf === null && found.map((d) => <DocStone key={d.id} doc={d} onOpen={() => onOpenDoc?.(d.id)} />)}
               {g.items.map((i) => (
-                <Stone key={keyOf(i)} item={i} onOpen={() => setOpen(keyOf(i))} />
+                <Stone
+                  key={keyOf(i)}
+                  item={i}
+                  onOpen={() => {
+                    setProblem('')
+                    setOpen(keyOf(i))
+                  }}
+                />
               ))}
             </div>
           </section>
@@ -129,6 +226,18 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
           key={keyOf(current)}
           item={current}
           shelves={shelves}
+          problem={problem}
+          onAsk={(file) => {
+            setOpen(null)
+            onAsk?.(file)
+          }}
+          onRefresh={() =>
+            void window.otty.refreshKept(current.answerId, current.index).then((r) => {
+              setAll(r.items)
+              setProblem(r.problem ?? '')
+            }, () => undefined)
+          }
+          onTake={(use) => void window.otty.takeFresh(current.answerId, current.index, use).then(setAll, () => undefined)}
           onClose={() => setOpen(null)}
           onShelf={(shelf) => shelve(current, shelf)}
           onOpenChat={(chatId, answerId) => {
@@ -136,6 +245,14 @@ export function Pouch({ band, onOpenChat }: { band: Band; onOpenChat: (chatId: s
             onOpenChat(chatId, answerId)
           }}
           onPutBack={() => void putBack(current)}
+          onCheck={(step, on) => void window.otty.checkKept(current.answerId, current.index, step, on).then(setAll, () => undefined)}
+          onDo={() =>
+            void window.otty.doKept(current.answerId, current.index).then((made) => {
+              if (!made) return
+              setOpen(null)
+              onOpenChat(made.chatId, made.answerId)
+            }, () => undefined)
+          }
         />
       )}
     </div>

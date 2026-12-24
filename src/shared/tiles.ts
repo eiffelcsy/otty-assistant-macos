@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { looksLikeCode } from './code'
 import { parseTable } from './table'
 import type { AppInfo, Capture, FileAttachment } from './types'
@@ -8,14 +9,29 @@ import type { AppInfo, Capture, FileAttachment } from './types'
 export const TILE_WHEN = ['any', 'text', 'code', 'picture', 'table', 'file', 'page'] as const
 export type TileWhen = (typeof TILE_WHEN)[number]
 
+// Getters, so each read is in the app's language now, not the one Otty started in.
 export const WHEN_LABELS: Record<TileWhen, string> = {
-  any: 'Anything',
-  text: 'Highlighted text',
-  code: 'Code',
-  picture: 'A picture',
-  table: 'A table',
-  file: 'A file',
-  page: 'A web page'
+  get any() {
+    return t('Anything')
+  },
+  get text() {
+    return t('Highlighted text')
+  },
+  get code() {
+    return t('Code')
+  },
+  get picture() {
+    return t('A picture')
+  },
+  get table() {
+    return t('A table')
+  },
+  get file() {
+    return t('A file')
+  },
+  get page() {
+    return t('A web page')
+  }
 }
 
 export const TILE_ICONS = ['sparkles', 'star', 'heart', 'bulb', 'graduation-cap', 'comment-alt', 'list-check', 'book-open-cover', 'language', 'pencil', 'envelope', 'smile', 'magic-wand', 'brain', 'calendar', 'briefcase', 'layers', 'paw'] as const

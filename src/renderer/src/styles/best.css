@@ -1,0 +1,5 @@
+/* Settings › Connection, the Best model's row (D-25). Disabled, it still has to be read: it says why. */
+.best-row:disabled {
+  cursor: default;
+  opacity: 1;
+}

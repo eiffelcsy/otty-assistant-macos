@@ -1,13 +1,13 @@
-import { clipboard, ClipboardItem, shell } from 'electron'
+import { clipboard, ClipboardItem, nativeImage, shell } from 'electron'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
-import { copyFormats } from './copyFormats'
-import type { MacHands } from './tools'
+import { copyFormats } from '../core/copyFormats'
+import type { MacHands } from '../core/tools'
 import { act } from './act'
-import { captureWindow } from './capture'
-import { findWords, locate, press, watch } from './hands'
+import { captureWindow, encodeImage } from './capture'
+import { findWords, locate, locateMany, readWindow, press, watch } from '../core/hands'
 import { readText } from './ocr'
-import { hidePoint, showPoint } from './windows'
+import { hidePoint, markPoint, showPoint } from './windows'
 
 // What the tools that change the Mac do there (D-45 step 3). `ChatSession` hands these to its tools through
 // `SessionDeps`, so the tool loop never imports electron, and a job, which isn't given them, can't change the Mac.
@@ -64,6 +64,7 @@ export const macHands: MacHands = {
   open: (url) => shell.openExternal(url),
   copy: copyText,
   remind: createReminder,
+  trash: (path) => shell.trashItem(path),
   unremind: removeReminder,
   act,
   // Otty's own windows are skipped, so a step asked about in Otty finds the app behind it.
@@ -73,8 +74,18 @@ export const macHands: MacHands = {
     if (result.found || !result.window) return result
     const picture = await captureWindow(result.window.id)
     const lines = picture && (await readText(picture))
-    return lines ? findWords(lines, target, result.window) : result
+    if (!lines) return result
+    const read = findWords(lines, target, result.window)
+    return read.found ? read : { ...read, window: result.window }
   },
+  locateMany: (targets, app) => locateMany(targets, app, process.pid),
+  mark: markPoint,
+  readWords: (dataUrl) => readText(Buffer.from(dataUrl.replace(/^data:[^,]*,/, ''), 'base64')),
+  windowPicture: async (id) => {
+    const png = await captureWindow(id)
+    return png ? encodeImage(nativeImage.createFromBuffer(png)).dataUrl : null
+  },
+  window: (pid, peek) => readWindow(process.pid, pid, peek),
   press: (target, was) => press(target, was, process.pid),
   watch: (target, was, timeoutMs, signal) => watch(target, was, process.pid, timeoutMs, signal),
   point: showPoint,

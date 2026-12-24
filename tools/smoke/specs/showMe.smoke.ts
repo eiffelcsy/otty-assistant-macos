@@ -117,7 +117,9 @@ test('an app that doesn’t name its controls: Otty reads the words in its windo
 
 test('Press it for me presses the control the paw is on, once, asks twice when it can’t be taken back, and the Logbook says so', { tag: ['@step-233'] }, async ({ otty }) => {
   const control = { name: 'Night Shift', role: 'AXCheckBox', pid: 77, press: true }
-  await otty.mac({ hands: [found(400, 300, control), '{"pressed":true}', found(400, 300, { ...control, name: 'Reset all settings' }), '{"pressed":false,"why":"changed"}'] })
+  // After pointing, Otty waits a while for the user to use the control themselves.
+  const waited = '{"state":"timeout"}'
+  await otty.mac({ hands: [found(400, 300, control), waited, '{"pressed":true}', found(400, 300, { ...control, name: 'Reset all settings' }), waited, '{"pressed":false,"why":"changed"}'] })
   const panel = await cardWith(otty, 'how do I turn on night shift', [
     { text: 'Turn on Night Shift', target: { label: 'Night Shift', role: 'switch' } },
     { text: 'Press Reset', target: { label: 'Reset' } }
@@ -129,14 +131,14 @@ test('Press it for me presses the control the paw is on, once, asks twice when i
   await expect(panel.getByText('Otty pressed “Night Shift”.')).toBeVisible()
   await expect(panel.getByRole('checkbox', { name: 'Step 1: done' })).toBeVisible()
   const calls = await helperCalls(otty)
-  expect(calls.map((c) => c.detail[0])).toEqual(['locate', 'press'])
+  expect(calls.map((c) => c.detail[0])).toEqual(['locate', 'watch', 'press'])
   // The very control the paw was on: its app, its words and its kind.
-  expect(JSON.parse(calls[1].detail[1])).toMatchObject({ pid: 77, was: { name: 'Night Shift', role: 'AXCheckBox' } })
+  expect(JSON.parse(calls[2].detail[1])).toMatchObject({ pid: 77, was: { name: 'Night Shift', role: 'AXCheckBox' } })
 
   // A control that can't be taken back asks again, and one that changed isn't pressed.
   await panel.getByRole('button', { name: 'Show me' }).click()
   await press.click()
-  expect(await helperCalls(otty)).toHaveLength(3)
+  expect((await helperCalls(otty)).filter((c) => c.detail[0] === 'press')).toHaveLength(1)
   await panel.getByRole('button', { name: 'Sure? Press it' }).click()
   await expect(panel.getByText(/That button changed since Otty pointed at it/)).toBeVisible()
   await expect(panel.getByRole('checkbox', { name: 'Step 2: not done' })).toBeVisible()

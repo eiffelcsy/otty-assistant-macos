@@ -10,8 +10,13 @@ import { app, session, type Session } from 'electron'
 /** Refused attempts. The fixture fails the test when any are left at the end. */
 export const blocked: string[] = []
 
+let heard: (what: string) => void = () => {}
+/** The brain passes each one on to main. */
+export const onRefused = (fn: (what: string) => void): void => void (heard = fn)
+
 export function refuse(what: string): Error {
   blocked.push(what)
+  heard(what)
   return new Error(`Smoke run refused: ${what}`)
 }
 
@@ -54,7 +59,7 @@ type Handler = (file: string, args: string[]) => Promise<{ stdout: string; stder
  * `execFile` goes to `handler` first (the fake Mac). What it doesn't take runs for real only if `real(file)` allows it;
  * everything else is refused. `promisify(execFile)` keeps resolving to `{ stdout, stderr }`.
  */
-export function guardProcesses(handler: Handler, real: (file: string) => boolean): void {
+export function guardProcesses(handler: Handler, real: (file: string) => boolean, spawned: (file: string) => child_process.ChildProcess | null = () => null): void {
   const original = child_process.execFile
   const run = (file: string, args: string[], options: object): Promise<{ stdout: string; stderr: string }> => {
     const faked = handler(file, args)
@@ -78,6 +83,8 @@ export function guardProcesses(handler: Handler, real: (file: string) => boolean
   child_process.execFile = execFile
   child_process.spawn = function (this: unknown, ...args: Parameters<typeof spawn>) {
     const file = String(args[0])
+    const faked = spawned(file)
+    if (faked) return faked
     if (!real(file)) throw refuse(`spawn ${file}`)
     return spawn.apply(this, args)
   } as typeof spawn

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { sanitizeSvg, svgSize } from '../sanitize'
 
@@ -65,8 +65,8 @@ describe('sanitizeSvg, over generated drawings', () => {
     '<set attributeName="href" to="https://evil.example"/>'
   )
 
-  it('never keeps a script, a handler or anything remote', () => {
-    fc.assert(
+  it('never keeps a script, a handler or anything remote', async () => {
+    await fc.assert(
       fc.property(fc.array(piece, { maxLength: 12 }), (pieces) => {
         const out = sanitizeSvg(wrap(pieces.join('')))
         if (out === null) return

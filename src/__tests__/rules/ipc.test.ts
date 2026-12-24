@@ -1,8 +1,8 @@
 // D-44 / LAUNCH_READINESS 10.5: main checks everything a window sends. Every handler goes through `handle` or `on` in
 // src/main/ipc/check.ts, and the preload uses only channels its table lists.
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
-import { findIn, read, sourceFiles } from './source'
+import { findIn, mainFiles, read, sourceFiles } from './source'
 
 const registered = new Map<string, (e: unknown, ...args: unknown[]) => unknown>()
 vi.mock('electron', () => ({
@@ -20,14 +20,14 @@ const channels = Object.keys(CHANNELS) as Channel[]
 
 describe('IPC goes through one checked table', () => {
   it('registers no handler outside ipc/check.ts', () => {
-    const found = sourceFiles('src/main')
+    const found = mainFiles()
       .filter((f) => f !== 'src/main/ipc/check.ts')
       .flatMap((f) => findIn(f, /ipcMain\.(handle|on|handleOnce|once)\(/g))
     expect(found, 'register through handle() or on() from ipc/check.ts').toEqual([])
   })
 
   it('sends main’s events only on channels the table lists', () => {
-    const sent = sourceFiles('src/main').flatMap((f) => [...read(f).matchAll(/\.send\('([a-z-]+:[a-z-]+)'/g)].map((m) => m[1]))
+    const sent = mainFiles().flatMap((f) => [...read(f).matchAll(/\.send\('([a-z-]+:[a-z-]+)'/g)].map((m) => m[1]))
     expect([...new Set(sent)].filter((c) => !Object.hasOwn(EVENTS, c))).toEqual([])
   })
 })
@@ -80,9 +80,9 @@ describe('a checked handler', () => {
   }
   const send = (c: Channel, sender: object, senderFrame: object | null, args: unknown[]) => registered.get(c)!({ sender, senderFrame }, ...args)
 
-  it('never throws on wrong input, and runs only with arguments that fit', () => {
+  it('never throws on wrong input, and runs only with arguments that fit', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...channels), fc.array(fc.anything(), { maxLength: 4 }), (c, args) => {
         calls.delete(c)
         const view = CHANNELS[c].views[0]
@@ -139,10 +139,15 @@ describe('one setting at a time (D-61)', () => {
     speaks: ['no', 0],
     morningNote: ['7:30', '25:00', '07:31', 730, undefined],
     deadlineNudge: [0, 4, '1', true],
+    lookAfterMe: ['on', true, {}, { wellbeing: true, day: true, pushback: true }, { wellbeing: true, day: true, pushback: true, often: 'hour' }],
+    quieted: [null, [], { deadline: 0 }, 'none'],
+    keepAwake: ['yes', 1],
     notifyDone: ['true', 0],
     openAtLogin: [{}],
     thinking: ['on'],
+    bestModel: ['claude', {}, { baseUrl: '', apiFormat: 'auto', model: 'm' }, { baseUrl: 'https://a.example', apiFormat: 'grpc', model: 'm' }, { baseUrl: 'https://a.example', apiFormat: 'auto', model: 'm', key: 'x' }],
     shareAppContext: [[]],
+    pointPicture: ['yes', 1, null],
     rememberChats: [undefined, 'false'],
     learn: [null],
     keepChats: ['7d', 30, null],
@@ -154,6 +159,7 @@ describe('one setting at a time (D-61)', () => {
     talkHotkey: ['F5', 'Control+Alt+T; rm', 7],
     talkLanguage: ['zh', null],
     textSize: [0, 2, '1.3', null],
+    uiLanguage: ['zh', 'fr', null],
     monthlyCap: [],
     capNoticed: ['2026-1', 'November', null, 202611],
     myTiles: [
@@ -166,17 +172,26 @@ describe('one setting at a time (D-61)', () => {
     ],
     homeWidgets: [null, 'calendar', ['needs'], ['calendar', 'calendar'], [{ id: 'feature:x' }]],
     petMode: ['walk', null, 1],
-    petCaretPeek: ['yes', 1, null]
+    petCaretPeek: ['yes', 1, null],
+    den: ['yes', 1, null],
+    picturesService: ['dalle', 1, null],
+    picturesModel: [1, null, 'x'.repeat(101)],
+    picturesAddress: [1, null]
   }
   const GOOD: Record<keyof typeof SETTABLE, unknown> = {
     showBubble: false,
     speaks: false,
     morningNote: '07:30',
     deadlineNudge: 2,
+    lookAfterMe: { wellbeing: false, day: true, pushback: false, often: 'week' },
+    quieted: {},
+    keepAwake: true,
     notifyDone: true,
     openAtLogin: true,
     thinking: false,
+    bestModel: { baseUrl: 'https://api.anthropic.com', apiFormat: 'auto', model: 'claude-opus-5-5' },
     shareAppContext: true,
+    pointPicture: true,
     rememberChats: false,
     learn: true,
     keepChats: '30d',
@@ -188,12 +203,17 @@ describe('one setting at a time (D-61)', () => {
     talkHotkey: 'Control+Alt+T',
     talkLanguage: 'yue',
     textSize: 1.3,
+    uiLanguage: 'zh-Hant',
     monthlyCap: { unit: 'questions', limit: 300 },
     capNoticed: '2026-11',
     myTiles: [{ id: 'a', name: 'Make flashcards', icon: 'layers', prompt: 'Turn this into flashcards.', when: 'text' }],
     homeWidgets: ['calendar', 'tiles'],
     petMode: 'roam',
-    petCaretPeek: true
+    petCaretPeek: true,
+    den: false,
+    picturesService: 'gemini',
+    picturesModel: 'gpt-image-2.6-flare',
+    picturesAddress: 'https://pictures.example/v1'
   }
 
   it.each(Object.keys(SETTABLE) as (keyof typeof SETTABLE)[])('%s refuses what isn’t one, and takes what is', (key) => {
@@ -220,5 +240,13 @@ describe('one setting at a time (D-61)', () => {
     const shelf = CHANNELS['pouch:shelf'].args[2]
     for (const ok of ['Biology', null]) expect(shelf(ok), String(ok)).toBe(true)
     for (const bad of [5, {}, undefined]) expect(shelf(bad), JSON.stringify(bad)).toBe(false)
+  })
+})
+
+describe('D-90: every channel has one home, the shell or the brain', () => {
+  it('is registered in exactly one of them', () => {
+    const homes = (folder: string) => sourceFiles(folder).flatMap((f) => [...read(f).matchAll(/^\s*(?:handle|on)\('([^']+)'/gm)].map((m) => m[1]))
+    const all = [...homes('src/main/ipc'), ...homes('src/core/brain/channels')]
+    expect([...all].sort((a, b) => a.localeCompare(b))).toEqual(Object.keys(CHANNELS).sort((a, b) => a.localeCompare(b)))
   })
 })

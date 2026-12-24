@@ -4,6 +4,7 @@ import type { ChatEvent } from '../../shared/types'
 // D-87: a look-up's card and report stay in the chat that asked for it, through a real ChatSession with the network
 // stubbed. The report only ever adds to the end, so everything already sent stays byte for byte and the cache holds.
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   clipboard: { writeText: async () => {}, write: async () => {} },
   ClipboardItem: class {},
@@ -11,15 +12,16 @@ vi.mock('electron', () => ({
   nativeImage: { createFromBitmap: () => ({ toPNG: () => Buffer.from('png') }) },
   app: { isPackaged: true, getPath: () => '' }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking: false, homeLanguage: null, rememberChats: false, learn: false }),
   getApiKey: () => 'key'
 }))
-vi.mock('../store', () => ({ chatStore: () => ({ write: async () => {}, delete: async () => {}, get: async () => undefined }), pruneOldChats: async () => {} }))
+vi.mock('../../core/store', () => ({ chatStore: () => ({ write: async () => {}, delete: async () => {}, get: async () => undefined }), pruneOldChats: async () => {} }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
-const { ChatSession } = await import('../llm')
-const { liveDeps } = await import('../sessionDeps')
+const { ChatSession } = await import('../../core/llm')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
 
 let requests: { messages: { role: string; content: unknown }[] }[] = []
 let replies: object[][] = []
@@ -102,6 +104,16 @@ describe('a look-up in its chat (D-87)', () => {
     const answerId = events.find((e) => e.type === 'start')!.id
     await session.deliverReport(session.threadId, 'job-1', 'Trains', REPORT, 'en')
     expect(await session.rewindPlan(answerId)).toBeNull()
+  })
+
+  it('remembers what the chat has read, so a later search of new words asks first (D-106)', async () => {
+    const { session, events } = rig()
+    replies = [answer('An answer.')]
+    await session.send('A question', [{ id: 'c', context: { kind: 'text', text: 'the code is zebra-4417' }, app: null }], null)
+    await session.deliverReport(session.threadId, 'job-1', 'Trains', REPORT, 'en')
+    replies = [call('c1', 'search_web', { query: 'zebra-4417' }), answer('Done.')]
+    await session.send('Go on', [], null)
+    expect(events.filter((e) => e.type === 'confirm')).toHaveLength(1)
   })
 
   it('says no for a chat that’s gone, so the report gets a chat of its own', async () => {

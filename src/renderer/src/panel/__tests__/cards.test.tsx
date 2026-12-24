@@ -7,6 +7,8 @@ import type { Assistant } from '../../lib/useChat'
 import { AssistantMessage } from '../Messages'
 
 const otty = {
+  keptPebbles: vi.fn(async (): Promise<number[]> => []),
+  stepSpots: vi.fn(async () => []),
   respondConfirm: vi.fn(async () => {}),
   runStep: vi.fn(async () => {}),
   showStep: vi.fn(async (): Promise<PressOffer> => null),

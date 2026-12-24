@@ -5,7 +5,7 @@ test.describe('first launch', () => {
 
   test('shows onboarding, the otter and the menu bar menu', { tag: ['@step-1', '@step-2', '@gate'] }, async ({ otty }) => {
     const panel = await otty.view('panel')
-    await expect(panel.getByText('Hi! I’m Otty')).toBeVisible()
+    await expect(panel.getByText('Hi, I’m Otty.')).toBeVisible()
     await otty.view('bubble')
     const s = await otty.snapshot()
     expect(s.shortcuts).toEqual(expect.arrayContaining(['Alt+Space', 'Alt+Shift+Space', 'Command+Alt+Shift+Space']))

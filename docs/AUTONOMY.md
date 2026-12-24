@@ -1,6 +1,6 @@
 # Otty — Autonomy direction
 
-Where Otty's design is heading in the long run: from something you ask, to something that looks after things for you. This is a compass, not a plan. Ideas live in [BRAINSTORM.md](BRAINSTORM.md), and work gets planned in [DEVLOG.md](DEVLOG.md). When designing a feature, check it against [the checklist](#checklist-for-every-feature).
+Where Otty's design is heading in the long run: from something you ask, to something that looks after things for you. This is a compass, not a plan. The order of work is in [ROADMAP.md](ROADMAP.md), ideas live in [BRAINSTORM.md](BRAINSTORM.md), and each piece gets planned in [DEVLOG.md](DEVLOG.md). When designing a feature, check it against [the checklist](#checklist-for-every-feature).
 
 > Otty keeps working when you look away, notices what's worth noticing, prepares things before you ask, and only taps you on the shoulder when it's worth your attention.
 
@@ -16,14 +16,13 @@ Where Otty's design is heading in the long run: from something you ask, to somet
 
 Otty already has most of the *safety* design for this: the levels and Rule of Two in Otty's chores, confirm cards, "the model proposes, code decides", `webOff` enforced inside `runTool`. Most of the *runtime* underneath is built too.
 
-**As of 2026-12-22, Stage 1 is done and Stage 2 is partly here.** Turns belong to chats, the tool loop is shared (`loop.ts`), allowed tools are a real limit, jobs are saved step by step, and a confirm can wait until tomorrow. From Stage 2, Otty can look later or every week, ask before passing a monthly limit, start at login and undo much of what it changed. Recipes and chores aren't built, and the only unprompted words are an opt-in Morning note (D-93) and short lines from the pool (D-91). What's left:
+**As of 2026-12-23, Stage 1 is done and Stage 2 is partly here.** Turns belong to chats, the tool loop is shared (`loop.ts`), allowed tools are a real limit, jobs are saved step by step, and a confirm can wait until tomorrow. From Stage 2, Otty can look later or every week, ask before passing a monthly limit, start at login and undo much of what it changed. From Stage 3, the attention budget, the policy decision and the Accessibility helper exist. Recipes and chores aren't built. What Otty says unprompted today is short lines from the pool (D-91), an opt-in Morning note (D-93) and an opt-in deadline nudge (D-97). What's left:
 
 | Today | Why it matters |
 | --- | --- |
-| ~~Which tools are safe where is kept in hand-written lists~~ | Done: `toolSafety.ts` is the one table, and the Rule of Two is checked in code (D-26) |
-| ~~No timer or launch at login~~ | A timer, a stop control (D-27) and launch at login (D-28) exist. Checking login on an installed build still waits |
-| The only inputs are a person and a clock (a scheduled look-up) | Otty can't react to anything else, such as a deadline or a changed page. The deadline nudge (D-97) is the first thing Otty brings up by itself, under the attention budget. There's no event log yet |
-| ~~What a tool may do is decided in several places~~ | Done (D-99): `decide` in `src/main/policy.ts`. Any wider reach is a new kind of grant |
+| The only inputs are a person and a clock (a scheduled look-up) | Otty can't react to anything else, such as a changed page. The deadline nudge reads Canvas once a day on a timer. There's no event log yet |
+| Nothing checks whether now is a good moment | The attention budget limits how often Otty speaks, not when. Focus mode, a call or a shared screen don't stop it yet |
+| There's no quick way to hear less of one kind of line | People turn everything off when one kind annoys them. **Why this?** and **Less of this** should be a click away, never extra words on the line |
 
 ## The ideas, in general form
 
@@ -196,7 +195,7 @@ Each stage is useful alone, and Otty takes more initiative at each one. Move up 
 | **0. Reactive** (built) | You, now | Answer this | — |
 | **1. Non-blocking** (built) | You, now, and you walk away | Keep going after closing; ask something else meanwhile | Shared tool loop, jobs, Activity, sleep and wake |
 | **2. Standing** (partly: later, repeating, limits, login) | You, ahead of time | Ask me later, Watch for me, first chores | Timer, launch at login, recipes, budgets, once-only checks for tools with side effects |
-| **3. Noticing** | The Mac, with nothing sent until you tap | Paw-raise on an error dialog | Local events, the gate, the attention budget, Swift AX helper |
+| **3. Noticing** | The Mac, with nothing sent until you tap | Paw-raise on an error dialog | Local events and the gate. Built: the attention budget (D-97), the Accessibility helper (`otty-hands`) |
 | **4. Anticipating** | An opted-in source | Prep note before a meeting | Calendar access, speculation rules, evals proving precision |
 | **5. Initiating** | Otty suggests, you agree | Offers a chore from your habits | D-10 habits, plus everything above |
 | **6. Looking after you** | Otty, inside one permission you gave | A greeting with a focus list; "time for some water" | [Look after me](#look-after-me), plus everything above |
@@ -216,7 +215,7 @@ Cards can turn into a habit people click through, which weakens them, so their n
 
 The first level where Otty speaks up unasked. It greets you with a short priority list for the next few hours, and offers wellbeing and productivity suggestions nobody asked for. It only suggests, so it's a step on the way, not the top. See [Beyond Look after me](#beyond-look-after-me).
 
-**Priority: medium, and on purpose.** Autonomy compounds, so it builds on whatever is underneath it, flaws included. This waits for a strong foundation: the eval, tool labels, standing work and real use of what has shipped.
+**When:** ROADMAP 2.12, late in its milestone on purpose. Autonomy compounds, so it builds on whatever is underneath it, flaws included. This waits for a strong foundation: the eval, tool labels, standing work and real use of what has shipped.
 
 **One permission, not a recipe per nudge.** Recipes suit jobs you can name in advance, and "remind me about something I didn't think of" can't be one. So wellbeing and productivity suggestions sit under a single **Look after me** permission, asked for during onboarding and changeable in Settings. This is step 3 of "How limits widen": one big decision, with Otty free inside it.
 
@@ -238,24 +237,15 @@ It only ever **suggests**. A suggestion can offer a button, but pressing it is s
 
 **It needs a record of itself.** Each model call starts fresh, so what Otty said, when, and how the user reacted are saved and handed back. Without it, every nudge looks reasonable alone and the day adds up to nagging. Dismissals feed the attention budget.
 
-**Connections are the source of context.** Tasks, calendars and messages live in other apps and services, so Otty needs a general way to connect to them, not a one-off per app. Calendar and Reminders are simply the first two. Every connection sits behind one interface, is opted into separately, and starts read-only. Connection content is **private data and outside text at once**: a stranger can write a calendar invite's title. So it's handled as data, never a decision, and a run holding it has no web and no tools with side effects.
+**Connections are the source of context.** Tasks, calendars and messages live in other apps and services, so Otty needs a general way to connect to them, not a one-off per app. Every connection sits behind one interface, is opted into separately, and starts read-only. Connection content is **private data and outside text at once**: a stranger can write a calendar invite's title. So it's handled as data, never a decision, and a run holding it has no web and no tools with side effects.
 
 This doesn't reopen "Watching". Context comes from connections and local signals the user agreed to, never from sending the screen to a model.
 
-**How connections plug in** (planned as D-54; the design is in BRAINSTORM's [Connections](BRAINSTORM.md#connections-apis-and-mcp-behind-one-door) note). Native adapters for the few that matter most (Google Calendar, Canvas, Notion), and an MCP client for the long tail. Either way a connection's tools get rows in `toolSafety.ts`, its tokens stay in the Keychain, its requests go through the one door out (`net.ts`), and its reads appear in What left your Mac. An MCP server's tool descriptions are outside text too, and a tool that changes after it was approved is asked about again.
+**How connections plug in** (built as D-54; what's next is in BRAINSTORM's [Connections](BRAINSTORM.md#connections-apis-and-mcp-behind-one-door) note). Native adapters for the few that matter most (Google Calendar, Canvas, Notion), and an MCP client for the long tail. Either way a connection's tools get rows in `toolSafety.ts`, its tokens stay in the Keychain, its requests go through the one door out (`net.ts`), and its reads appear in What left your Mac. An MCP server's tool descriptions are outside text too, and a tool that changes after it was approved is asked about again.
 
-**First foundations, cheapest first:**
-1. ✅ Move the tool loop out of `ChatSession.run` into a shared function that takes a history, the allowed tools, a `ToolContext` and a signal (`loop.ts`).
-2. ✅ An allowed list enforced in `runTool`, covering Claude's web search too. Tool safety labels followed in `toolSafety.ts` (D-26).
-3. ✅ A `jobs` migration and a `JobStore` interface, with confirm cards that can be saved.
-4. ✅ `powerMonitor`, and one timer set for the next due job (D-27), with no polling.
-5. One policy decision with saved grants is built (`src/main/policy.ts`, D-99). Next: the event log. The attention budget is built (`src/shared/attention.ts`), with the deadline nudge (D-97) as its first user.
+**What it stands on.** Built: the shared tool loop, allowed tools in `runTool`, saved jobs, one timer, the policy decision with grants (D-99) and the attention budget (D-97). Still needed: the "good moment" check, **Less of this** for each kind, and the event log.
 
-**How the current roadmap feeds this:**
-- **D-10 memory (shipped):** the Global scope, with each memory's source chat and message kept for the chain in idea 6. A job gets no `learn` in its `ToolContext`, so it can't touch memories by default.
-- **D-11 step cards (shipped):** a job whose worker is the user. They kept their own simple state, since sharing job states would have cost more than it saved.
-- **D-1 intents:** its encoder is the gate's local judgement stage.
-- **D-78 long chats (shipped):** room is made in code when a request is too long. Doing it earlier is still open (EFFICIENCY 2).
+**Lessons from what shipped:** a job gets no `learn` in its `ToolContext`, so it can't touch memories by default (D-10). Step cards kept their own simple state, since sharing job states would have cost more than it saved (D-11). Long chats make room only once a request is too long; doing it earlier is still open (EFFICIENCY 2).
 
 ## Beyond Look after me
 
@@ -283,10 +273,38 @@ Each action climbs separately, and only as its record earns it. **Prepare is the
 - **Understanding you, not only remembering.** It can answer "what did I decide about this last spring?" across years of chats, and spot what you can't see, like overcommitting the week before a deadline. That goes beyond D-10's facts, and needs `recall` and long-run memory.
 - **Honest pushback.** "You said this was your priority, but it's slipped three weeks." Few assistants risk disagreeing with you, so this may be Otty's most distinctive trait. It has to come from warmth, stay rare, and be easy to turn down. It's the attention budget's hardest case, because being wrong here hurts more than being quiet.
 - **Tools it builds for you.** Otty notices a repeat and makes a small automation, so over time you have skills nobody else has, learned from how you work. Generated code is the riskiest thing it can run, so these start as sandboxed, read-only recipes you can read in plain words.
-- **A roomy Otty window, in the long term.** The panel and the full app are one window: compact beside your work, or expanded into a normal window that's a control hub. It's a place regular users want to spend time, where connections, limits, goals and the action ledger have room to live. It complements the floating otter and overlays in function and look, and the otter stays the most important thing in it. See [Quick view and the Otty window](BRAINSTORM.md#quick-view-and-the-otty-window).
+- **A place, not only a pet.** The roomy window, Home, the Logbook, the Pouch and the calendar are built (D-64 to D-86): one window, compact beside your work or a place to sit down in. The otter stays the most important thing in it.
 - **Features you make yourself.** Your own tiles first (a saved question, D-56), then recipes: a trigger and a fixed set of tools, checked by code and agreed on a card. The model drafts a feature; code decides what it may touch, and a user's feature never runs code in main. They live on their own host, apart from core: each is a component that reaches only the services it declared, runs sandboxed, and unloads leaving Otty as it was. Otty builds them when you ask (D-55); core features offer services to the host and don't move onto it. See [Build your own feature](BRAINSTORM.md#build-your-own-feature-otty-made-to-measure).
 - **Otty's own calendar, and Otties that meet.** A calendar Otty owns is the safest place for "do, with undo", because every change is its own and reversible. Shared later, then multi-person, then your Otty and a friend's find a time together, exchanging free and busy times only, through typed messages. Another Otty is a stranger's words: nothing it sends can widen what yours may do. See [Otty's own calendar](BRAINSTORM.md#ottys-own-calendar-shared-and-multi-person).
-- **A phone app, in the long term.** Otty goes with you, so one relationship spans your devices. It reopens the cloud decision below, because something has to run and sync while the Mac sleeps, and it can't weaken the privacy promises to do so. One answer that keeps it local: an always-on household box runs Otty's brain, and the Mac and the phone are its faces (D-90).
+- **A phone app, after 1.0.** Otty goes with you, so one relationship spans your devices. An always-on machine at home runs Otty's brain, one for each person in the family, and the Mac and the phone are its faces (D-90).
+
+## What other assistants do (2026-12-23)
+
+The big assistants all started speaking first this autumn. Read on their own pages unless marked.
+
+| Assistant | How it starts things | What keeps it in check | What to learn |
+| --- | --- | --- | --- |
+| [Google's Gemini agent](https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/) (2026-12-14) | A morning rundown, then "stays quiet unless something is worth the nudge", such as a bill before its late fee | One tap or a spoken yes to send or buy; an activity view with a way to take over | Its [Daily Brief](https://support.google.com/gemini/answer/17077455?hl=en) shows the source of each item, with Helpful, Not helpful and Dismiss |
+| [OpenAI's dots](https://openai.com/index/introducing-dots/) (2026-09-29) | Looks into things between chats, with tools that can only read | Acting needs a yes; allow, ask and block rules; changing a password "always stays with you" | Reading and acting are different rights. A page shows what it's working on between chats |
+| [xAI's Grok Bot](https://docs.x.ai/grok-bot/initiative) | Offers first: a Suggested routine card with Add and Dismiss | [Ask wins over allow](https://docs.x.ai/grok-bot/approvals-security-and-privacy); text in emails and pages isn't an instruction; background approvals expire after 30 minutes | If you undo something it did, it doesn't do it again. But its check-ins can only be turned off through support, and it can't reverse finished work |
+| Claude Duet (read [second-hand](https://memx.app/blog/claude-duet-privacy-what-it-can-see/), **verify**) | A morning brief, then a look at connected apps every few hours | An approval names the action, the place, the words and everyone who gets it | Disconnecting an app keeps what was learned from it. Otty should offer to forget |
+| [Siri AI in macOS 27](https://support.apple.com/guide/mac-help/mac88e1mkh19) (beta) | When asked | Apps offer their own actions through App Intents | A door Otty could open: "Ask Otty" from Siri, Spotlight and Shortcuts |
+
+OpenAI is also retiring ChatGPT Pulse, its daily digest, in favour of scheduled tasks (from a search summary, **verify**).
+
+**What the research says about timing** (abstracts read):
+- Models are poor at it. In [When Should AI Chime In?](https://arxiv.org/abs/2610.25896), picking the best turn fell from 57.8% to 19.0% once the conversation was live, and nearly half of the attempts came too early. Their reasons were almost always "this is relevant", almost never "should I wait?".
+- Being visibly there helps. In [Assistance or Disruption?](https://arxiv.org/abs/2502.18658) (18 people), showing presence and context made proactive help less disruptive.
+- Guilt works, and costs trust. A study of [AI companions' goodbyes](https://arxiv.org/abs/2508.19258) found manipulative lines in 37% of 1,200 farewells. They raised engagement up to 14 times, and also the wish to leave.
+
+**What that means for Otty.**
+- **Whether it's worth saying and whether now is the moment are two questions.** The model may judge the first. Code answers the second.
+- **The line is its own reason.** "Your essay is due Friday" needs no explanation. The source and "less of this" wait behind a click, because explaining every line would be its own annoyance.
+- **Undo teaches.** What the user took back isn't done or offered again.
+- **Otty earns the next visit, and never guilts anyone into it.** Useful mornings, finished work and a happy hello bring people back. No sad face, plea or streak when it's hidden, quit or ignored.
+- **The gap to own:** none of the pages read describes undoing what the assistant did, and all of them work in the maker's cloud. Otty has the ledger, Pause, and a record of what left the Mac.
+
+The ideas are in [BRAINSTORM](BRAINSTORM.md#look-after-me-help-nobody-asked-for).
 
 ## The trust ceiling
 
@@ -301,7 +319,7 @@ Each action climbs separately, and only as its record earns it. **Prepare is the
 
 **2. Visibility.** The user should never have to wonder:
 - **"Why did you do that?"** on anything, following the links from action to job, trigger and the moment they agreed.
-- **What left the Mac:** a plain record of what was sent, to where, and why. *Shipped as D-31: Activity's second tab, built from names and counts, and a request path without a reason won't compile.*
+- **What left the Mac:** a plain record of what was sent, to where, and why. *Shipped as D-31, now a view in the Logbook: built from names and counts, and a request path without a reason won't compile.*
 - **What it knows and what it cost,** in everyday words, with honest uncertainty. *The usage meter and D-33's monthly limit are the first half: past the limit, nothing Otty starts by itself runs without a yes.*
 - It has to stay readable for someone non-technical. A log nobody can read isn't visibility.
 
@@ -321,7 +339,7 @@ Each action climbs separately, and only as its record earns it. **Prepare is the
 
 - **Driving the Mac from a live feed of the screen.** Fast tools now do this. It sends everything visible to a third party, and hostile words on the screen or in a call can steer it. Otty finds controls on the Mac and acts one step at a time.
 - **An always-open microphone.** Voice comes by a held key, and never answers a card.
-- **Cloud compute.** It conflicts with privacy and bring-your-own-key, for a benefit (running while the Mac sleeps) that catch-up on wake mostly covers.
+- **Cloud compute.** It conflicts with privacy and bring-your-own-key, for a benefit (running while the Mac sleeps) that catch-up on wake partly covers, and a machine of the user's own at home covers fully (ROADMAP, After 1.0).
 - **A model in front of every message.** That adds latency and cost, and Otty's inputs are mostly unambiguous.
 - **Monitoring other people's conversations.** Fine for a team's agent, wrong for "without ever making you feel watched".
 - **A supervisor that can widen its own limits.** See idea 10. Improving how work gets done is fine.
@@ -344,15 +362,13 @@ Not every feature needs all of this now, but none should make the direction hard
 9. **Does a better model make it better?** Or is it a scaffold to remove later?
 10. **Does it strengthen the relationship?** Does it feel like *your* otter did this, or a generic agent?
 11. **Could it be misused?** What would an attacker do with it, and is that in the red-team set?
-12. **Does it keep the brain apart from the face?** No new electron import outside the shell, plain JSON over channels, folders handed in, and a Mac-only ability that can be missing (D-90).
+12. **Does it keep the brain apart from the face?** No new electron import outside the shell, plain JSON over channels, folders handed in, a Mac-only ability that can be missing, and one person per brain (D-90).
 
 ## Open decisions
 
-- **NFR-5 is reworded (D-27).** It said nothing is sent until the user asks a question, and a standing recipe sends later. Something like "until the user asks, or has agreed to something that says so" would keep its spirit, and it also covers Look after me. It's the one place this direction changes a promise made to users.
 - **What exactly does Look after me send, and how often?** Decided: one permission, asked for at onboarding, for suggestions only. Still open: the wording of that screen, whether it starts on or off, and how existing users get asked.
-- **Does a phone app need the cloud?** Something has to run and sync while the Mac sleeps. That reopens "Cloud compute" below, and it has to work without weakening privacy or bring-your-own-key. Long-term. A third way (2026-11-29): the brain on a household box at home, with the hosted service only as a relay when away. D-90 keeps the core ready for any of the three.
+- **Does a phone app need the cloud?** Decided 2026-12-23: no. Otty stays local, on hardware the user owns. A home machine runs one brain per person, and the Mac and the phone are its faces ([ROADMAP](ROADMAP.md#built-to-split-one-brain-many-faces-many-otties)). Still open: the private way in from outside, a VPN or a relay that sees only ciphertext.
 - **How small should the attention budget start?** It began at one unprompted thing a day, shared by everything (D-97). Whether it may grow when people engage is still open.
 - **Where do jobs run?** Most of a job is waiting on the network, so main is fine to start, but a utility process (like `fileWorker.js`) gives stronger isolation. Measure before deciding.
 - **What does "private" cover for cloud models?** Already open in Otty's chores, and it decides how far Stage 4 can go.
-- ~~**Which connections ship first, and who holds their tokens?**~~ Decided and shipped (D-54): Apple Calendar and Reminders, Google Calendar, Canvas, Notion and the user's own MCP apps. Tokens are locked by the Keychain on the Mac; on a household box they'd stay on the box (D-90).
-- **How do Otties talk to each other?** A typed protocol with fixed fields (propose, counter, accept, free and busy times), through the hosted service, with both people confirming. Long-term.
+- **How do Otties talk to each other?** A typed protocol with fixed fields (propose, counter, accept, free and busy times), with both people confirming. Inside one home, the home machine passes the messages. Between homes it needs a relay, still to be decided. After 1.0.

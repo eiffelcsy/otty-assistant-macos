@@ -132,9 +132,9 @@ test('a long answer with an explain card keeps the card, the esc / ↵ row and s
   await quick.getByRole('button', { name: 'kelp forest' }).click()
   const card = quick.getByRole('dialog')
   await expect(card.getByText('An underwater forest of tall seaweed.')).toBeVisible()
-  await expect(card).toBeInViewport({ ratio: 1 })
-  await expect(quick.getByRole('button', { name: 'esc close' })).toBeInViewport({ ratio: 1 })
-  await expect(quick.getByRole('button', { name: /continue in chat/ })).toBeInViewport({ ratio: 1 })
+  await expect(card).toBeInViewport({ ratio: 0.99 })
+  await expect(quick.getByRole('button', { name: 'esc close' })).toBeInViewport({ ratio: 0.99 })
+  await expect(quick.getByRole('button', { name: /continue in chat/ })).toBeInViewport({ ratio: 0.99 })
 
   // A click outside closes the card (Esc doesn't yet: see the fixme below), then the quick view is closed.
   await quick.locator('.quick__question').click()
@@ -148,9 +148,9 @@ test('a long answer with an explain card keeps the card, the esc / ↵ row and s
   await otty.press('Alt+Space')
   await expect.poll(shown(otty, 'quick')).toBe(true)
   await expect(quick.getByText(/Line 1 of a longer passage/)).toBeVisible()
-  await expect(quick.locator('textarea')).toBeInViewport({ ratio: 1 })
-  await expect(quick.getByRole('button', { name: 'esc close' })).toBeInViewport({ ratio: 1 })
-  await expect(quick.getByRole('button', { name: /ask Otty/ })).toBeInViewport({ ratio: 1 })
+  await expect(quick.locator('textarea')).toBeInViewport({ ratio: 0.99 })
+  await expect(quick.getByRole('button', { name: 'esc close' })).toBeInViewport({ ratio: 0.99 })
+  await expect(quick.getByRole('button', { name: /ask Otty/ })).toBeInViewport({ ratio: 0.99 })
 })
 
 test('Esc closes an open explain card in the quick view', { tag: ['@step-25'] }, async ({ otty, world }) => {

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useEffect, useState } from 'react'
 import type { CapStatus, Permissions, PublicSettings } from '../../../shared/types'
 import { healthProblem } from '../../../shared/health'
@@ -58,17 +59,23 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
   if (dismissed === id) return null
 
   const text =
-    problem.kind === 'database'
-      ? 'Otty couldn’t open its saved chats, notes and calendar. Anything new will be lost when Otty quits.'
+    problem.kind === 'stopped'
+      ? t('Otty had to stop. Your chats are safe.')
+      : problem.kind === 'database' && problem.locked
+      ? t('Your Mac’s Keychain wouldn’t open Otty’s saved chats. They’re still there. Restart Otty, or restore a backup in Settings.')
+      : problem.kind === 'database'
+      ? t('Otty couldn’t open its saved chats, notes and calendar. Anything new will be lost when Otty quits.')
+      : problem.kind === 'saving'
+        ? t('Otty can’t save this chat. Your Mac may be out of space. It tries again with your next message.')
       : problem.kind === 'accessibility'
-        ? `${prettyKey(settings.askHotkey)} can’t read highlighted text until Otty is allowed under Accessibility.`
+        ? t('{key} can’t read highlighted text until Otty is allowed under Accessibility.', { key: prettyKey(settings.askHotkey) })
         : problem.kind === 'screen'
-          ? 'Snips can only see your wallpaper. Allow Screen Recording, then reopen Otty.'
+          ? t('Snips can only see your wallpaper. Allow Screen Recording, then reopen Otty.')
           : problem.kind === 'cap'
             ? capPassed(problem.cap)
             : problem.kind === 'near'
               ? capNear(problem.cap)
-              : `Another app uses ${keyWords(problem.hotkey)}, so it won’t work for ${problem.what}.${problem.kind === 'hotkey' && problem.free ? ` ${keyWords(problem.free)} is free.` : ''}`
+              : [t('Another app uses {key}, so it won’t work for {what}.', { key: keyWords(problem.hotkey), what: t(problem.what) }), ...(problem.free ? [t('{key} is free.', { key: keyWords(problem.free) })] : [])].join(' ')
 
   return (
     <div className={`health${open ? ' health--open' : ''}`} role="status">
@@ -85,21 +92,21 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
               onOpenSettings(problem.kind === 'hotkey' ? 'keys' : 'usage')
             }}
           >
-            {problem.kind === 'hotkey' ? 'Change it' : 'Change the limit'}
+            {problem.kind === 'hotkey' ? t('Change it') : t('Change the limit')}
           </button>
-        ) : problem.kind !== 'database' ? (
+        ) : problem.kind !== 'database' && problem.kind !== 'saving' && problem.kind !== 'stopped' ? (
           <button className="btn btn--primary btn--small" onClick={() => void window.otty.openPermissionSettings(problem.kind)}>
-            Allow
+            {t('Allow')}
           </button>
         ) : null}
-        {(problem.kind === 'screen' || problem.kind === 'database') && (
+        {(problem.kind === 'screen' || problem.kind === 'database' || problem.kind === 'stopped') && (
           <button className="btn btn--soft btn--small" onClick={() => void window.otty.relaunch()}>
-            Reopen Otty
+            {t('Reopen Otty')}
           </button>
         )}
         <button
           className="icon-btn icon-btn--sm"
-          title="Not now"
+          title={t('Not now')}
           onClick={() => {
             if (problem.kind === 'near') noticed()
             setDismissed(id)

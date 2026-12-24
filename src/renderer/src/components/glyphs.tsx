@@ -2,6 +2,27 @@
 // they sit with the rounded UIcons. `Icon` draws them by name, so a glyph name from main needs nothing else.
 
 export const GLYPHS: Record<string, React.ReactNode> = {
+  // Otty's den (D-124): an arch over water.
+  den: (
+    <>
+      <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+      <path d="M9 15v-3a3 3 0 0 1 6 0v3" />
+      <path d="M3 19.500c1.500 1.300 3 1.300 4.500 0s3-1.300 4.500 0 3 1.300 4.500 0 3-1.300 4.500 0" />
+    </>
+  ),
+  // A scallop to toss, and a clam to share.
+  shell: (
+    <>
+      <path d="M12 20 8.500 18.500C4.500 16 3 13 3.500 10a3 3 0 0 1 3-3 3.200 3.200 0 0 1 5.500-2 3.200 3.200 0 0 1 5.500 2 3 3 0 0 1 3 3c.500 3-1 6-5 8.500Z" />
+      <path d="M12 19V6.500M11 19 7 8.500M13 19l4-10.500" />
+    </>
+  ),
+  snack: (
+    <>
+      <path d="M3 13h18c0 4.500-4 7-9 7s-9-2.500-9-7Z" />
+      <path d="M6 13c0-3 1.700-5 4-5s4 2 4 5M13 9.500c.600-.900 1.500-1.500 2.500-1.500 1.900 0 3 2.200 3 5" />
+    </>
+  ),
   // Show me (D-94): an otter's paw print, a pad and four toes. The pointing paw itself is painted art (owed).
   paw: (
     <>
@@ -69,6 +90,35 @@ export const GLYPHS: Record<string, React.ReactNode> = {
       fill="currentColor"
       d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
     />
+  ),
+  // Simple drawings of our own, in each brand's colours: an envelope, Mail's envelope on a blue tile, four squares, and
+  // four rounded bars in a pinwheel.
+  'brand-gmail': (
+    <g fill="none">
+      <path d="M4 18V7l8 6 8-6v11" style={{ stroke: 'var(--logo-gmail)' }} />
+    </g>
+  ),
+  'brand-applemail': (
+    <g>
+      <rect x="2" y="2" width="20" height="20" rx="5" stroke="none" style={{ fill: 'var(--logo-applemail)' }} />
+      <path d="M6 8h12v8H6zM6 8.5l6 4.5 6-4.5" fill="none" style={{ stroke: 'var(--logo-on)' }} strokeWidth="1.5" />
+    </g>
+  ),
+  'brand-microsoft': (
+    <g stroke="none">
+      <rect x="3" y="3" width="8.5" height="8.5" style={{ fill: 'var(--logo-ms-red)' }} />
+      <rect x="12.5" y="3" width="8.5" height="8.5" style={{ fill: 'var(--logo-ms-green)' }} />
+      <rect x="3" y="12.5" width="8.5" height="8.5" style={{ fill: 'var(--logo-ms-blue)' }} />
+      <rect x="12.5" y="12.5" width="8.5" height="8.5" style={{ fill: 'var(--logo-ms-yellow)' }} />
+    </g>
+  ),
+  'brand-slack': (
+    <g fill="none" strokeWidth="3.5">
+      <path d="M9 4v9" style={{ stroke: 'var(--logo-slack-blue)' }} />
+      <path d="M11 15h9" style={{ stroke: 'var(--logo-slack-yellow)' }} />
+      <path d="M15 20v-9" style={{ stroke: 'var(--logo-slack-red)' }} />
+      <path d="M13 9H4" style={{ stroke: 'var(--logo-slack-green)' }} />
+    </g>
   ),
   // Notion and Canvas marks from Simple Icons 16.38.1 (CC0). Using a mark is still under each brand's own guidelines.
   'brand-notion': <path stroke="none" fill="currentColor" d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z" />,

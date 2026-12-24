@@ -8,6 +8,8 @@ import { findIn, lineAt, read, sourceFiles, withoutComments } from './source'
 const CODE = sourceFiles('src/renderer', /\.(ts|tsx)$/)
 const CSS = sourceFiles('src/renderer', /\.css$/)
 const STYLES = 'src/renderer/src/styles.css'
+/** Every rule after the tokens: styles.css, then each feature's own file under styles/. */
+const everyRule = () => CSS.map((f) => withoutComments(read(f))).join('\n')
 
 describe('CLAUDE.md "Web safety": the renderer never loads anything remote', () => {
   it('has no remote address in an src, url(…) or @import', () => {
@@ -33,7 +35,13 @@ describe('CLAUDE.md "Web safety": the renderer never loads anything remote', () 
       // the cove's visitors (D-84): a dragonfly, birds and a leaf, cut from paintings (the fish ring is the ripple above)
       'dragonflyArt', 'birdsArt', 'leafArt',
       // Show me's painted paw (D-94)
-      'pawArt'])
+      'pawArt',
+      // a slide's kept drawing, drawn on this Mac (D-118b)
+      'picture',
+      // a feature's chart (D-55): a drawing of its labels and numbers, made here as a data: URL
+      'url',
+      // onboarding's drawing of the switch in System Settings (D-127)
+      'idle'])
     const found = CODE.flatMap((f) =>
       [...withoutComments(read(f)).matchAll(/<img\b[^>]*\bsrc=\{([^}]+)\}/g)].filter((m) => !OK.has(m[1].trim())).map((m) => `${f}  src={${m[1]}}`)
     )
@@ -107,16 +115,16 @@ describe('CLAUDE.md "Idle budget (NFR-3)": every infinite animation is reviewed'
     'log-step': 'the Logbook’s Now dot: two steps every 2.4 s, only while a look-up runs and the Logbook is open',
     'pool-beat': 'the pool’s kick: painted poses cut every 700 ms, only while a job works (Spec 13, Part 3)',
     'pool-rest': 'the rest beats of the same kick cycle (Spec 13, Part 3)',
-    'pool-breathe': 'the dozing breath: smooth, 4 s, a 1 px move in the 128 × 96 bubble, only while asleep; ✋ measure with OTTY_METRICS=1 and step down only if it misses the budget (Spec 13, Part 3)',
+    'pool-breathe': 'the dozing breath: smooth, 4 s, a 1 px move in the 128 × 96 bubble, only while asleep; `npm run perf` holds it to NFR-3 (Spec 13, Part 3)',
     'pool-snot': 'the snot bubble, on the breath’s own clock, so it adds no redraws of its own (Spec 13, Part 3)'
   }
 
   it('adds no infinite animation without measuring it', () => {
-    const css = withoutComments(read(STYLES))
+    const css = everyRule()
     const names = [...css.matchAll(/animation:\s*([\w-]+)[^;]*\binfinite\b/g)].map((m) => m[1])
     expect(
       names.filter((n) => !(n in REVIEWED)),
-      'Step it or run it briefly, measure with OTTY_METRICS=1, then add it here with the reason it stays under budget'
+      'Measure with `npm run perf`, then add it here with the reason it stays under budget'
     ).toEqual([])
   })
 
@@ -169,9 +177,10 @@ describe('DESIGN.md "Foundations": sizes, spaces, radii and weights come from th
     [/^border(-\w+)*-radius$/, RADIUS]
   ]
 
-  function offScale(): string[] {
-    const css = read(STYLES)
-    const end = tokenBlockEnd(css)
+  const offScale = () => CSS.flatMap((f) => offScaleIn(f))
+  function offScaleIn(file: string): string[] {
+    const css = read(file)
+    const end = file === STYLES ? tokenBlockEnd(css) : 0
     const body = withoutComments(css).slice(end)
     const found: string[] = []
     for (const rule of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -182,7 +191,7 @@ describe('DESIGN.md "Foundations": sizes, spaces, radii and weights come from th
         const parts = check[1] === RADIUS ? [value.trim()] : value.trim().split(/\s+(?![^(]*\))/)
         if (parts.every((v) => check[1].test(v))) continue
         if (OFF_SCALE.some((o) => o.selector === selector && prop.startsWith(o.prop))) continue
-        found.push(`${STYLES}:${lineAt(css, end + (rule.index ?? 0))}  ${selector} { ${prop}: ${value.trim()} }`)
+        found.push(`${file}:${lineAt(css, end + (rule.index ?? 0))}  ${selector} { ${prop}: ${value.trim()} }`)
       }
     }
     return found
@@ -380,6 +389,17 @@ describe('DESIGN.md "Colour roles": text passes WCAG AA wherever it sits, light 
     for (const p of Object.keys(PAINTINGS) as Painting[]) {
       it(`${p}: --cv-deep-${p} is the water's own colour`, () => {
         expect(t[`--cv-deep-${p}`]).toBe(PAINTINGS[p].deep)
+      })
+    }
+
+    it('masks no scroller of the cove’s cards, which would cut their frost off from the painting (each card fades itself)', () => {
+      const masked = [...everyRule().matchAll(/([^{}]*\.cove-scroll)\s*\{([^}]*)\}/g)].filter((m) => /mask|clip-path|(?<!-)opacity|filter/.test(m[2])).map((m) => m[1].trim().split('\n').pop())
+      // The den's cards are solid.
+      expect(masked).toEqual(['.frame__main--full .den.cove-scroll'])
+    })
+    for (const p of Object.keys(PAINTINGS) as Painting[]) {
+      it(`${p}: the app’s tag reads on the bare water over the message box`, () => {
+        expect(contrast(colour(t['--cv-night-heading']), colour(PAINTINGS[p].deep))).toBeGreaterThanOrEqual(3.5)
       })
     }
 

@@ -1,0 +1,27 @@
+/** One way in, Show me’s extras and kept checklists (D-113, D-114). */
+export const hands: Record<string, string> = {
+  'Ask Otty': '問 Otty',
+  'Selected words, a part of the screen, or press it twice for all of it': '選取的文字、畫面的一部分，按兩下就是整個畫面',
+  'More shortcuts': '更多快捷鍵',
+  'Let Otty look at a window to find a button': '讓 Otty 看看視窗，找出按鈕',
+  'Only when it can’t find it by name. Sends one picture of that window to your model.': '只在按名稱找不到時使用。會把該視窗的一張圖片傳給你的模型。',
+  'Drag over what you mean · {key} again for the whole screen · Esc': '拖曳框住你想問的地方 · 再按 {key} 截取整個畫面 · Esc',
+  'Look at your {app} window to find “{label}”?': '看看你的 {app} 視窗，找出「{label}」嗎？',
+  'Send one picture': '傳送一張圖片',
+  'One picture of this window': '這個視窗的一張圖片',
+  'this app': '這個程式',
+  'A picture of your {app} window': '你的 {app} 視窗的圖片',
+  'Otty couldn’t find it in the picture either.': 'Otty 在圖片裏也找不到。',
+  'about here: {label}': '大概在這裏：{label}',
+  'Do it with me: {title}': '陪我做：{title}',
+  'Do it with me': '陪我做',
+  'Here are the steps you kept.': '這是你留下的步驟。',
+  'Start over': '重新開始',
+  'Let Otty check it': '讓 Otty 檢查',
+  'Step {n} on your picture': '你圖片上的第 {n} 步',
+  'From {host}': '來自 {host}',
+  'Worked in {app}. You have {now}.': '在 {app} 上成功過。你用的是 {now}。',
+  'Worked here before · {app}': '以前在這裏成功過 · {app}',
+  'Keep in your Pouch': '收進小袋',
+  'Kept in your Pouch. Take it out': '已收進小袋。取出'
+}

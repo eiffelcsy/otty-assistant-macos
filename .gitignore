@@ -1,5 +1,6 @@
 node_modules/
 out/
+out-node/
 dist/
 *.log
 .DS_Store
@@ -22,3 +23,5 @@ tools/otty-rig/shapes.png
 tools/otty-rig/build/
 tools/otty-rig/__pycache__/
 tools/otty-art/__pycache__/
+tools/head-to-head/results/*
+!tools/head-to-head/results/.gitkeep

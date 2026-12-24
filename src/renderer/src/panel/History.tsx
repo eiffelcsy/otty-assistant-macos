@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
+import { t, uiLocale } from '../../../shared/i18n'
 import type { ChatSearchHit, ChatSummary, KeepChats } from '../../../shared/types'
 import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
 
-function ago(t: number): string {
-  const min = Math.round((Date.now() - t) / 60_000)
-  if (min < 1) return 'just now'
-  if (min < 60) return `${min} min ago`
+function ago(at: number): string {
+  const min = Math.round((Date.now() - at) / 60_000)
+  if (min < 1) return t('just now')
+  if (min < 60) return t('{n} min ago', { n: min })
   const h = Math.round(min / 60)
-  if (h < 24) return `${h} h ago`
+  if (h < 24) return t('{n} h ago', { n: h })
   const d = Math.round(h / 24)
-  if (d === 1) return 'yesterday'
-  if (d < 7) return `${d} days ago`
-  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  if (d === 1) return t('yesterday')
+  if (d < 7) return t('{n} days ago', { n: d })
+  return new Date(at).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })
 }
 
 /** The snippet with its matches wrapped in <mark>. */
@@ -25,6 +26,21 @@ function Snippet({ snippet }: { snippet: ChatSearchHit['snippet'] }) {
   })
   parts.push(snippet.text.slice(at))
   return <span className="history__snippet">{parts}</span>
+}
+
+function Hit({ hit: h, onOpen }: { hit: ChatSearchHit; onOpen: (id: string, messageId?: string) => Promise<void> }) {
+  return (
+    <div className="history__item">
+      <button className="history__open" onClick={() => void onOpen(h.chatId, h.messageId)}>
+        <span className="history__title">{h.title}</span>
+        {h.snippet.text && <Snippet snippet={h.snippet} />}
+        <span className="history__meta">
+          {h.app && <>{h.app} · </>}
+          {ago(h.updatedAt)}
+        </span>
+      </button>
+    </div>
+  )
 }
 
 /** Asks before forgetting one or more chats. Esc and Cancel close it without forgetting. */
@@ -55,15 +71,15 @@ function ForgetDialog({
   return (
     <dialog ref={ref} className="forget-dialog" aria-labelledby="forget-title">
       <h2 id="forget-title" className="forget-dialog__title">
-        {one ? `Forget “${title ?? 'this chat'}”?` : `Forget ${count} chats?`}
+        {one ? (title ? t('Forget “{title}”?', { title }) : t('Forget “this chat”?')) : t('Forget {n} chats?', { n: count })}
       </h2>
-      <p className="hint">Otty will forget {one ? 'it' : 'them'} for good. This can’t be undone.</p>
+      <p className="hint">{one ? t('Otty will forget it for good. This can’t be undone.') : t('Otty will forget them for good. This can’t be undone.')}</p>
       <div className="forget-dialog__actions">
         <button className="btn btn--soft" autoFocus onClick={() => ref.current?.close()}>
-          Cancel
+          {t('Cancel')}
         </button>
         <button className="btn btn--warn" onClick={onConfirm}>
-          Forget
+          {t('Forget')}
         </button>
       </div>
     </dialog>
@@ -81,6 +97,7 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
   const [chats, setChats] = useState<ChatSummary[] | null>(null)
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<ChatSearchHit[] | null>(null)
+  const [meant, setMeant] = useState<ChatSearchHit[]>([])
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [pending, setPending] = useState<ChatSummary[] | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -105,10 +122,15 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
   // Search as you type; an answer to an older keystroke is dropped.
   useEffect(() => {
     const id = ++latest.current
+    setMeant([])
     if (!query.trim()) return setHits(null)
     const timer = setTimeout(async () => {
       const found = await window.otty.searchChats(query)
-      if (id === latest.current) setHits(found)
+      if (id !== latest.current) return
+      setHits(found)
+      // Meaning takes longer, so the words show first and these fade in under them.
+      const near = await window.otty.searchMeaning(query)
+      if (id === latest.current) setMeant(near.filter((n) => !found.some((f) => f.chatId === n.chatId)).slice(0, 5))
     }, 150)
     return () => clearTimeout(timer)
   }, [query])
@@ -143,8 +165,8 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
       <div className="history">
         <div className="empty">
           <Otter state="idle" size={72} />
-          <h2>No chats yet</h2>
-          <p>Your conversations with Otty will show up here, so you can pick them up again later.</p>
+          <h2>{t('No chats yet')}</h2>
+          <p>{t('Your chats with Otty will show up here, so you can pick them up again later.')}</p>
         </div>
       </div>
     )
@@ -168,7 +190,7 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
         <input
           ref={searchRef}
           type="search"
-          placeholder="Search your chats"
+          placeholder={t('Search your chats')}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
@@ -184,33 +206,33 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
       </label>
 
       {searching ? (
-        hits?.length === 0 ? (
-          <p className="hint history__none">No chats mention “{query.trim()}”</p>
-        ) : (
-          hits?.map((h) => (
-            <div key={h.chatId} className="history__item">
-              <button className="history__open" onClick={() => void open(h.chatId, h.messageId)}>
-                <span className="history__title">{h.title}</span>
-                {h.snippet.text && <Snippet snippet={h.snippet} />}
-                <span className="history__meta">
-                  {h.app && <>{h.app} · </>}
-                  {ago(h.updatedAt)}
-                </span>
-              </button>
-            </div>
-          ))
-        )
+        <>
+          {hits?.length === 0 && <p className="hint history__none">{t('No chats mention “{query}”', { query: query.trim() })}</p>}
+          {hits?.map((h) => (
+            <Hit key={h.chatId} hit={h} onOpen={open} />
+          ))}
+          {meant.length > 0 && (
+            <section className="history__meant" aria-labelledby="history-meant">
+              <h3 id="history-meant" className="history__label">
+                {t('Close in meaning')}
+              </h3>
+              {meant.map((h) => (
+                <Hit key={h.chatId} hit={h} onOpen={open} />
+              ))}
+            </section>
+          )}
+        </>
       ) : (
         <>
           {picked.size > 0 && (
-            <div className="history__bar" role="toolbar" aria-label="Selected chats">
-              <span className="history__bar-count">{picked.size} selected</span>
+            <div className="history__bar" role="toolbar" aria-label={t('Selected chats')}>
+              <span className="history__bar-count">{t('{n} selected', { n: picked.size })}</span>
               {/* Icon buttons (D-85), so the bar fits however narrow the list column gets. */}
               {picked.size < chats.length && (
                 <button
                   className="icon-btn icon-btn--sm"
-                  title="Select all"
-                  aria-label="Select all"
+                  title={t('Select all')}
+                  aria-label={t('Select all')}
                   onClick={() => setPicked(new Set(chats.map((c) => c.id)))}
                 >
                   <Icon name="check-double" />
@@ -218,16 +240,16 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
               )}
               <button
                 className="icon-btn icon-btn--sm"
-                title="Forget selected chats"
-                aria-label="Forget selected chats"
+                title={t('Forget selected chats')}
+                aria-label={t('Forget selected chats')}
                 onClick={() => setPending(chats.filter((c) => picked.has(c.id)))}
               >
                 <Icon name="trash" />
               </button>
               <button
                 className="icon-btn icon-btn--sm"
-                title="Clear selection"
-                aria-label="Clear selection"
+                title={t('Clear selection')}
+                aria-label={t('Clear selection')}
                 onClick={() => setPicked(new Set())}
               >
                 <Icon name="cross-small" />
@@ -239,7 +261,7 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
               <input
                 type="checkbox"
                 className="check history__pick"
-                aria-label={`Select “${c.title}”`}
+                aria-label={t('Select “{title}”', { title: c.title })}
                 checked={picked.has(c.id)}
                 onChange={() => togglePick(c.id)}
               />
@@ -248,7 +270,7 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
                 <span className="history__meta">
                   {c.draft ? (
                     <>
-                      <b className="history__draft">Draft:</b> {c.draft}
+                      <b className="history__draft">{t('Draft:')}</b> {c.draft}
                     </>
                   ) : (
                     <>
@@ -260,7 +282,7 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
               </button>
               <button
                 className="icon-btn icon-btn--sm history__delete"
-                title="Forget this chat"
+                title={t('Forget this chat')}
                 onClick={() => setPending([c])}
               >
                 <Icon name="trash" />
@@ -268,7 +290,7 @@ export function History({ onOpen, focusSearch, keep, shown = true }: { onOpen: (
             </div>
           ))}
           <p className="hint history__note">
-            {KEPT[keep]} Pictures are never saved.{chats.length >= 500 && ' Search finds older ones.'}
+            {t(KEPT[keep])} {t('Pictures are never saved.')}{chats.length >= 500 && ` ${t('Search finds older ones.')}`}
           </p>
         </>
       )}

@@ -52,7 +52,7 @@ test('a wrong key and no connection each get a friendly line', { tag: ['@step-11
   world.reply(turn('Hello there'), { status: 401, error: 'invalid api key' })
   const panel = await otty.openPanel()
   await otty.ask(panel, 'Hello there')
-  await expect(panel.getByText('Otty’s key doesn’t look right. Please check it in Settings.')).toBeVisible()
+  await expect(panel.getByText('Otty’s key doesn’t look right. Check it in Settings.')).toBeVisible()
   await expect(panel.getByText('invalid api key')).toHaveCount(0)
 
   await otty.control((c) => c.offline(true))

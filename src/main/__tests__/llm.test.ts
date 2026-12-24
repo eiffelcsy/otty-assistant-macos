@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Capture, ChatEvent, HomeLanguage } from '../../shared/types'
-import type { Message } from '../providers'
+import type { Message } from '../../core/providers'
 
 let home: HomeLanguage | null = 'zh-HK'
 let key = 'key'
@@ -12,15 +12,16 @@ let apiFormat = 'auto'
 let bigResult: string | null = null
 let failNext: string | null = null
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   nativeImage: { createFromBitmap: () => ({ toPNG: () => Buffer.from('png') }) },
   app: { isPackaged: true, getPath: () => '' }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
   getStored: () => ({ baseUrl, apiFormat, model: 'm', thinking, homeLanguage: home, rememberChats: remember }),
   getApiKey: () => key
 }))
-vi.mock('../store', () => ({
+vi.mock('../../core/store', () => ({
   chatStore: () => ({
     write: async (t: { title: string }) => {
       saved.push({ title: t.title })
@@ -29,17 +30,20 @@ vi.mock('../store', () => ({
   pruneOldChats: async () => {}
 }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
-vi.mock('../files/budget', () => ({ fileBudget: () => 0, fitFiles: () => [], sampleText: () => '' }))
-vi.mock('../tools', () => ({webOff: () => false, 
+vi.mock('../../core/files/budget', () => ({ fileBudget: () => 0, fitFiles: () => [], sampleText: () => '' }))
+vi.mock('../../core/tools', () => ({webOff: () => false, 
+  currentSetup: () => ({}),
+  text: () => '',
   toolDefs: () => [{ type: 'function', function: { name: 'search_web' } }],
   toolLabel: () => ({ label: 'Looking up', icon: 'search' }),
   runTool: async () => ({ result: bigResult ?? 'A result.', status: 'done' })
 }))
-const { ChatSession } = await import('../llm')
-const { cleanTitle, explainTerm, testConnection } = await import('../chat/background')
-const { liveDeps } = await import('../sessionDeps')
-const { isKnownUrl } = await import('../knownUrls')
-const { MemorySentLog, setSentLog } = await import('../sent')
+const { ChatSession } = await import('../../core/llm')
+const { cleanTitle, explainTerm, testConnection } = await import('../../core/chat/background')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
+const { isKnownUrl } = await import('../../core/knownUrls')
+const { MemorySentLog, setSentLog } = await import('../../core/sent')
 
 interface Sent {
   role: string
@@ -306,7 +310,7 @@ describe('talking to the model', () => {
 
   it('names the model when the connection works', async () => {
     vi.stubGlobal('fetch', async () => Response.json({ model: 'deepseek-x', choices: [{ message: { content: 'Hi' } }] }))
-    expect(await testConnection()).toEqual({ ok: true, message: 'Connected to deepseek-x! Otty is ready to help.' })
+    expect(await testConnection()).toEqual({ ok: true, message: 'Connected to deepseek-x. Otty is ready to help.' })
   })
 
   it('warns when the model can’t see pictures', async () => {
@@ -315,12 +319,12 @@ describe('talking to the model', () => {
     )
     const result = await testConnection()
     expect(result.ok).toBe(true)
-    expect(result.message).toBe('Connected to m! Heads up: this model can’t look at screen snips, but questions about text work fine.')
+    expect(result.message).toBe('Connected to m. Heads up: this model can’t look at screen snips, but questions about text work fine.')
   })
 
   it('says why the connection failed', async () => {
     respond(401)
-    expect(await testConnection()).toEqual({ ok: false, message: 'Otty’s key doesn’t look right. Please check it in Settings.' })
+    expect(await testConnection()).toEqual({ ok: false, message: 'That key doesn’t look right. Check that you copied all of it.' })
   })
 })
 

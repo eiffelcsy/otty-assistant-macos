@@ -2,9 +2,9 @@
 // Statically: in src/main, no AppleScript line is built with ${…} or +, except the reviewed cases below, which
 // only splice in values from fixed tables in our own code.
 import { describe, expect, it } from 'vitest'
-import { findIn, read, sourceFiles, withoutComments } from './source'
+import { findIn, mainFiles, read, withoutComments } from './source'
 
-const MAIN = sourceFiles('src/main')
+const MAIN = mainFiles()
 const callsOsascript = MAIN.filter((f) => read(f).includes("'osascript'"))
 
 /** Words that only show up in AppleScript text. */

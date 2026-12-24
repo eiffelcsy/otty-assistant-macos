@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { t } from '../../../shared/i18n'
+import { useEffect, useRef, useState } from 'react'
 import type { FileAttachment, PendingFile } from '../../../shared/types'
 
 const MAX_FILES = 5
@@ -10,6 +11,8 @@ export interface Chip {
   state: 'reading' | 'ready' | 'error'
   file?: FileAttachment
   message?: string
+  /** Which scanned page is being read, once it takes a while. */
+  progress?: { page: number; total: number }
 }
 
 /** Files waiting to go with the next message. Main reads them; this only tracks what to show. */
@@ -20,6 +23,8 @@ export function useAttachments() {
     current.current = fn(current.current)
     setChips(current.current)
   }
+
+  useEffect(() => window.otty.onFileProgress(({ id, page, total }) => update((cs) => cs.map((c) => (c.id === id ? { ...c, progress: { page, total } } : c)))), [])
 
   const add = async (pending: Promise<PendingFile[]>) => {
     const files = await pending
@@ -32,9 +37,9 @@ export function useAttachments() {
       ? [
           {
             id: extra[0].id,
-            name: extra.length === 1 ? extra[0].name : `${extra.length} more files`,
+            name: extra.length === 1 ? extra[0].name : t('{n} more files', { n: extra.length }),
             state: 'error',
-            message: `Otty can take up to ${MAX_FILES} files at a time.`
+            message: t('Otty can take up to {n} files at a time.', { n: MAX_FILES })
           }
         ]
       : []

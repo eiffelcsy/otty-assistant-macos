@@ -21,7 +21,7 @@ describe('affected smoke specs', () => {
   })
 
   it('runs everything for shared code, an unmapped app file, or the harness', () => {
-    expect(affected(['src/main/llm.ts'])).toBe('all')
+    expect(affected(['src/core/llm.ts'])).toBe('all')
     expect(affected(['src/main/brandNew.ts'])).toBe('all')
     expect(affected(['tools/smoke/fixtures.ts'])).toBe('all')
   })

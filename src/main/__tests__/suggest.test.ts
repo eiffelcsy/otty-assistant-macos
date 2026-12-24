@@ -14,9 +14,11 @@ vi.mock('electron', () => ({
   Menu: {},
   Tray: class {}
 }))
-vi.mock('../settings', () => ({ getStored: () => stored, update: vi.fn(), setTakenHotkeys: vi.fn() }))
+vi.mock('../../core/settings', () => ({ getStored: () => stored, update: vi.fn(), setTakenHotkeys: vi.fn() }))
 vi.mock('../captureRoute', () => ({}))
-vi.mock('../core', () => ({ activityChanged: vi.fn(), chat: { replay: windows.replay }, forgetAllChats: vi.fn(), jobs: {}, tidyOldChats: vi.fn() }))
+vi.mock('../brain', () => ({ brain: { replay: windows.replay } }))
+vi.mock('../shell', () => ({ onWatching: vi.fn(), watchingCount: () => null }))
+vi.mock('../scheduler', () => ({ scheduler: { register: vi.fn(), poke: vi.fn() } }))
 vi.mock('../notify', () => ({ answerPool: vi.fn(), askedNow: () => null, askFromPool: vi.fn(), onAsking: vi.fn(), dropQuestion: vi.fn(), setQuiet: vi.fn(), tellLogbook: vi.fn(), tellSettings: vi.fn() }))
 vi.mock('../trayIcon', () => ({ trayIcon: vi.fn() }))
 vi.mock('../roomy', () => ({ setAppMenu: vi.fn() }))

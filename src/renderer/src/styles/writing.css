@@ -1,0 +1,209 @@
+/* Writing that sounds right, recurring mistakes and the phrasebook (ROADMAP 4.11, 5.6). */
+
+.change {
+  position: relative;
+}
+.change__mark {
+  display: inline;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-xs);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  white-space: pre-wrap;
+  cursor: pointer;
+}
+.change__mark:hover {
+  background: var(--fill-strong);
+}
+.change__mark--kept {
+  text-decoration: underline dotted var(--text-2);
+}
+.change__menu {
+  top: 100%;
+  left: 0;
+  min-width: 120px;
+  white-space: normal;
+}
+.change__menu .menu__item[aria-checked='true'] {
+  font-weight: 700;
+}
+.fixed-card__why {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.fixed-card__why summary {
+  cursor: pointer;
+}
+.fixed-card__why ul {
+  margin: var(--s-1) 0 0;
+}
+
+.quick-actions .tone-menu > .action {
+  width: 100%;
+  height: 100%;
+}
+.tone-menu--box > .menu {
+  left: auto;
+  right: 0;
+}
+.explain-card__title .save-phrase {
+  margin: calc(-1 * var(--s-1)) 0;
+}
+.save-phrase[aria-pressed='true'] {
+  color: var(--brand);
+}
+
+/* Hugs its words at the start of the page's column. */
+.frame .settings > .notebook__tabs {
+  width: fit-content;
+  max-width: none;
+  margin-inline: max(0px, calc((100% - var(--w-page)) / 2)) auto;
+}
+.writing__actions {
+  opacity: 0;
+}
+.writing__row:hover .writing__actions,
+.writing__row:focus-within .writing__actions {
+  opacity: 1;
+}
+
+.phrasebook {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.phrasebook__top {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.phrasebook__top .field {
+  flex: 1;
+  min-width: 0;
+}
+.phrasebook__top .btn {
+  flex: none;
+}
+.phrase + .phrase {
+  border-top: 1px solid var(--hairline);
+}
+.phrase__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s-2);
+  width: 100%;
+  padding: var(--s-2) var(--s-3);
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--text);
+}
+.phrase__term {
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.phrase__meaning {
+  grid-column: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.phrase__tags {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  gap: var(--s-2);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+.phrase__due {
+  color: var(--brand-text);
+  font-weight: 600;
+}
+.phrase__more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: 0 var(--s-3) var(--s-3);
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  overflow-wrap: anywhere;
+}
+.phrase__more p {
+  margin: 0;
+}
+/* A quiet button's word lines up with the text above it. */
+.phrase__more > .btn--quiet {
+  margin-left: calc(-1 * var(--s-3));
+}
+.phrase__example {
+  color: var(--text-2);
+}
+
+.practice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  max-width: 440px;
+  margin: var(--s-4) auto;
+  padding: var(--s-6) var(--s-4) var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--mist-card);
+  box-shadow: var(--glass-lift);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.practice:focus {
+  outline: none;
+}
+.practice p {
+  margin: 0;
+}
+.practice__close {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+}
+.practice__term {
+  font-size: var(--fs-heading);
+  font-weight: 700;
+  color: var(--heading);
+}
+.practice__example {
+  color: var(--text-2);
+}
+.practice__answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+  width: 100%;
+}
+.practice__answer {
+  padding: var(--s-2);
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.practice__when {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.quick-actions .tone-menu > .menu {
+  left: auto;
+  right: 0;
+}

@@ -1,3 +1,4 @@
+import { t, uiLanguage } from './i18n'
 // The services Otty offers. A preset only fills in the address and model; the user can change either.
 
 export type ServiceId = 'deepseek' | 'claude' | 'openai' | 'local' | 'custom'
@@ -15,6 +16,8 @@ export interface Service {
   /** Where the service shows what Otty's requests cost. */
   usageUrl?: string
   keyHint: string
+  /** What this service's keys look like, so onboarding can offer a copied one. */
+  keyShape?: RegExp
   /** Where a question goes. */
   privacy: string
   /** Where a web lookup goes. */
@@ -34,8 +37,8 @@ export const LOOKUP_PLACES = {
 /** The look-up places a service's setup can reach: its own search first, when it has one (DeepSeek and Claude). */
 export function lookupsGoTo(id: ServiceId): string {
   const own = id === 'deepseek' || id === 'claude' ? [LOOKUP_PLACES.search(serviceById(id).label)] : []
-  const names = [...own, LOOKUP_PLACES.lookup, LOOKUP_PLACES.page]
-  return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`
+  const names = [...own, t(LOOKUP_PLACES.lookup), t(LOOKUP_PLACES.page)]
+  return t('{places}, and {last}', { places: names.slice(0, -1).join(uiLanguage() === 'en' ? ', ' : '、'), last: names[names.length - 1] })
 }
 
 export const SERVICES: Service[] = [
@@ -49,6 +52,7 @@ export const SERVICES: Service[] = [
     keyUrl: 'https://platform.deepseek.com/api_keys',
     usageUrl: 'https://platform.deepseek.com/usage',
     keyHint: 'sk-…',
+    keyShape: /^sk-[A-Za-z0-9]{24,}$/,
     privacy: 'Your questions go to DeepSeek.',
     webPrivacy: 'When Otty searches the web or reads a page for you, the search words or the page address go to DeepSeek, which fetches the page itself. It can’t see pages you’re signed in to.'
   },
@@ -62,6 +66,7 @@ export const SERVICES: Service[] = [
     keyUrl: 'https://platform.claude.com/settings/keys',
     usageUrl: 'https://platform.claude.com/usage',
     keyHint: 'sk-ant-…',
+    keyShape: /^sk-ant-[A-Za-z0-9_-]{20,}$/,
     privacy: 'Your questions go to Anthropic.',
     webPrivacy: `When Otty searches the web, the search words go to Anthropic, and each search is billed to your Claude account. ${PAGES}`
   },
@@ -75,6 +80,7 @@ export const SERVICES: Service[] = [
     keyUrl: 'https://platform.openai.com/api-keys',
     usageUrl: 'https://platform.openai.com/usage',
     keyHint: 'sk-…',
+    keyShape: /^sk-(?!ant-)[A-Za-z0-9_-]{20,}$/,
     privacy: 'Your questions go to OpenAI.',
     webPrivacy: LOOKUPS
   },
@@ -117,6 +123,12 @@ export function serviceAt(baseUrl: string): ServiceId {
     /* not an address yet */
   }
   return 'custom'
+}
+
+/** The copied text, when it's one key shaped like that service's, or null. */
+export function copiedKeyFor(id: ServiceId, text: string): string | null {
+  const key = text.trim()
+  return serviceById(id).keyShape?.test(key) ? key : null
 }
 
 export const serviceById = (id: ServiceId): Service => SERVICES.find((s) => s.id === id)!

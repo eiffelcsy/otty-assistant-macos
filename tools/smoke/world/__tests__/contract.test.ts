@@ -1,11 +1,11 @@
 // The world's contract (D-47): the real provider adapters, run against the fake world's streams, must see what a real
 // service would send them. A fake that drifts from the wire format fails here before any smoke spec does.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { anthropicProvider } from '../../../../src/main/providers/anthropic'
-import { FriendlyError } from '../../../../src/main/providers/errors'
-import { openAiProvider } from '../../../../src/main/providers/openai'
-import { profileFor } from '../../../../src/main/providers/profiles'
-import type { ChatRequest, Provider, ProviderEvent } from '../../../../src/main/providers/types'
+import { anthropicProvider } from '../../../../src/core/providers/anthropic'
+import { FriendlyError } from '../../../../src/core/providers/errors'
+import { openAiProvider } from '../../../../src/core/providers/openai'
+import { profileFor } from '../../../../src/core/providers/profiles'
+import type { ChatRequest, Provider, ProviderEvent } from '../../../../src/core/providers/types'
 import { World } from '../server'
 
 vi.mock('electron', () => ({ app: { isPackaged: true } }))
@@ -165,7 +165,7 @@ describe('the world’s search shapes', () => {
     fetch(`${base}/api.deepseek.com${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 
   it('answers DeepSeek’s search and reader the way web.ts reads them', async () => {
-    const { deepseekFetch, deepseekSearch } = await import('../../../../src/main/web')
+    const { deepseekFetch, deepseekSearch } = await import('../../../../src/core/web')
     world.search('macos', [{ title: 'macOS 27.1 is out', url: 'https://www.apple.com/newsroom/macos', summary: 'What’s new.', date: '2026-11-10T09:00:00Z' }])
     world.read('https://www.apple.com/newsroom/macos', { title: 'macOS 27.1', content: 'Faster otters.' })
     const via = ((url: string, init: RequestInit) => fetch(url.replace('https://', `${base}/`), init)) as typeof fetch

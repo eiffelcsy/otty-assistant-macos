@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AnswerLanguage, AppInfo, Capture, HomeLanguage, PanelOpenPayload } from '../../../shared/types'
 import { addCapture, MAX_CAPTURES } from '../../../shared/captures'
@@ -5,13 +6,14 @@ import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
 import { LanguagePill } from '../components/LanguagePill'
 import { MessageBox } from '../components/MessageBox'
+import { ownWriting, ToneMenu } from '../components/ToneMenu'
 import { useDraft } from '../lib/useDraft'
 import { actionsForTray, type ActionItem } from '../components/QuickActions'
 import { prettyKey } from '../lib/keys'
 import { againOffer } from '../lib/again'
 import { useChat } from '../lib/useChat'
 import { AskContext, HomeContext } from '../panel/Markdown'
-import { AppTag, AssistantMessage, CaptureList, HiddenLine, sourceFor } from '../panel/Messages'
+import { AppTag, AssistantMessage, CaptureList, Added, HiddenLine, sourceFor } from '../panel/Messages'
 
 /** Leaves room under a short answer for an explain-term card to open into. */
 const POPOVER_ROOM = 320
@@ -43,7 +45,7 @@ export function Quick() {
   const [readsPages, setReadsPages] = useState(false)
   const [pick, setPick] = useState<AnswerLanguage | undefined>()
   const [learning, setLearning] = useState(false)
-  const { messages, busy, waitingFirstToken, clear, learn, asking } = useChat()
+  const { messages, busy, waitingFirstToken, clear, learn } = useChat()
   // The follow-up's words go to main as they're typed, so ↵ "continue in chat" finds them in the panel's box (D-62).
   const keep = useDraft()
   const cardRef = useRef<HTMLDivElement>(null)
@@ -111,26 +113,33 @@ export function Quick() {
    */
   const fallback = actionsForTray(captures, [], home, { app, readsPages })[0]
   const proofread = actionsForTray(captures, [], home).find((a) => a.action === 'proofread')
-  const ask = (picked?: ActionItem) => {
+  const ask = (picked?: ActionItem, own?: Capture[]) => {
     const item = picked ?? (input.trim() ? undefined : fallback)
     const text = item ? item.label : input.trim()
     if (!text || paused) return
     setQuestion(text)
     setFull(false)
-    window.otty.sendMessage(text, captures, { app, fresh: true, action: item?.action, language: pick })
+    window.otty.sendMessage(text, own ?? captures, { app, fresh: true, action: item?.action, language: pick })
   }
 
   /** A follow-up in the same chat. An empty box still means "continue in chat". */
   const follow = () => {
     const text = followUp.trim()
     if (!text) return void expand()
-    if (busy || paused) return
+    if (paused) return
     setFollowUp('')
     keep.drop()
     window.otty.sendMessage(text, [])
   }
 
   const close = () => window.otty.closeQuick()
+  // D-120: "Change it…" on a picture puts words in the follow-up box.
+  useEffect(() => {
+    const fill = (e: Event) => setFollowUp((e as CustomEvent<string>).detail)
+    addEventListener('otty:fill', fill)
+    return () => removeEventListener('otty:fill', fill)
+  }, [])
+
   const expand = useCallback(() => {
     // The follow-up's words go with the chat, so the panel's box has them.
     if (followUp.trim()) keep.flush(followUp)
@@ -222,10 +231,10 @@ export function Quick() {
                 {!asked && (pinned || full) && (
                   <div className="tray-hint">
                     {full ? (
-                      <>Otty can look at {MAX_CAPTURES} things at once. Ask about these first.</>
+                      <>{t('Otty can look at {n} things at once. Ask about these first.', { n: MAX_CAPTURES })}</>
                     ) : (
                       <>
-                        <Icon name="plus" /> Highlight or snip more, then press <kbd>{prettyKey(askHotkey)}</kbd>
+                        <Icon name="plus" /> {t('Highlight or snip more, then press')} <kbd>{prettyKey(askHotkey)}</kbd>
                       </>
                     )}
                   </div>
@@ -244,14 +253,14 @@ export function Quick() {
                     canSend={Boolean(input.trim() || fallback)}
                     placeholder={
                       fallback?.action === 'read-page'
-                        ? 'Ask about this page, or press ↵ to summarize it'
+                        ? t('Ask about this page, or press ↵ to summarize it')
                         : fallback?.action === 'define'
-                          ? 'Ask about this, or press ↵ for its meaning'
+                          ? t('Ask about this, or press ↵ for its meaning')
                           : captures.length > 1
-                            ? 'Ask about these, or press ↵ to compare them'
+                            ? t('Ask about these, or press ↵ to compare them')
                             : captures.length
-                              ? 'Ask about this, or press ↵ to explain it'
-                              : 'Ask Otty anything…'
+                              ? t('Ask about this, or press ↵ to explain it')
+                              : t('Ask Otty anything…')
                     }
                   />
                 )}
@@ -265,6 +274,7 @@ export function Quick() {
                     m.role === 'user' ? (
                       <div key={m.id} className="quick__asked">
                         {m.text}
+                        <Added joined={m.joined} />
                         <HiddenLine id={m.id} hidden={m.hidden} />
                       </div>
                     ) : (
@@ -279,7 +289,7 @@ export function Quick() {
                   )}
                   {waitingFirstToken && (
                     <div className="thinking">
-                      <span className="dots">Otty is thinking</span>
+                      <span className="dots">{t('Otty is thinking')}</span>
                     </div>
                   )}
                 </div>
@@ -298,55 +308,63 @@ export function Quick() {
                 busy={busy}
                 paused={paused}
                 onStop={() => void window.otty.stop()}
-                placeholder={asking ? 'Or ask something else' : 'Ask a follow-up…'}
-                label="Ask a follow-up"
+                placeholder={t('Ask a follow-up…')}
+                label={t('Ask a follow-up')}
               />
             )}
 
             <div className="quick__hint">
               <button className="quick__key" onClick={close}>
-                <kbd>esc</kbd> close
+                <kbd>esc</kbd> {t('close')}
               </button>
               {asked ? (
                 <span className="quick__go">
                   {learning && (
                     <button
                       className={`quick__key${learn ? '' : ' quick__key--on'}`}
-                      title={learn ? 'Otty won’t learn anything from this chat' : 'Let Otty learn from this chat'}
+                      title={learn ? t('Otty won’t learn anything from this chat') : t('Let Otty learn from this chat')}
                       aria-pressed={!learn}
                       onClick={() => void window.otty.setChatLearn(!learn)}
                     >
-                      <Icon name="eye-crossed" /> don’t learn
+                      <Icon name="eye-crossed" /> {t('don’t learn')}
                     </button>
                   )}
                   <button className="quick__key quick__key--go" onClick={expand}>
-                    <kbd>↵</kbd> continue in chat <Icon name="arrow-small-right" />
+                    <kbd>↵</kbd> {t('continue in chat')} <Icon name="arrow-small-right" />
                   </button>
                 </span>
               ) : (
                 <span className="quick__go">
                   {captures.length > 0 && captures.length < MAX_CAPTURES && (
                     <button
-                      className={`quick__key${pinned ? ' quick__key--on' : ''}`}
-                      title="Keep this open while you highlight or snip in other apps"
+                      className={`icon-btn${pinned ? ' icon-btn--on' : ''}`}
+                      title={t('Add more: keep this open while you highlight or snip in other apps')}
+                      aria-label={t('Add more')}
+                      aria-pressed={pinned}
                       onClick={() => setPinned((on) => !on)}
                     >
-                      <Icon name="plus" /> add more
+                      <Icon name="plus" />
                     </button>
                   )}
                   {proofread && (
-                    <button className="quick__key" title="Fix mistakes and explain each one" onClick={() => ask(proofread)}>
-                      <Icon name="pencil" /> check writing
+                    <button className="icon-btn" title={t('Check writing: fix mistakes and explain each one')} aria-label={t('Check writing')} onClick={() => ask(proofread)}>
+                      <Icon name="pencil" />
                     </button>
+                  )}
+                  {(proofread || (!captures.length && ownWriting(input))) && !paused && (
+                    <ToneMenu
+                      trigger={{ className: 'quick__key', content: <Icon name="text-check" /> }}
+                      onPick={(action, label) => ask({ action, label, icon: 'text-check' }, captures.length ? undefined : ownWriting(input)!)}
+                    />
                   )}
                   {home && showSwitch && <LanguagePill home={home} value={pick} onChange={setPick} />}
                   {paused ? (
                     <button className="quick__key quick__key--go" onClick={() => void window.otty.saveSettings({ workPaused: false }).then(() => setPaused(false))}>
-                      Paused · Carry on
+                      {t('Paused · Carry on')}
                     </button>
                   ) : (
                     <button className="quick__key quick__key--go" onClick={() => ask()} disabled={!input.trim() && !fallback}>
-                      <kbd>↵</kbd> ask Otty
+                      <kbd>↵</kbd> {t('ask Otty')}
                     </button>
                   )}
                 </span>

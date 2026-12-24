@@ -19,6 +19,7 @@ on:
       - package-lock.json
       - tools/otty-ocr/**
       - tools/otty-calendar/**
+      - tools/otty-meaning/**
       - tools/smoke/packaged.mjs
       - tools/release/**
       - src/main/update.ts
@@ -57,6 +58,12 @@ jobs:
       # Typecheck and unit tests are ci.yml's; a tag comes from main, which passed them.
       - run: npm ci
 
+      # D-101: npm only installs the database library for the runner's own chip; the .dmg is built for both.
+      - name: Install the database library for both Mac chips
+        run: |
+          v=$(node -p "require('./node_modules/libsql/package.json').optionalDependencies['@libsql/darwin-arm64']")
+          npm install --no-save --force "@libsql/darwin-arm64@$v" "@libsql/darwin-x64@$v"
+
       # D-87: a tag is signed with "Otty Self-Signed" (build/afterSign.cjs), in a keychain of its own that lives only
       # for this run. Every release must use the same certificate, or installed copies refuse the update. A tag never
       # ships without it; other builds stay ad-hoc.
@@ -88,6 +95,8 @@ jobs:
           # from the app's users, but it stays out of git.
           MAIN_VITE_GOOGLE_CLIENT_ID: ${{ secrets.MAIN_VITE_GOOGLE_CLIENT_ID }}
           MAIN_VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.MAIN_VITE_GOOGLE_CLIENT_SECRET }}
+          MAIN_VITE_MICROSOFT_CLIENT_ID: ${{ secrets.MAIN_VITE_MICROSOFT_CLIENT_ID }}
+          MAIN_VITE_SLACK_CLIENT_ID: ${{ secrets.MAIN_VITE_SLACK_CLIENT_ID }}
 
       # D-47 step 3: the packaged app starts, with a fresh home and a mock keychain (LAUNCH_READINESS 7.8).
       - name: Check the packaged app starts

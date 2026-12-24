@@ -11,22 +11,32 @@ const base: PublicSettings = {
   needsKey: true,
   savedKeys: ['deepseek'],
   keychain: true,
+  dataLocked: true,
   readsPages: true,
   apiFormat: 'auto',
   baseUrl: 'https://api.deepseek.com',
   model: 'deepseek-flash',
   thinking: false,
-  showBubble: true,
+  bestModel: null,
+  picturesService: 'off',
+  picturesModel: '',
+  picturesAddress: '',
+  picturesReady: false,
+  showBubble: true, den: true,
   askHotkey: 'Alt+Space',
   snapHotkey: 'Alt+Shift+Space',
   screenHotkey: 'Command+Alt+Shift+Space', talkHotkey: 'Control+Alt+T',
   talkLanguage: 'en',
   textSize: 1,
+  uiLanguage: 'auto',
+  uiShown: 'en',
   grants: [],
   takenHotkeys: [],
   databaseFailed: false,
+  notSaving: false,
   onboarded: true,
   shareAppContext: true,
+  pointPicture: false,
   rememberChats: true,
   keepChats: '1y',
   homeLanguage: 'zh-HK',
@@ -42,12 +52,15 @@ const base: PublicSettings = {
   speaks: true,
   morningNote: null,
   deadlineNudge: null,
+  lookAfterMe: null,
+  quieted: {},
+  keepAwake: false,
   languageSwitch: null,
   canOpenAtLogin: true,
   myTiles: [],
   homeWidgets: []
 }
-const counts: SettingsCounts = { chats: 142, olderThan: { '30d': 23, '1y': 0, forever: 0 }, notes: 18, pebbles: 0 }
+const counts: SettingsCounts = { chats: 142, olderThan: { '30d': 23, '1y': 0, forever: 0 }, notes: 18, phrases: 0, pebbles: 0 }
 
 const otty = {
   setSetting: vi.fn(async (key: string, value: unknown): Promise<PublicSettings | null> => ({ ...base, [key]: value })),
@@ -104,15 +117,16 @@ describe('each kind of row saves through main as it changes', () => {
 
   it('a shortcut, recorded as a whole chord; Esc and a lone modifier change nothing', async () => {
     open('keys')
-    fireEvent.click(screen.getByRole('button', { name: /^Ask about highlighted text: Alt\+Space/ }))
-    const field = screen.getByRole('button', { name: /recording/ })
+    fireEvent.click(screen.getByRole('button', { name: /^Ask Otty: Option\+Space/ }))
+    const field = screen.getByRole('button', { name: /listening/ })
     fireEvent.keyDown(field, { key: 'Shift', code: 'ShiftLeft', shiftKey: true })
     expect(otty.setSetting).not.toHaveBeenCalled()
     fireEvent.keyDown(field, { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
     await waitFor(() => expect(otty.setSetting).toHaveBeenCalledWith('askHotkey', 'Alt+Command+K'))
     await screen.findByText('Saved')
+    fireEvent.click(screen.getByRole('button', { name: 'More shortcuts' }))
     fireEvent.click(screen.getByRole('button', { name: /^Snip part of the screen/ }))
-    fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'Escape', code: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('button', { name: /listening/ }), { key: 'Escape', code: 'Escape' })
     expect(otty.setSetting).toHaveBeenCalledTimes(1)
   })
 
@@ -176,9 +190,9 @@ describe('forgetting needs the hold, with the real count', () => {
 })
 
 describe('the list and Find a setting', () => {
-  it('shows eight sections with their summaries, and finds rows by other words', async () => {
+  it('shows ten sections with their summaries, and finds rows by other words', async () => {
     open(null)
-    expect(screen.getAllByRole('button').filter((b) => b.classList.contains('set-row--section'))).toHaveLength(8)
+    expect(screen.getAllByRole('button').filter((b) => b.classList.contains('set-row--section'))).toHaveLength(10)
     expect(screen.getByText('⌥ Space to ask about highlighted text')).toBeTruthy()
     expect(await screen.findByText('None yet')).toBeTruthy()
     fireEvent.change(screen.getByRole('textbox', { name: 'Find a setting' }), { target: { value: 'memory' } })
@@ -190,8 +204,8 @@ describe('the list and Find a setting', () => {
 it('puts the old shortcut back when another app owns the new one', async () => {
   otty.setSetting.mockImplementation(async (key: string, value: unknown) => ({ ...base, [key]: value, takenHotkeys: value === 'Alt+Command+K' ? ['Alt+Command+K'] : [] }))
   open('keys')
-  fireEvent.click(screen.getByRole('button', { name: /^Ask about highlighted text/ }))
-  fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
+  fireEvent.click(screen.getByRole('button', { name: /^Ask Otty/ }))
+  fireEvent.keyDown(screen.getByRole('button', { name: /listening/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
   expect(await screen.findByText('Another app uses this. Pick a different one.')).toBeTruthy()
   expect(otty.setSetting.mock.calls).toEqual([
     ['askHotkey', 'Alt+Command+K'],
@@ -271,8 +285,8 @@ describe('a taken shortcut with a free one (D-80)', () => {
     otty.suggestHotkey.mockResolvedValue('Alt+Shift+A')
     try {
       open('keys')
-      fireEvent.click(screen.getByRole('button', { name: /^Ask about highlighted text/ }))
-      fireEvent.keyDown(screen.getByRole('button', { name: /recording/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
+      fireEvent.click(screen.getByRole('button', { name: /^Ask Otty/ }))
+      fireEvent.keyDown(screen.getByRole('button', { name: /listening/ }), { key: 'k', code: 'KeyK', altKey: true, metaKey: true })
       expect(await screen.findByText('Another app uses this. ⌥⇧A is free.')).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Use it' }))
       await waitFor(() => expect(otty.setSetting.mock.calls).toContainEqual(['askHotkey', 'Alt+Shift+A']))
@@ -295,3 +309,24 @@ describe('desktop pet settings', () => {
   })
 })
 
+
+describe('the Best model (D-25)', () => {
+  it('is saved with its own key, and cleared again', async () => {
+    const saveSettings = vi.fn(async (u: object) => ({ ...base, ...u }))
+    Object.assign(window, { otty: { ...otty, saveSettings } })
+    open('conn')
+    fireEvent.click(screen.getByRole('button', { name: /Best model/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /^Claude/ }))
+    fireEvent.change(screen.getByLabelText('Key'), { target: { value: 'sk-ant-1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(saveSettings).toHaveBeenCalledWith({ bestModel: { baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-5-5', apiFormat: 'auto' }, bestApiKey: 'sk-ant-1' })
+    )
+  })
+
+  it('can’t be chosen with a model on this Mac', () => {
+    open('conn', { ...base, readsPages: false, baseUrl: 'http://localhost:11434/v1' })
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Best model/ }).disabled).toBe(true)
+    expect(screen.getByText(/nothing may leave it/)).toBeTruthy()
+  })
+})

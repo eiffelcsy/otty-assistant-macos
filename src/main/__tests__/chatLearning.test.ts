@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Capture, ChatEvent } from '../../shared/types'
-import type { ActResult } from '../act'
-import { openDatabase } from '../store/db'
-import { MemoryStore } from '../memory/store'
+import type { ActResult } from '../../core/act/types'
+import { openDatabase } from '../../core/store/db'
+import { MemoryStore } from '../../core/memory/store'
 
 let learn = true
 let thinking = false
+let pointPicture = false
 let db = openDatabase(':memory:')
 let store: MemoryStore
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   nativeImage: {},
   clipboard: {},
@@ -16,19 +18,21 @@ vi.mock('electron', () => ({
   ClipboardItem: class {},
   app: { isPackaged: true, getPath: () => '' }
 }))
-vi.mock('../settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
-  getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking, homeLanguage: null, rememberChats: false, learn }),
+vi.mock('../../core/settings', () => ({ getConnections: () => [], saveConnections: () => {}, keychain: () => ({ available: () => false, lock: (s: string) => s, unlock: (s: string) => s }), isDev: () => false,
+  getStored: () => ({ baseUrl: 'https://api.deepseek.com/', apiFormat: 'auto', model: 'm', thinking, homeLanguage: null, rememberChats: false, learn, pointPicture }),
   getApiKey: () => 'key'
 }))
-vi.mock('../store', () => ({ chatStore: () => ({ write: async () => {} }), pruneOldChats: async () => {}, database: () => db }))
+vi.mock('../../core/store', () => ({ chatStore: () => ({ write: async () => {} }), pruneOldChats: async () => {}, database: () => db }))
 vi.mock('../files', () => ({ takeFiles: () => [] }))
-vi.mock('../files/budget', () => ({ fileBudget: () => 0, fitFiles: () => [], sampleText: () => '' }))
-vi.mock('../memory', async (original) => ({ ...(await original<typeof import('../memory')>()), memoryStore: () => store }))
+vi.mock('../../core/files/budget', () => ({ fileBudget: () => 0, fitFiles: () => [], sampleText: () => '' }))
+vi.mock('../../core/memory', async (original) => ({ ...(await original<typeof import('../../core/memory')>()), memoryStore: () => store }))
 
-const { ChatSession } = await import('../llm')
-const { liveDeps } = await import('../sessionDeps')
-const { loadMath } = await import('../math')
-const { MemoryLedger } = await import('../ledger')
+const { ChatSession } = await import('../../core/llm')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
+const { loadMath } = await import('../../core/math')
+const { MemoryLedger } = await import('../../core/ledger')
+const { MemoryKnowhow } = await import('../../core/knowhow')
 await loadMath()
 
 interface Sent {
@@ -63,6 +67,7 @@ function answerWith(other?: (url: string) => Response | undefined) {
 beforeEach(() => {
   learn = true
   thinking = false
+  pointPicture = false
   db = openDatabase(':memory:')
   store = new MemoryStore(db)
   requests = []
@@ -388,6 +393,75 @@ describe('step cards', () => {
       expect(card.steps[0].done).toBeUndefined()
       expect(ledger.list()).toMatchObject([{ status: 'failed' }])
     })
+  })
+
+  describe('a button nobody can name (D-113)', () => {
+    const window = { id: 7, x: 100, y: 100, width: 800, height: 600, app: 'Photoshop', bundleId: 'com.adobe.Photoshop' }
+    async function asked(over: Partial<typeof window & { secure: boolean }> = {}) {
+      const windowPicture = vi.fn(async () => 'data:image/jpeg;base64,AA==')
+      const point = vi.fn()
+      const mac = { ...liveDeps.mac, locate: async () => ({ found: null, why: 'not-found' as const, window: { ...window, ...over } }), point, unpoint: vi.fn(), windowPicture }
+      const events: ChatEvent[] = []
+      const chat = new ChatSession((e) => events.push(e), {}, { ...liveDeps, mac })
+      replies = [call('show_steps', { title: 'T', steps: [{ text: 'Press Export', target: { label: 'Export As' } }] }), say('OK')]
+      await chat.send('how', [], { name: 'Photoshop', pid: 9 })
+      const id = (events.find((e) => e.type === 'steps') as Extract<ChatEvent, { type: 'steps' }>).id
+      requests = []
+      return { chat, events, id, windowPicture, point }
+    }
+
+    it('takes no picture and sends nothing with the switch off', async () => {
+      const { chat, id, windowPicture } = await asked()
+      expect(await chat.showStep(id, 0)).toBeNull()
+      // A yes nobody was asked for does nothing either.
+      await chat.lookStep(id, 0, true)
+      expect(windowPicture).not.toHaveBeenCalled()
+      expect(requests).toEqual([])
+    })
+
+    it('never pictures a password manager or a window with a password field', async () => {
+      pointPicture = true
+      for (const over of [{ secure: true }, { app: '1Password', bundleId: 'com.1password.1password' }]) {
+        const { chat, id, windowPicture } = await asked(over)
+        expect(await chat.showStep(id, 0)).toBeNull()
+        expect(windowPicture).not.toHaveBeenCalled()
+      }
+    })
+
+    it('asks first, sends one picture on a yes, and points without offering to press', async () => {
+      pointPicture = true
+      const { chat, id, windowPicture, point } = await asked()
+      expect(await chat.showStep(id, 0)).toMatchObject({ look: { kind: 'use', yes: 'Send one picture' } })
+      expect(windowPicture).not.toHaveBeenCalled()
+      answerWith()
+      vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+        requests.push(JSON.parse(init.body as string))
+        return Response.json({ choices: [{ message: { content: '{"x":0.5,"y":0.5,"w":0.1,"h":0.05,"confidence":0.9}' } }] })
+      })
+      expect(await chat.lookStep(id, 0, true)).toBeNull()
+      expect(windowPicture).toHaveBeenCalledExactlyOnceWith(7)
+      expect(requests).toHaveLength(1)
+      expect(point).toHaveBeenCalledWith({ x: 500, y: 400, width: 80, height: 30, how: 'picture' }, 'about here: Export As', false)
+    })
+  })
+
+  it('keeps what a guide got through, and offers it next time as something from outside (D-113)', async () => {
+    const knowhow = new MemoryKnowhow()
+    const events: ChatEvent[] = []
+    const found = { x: 1, y: 2, width: 30, height: 20, how: 'ax' as const, pid: 9 }
+    const mac = { ...liveDeps.mac, locate: async () => ({ found }), point: vi.fn(), unpoint: vi.fn(), watch: async () => 'done' as const }
+    const chat = new ChatSession((e) => events.push(e), {}, { ...liveDeps, mac, knowhow: () => knowhow })
+    const steps = call('show_steps', { title: 'Export', steps: [{ text: 'Open Share', target: { label: 'Share' } }] })
+    replies = [steps, say('OK'), steps, say('OK')]
+    const pages = { name: 'Pages', pid: 9, version: '14.1' }
+    await chat.send('how do I export a PDF', [], pages)
+    await chat.guideMe((events.find((e) => e.type === 'steps') as Extract<ChatEvent, { type: 'steps' }>).id)
+    expect(knowhow.forApp('Pages')).toMatchObject([{ version: '14.1', worked: 1, steps: [{ text: 'Open Share', target: 'Share' }] }])
+    chat.reset()
+    events.length = 0
+    await chat.send('how do I export this as PDF', [], { ...pages, version: '15' })
+    expect(lastUser()).toContain('Steps that worked before in Pages')
+    expect(events.find((e) => e.type === 'steps')).toMatchObject({ card: { from: { kind: 'knowhow', version: '14.1', now: '15' } } })
   })
 
   it('updates the last card after the user gets stuck', async () => {

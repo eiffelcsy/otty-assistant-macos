@@ -127,6 +127,8 @@ export class World {
   private server: Server | null = null
   /** Background calls (titles, explain warm-ups) get this unless a script matches. */
   backgroundReply = 'Smoke chat'
+  /** D-120: what an image service answers with (base64). Null: nobody scripted one. */
+  picture: string | null = null
   /** Settings › Connections' services: Canvas, Notion, Google and MCP servers (D-54). */
   connections: ConnectionsWorld = freshConnections()
 
@@ -178,6 +180,7 @@ export class World {
     this.reads.clear()
     this.lookups = []
     this.backgroundReply = 'Smoke chat'
+    this.picture = null
     this.connections = freshConnections()
   }
 
@@ -249,6 +252,8 @@ export class World {
     const answer = host ? answerConnection({ url: host, method: req.method ?? 'GET', body, ...(authorization ? { authorization } : {}) }, this.connections) : null
     if (answer) return this.answer(res, answer)
 
+    if (this.picture && /\/images\/(generations|edits)$/.test(url)) return this.json(res, { data: [{ b64_json: this.picture }] })
+    if (this.picture && url.endsWith('/v1beta/interactions')) return this.json(res, { steps: [{ type: 'model_output', content: [{ type: 'image', data: this.picture }] }] })
     const format = modelFormat(url)
     if (format) return this.model(res, body as ModelBody, format)
     const service = searchService(url)
@@ -307,6 +312,14 @@ export class World {
       return this.fail(res, `no reply scripted for: ${text.slice(0, 120)}`, format)
     }
     const turn = script.turns[script.used++]
+    const send = () => this.respond(res, body, format, turn)
+    if (!turn.delayMs) return send()
+    const timer = setTimeout(send, turn.delayMs)
+    res.on('close', () => clearTimeout(timer))
+  }
+
+  private respond(res: ServerResponse, body: ModelBody, format: ModelFormat, turn: Turn): void {
+    const complete = format === 'anthropic' ? anthropicComplete : openAiComplete
     if (turn.status) return (format === 'anthropic' ? anthropicError : openAiError)(res, turn.status, turn.error ?? 'scripted failure')
     if (!body.stream) return complete(res, turn, body)
     if (format === 'anthropic') anthropicStream(res, turn, body)

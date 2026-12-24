@@ -1,0 +1,46 @@
+/* D-101: Settings › Privacy › Your data. */
+.set-group__note {
+  margin: 0;
+  padding: 0 var(--s-4);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.data-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4) var(--s-4);
+}
+.data-card__field {
+  flex-shrink: 0;
+}
+.data-card__hint,
+.data-card__problem,
+.data-card__name,
+.data-card__contents {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+.data-card__hint {
+  color: var(--text-2);
+}
+.data-card__problem {
+  color: var(--danger-ink);
+}
+.data-card__name,
+.data-card__contents {
+  font-weight: 600;
+}
+.data-card__go {
+  align-self: flex-start;
+}
+.ok-card.data-card__ok {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.data-card__ok .btn {
+  margin-left: auto;
+}

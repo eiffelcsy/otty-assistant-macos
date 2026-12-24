@@ -7,7 +7,7 @@ export interface DiffPart {
 const MAX_CHARS = 4_000
 
 /** Words, spaces and punctuation, with each Han character on its own, since Chinese has no spaces to split on. */
-function tokens(text: string): string[] {
+export function tokens(text: string): string[] {
   return text.match(/\p{Script=Han}|\s+|[\p{L}\p{N}'’_-]+|[\s\S]/gu) ?? []
 }
 
@@ -46,7 +46,33 @@ export function wordDiff(before: string, after: string): DiffPart[] | null {
   return parts
 }
 
-/** An answer without its ```fixed fence, for copying as plain text. */
+/** A stretch of the text: unchanged, or one change. Changes separated only by spaces are one change. */
+export type Hunk = { same: string } | { was: string; now: string }
+
+export const isChange = (h: Hunk): h is { was: string; now: string } => !('same' in h)
+
+export function hunks(parts: DiffPart[]): Hunk[] {
+  const out: Hunk[] = []
+  parts.forEach((p, i) => {
+    const last = out.at(-1)
+    const open = last && isChange(last) ? last : null
+    // A space between two changes belongs to both, so "has went" is one change, not two.
+    if (p.kind === 'same' && !(open && !p.text.trim() && parts[i + 1] && parts[i + 1].kind !== 'same')) return void out.push({ same: p.text })
+    const change = open ?? { was: '', now: '' }
+    if (!open) out.push(change)
+    if (p.kind !== 'added') change.was += p.text
+    if (p.kind !== 'removed') change.now += p.text
+  })
+  return out
+}
+
+/** The text with every change taken, except the ones (by their place among the changes) left as they were. */
+export function decided(all: Hunk[], kept: ReadonlySet<number>): string {
+  let at = 0
+  return all.map((h) => (isChange(h) ? (kept.has(at++) ? h.was : h.now) : h.same)).join('')
+}
+
+/** An answer without its ```fixed and ```why fences (the last may not be closed), for copying as plain text. */
 export function withoutFixedFence(answer: string): string {
-  return answer.replace(/^```fixed\n([\s\S]*?)\n?```$/gm, '$1')
+  return answer.replace(/^```(?:fixed|why)\n([\s\S]*?)(?:\n?```$|$(?![\s\S]))/gm, '$1')
 }

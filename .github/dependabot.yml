@@ -12,6 +12,11 @@ updates:
       dependencies:
         dependency-type: production
         update-types: [minor, patch]
+    ignore:
+      # Node's own fetch only takes an Agent from the undici it was built with, so ours follows Electron's Node (net.ts).
+      # Version 8 broke every page read (refused 2026-12-23, #141). Raise it with the Electron that ships Node 26.
+      - dependency-name: undici
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:

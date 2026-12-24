@@ -1,6 +1,6 @@
 import { suggestionsFor } from '../../../shared/suggestions'
 import { HealthBanner } from './HealthBanner'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { T, ebb, glide } from '../lib/motion'
 import type { AnswerLanguage, AppInfo, Capture, EditDraft, LogView, Memory, PanelOpenPayload, PendingFile, PermissionKind, PublicSettings, WindowGlide, WindowState } from '../../../shared/types'
@@ -11,6 +11,7 @@ import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
 import { LanguagePill } from '../components/LanguagePill'
 import { MessageBox } from '../components/MessageBox'
+import { ownWriting, ToneMenu } from '../components/ToneMenu'
 import { useDraft } from '../lib/useDraft'
 import { actionsForTray, QuickActions, withMyTiles, type ActionItem } from '../components/QuickActions'
 import { againOffer } from '../lib/again'
@@ -18,104 +19,114 @@ import { prettyKey } from '../lib/keys'
 import { useAttachments } from '../lib/useAttachments'
 import { useChat, type UiMessage } from '../lib/useChat'
 import { serviceAt, serviceById } from '../../../shared/services'
+import { t } from '../../../shared/i18n'
 import { AskContext, HomeContext } from './Markdown'
 import { Logbook } from './logbook/Logbook'
 import { WorkStrip } from './WorkCard'
 import { liveWork, useWork, WorkContext } from '../lib/useWork'
 import { History } from './History'
-import { AppTag, AssistantMessage, CaptureList, HiddenLine, sourceFor, UserText } from './Messages'
+import { AppTag, AssistantMessage, CaptureList, Added, HiddenLine, sourceFor, UserText } from './Messages'
 import { FindBar } from './FindBar'
 import { Onboarding } from './Onboarding'
 import { Settings, type SectionId } from './settings/Settings'
 import { Notebook } from './Notebook'
+import { Den } from '../den/Den'
 import { Home } from '../home/Home'
-import { Frame, useWidth, type Place } from '../frame/Frame'
+import { Plans } from '../plans/Plans'
+import { Frame, needYou, useWidth, type Place } from '../frame/Frame'
 import { bandFor, columns } from '../frame/bands'
 import { Calendar } from '../calendar/Calendar'
 import { Pouch } from '../pouch/Pouch'
+import { DocPage } from '../docs/DocPage'
+import { DocsContext } from '../docs/context'
+import { FeatureAsk } from '../features/context'
+import { FeaturePage } from '../features/FeaturePage'
+import { useFeatures } from '../features/useFeatures'
 import { loadSides, saveSides, toggleSides, type Sides } from '../frame/sides'
 
-type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'pouch'
-const VIEWS: readonly View[] = ['home', 'chat', 'settings', 'onboarding', 'history', 'logbook', 'notebook', 'calendar', 'pouch']
+type View = 'home' | 'chat' | 'settings' | 'onboarding' | 'history' | 'logbook' | 'notebook' | 'calendar' | 'plans' | 'pouch' | 'den' | 'doc' | `feature:${string}`
+const VIEWS: readonly View[] = ['home', 'chat', 'settings', 'onboarding', 'history', 'logbook', 'notebook', 'calendar', 'plans', 'pouch', 'den']
 /** The screen this window showed before Refresh Otty reloaded it (sessionStorage lasts a reload, not a quit). */
 const SHOWN_KEY = 'otty.shown'
 function shownBefore(): View {
   try {
     const v = sessionStorage.getItem(SHOWN_KEY)
-    return VIEWS.includes(v as View) ? (v as View) : 'chat'
+    return VIEWS.includes(v as View) || v?.startsWith('feature:') ? (v as View) : 'chat'
   } catch {
     return 'chat'
   }
 }
 
-const NOTICES: Record<string, { title: string; body: string; kind?: PermissionKind }> = {
+const notices = (): Record<string, { title: string; body: string; kind?: PermissionKind }> => ({
   'needs-accessibility': {
-    title: 'Otty needs a little permission',
-    body: 'To read the text you highlight, macOS needs you to let Otty use “Accessibility”. It only copies what you highlight, when you ask.',
+    title: t('Otty needs a little permission'),
+    body: t('To read the text you highlight, macOS needs you to let Otty use “Accessibility”. It only copies what you highlight, when you ask.'),
     kind: 'accessibility'
   },
   'ask-screen': {
-    title: 'Let Otty see your snips',
-    body: 'macOS asks first. Turn Otty on under “Screen & System Audio Recording”, then reopen Otty. Otty only looks at what you snip, when you snip it.',
+    title: t('Let Otty see your snips'),
+    body: t('macOS asks first. Turn Otty on under “Screen & System Audio Recording”, then reopen Otty. Otty only looks at what you snip, when you snip it.'),
     kind: 'screen'
   },
   'needs-screen': {
-    title: 'Otty can only see your wallpaper',
+    title: t('Otty can only see your wallpaper'),
     // Ad-hoc builds lose the grant on every update while Settings still shows Otty on (macOS ties it to the exact build).
-    body: 'Turn Otty on under “Screen & System Audio Recording” (the top list, not “System Audio Recording Only”), then reopen Otty. If Otty is already on there, select it, remove it with −, and add it again.',
+    body: t('Turn Otty on under “Screen & System Audio Recording” (the top list, not “System Audio Recording Only”), then reopen Otty. If Otty is already on there, select it, remove it with −, and add it again.'),
     kind: 'screen'
   },
   'snip-mac-only': {
-    title: 'Snipping works on macOS',
-    body: 'Screen snips use the Mac’s built-in snipping tool.'
+    title: t('Snipping works on macOS'),
+    body: t('Screen snips use the Mac’s built-in snipping tool.')
   },
   reattach: {
-    title: 'Attach your files again',
-    body: 'Files aren’t kept with a question, so add them again with the paperclip if this one needs them.'
+    title: t('Attach your files again'),
+    body: t('Files aren’t kept with a question, so add them again with the paperclip if this one needs them.')
   },
   'tray-full': {
-    title: `Otty can look at ${MAX_CAPTURES} things at once`,
-    body: 'Remove one with its ✕ to add another, or ask about these first.'
+    title: t('Otty can look at {n} things at once', { n: MAX_CAPTURES }),
+    body: t('Remove one with its ✕ to add another, or ask about these first.')
   },
   // D-98. The words are made on the Mac, and only the user sends them.
   talking: {
-    title: 'Listening…',
-    body: 'Keep holding the keys while you talk. When you let go, your words go in the box for you to check and send. Your voice stays on this Mac.'
+    title: t('Listening…'),
+    body: t('Keep holding the keys while you talk. When you let go, your words go in the box for you to check and send. Your voice stays on this Mac.')
   },
   'talk-nothing': {
-    title: 'I didn’t catch that',
-    body: 'Hold the keys down, talk, then let go.'
+    title: t('I didn’t catch that'),
+    body: t('Hold the keys down, talk, then let go.')
   },
   'talk-no-mic': {
-    title: 'Otty can’t hear you yet',
-    body: 'Turn Otty on under “Microphone”. Otty only listens while you hold the keys.',
+    title: t('Otty can’t hear you yet'),
+    body: t('Turn Otty on under “Microphone”. Otty only listens while you hold the keys.'),
     kind: 'microphone'
   },
   'talk-no-speech': {
-    title: 'Otty can’t turn talking into words yet',
-    body: 'Turn Otty on under “Speech Recognition”. The words are made on this Mac.',
+    title: t('Otty can’t turn talking into words yet'),
+    body: t('Turn Otty on under “Speech Recognition”. The words are made on this Mac.'),
     kind: 'speech'
   },
   'talk-no-language': {
-    title: 'Your Mac doesn’t know that language yet',
-    body: 'Turn on Dictation under Keyboard, add the language there, and give your Mac a few minutes to download it. Otty won’t send your voice away to do it.',
+    title: t('Your Mac doesn’t know that language yet'),
+    body: t('Turn on Dictation under Keyboard, add the language there, and give your Mac a few minutes to download it. Otty won’t send your voice away to do it.'),
     kind: 'dictation'
   },
   'talk-failed': {
-    title: 'Listening didn’t work',
-    body: 'Try again in a moment, or type instead.'
+    title: t('Listening didn’t work'),
+    body: t('Try again in a moment, or type instead.')
   }
-}
+})
 
-const TITLES: Partial<Record<string, string>> = {
-  home: 'Home',
-  history: 'Chats',
-  logbook: 'Logbook',
-  settings: 'Settings',
-  notebook: 'Notebook',
-  calendar: 'Calendar',
-  pouch: 'Pouch'
-}
+const titles = (): Partial<Record<string, string>> => ({
+  home: t('Home'),
+  history: t('Chats'),
+  logbook: t('Logbook'),
+  settings: t('Settings'),
+  notebook: t('Notebook'),
+  calendar: t('Calendar'),
+  plans: t('Plans'),
+  pouch: t('Pouch'),
+  den: t('Den')
+})
 
 /** Once the window is at the glide's size and a frame has been drawn there, tell main (and then go on). */
 /**
@@ -137,6 +148,7 @@ function whenDrawn(g: WindowGlide, sized: () => void, then: () => void): void {
 export function Panel() {
   const [settings, setSettings] = useState<PublicSettings | null>(null)
   const [view, setView] = useState<View>(shownBefore)
+  const [firstTip, setFirstTip] = useState(false)
   useEffect(() => {
     try {
       sessionStorage.setItem(SHOWN_KEY, view)
@@ -170,10 +182,16 @@ export function Panel() {
   useEffect(() => {
     sideRef.current = { width, hasList: Boolean(settings?.rememberChats) && columns(width, true).list && (view === 'chat' || view === 'history') }
   })
+  /** D-118: the document whose page is pushed, and where its header's title and actions are drawn. */
+  const [docId, setDocId] = useState('')
+  const [docTitle, setDocTitle] = useState<HTMLElement | null>(null)
+  const [docActions, setDocActions] = useState<HTMLElement | null>(null)
   /** The Settings section on show; null is the list of sections. */
   const [settingsAt, setSettingsAt] = useState<SectionId | null>(null)
   /** Which Logbook view to open on; the header button opens Everything. */
   const [logView, setLogView] = useState<LogView>('all')
+  /** Home's phrasebook widget opens the Notebook straight into practice. */
+  const [practise, setPractise] = useState(false)
   /** An entry to open the Logbook on, from Home (D-66). */
   const [logEntry, setLogEntry] = useState<string | undefined>()
   /** Home's own box: sending starts a new chat (Spec 06). */
@@ -191,7 +209,7 @@ export function Panel() {
   const findingRef = useRef(finding)
   findingRef.current = finding
   /** Bumped to scroll Settings to what Otty knows. */
-  const { messages, busy, setBusy, waitingFirstToken, focusId, learn, asking, draft } = useChat(() => {
+  const { messages, busy, setBusy, waitingFirstToken, focusId, learn, draft } = useChat(() => {
     setCaptures([])
     setApp(null)
     setNotice(null)
@@ -230,12 +248,17 @@ export function Panel() {
     setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 0)
   }
   const scrollRef = useRef<HTMLDivElement>(null)
+  /** The goal open in Plans (D-110). */
+  const [goalId, setGoalId] = useState<string | null>(null)
+  const [teaching, setTeaching] = useState(false)
+  const taught = useCallback(() => setTeaching(false), [])
 
   /** A root screen, from the screen menu, the nav or ⌘1–⌘4: nothing to go back to. */
   const go = (to: Place) => {
     const v: View = to === 'chats' ? 'history' : to
     if (v === 'settings') setSettingsAt(null)
     if (v === 'logbook') setLogView('all')
+    if (v === 'plans') setGoalId(null)
     // Chats is a page over the chat, so Back returns to the chat.
     setStack(v === 'history' ? ['chat'] : [])
     setView(v)
@@ -248,8 +271,25 @@ export function Panel() {
   }
   const back = () => {
     if (view === 'settings' && settingsAt) return setSettingsAt(null)
+    if (view === 'plans' && goalId) return setGoalId(null)
     setView(stack.at(-1) ?? 'chat')
     setStack(stack.slice(0, -1))
+  }
+  const openDoc = useCallback(
+    (id: string) => {
+      setDocId(id)
+      push('doc')
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- push only depends on the view
+    [view]
+  )
+  const [features] = useFeatures()
+  const made = useMemo(() => features?.filter((f) => f.state !== 'draft' && f.state !== 'off') ?? [], [features])
+  /** D-55: words put in the message box for the user to finish and send; nothing is sent. */
+  const askFeature = (words: string) => {
+    go('chat')
+    setInput(words)
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 50)
   }
   const openSettings = (section: SectionId | null) => {
     push('settings')
@@ -347,6 +387,24 @@ export function Panel() {
     []
   )
 
+  // D-120: a picture card asks for words in the box, or for who makes pictures to be set up.
+  useEffect(() => {
+    const fill = (e: Event) => {
+      setInput((e as CustomEvent<string>).detail)
+      inputRef.current?.focus()
+    }
+    const setup = () => {
+      navRef.current.go('settings')
+      setSettingsAt('conn')
+    }
+    addEventListener('otty:fill', fill)
+    addEventListener('otty:pictures-setup', setup)
+    return () => {
+      removeEventListener('otty:fill', fill)
+      removeEventListener('otty:pictures-setup', setup)
+    }
+  }, [])
+
   /** What Otty knows, for Try asking: read again each time a screen opens, so a new note shows up next time. */
   const [known, setKnown] = useState<Memory[]>([])
   const learning = settings?.learn ?? false
@@ -383,14 +441,25 @@ export function Panel() {
       window.otty.onPanelOpen((p: PanelOpenPayload) => {
         if (p.notice === 'open-settings') return navRef.current.go('settings')
         if (p.notice === 'open-activity') return navRef.current.go('logbook')
+        if (p.notice === 'open-teach') {
+          setTeaching(true)
+          setGoalId(null)
+          return navRef.current.go('plans')
+        }
+        if (p.notice?.startsWith('open-plans:')) {
+          navRef.current.go('plans')
+          return setGoalId(p.notice.slice('open-plans:'.length) || null)
+        }
         if (p.notice?.startsWith('open-work:')) return void window.otty.openWork(p.notice.slice('open-work:'.length)).then(() => navRef.current.go('chat'))
         if (p.notice === 'open-memory') return navRef.current.go('notebook')
+        if (p.notice?.startsWith('open-feature:')) return navRef.current.go(`feature:${p.notice.slice('open-feature:'.length)}`)
+        if (p.notice === 'open-calendar') return navRef.current.go('calendar')
         // The words go in the chat's box.
         if (p.notice === 'talking') navRef.current.go('chat')
         if (p.files?.length) return navRef.current.feed(p.files)
         take(p, !!p.add)
         setView((v) => {
-          if (v !== 'history' && v !== 'logbook') return v
+          if (v !== 'history' && v !== 'logbook' && v !== 'doc' && v !== 'den') return v
           setStack([])
           return 'chat'
         })
@@ -410,8 +479,8 @@ export function Panel() {
       // The frame's keys (Spec 05): ⌘1–⌘4 screens, ⌘, Settings, ⌘N new chat, ⌘[ back, ⌃⌘S the sidebar, F6 the columns.
       const nav = navRef.current
       if (e.metaKey && !e.shiftKey && !e.altKey && settingsRef.current?.onboarded) {
-        const to = ({ '1': 'home', '2': 'chat', '3': 'logbook', '4': 'notebook', '5': 'calendar', '6': 'pouch', ',': 'settings' } as const)[e.key as '1']
-        if (to && !e.ctrlKey) {
+        const to = ({ '1': 'home', '2': 'chat', '3': 'logbook', '4': 'notebook', '5': 'calendar', '6': 'pouch', '7': 'plans', '8': 'den', ',': 'settings' } as const)[e.key as '1' | '8']
+        if (to && !e.ctrlKey && (to !== 'den' || settingsRef.current.den)) {
           e.preventDefault()
           return nav.go(to)
         }
@@ -570,14 +639,17 @@ export function Panel() {
       ? withMyTiles(actionsForTray(captures, att.ready, settings.homeLanguage, { app, readsPages: settings.readsPages }), settings.myTiles, captures, att.ready, app)
       : []
 
+  /** In a browser with nothing selected, the page in front can be read from its window (D-115). */
+  const pageText = Boolean(app?.url) && !captures.length && !att.chips.length
   /** An empty box with captures or attached files runs the first quick action. `tray` false sends the text alone. */
   const send = useCallback(
-    (raw: string, tray = true, picked?: ActionItem) => {
+    (raw: string, tray = true, picked?: ActionItem, own?: Capture[]) => {
       const item = picked ?? (!raw.trim() && tray ? actions[0] : undefined)
       const text = item ? (item.prompt ?? item.label) : raw.trim()
-      if (!text || busy || att.reading) return
+      // While an answer runs, typed words join it (D-115); a quick action waits.
+      if (!text || (busy && item) || att.reading) return
       const files = tray ? att.take().map((f) => f.id) : []
-      const sent = tray ? captures : []
+      const sent = own ?? (tray ? captures : [])
       if (tray) setCaptures([])
       setApp(null)
       setNotice(null)
@@ -677,9 +749,10 @@ export function Panel() {
       <div className="panel">
         <Onboarding
           settings={settings}
-          onDone={(s) => {
+          onDone={(s, practised) => {
             setSettings(s)
-            setView('chat')
+            setFirstTip(practised)
+            setView('home')
           }}
         />
       </div>
@@ -688,10 +761,11 @@ export function Panel() {
 
   const chatsAsColumn = settings.rememberChats && columns(width, true).list
   // Chats is a column beside the chat when there's room, and a page over it when there isn't.
-  const shown = view === 'history' && chatsAsColumn ? 'chat' : view
-  const place: Place = shown === 'history' ? 'chats' : shown
-  const pushed = stack.length > 0 && shown !== 'chat'
-  const title = shown === 'chat' ? (messages.length ? 'Chat' : 'New chat') : TITLES[shown]!
+  const shown = view === 'history' && chatsAsColumn ? 'chat' : view === 'den' && !settings.den ? 'home' : view
+  const place: Place = shown === 'history' ? 'chats' : shown === 'doc' ? 'pouch' : shown
+  const pushed = (stack.length > 0 && shown !== 'chat') || (shown === 'plans' && goalId !== null)
+  const featureId = shown.startsWith('feature:') ? shown.slice(8) : null
+  const title = shown === 'chat' ? (messages.length ? t('Chat') : t('New chat')) : shown === 'doc' ? t('Document') : shown === 'plans' ? t('Plans') : featureId ? (features?.find((f) => f.id === featureId)?.name ?? t('Your feature')) : titles()[shown]!
   const onChat = shown === 'chat' && messages.length > 0
   const learnOff = onChat && settings.learn && !learn
   const toggleLearn = () => void window.otty.setChatLearn(!learn)
@@ -699,9 +773,9 @@ export function Panel() {
   /** The chat's own actions: in the compact screen menu, or as header buttons once there's room. */
   const menuExtras = onChat
     ? [
-        { label: 'Find in this chat', icon: 'search', keys: '⌘F', onClick: findInChat },
+        { label: t('Find in this chat'), icon: 'search', keys: '⌘F', onClick: findInChat },
         ...(settings.learn
-          ? [{ label: learn ? 'Don’t learn from this chat' : 'Let Otty learn from this chat', icon: learn ? 'eye-crossed' : 'brain', onClick: toggleLearn }]
+          ? [{ label: learn ? t('Don’t learn from this chat') : t('Let Otty learn from this chat'), icon: learn ? 'eye-crossed' : 'brain', onClick: toggleLearn }]
           : [])
       ]
     : []
@@ -709,7 +783,7 @@ export function Panel() {
   const learnButton = (
     <button
       className={`icon-btn${learn ? '' : ' icon-btn--on'}`}
-      title={learn ? 'Don’t learn from this chat' : 'Otty isn’t learning from this chat. Press to let it'}
+      title={learn ? t('Don’t learn from this chat') : t('Otty isn’t learning from this chat. Press to let it')}
       aria-pressed={!learn}
       onClick={toggleLearn}
     >
@@ -721,7 +795,7 @@ export function Panel() {
     learnOff && learnButton
   ) : onChat ? (
     <>
-      <button className="icon-btn" title="Find in this chat (⌘F)" onClick={findInChat}>
+      <button className="icon-btn" title={t('Find in this chat (⌘F)')} onClick={findInChat}>
         <Icon name="search" />
       </button>
       {settings.learn && learnButton}
@@ -730,6 +804,7 @@ export function Panel() {
 
   return (
     <AskContext.Provider value={(t, action) => send(t, false, action ? ({ label: t, action } as ActionItem) : undefined)}>
+      <FeatureAsk.Provider value={(name) => askFeature(t('Change “{name}”: ', { name }))}>
       <WorkContext.Provider
         value={{
           items: workItems,
@@ -741,11 +816,12 @@ export function Panel() {
         }}
       >
       <HomeContext.Provider value={settings.homeLanguage}>
+      <DocsContext.Provider value={openDoc}>
         <div className={`panel${roomy ? ' panel--roomy' : ''}${moving ? ' panel--moving' : ''}`} ref={setFrameEl} {...drop}>
           {dragging && (
             <div className="drop-veil">
               <Icon name="clip" />
-              <span>Drop files to ask Otty about them</span>
+              <span>{t('Drop files to ask Otty about them')}</span>
             </div>
           )}
           <Frame
@@ -756,7 +832,7 @@ export function Panel() {
             onBack={back}
             onGo={go}
             needsYou={needsYou}
-            status={settings.workPaused ? 'Paused' : busy ? 'Working' : needsYou ? `${needsYou} needs you` : 'All quiet'}
+            status={settings.workPaused ? t('Paused') : busy ? t('Working') : needsYou ? needYou(needsYou) : t('All quiet')}
             busy={busy}
             paused={settings.workPaused}
             onNewChat={newChat}
@@ -765,9 +841,12 @@ export function Panel() {
             roomy={roomy}
             onResize={() => void window.otty.setWindowState(roomy ? 'shrink' : 'expand')}
             noChats={!settings.rememberChats}
+            noDen={!settings.den}
+            made={made}
             menuExtras={menuExtras}
-            actions={chatActions}
-            cove={shown === 'home' || (shown === 'chat' && messages.length === 0) ? 'full' : 'wash'}
+            actions={shown === 'doc' ? <div className="doc-head" ref={setDocActions} /> : chatActions}
+            titleNode={shown === 'doc' ? <div className="doc-head__title" ref={setDocTitle} /> : undefined}
+            cove={shown === 'home' || shown === 'den' || (shown === 'chat' && messages.length === 0) ? 'full' : 'wash'}
             list={chatsAsColumn ? <History onOpen={() => go('chat')} focusSearch={searchFocus} keep={settings.keepChats} shown={shown === 'chat'} /> : undefined}
             listHere={shown === 'chat'}
           >
@@ -796,6 +875,7 @@ export function Panel() {
                     {m.captures.length > 0 && <CaptureList captures={m.captures} />}
                     {m.files && <FileList files={m.files} />}
                     <UserText text={m.text} />
+                    <Added joined={m.joined} />
                     <HiddenLine id={m.id} hidden={m.hidden} />
                   </div>
                 ) : (
@@ -815,15 +895,15 @@ export function Panel() {
             </div>
             {away && busy ? (
               <button className="new-text" onClick={catchUp}>
-                <Icon name="arrow-small-down" /> New text
+                <Icon name="arrow-small-down" /> {t('New text')}
               </button>
             ) : (
               <button
                 className="chat-end"
                 data-shown={down || undefined}
                 inert={!down || undefined}
-                title="Go to the end"
-                aria-label="Go to the end"
+                title={t('Go to the end')}
+                aria-label={t('Go to the end')}
                 onClick={catchUp}
                 onPointerEnter={() => clearTimeout(downRest.current)}
                 onPointerLeave={restDown}
@@ -833,12 +913,12 @@ export function Panel() {
             )}
 
             <footer className="composer" data-shared="box">
-              {notice && NOTICES[notice] && <NoticeCard notice={notice} onClose={() => setNotice(null)} />}
+              {notice && notices()[notice] && <NoticeCard notice={notice} onClose={() => setNotice(null)} />}
               <WorkStrip items={strip} hidden={cardOnScreen} />
               {app && <AppTag app={app} onRemove={() => setApp(null)} />}
               <MessageBox
                 tray={
-                  (captures.length > 0 || att.chips.length > 0 || actions.length > 0) && (
+                  (captures.length > 0 || att.chips.length > 0 || actions.length > 0 || pageText) && (
                     <div className="context-card">
                       {captures.length > 0 && (
                         <CaptureList
@@ -855,17 +935,26 @@ export function Panel() {
                         <div className="tray-hint">
                           {captures.length < MAX_CAPTURES && (
                             <>
-                              <Icon name="plus" /> To add more, highlight or snip, then press <kbd>{prettyKey(settings.askHotkey)}</kbd>
+                              <Icon name="plus" /> {t('To add more, highlight or snip, then press')} <kbd>{prettyKey(settings.askHotkey)}</kbd>
                             </>
                           )}
                           {captures.length > 1 && (
                             <span className="tray-count">
-                              {captures.length} of {MAX_CAPTURES}
+                              {t('{n} of {max}', { n: captures.length, max: MAX_CAPTURES })}
                             </span>
                           )}
                         </div>
                       )}
-                      {actions.length > 0 && <QuickActions items={actions} disabled={busy} onPick={(a) => send('', true, a)} />}
+                      {(actions.length > 0 || pageText) && (
+                        <div className="tray-acts">
+                          {actions.length > 0 && <QuickActions items={actions} disabled={busy} onPick={(a) => send('', true, a)} />}
+                          {pageText && (
+                            <button className="icon-btn" title={t('This window’s text')} aria-label={t('This window’s text')} disabled={busy} onClick={() => send(t('Tell me about this page, from this window’s text.'))}>
+                              <Icon name="browser" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )
                 }
@@ -885,17 +974,15 @@ export function Panel() {
                   onAttach: () => void att.pick()
                 }}
                 placeholder={
-                  asking
-                    ? 'Or ask something else'
-                    : captures.length > 1
-                      ? 'Ask about these…'
+                  captures.length > 1
+                      ? t('Ask about these…')
                       : captures.length
-                        ? 'Ask about this…'
+                        ? t('Ask about this…')
                         : att.chips.length
-                          ? 'Ask about your files…'
+                          ? t('Ask about your files…')
                           : messages.length
-                            ? 'Ask a follow-up…'
-                            : 'Ask Otty anything…'
+                            ? t('Ask a follow-up…')
+                            : t('Ask Otty anything…')
                 }
                 onPaste={(e) => {
                   // A file copied in Finder pastes as a file, not text.
@@ -904,7 +991,12 @@ export function Panel() {
                   att.drop([...e.clipboardData.files])
                 }}
                 extra={
-                  settings.homeLanguage && (settings.languageSwitch ?? settings.homeUsed) && <LanguagePill home={settings.homeLanguage} value={pick} onChange={setPick} disabled={busy} />
+                  <>
+                    {!busy && !captures.length && !att.chips.length && ownWriting(input) && (
+                      <ToneMenu className="tone-menu--box" onPick={(action, label) => send('', true, { action, label, icon: 'text-check' }, ownWriting(input)!)} />
+                    )}
+                    {settings.homeLanguage && (settings.languageSwitch ?? settings.homeUsed) && <LanguagePill home={settings.homeLanguage} value={pick} onChange={setPick} disabled={busy} />}
+                  </>
                 }
               />
             </footer>
@@ -914,6 +1006,7 @@ export function Panel() {
                 settings={settings}
                 onSaved={setSettings}
                 section={settingsAt}
+                features={{ open: (id) => push(`feature:${id}`), ask: askFeature }}
                 onSection={setSettingsAt}
                 onOpenNotebook={() => push('notebook')}
                 onOpenLogbook={(tab) => {
@@ -924,6 +1017,8 @@ export function Panel() {
             )}
             {shown === 'notebook' && (
               <Notebook
+                practise={practise}
+                onPractised={() => setPractise(false)}
                 onOpenChat={() => go('chat')}
                 onBack={
                   stack.at(-1) === 'settings'
@@ -935,15 +1030,27 @@ export function Panel() {
                 }
               />
             )}
+            {featureId && <FeaturePage key={featureId} id={featureId} onAsk={askFeature} />}
             {shown === 'calendar' && <Calendar band={bandFor(width)} />}
-            {shown === 'pouch' && <Pouch band={bandFor(width)} onOpenChat={(chatId, answerId) => void window.otty.openChat(chatId, answerId).then(() => go('chat'))} />}
+            {shown === 'pouch' && <Pouch band={bandFor(width)} onAsk={(file) => navRef.current.feed([file])} onOpenDoc={openDoc} onOpenChat={(chatId, answerId) => void window.otty.openChat(chatId, answerId).then(() => go('chat'))} />}
+            {shown === 'den' && <Den />}
+            {shown === 'doc' && (
+              <DocPage key={docId} id={docId} width={width} beside={width >= 980} titleSlot={docTitle} actionsSlot={docActions} messages={messages} busy={busy} paused={settings.workPaused} />
+            )}
             {shown === 'logbook' && (
               <Logbook key={`${logView}:${logEntry ?? ''}`} startView={logView} startEntry={logEntry} onOpenChat={(id) => void (id ? window.otty.openChat(id) : Promise.resolve()).then(() => go('chat'))} />
+            )}
+            {shown === 'plans' && (
+              <Plans goalId={goalId} onGoal={setGoalId} teaching={teaching} onTeaching={taught} onOpenChat={(id) => void window.otty.openChat(id).then(() => go('chat'))} />
             )}
             {shown === 'history' && <History onOpen={() => go('chat')} focusSearch={searchFocus} keep={settings.keepChats} />}
             {shown === 'home' && (
               <div className="frame__screen">
+                {/* Nothing here works or lasts, so it's said here too, and not only in a chat. */}
+                {(settings.brainStopped || settings.databaseFailed) && <HealthBanner settings={settings} onOpenSettings={(section) => openSettings(section)} />}
                 <Home
+                  needsModel={settings.needsKey && !settings.hasApiKey}
+                  firstTip={firstTip}
                   onOpenChat={(id) => void (id ? window.otty.openChat(id) : Promise.resolve()).then(() => go('chat'))}
                   onOpenEntry={(id) => {
                     setLogView('all')
@@ -962,6 +1069,15 @@ export function Panel() {
                   onWidgets={(w) => void window.otty.setSetting('homeWidgets', w).then((s) => s && setSettings(s))}
                   onAsk={(text) => void askFromHome(text)}
                   onOpenCalendar={() => go('calendar')}
+                  onOpenPlans={(id) => {
+                    go('plans')
+                    setGoalId(id ?? null)
+                  }}
+                  onOpenDen={settings.den ? () => go('den') : undefined}
+                  onPractise={() => {
+                    setPractise(true)
+                    push('notebook')
+                  }}
                   onMakeTile={() => {
                     go('settings')
                     setSettingsAt('tiles')
@@ -974,16 +1090,18 @@ export function Panel() {
                     onSend={() => void askFromHome()}
                     canSend={Boolean(homeInput.trim())}
                     paused={settings.workPaused}
-                    placeholder="Ask Otty anything, or give it something to look after"
-                    label="Ask Otty"
+                    placeholder={t('Ask Otty anything, or give it something to look after')}
+                    label={t('Ask Otty')}
                   />
                 </footer>
               </div>
             )}
           </Frame>
         </div>
+      </DocsContext.Provider>
       </HomeContext.Provider>
       </WorkContext.Provider>
+      </FeatureAsk.Provider>
     </AskContext.Provider>
   )
 }
@@ -1010,10 +1128,10 @@ function Thinking({ messages, service }: { messages: UiMessage[]; service: strin
             animate={{ opacity: 1, y: 0, transition: { duration: T.quick, ease: glide } }}
             exit={{ opacity: 0, y: -3, transition: { duration: 0.14, ease: ebb } }}
           >
-            {tool ? `${tool.label}…` : 'Otty is thinking'}
+            {tool ? `${tool.label}…` : t('Otty is thinking')}
           </m.span>
         </AnimatePresence>
-        {slow && <span className="thinking__slow">Still with you. {service} is slow right now.</span>}
+        {slow && <span className="thinking__slow">{t('Still with you. {service} is slow right now.', { service })}</span>}
       </span>
     </div>
   )
@@ -1027,16 +1145,16 @@ function EmptyState({ settings, known, app, onSuggest }: { settings: PublicSetti
       {/* The same cove as Home, full bleed (D-74, Spec 07): the words on the sky, Otty in the water. */}
       <div className="cove-hero">
         <div className="cove-hero__words" data-shared="words">
-          <h2 className="cove-hero__hello" data-fresh>Hi, I’m Otty</h2>
+          <h2 className="cove-hero__hello" data-fresh>{t('Hi, I’m Otty')}</h2>
           <p className="cove-hero__sentence" data-fresh>
-            Highlight anything and press <kbd>{prettyKey(settings.askHotkey)}</kbd>, or just ask below.
+            {t('Highlight anything and press')} <kbd>{prettyKey(settings.askHotkey)}</kbd>{t(', or just ask below.')}
           </p>
         </div>
         <CoveOtty />
       </div>
       {suggestions.length > 0 && (
         <div className="try" data-shared="try">
-          <span className="try__label">Try asking</span>
+          <span className="try__label">{t('Try asking')}</span>
           {suggestions.map((s) => (
             <button key={s.text} className="try__row" data-fresh onClick={() => onSuggest(s.text)}>
               <Icon name={s.icon} />
@@ -1050,7 +1168,7 @@ function EmptyState({ settings, known, app, onSuggest }: { settings: PublicSetti
 }
 
 function NoticeCard({ notice, onClose }: { notice: string; onClose: () => void }) {
-  const n = NOTICES[notice]
+  const n = notices()[notice]
   return (
     <div className="notice-card">
       <div className="notice-card__title">{n.title}</div>
@@ -1058,16 +1176,16 @@ function NoticeCard({ notice, onClose }: { notice: string; onClose: () => void }
       <div className="confirm-card__row">
         {n.kind && (
           <button className="btn btn--primary btn--small" onClick={() => window.otty.openPermissionSettings(n.kind!)}>
-            Open Settings
+            {t('Open Settings')}
           </button>
         )}
         {n.kind === 'screen' && (
           <button className="btn btn--soft btn--small" onClick={() => void window.otty.relaunch()}>
-            Reopen Otty
+            {t('Reopen Otty')}
           </button>
         )}
         <button className="btn btn--soft btn--small" onClick={onClose}>
-          Got it
+          {t('Got it')}
         </button>
       </div>
     </div>

@@ -15,9 +15,16 @@ export interface RigCapabilities {
 export interface StartRigOptions {
   artboard?: string
   stateMachine?: string
-  /** Target frame rate while resting/idle (NFR-3, see D-95's measurements). Defaults to 10 fps. */
-  idleFps?: number
 }
+
+/**
+ * Frames a second while Otty only breathes and blinks; 60 or more means every frame the display draws. Gestures, gaze
+ * and swimming always get the display's rate. Measured with `npm run perf` (NFR-3: 25% of a core while on show).
+ */
+const IDLE_FPS: number = 30
+
+/** Nobody can see a paused or boxless rig, so it must not draw: no rAF, no Rive advance. */
+export const canDraw = (paused: boolean, hiddenByLayout: boolean): boolean => !paused && !hiddenByLayout
 
 let cachedWasm: ArrayBuffer | null = null
 let cachedRiv: ArrayBuffer | null = null
@@ -60,7 +67,7 @@ const ACTIVE_BOOST_MS = 3_500
 const ACTIVE_MOODS = new Set<RigMood>(['working', 'munch', 'hungry', 'caught', 'happy'])
 
 export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilities) => void, failed: () => void, options: StartRigOptions = {}): Rig {
-  const { artboard = 'Float', stateMachine = 'Otty', idleFps = 10 } = options
+  const { artboard = 'Float', stateMachine = 'Otty' } = options
   let vm: ViewModelInstance | null = null
   let frame: (() => void) | null = null
   let wantedMood: RigMood = 'idle'
@@ -75,8 +82,7 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
   const target = { x: 0, y: 0 }
   const now = { x: 0, y: 0 }
 
-  const isActive = (): boolean =>
-    idleFps >= 60 ||
+  const isBusy = (): boolean =>
     Date.now() < boostUntil ||
     ACTIVE_MOODS.has(wantedMood) ||
     swimSpeed > 0.5 ||
@@ -91,7 +97,7 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
   }
 
   const wakeActive = (ms = ACTIVE_BOOST_MS): void => {
-    setLowRes(false)
+    setCalm(false)
     boostUntil = Math.max(boostUntil, Date.now() + ms)
     if (loaded && !effectivelyPaused() && !stopped) {
       clearThrottle()
@@ -114,8 +120,8 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
   let lastW = 0
   let lastH = 0
   let resizeRaf: number | null = null
-  /** At rest, a small breathing otter at 1x looks the same as at 2x and costs a quarter of the pixels. */
-  let lowRes = false
+  /** Nothing but the breath and blink is moving: the underwater copy rests its costly filter. */
+  let calm = false
   let onRest: ((resting: boolean) => void) | null = null
   const syncSize = (): void => {
     const w = canvas.clientWidth
@@ -124,17 +130,15 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     if (stopped || hiddenByLayout || (w === lastW && h === lastH)) return
     lastW = w
     lastH = h
-    rive.resizeDrawingSurfaceToCanvas(lowRes ? 1 : undefined)
+    rive.resizeDrawingSurfaceToCanvas()
   }
-  const setLowRes = (on: boolean): void => {
-    if (on === lowRes) return
-    lowRes = on
-    lastW = -1 // forces syncSize to redraw at the new ratio
-    syncSize()
+  const setCalm = (on: boolean): void => {
+    if (on === calm) return
+    calm = on
     onRest?.(on)
   }
 
-  const effectivelyPaused = (): boolean => paused || hiddenByLayout
+  const effectivelyPaused = (): boolean => !canDraw(paused, hiddenByLayout)
 
   const rive = new Rive({
     canvas,
@@ -144,6 +148,8 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     autoplay: true,
     autoBind: true,
     enableRiveAssetCDN: false,
+    // Otherwise Chromium polls for game controllers all day, 0.6% of a core even while Otty is hidden.
+    shouldDisableGamepad: true,
     layout: new Layout({ fit: Fit.Contain }),
     onLoad: () => {
       if (stopped) return
@@ -200,18 +206,20 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     }
     if (dt > 0) frame?.()
     // Rive starts itself again after loading or a resize, so a paused rig is stopped here too, not only in pause().
-    if (dt > 0 && (effectivelyPaused() || !isActive())) {
-      // Stop the 60 Hz rAF loop right after draw() finishes and schedule the next low-rate idle tick.
+    if (dt > 0) {
+      const idle = effectivelyPaused() || !isBusy()
+      if (!idle) return
+      setCalm(true)
+      if (!effectivelyPaused() && IDLE_FPS >= 60) return
+      // Stop the rAF loop right after draw() finishes and schedule the next low-rate idle tick.
       queueMicrotask(() => {
-        if (stopped || (!effectivelyPaused() && isActive())) return
+        if (stopped || (!effectivelyPaused() && isBusy())) return
         rive.stopRendering()
         if (!effectivelyPaused() && !throttleTimer) {
-          setLowRes(true)
-          const interval = Math.max(16, Math.round(1000 / Math.max(1, idleFps)))
           throttleTimer = setTimeout(() => {
             throttleTimer = null
             if (!stopped && !effectivelyPaused()) rive.startRendering()
-          }, interval)
+          }, Math.round(1000 / IDLE_FPS))
         }
       })
     }

@@ -1,3 +1,4 @@
+import { t, uiLocale } from './i18n'
 import type { CapStatus, MonthlyCap } from './types'
 
 // The monthly limit (D-33). Pure, so Settings, the job runner and the health banner agree on what "over" means.
@@ -24,6 +25,10 @@ export function capStatus(cap: MonthlyCap | null, month: { questions: number; to
 /** "1 question", "25 questions", "1 token": a limit of one is singular. */
 const amount = (cap: MonthlyCap) => `${cap.limit.toLocaleString()} ${cap.unit === 'questions' ? 'question' : 'token'}${cap.limit === 1 ? '' : 's'}`
 
+/** The same amount, in the app's language. */
+const shownAmount = (cap: MonthlyCap) =>
+  uiLocale() ? (cap.unit === 'questions' ? t('{n} questions', { n: cap.limit.toLocaleString() }) : t('{n} units', { n: cap.limit.toLocaleString() })) : amount(cap)
+
 const REACHED = 'You’ve reached this month’s limit'
 
 /** Why something Otty would start by itself is waiting. Shown in the Logbook, with "Run it anyway". */
@@ -34,7 +39,7 @@ export const isCapNote = (note: string | undefined): boolean => Boolean(note?.st
 
 /** The one line for the user's own questions, which still go through. */
 export const capPassed = (cap: MonthlyCap): string =>
-  `You’ve passed this month’s limit of ${amount(cap)}. Your own questions still go through, but Otty asks before starting anything by itself.`
+  t('You’ve passed this month’s limit of {amount}. Your own questions still go through, but Otty asks before starting anything by itself.', { amount: shownAmount(cap) })
 
 /** "2026-11": the month a heads-up was seen in. */
 export const monthKey = (now = new Date()): string => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
@@ -46,7 +51,7 @@ export function nearCap(status: CapStatus | null, noticed: string | null, now = 
 
 /** The heads-up itself: gentle, once, before the limit is a surprise. */
 export const capNear = (status: CapStatus): string =>
-  `You’ve used ${Math.floor((status.used / status.limit) * 100)}% of this month’s limit of ${amount(status)}. Past it, Otty asks before starting anything by itself.`
+  t('You’ve used {percent}% of this month’s limit of {amount}. Past it, Otty asks before starting anything by itself.', { percent: Math.floor((status.used / status.limit) * 100), amount: shownAmount(status) })
 
 /** First of this month, local time. */
 export function monthStart(now = new Date()): Date {

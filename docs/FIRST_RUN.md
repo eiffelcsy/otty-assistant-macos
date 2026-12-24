@@ -4,9 +4,9 @@ A review of Otty as a new person meets it, on 2026-11-27 (0.6.1 plus D-85 and D-
 context switches stand between opening Otty and the first moment someone says "oh, that's cool", and how to bring that
 moment forward. Sizes are effort (S/M/L), never time.
 
-**Update, 2026-12-22:** the practice card, and asking for Screen Recording only at the first snip, are built. The path
-below is the one before that. New since the review:
-Otty roams the desktop from the first launch, and nothing in onboarding says so or offers **Stay in pool** (D-95).
+**Update, 2026-12-23:** three things below are built. Onboarding is now four steps (language, service and key, Accessibility,
+practice), Screen Recording waits for the first snip, and the last step introduces the swimming otter and lets the person
+keep it in the pool. The path and the count below are from before that. **The key is still the wall** (step 4). Sign-in waits until after 1.0 (2026-12-23), so [ROADMAP](ROADMAP.md) 6.2 makes the key step as easy as a key can be; the path below that starts with signing in is for launch.
 
 ## The moment worth reaching
 
@@ -20,7 +20,7 @@ Smaller, earlier delights exist and should be used as stepping stones, not mista
 - Explain terms: tapping an underlined word in an answer.
 - A look-into that finishes in the background and lands in Needs you (the long-run wow; days, not minutes).
 
-## Today's path, step by step
+## The path as reviewed, step by step (2026-11-27)
 
 | # | Step | Where | Notes |
 | --- | --- | --- | --- |

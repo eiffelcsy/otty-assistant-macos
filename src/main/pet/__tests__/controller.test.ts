@@ -47,6 +47,8 @@ function makeHarness() {
     onTyping: (fn) => (typingFns.add(fn), () => typingFns.delete(fn)),
     queryWindows,
     queryCaret,
+    queryMoment: async () => null,
+    onMoment: () => () => {},
     setTypingEnabled,
     usingHelper: () => true,
     stop: vi.fn()

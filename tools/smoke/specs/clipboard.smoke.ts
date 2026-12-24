@@ -29,7 +29,7 @@ test('a snipped table copied by the tool is a bordered HTML table with every cel
 
   await otty.mac({ snip: `data:image/png;base64,${readFileSync(join(__dirname, 'files', 'kelp.png')).toString('base64')}` })
   const panel = await otty.openPanel()
-  await panel.getByTitle('Snap part of my screen').click()
+  await panel.getByTitle('Snip part of my screen').click()
   await expect(panel.locator('.context-card img').first()).toBeVisible()
   await otty.ask(panel, 'copy this table to my clipboard exactly as it is')
   await expect(panel.getByText('Copied it as a table.')).toBeVisible()

@@ -27,7 +27,7 @@ vi.mock('electron', () => ({
     { isSupported: () => true }
   )
 }))
-vi.mock('../settings', () => ({
+vi.mock('../../core/settings', () => ({
   getStored: () => ({ workPaused: sent.workPaused, notifyDone: sent.notifyDone })
 }))
 vi.mock('../windows', () => ({

@@ -119,7 +119,8 @@ test('in Safari with nothing highlighted, ↵ summarizes the page with no card; 
   world.read(article, { title: 'Otter news', content: 'Otters were seen in the bay this week.' })
   world.reply(turn(article), { calls: [{ name: 'read_page', args: { url: article } }] }, { say: 'Otters were seen in the bay this week.' })
 
-  await otty.mac({ selection: null, front: { name: 'Safari', bundleId: 'com.apple.Safari', title: 'Otter news', url: article } })
+  // Without Screen Recording there's no box to draw, so the question box opens and offers the page.
+  await otty.mac({ screen: false, selection: null, front: { name: 'Safari', bundleId: 'com.apple.Safari', title: 'Otter news', url: article } })
   // A capture sent while the quick view is still loading is lost, so wait for it first.
   const quick = await otty.view('quick')
   await expect(quick.locator('textarea')).toBeAttached()
@@ -155,7 +156,8 @@ test('the panel offers Summarize this page from the otter, and removing the app 
   const bubble = await otty.view('bubble')
   await bubble.locator('.bubble').click()
   const panel = await otty.view('panel')
-  const tile = panel.getByRole('button', { name: 'Summarize this page' })
+  // Not the suggestion “Summarize this page in 3 points”.
+  const tile = panel.getByRole('button', { name: /^Summarize this page( ↵)?$/ })
   await expect(tile).toBeVisible()
   await panel.getByTitle('Don’t tell Otty about this app').click()
   await expect(tile).toHaveCount(0)
@@ -165,7 +167,7 @@ test.describe('with a model on this Mac', () => {
   test.use({ seed: { ...ONBOARDED, baseUrl: 'http://localhost:11434/v1', model: 'llama-smoke', apiKeys: {} } })
 
   test('there is no page offer', { tag: ['@step-62'] }, async ({ otty }) => {
-    await otty.mac({ selection: null, front: { name: 'Safari', bundleId: 'com.apple.Safari', title: 'Otter news', url: 'https://news.example.com/otters' } })
+    await otty.mac({ screen: false, selection: null, front: { name: 'Safari', bundleId: 'com.apple.Safari', title: 'Otter news', url: 'https://news.example.com/otters' } })
     const quick = await otty.view('quick')
     await expect(quick.locator('textarea')).toBeAttached()
     await otty.press('Alt+Space')

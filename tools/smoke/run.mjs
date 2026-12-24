@@ -67,7 +67,7 @@ try {
       cwd: root,
       stdio: 'inherit',
       // D-54: a fake Google client, so Sign in with Google runs against the world. Never a real one.
-      env: { ...process.env, MAIN_VITE_GOOGLE_CLIENT_ID: 'smoke-google-client', MAIN_VITE_GOOGLE_CLIENT_SECRET: 'smoke-google-secret' }
+      env: { ...process.env, MAIN_VITE_GOOGLE_CLIENT_ID: 'smoke-google-client', MAIN_VITE_GOOGLE_CLIENT_SECRET: 'smoke-google-secret', MAIN_VITE_MICROSOFT_CLIENT_ID: 'smoke-microsoft-client', MAIN_VITE_SLACK_CLIENT_ID: 'smoke-slack-client' }
     })
     if (build.status !== 0) throw new Error('build:smoke failed')
   }

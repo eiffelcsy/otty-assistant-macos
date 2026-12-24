@@ -4,7 +4,7 @@ import { setView, type View } from './ipc/check'
 import { join } from 'path'
 import { getViewer } from './draw'
 import { readText } from './ocr'
-import { getStored, saveBubblePosition } from './settings'
+import { getPublic, getStored, saveBubblePosition } from '../core/settings'
 import { closeRoomy, expand, floatingSize, FLOATING, remember, sendState, shrink, windowState, SPACES, prepareStandIn, LIGHTS } from './roomy'
 import { DEFAULT_PET_STATE, type PetStateSnapshot } from '../shared/ottyPet'
 import { currentOttyMood } from './mood'
@@ -45,8 +45,10 @@ export function load(win: BrowserWindow, view: View): void {
   setView(win.webContents, view)
   sizeText(win, view)
   const devUrl = process.env['ELECTRON_RENDERER_URL']
-  if (devUrl) win.loadURL(`${devUrl}?view=${view}`)
-  else win.loadFile(join(__dirname, '../renderer/index.html'), { query: { view } })
+  // The app's language comes with the address, so the first frame is already in it (ROADMAP 5.5).
+  const query = { view, ...(getPublic().uiShown === 'zh-Hant' ? { ui: 'zh' } : {}) }
+  if (devUrl) win.loadURL(`${devUrl}?${new URLSearchParams(query)}`)
+  else win.loadFile(join(__dirname, '../renderer/index.html'), { query })
 }
 
 /** How large Otty's words are. The otter and the paw keep their size, because theirs is measured on the screen. */
@@ -63,15 +65,29 @@ export function applyTextSize(): void {
   for (const win of [panel, quick, say, getViewer()]) if (win && !win.isDestroyed()) win.webContents.setZoomFactor(textSize())
 }
 
-/** Tells a window when it's hidden, so it can stop animating for nobody. */
+let screenOff = false
+const sleepers = new Set<() => void>()
+
+/** The screen locked or the Mac slept: every window stops animating, shown or not (NFR-3). */
+export function setScreenOff(off: boolean): void {
+  screenOff = off
+  for (const tell of sleepers) tell()
+}
+
+/** Tells a window when nobody can see it, so it can stop animating for nobody. */
 function sleepWhenHidden(win: BrowserWindow): void {
-  const tell = () => win.webContents.send('window:visible', win.isVisible())
+  const tell = () => win.webContents.send('window:visible', win.isVisible() && !screenOff)
+  sleepers.add(tell)
+  win.on('closed', () => sleepers.delete(tell))
   win.on('show', tell)
   win.on('hide', tell)
   win.webContents.on('did-finish-load', tell)
 }
 
 function secure(win: BrowserWindow): void {
+  // No page needs the camera, the microphone, your place or the clipboard: main does those. Electron says yes unless told not to.
+  win.webContents.session.setPermissionRequestHandler((_wc, _permission, done) => done(false))
+  win.webContents.session.setPermissionCheckHandler(() => false)
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url)
     return { action: 'deny' }
@@ -110,6 +126,7 @@ export function createBubble(sensor?: PetSensor): BrowserWindow {
   bubble.setAlwaysOnTop(true, 'floating')
   bubble.setVisibleOnAllWorkspaces(true, SPACES)
   secure(bubble)
+  sleepWhenHidden(bubble)
   load(bubble, 'bubble')
   bubble.webContents.on('did-finish-load', () => {
     bubble?.webContents.send('otty:mood', currentOttyMood())
@@ -137,7 +154,7 @@ function followPointer(win: BrowserWindow, sensor?: PetSensor): void {
   let last = ''
   const sendLook = (p: { x: number; y: number }): void => {
     const nowMood = currentOttyMood()
-    if (nowMood.paused || nowMood.asleep || win.isDestroyed()) return
+    if (screenOff || nowMood.paused || nowMood.asleep || win.isDestroyed()) return
     const b = win.getContentBounds()
     const at = { x: Math.round(p.x - b.x), y: Math.round(p.y - b.y) }
     const key = `${at.x},${at.y}`
@@ -156,12 +173,19 @@ function followPointer(win: BrowserWindow, sensor?: PetSensor): void {
     }
   }
   // 20 a second is plenty: the rig eases toward each point, so the gaze moves smoothly between them.
-  win.on('show', () => {
+  // Nobody to look at while the pool is hidden or the screen is off.
+  const follow = (): void => {
+    if (win.isDestroyed() || !win.isVisible() || screenOff) return stop()
     if (sensor) unsub ??= sensor.onPointer((ev) => sendLook(ev))
     else timer ??= setInterval(() => sendLook(screen.getCursorScreenPoint()), 50)
-  })
+  }
+  sleepers.add(follow)
+  win.on('show', follow)
   win.on('hide', stop)
-  win.on('closed', stop)
+  win.on('closed', () => {
+    sleepers.delete(follow)
+    stop()
+  })
 }
 
 export function createPanel(): BrowserWindow {
@@ -301,7 +325,7 @@ export function createQuick(): BrowserWindow {
 // D-87, Spec 14 Part 4: the pool's speech box. A small window over the pool, shown without taking the focus from the
 // app in front, so a question can wait there while the user works. Main chooses what it asks (`say.ts`, `notify.ts`).
 const SAY_W = 300
-const SAY_MAX_H = 220
+const SAY_MAX_H = 280
 /** Between the box and the pool. */
 const SAY_GAP = 6
 /** From the screen's edge. */
@@ -451,6 +475,26 @@ function stepAside(found: FoundTarget, wa: Electron.Rectangle): void {
   }
 }
 
+let pointed: { page: PointPage; display: Electron.Rectangle } | null = null
+
+/** D-113: numbers on the controls of the steps to come, beside the paw that's already there. */
+export function markPoint(marks: { n: number; on: FoundTarget }[]): void {
+  if (!pointed || !pointer || pointed.page.hint) return
+  const d = pointed.display
+  pointed.page = { ...pointed.page, from: undefined, marks: marks.map(({ n, on }) => ({ n, x: on.x - d.x, y: on.y - d.y, w: on.width, h: on.height })) }
+  pointer.webContents.send('point:show', pointed.page)
+}
+
+/** D-114: what the box being drawn does, at the foot of the screen. Gone the moment the box is. */
+export function showHint(text: string): void {
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+  openPointer(display.bounds, { x: 0, y: 0, width: 0, height: 0, words: '', hint: text })
+}
+
+export function hideHint(): void {
+  if (pointed?.page.hint) pointer?.hide()
+}
+
 export function showPoint(found: FoundTarget, words: string, risky: boolean, onEsc?: () => void): void {
   const display = screen.getDisplayMatching({ x: Math.round(found.x), y: Math.round(found.y), width: Math.round(found.width), height: Math.round(found.height) })
   stepAside(found, display.workArea)
@@ -470,6 +514,16 @@ export function showPoint(found: FoundTarget, words: string, risky: boolean, onE
     ...(risky ? { risky } : {}),
     ...fromPool
   }
+  openPointer(d, page)
+  if (pointTimer) clearTimeout(pointTimer)
+  pointEsc = onEsc ?? null
+  // Guide me keeps it until the step is done.
+  pointTimer = onEsc ? null : setTimeout(hidePoint, POINT_MS)
+  holdEsc(true)
+}
+
+function openPointer(d: Electron.Rectangle, page: PointPage): void {
+  pointed = { page, display: d }
   if (!pointer) {
     pointer = new BrowserWindow({
       ...d,
@@ -500,16 +554,12 @@ export function showPoint(found: FoundTarget, words: string, risky: boolean, onE
   const win = pointer
   win.setBounds(d)
   const send = () => {
-    win.webContents.send('point:show', page)
+    // The newest page: numbers may have come while the window was loading.
+    win.webContents.send('point:show', pointed?.page ?? page)
     if (!win.isVisible()) win.showInactive()
   }
   if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send)
   else send()
-  if (pointTimer) clearTimeout(pointTimer)
-  pointEsc = onEsc ?? null
-  // Guide me keeps it until the step is done.
-  pointTimer = onEsc ? null : setTimeout(hidePoint, POINT_MS)
-  holdEsc(true)
 }
 
 /** The paw lets go: it ebbs away in the window, which then hides (and sleeps). */

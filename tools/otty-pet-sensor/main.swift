@@ -3,7 +3,9 @@
 
 import AppKit
 import ApplicationServices
+import CoreAudio
 import CoreGraphics
+import CoreMediaIO
 import Foundation
 
 // MARK: - CLI Args
@@ -431,6 +433,111 @@ final class PointerMonitor {
 
 let pointerMonitor = PointerMonitor()
 
+// MARK: - Moment (D-105)
+// Whether the microphone or camera is running and whether something fills a display. Reading these turns neither on
+// and needs neither permission. macOS has no public signal for screen sharing, so it's always null; Focus
+// (INFocusStatusCenter) needs an entitlement Otty can't have, so it isn't read at all.
+
+func micInUse() -> Bool {
+  var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+  var device = AudioDeviceID(0)
+  var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+  guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device) == noErr, device != 0 else { return false }
+  address.mSelector = kAudioDevicePropertyDeviceIsRunningSomewhere
+  var running = UInt32(0)
+  size = UInt32(MemoryLayout<UInt32>.size)
+  return AudioObjectGetPropertyData(device, &address, 0, nil, &size, &running) == noErr && running != 0
+}
+
+func cameraDevices() -> [CMIOObjectID] {
+  var address = CMIOObjectPropertyAddress(mSelector: CMIOObjectPropertySelector(kCMIOHardwarePropertyDevices), mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal), mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
+  var size = UInt32(0)
+  guard CMIOObjectGetPropertyDataSize(CMIOObjectID(kCMIOObjectSystemObject), &address, 0, nil, &size) == noErr, size > 0 else { return [] }
+  var devices = [CMIOObjectID](repeating: 0, count: Int(size) / MemoryLayout<CMIOObjectID>.size)
+  var used = UInt32(0)
+  guard CMIOObjectGetPropertyData(CMIOObjectID(kCMIOObjectSystemObject), &address, 0, nil, size, &used, &devices) == noErr else { return [] }
+  return devices
+}
+
+let cameraRunning = CMIOObjectPropertyAddress(mSelector: CMIOObjectPropertySelector(kCMIODevicePropertyDeviceIsRunningSomewhere), mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeWildcard), mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementWildcard))
+
+func cameraInUse() -> Bool {
+  cameraDevices().contains { device in
+    var address = cameraRunning
+    var running = UInt32(0)
+    var used = UInt32(0)
+    return CMIOObjectGetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &used, &running) == noErr && running != 0
+  }
+}
+
+/** True when an app's window covers a whole display: full screen, or a presentation. */
+func fullScreen() -> Bool {
+  var count = UInt32(0)
+  var displays = [CGDirectDisplayID](repeating: 0, count: 16)
+  guard CGGetActiveDisplayList(16, &displays, &count) == .success else { return false }
+  let bounds = displays.prefix(Int(count)).map { CGDisplayBounds($0) }
+  guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return false }
+  return list.contains { info in
+    guard (info[kCGWindowLayer as String] as? Int) == 0,
+          (info[kCGWindowOwnerPID as String] as? pid_t) != excludedPid,
+          let dict = info[kCGWindowBounds as String] as? [String: Any],
+          let rect = CGRect(dictionaryRepresentation: dict as CFDictionary)
+    else { return false }
+    return bounds.contains(rect)
+  }
+}
+
+func emitMoment() {
+  // Only how long since a key was pressed, never which.
+  let typed = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
+  emit(["t": "moment", "mic": micInUse(), "camera": cameraInUse(), "full": fullScreen(), "shared": NSNull(), "typedMs": Int(typed * 1000)])
+}
+
+/** Listens for changes, so nothing is polled. */
+final class MomentMonitor {
+  private var mics: Set<AudioObjectID> = []
+  private var cameras: Set<CMIOObjectID> = []
+
+  func start() {
+    listenToMic()
+    listenToCameras()
+    var defaultInput = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultInput, .main) { [weak self] _, _ in
+      self?.listenToMic()
+      emitMoment()
+    }
+    var devices = CMIOObjectPropertyAddress(mSelector: CMIOObjectPropertySelector(kCMIOHardwarePropertyDevices), mScope: CMIOObjectPropertyScope(kCMIOObjectPropertyScopeGlobal), mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementMain))
+    CMIOObjectAddPropertyListenerBlock(CMIOObjectID(kCMIOObjectSystemObject), &devices, .main) { [weak self] _, _ in
+      self?.listenToCameras()
+      emitMoment()
+    }
+    for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+      NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { _ in emitMoment() }
+    }
+    emitMoment()
+  }
+
+  private func listenToMic() {
+    var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    var device = AudioDeviceID(0)
+    var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+    guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device) == noErr, device != 0, !mics.contains(device) else { return }
+    mics.insert(device)
+    address.mSelector = kAudioDevicePropertyDeviceIsRunningSomewhere
+    AudioObjectAddPropertyListenerBlock(device, &address, .main) { _, _ in emitMoment() }
+  }
+
+  private func listenToCameras() {
+    for device in cameraDevices() where !cameras.contains(device) {
+      cameras.insert(device)
+      var address = cameraRunning
+      CMIOObjectAddPropertyListenerBlock(device, &address, .main) { _, _ in emitMoment() }
+    }
+  }
+}
+
+let momentMonitor = MomentMonitor()
+
 // MARK: - Shutdown & Stdin Command Loop
 
 func quitCleanly() {
@@ -458,6 +565,8 @@ func startStdinLoop() {
         handleWindows()
       case "caret":
         handleCaret()
+      case "moment":
+        emitMoment()
       case "typing":
         let enabled = (obj["enabled"] as? Bool) ?? false
         DispatchQueue.main.async {
@@ -480,5 +589,6 @@ func startStdinLoop() {
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 pointerMonitor.start()
+momentMonitor.start()
 startStdinLoop()
 app.run()

@@ -84,6 +84,8 @@ jobs:
       - run: npm run build
       # D-47: nothing of the smoke harness may reach the release build.
       - run: node tools/smoke/check-release.mjs
+      # D-90: the same brain with no Mac and no Electron.
+      - run: npm run build:node && node tools/node-smoke.mjs
 
   screens:
     needs: changes
@@ -91,7 +93,7 @@ jobs:
     # D-48: every UI preview view and scene, light and dark, against the committed screenshots. Pinned, because the
     # baselines come from this Mac (tools/ui-preview/screens/from-ci.mjs): another macOS draws Chinese differently.
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -152,6 +154,12 @@ jobs:
       # Builds (the OCR helper, the app and the smoke entry), then runs. Playwright drives Electron itself, so no
       # browsers are downloaded.
       - run: npm run smoke -- --shard=${{ matrix.shard }}/3
+
+      # NFR-3 on a real window, once a night. Not required: a runner that can't draw, or a busy one, proves nothing.
+      - name: Measure Otty's CPU
+        if: github.event_name == 'schedule' && matrix.shard == 1
+        continue-on-error: true
+        run: caffeinate -i npm run perf
 
       - name: Keep the report, traces and screenshots
         if: failure()

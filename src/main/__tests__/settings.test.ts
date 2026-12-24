@@ -34,7 +34,7 @@ const file = () => join(dir, 'settings.json')
 async function launch(saved?: object) {
   if (saved) writeFileSync(file(), JSON.stringify(saved))
   vi.resetModules()
-  const settings = await import('../settings')
+  const settings = await import('../../core/settings')
   settings.setSettingsBackend((await import('../settingsOnMac')).macSettings)
   return settings
 }
@@ -207,6 +207,13 @@ describe('a settings file that goes wrong', () => {
     s.update({ thinking: true })
     expect(readFileSync(join(dir, 'settings.damaged.json'), 'utf8')).toBe('{"apiKeys": {"deepseek"')
     expect(JSON.parse(readFileSync(file(), 'utf8'))).toMatchObject({ thinking: true })
+  })
+
+  it('keeps the key to the saved chats when the rest is damaged (D-101)', async () => {
+    writeFileSync(file(), '{"dbKey": "QUJD", "apiKeys": {"deepseek"')
+    const s = await launch()
+    s.getPublic()
+    expect(JSON.parse(readFileSync(file(), 'utf8'))).toMatchObject({ dbKey: 'QUJD' })
   })
 
   it('is left whole when a save fails part way', async () => {

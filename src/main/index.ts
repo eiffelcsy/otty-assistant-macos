@@ -1,12 +1,15 @@
 import { app, BrowserWindow, globalShortcut, powerMonitor, screen, systemPreferences } from 'electron'
-import { getPublic, getStored } from './settings'
-import { startLog } from './log'
+import { getPublic, getStored } from '../core/settings'
+import { startLog } from '../core/log'
 import { offerMove } from './install'
-import { closeStore } from './store'
 import { startMetrics } from './metrics'
+import { watchScreen } from './screenOff'
 import { openChat } from './captureRoute'
-import { beside, checkPause, createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
-import { jobs, morning, nudge, startServices } from './core'
+import { createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
+import { brain, startBrain, stopBrain } from './brain'
+import { scheduler } from './scheduler'
+import { watchPower } from './awake'
+import { setMomentSensor } from './moment'
 import { registerIpc } from './ipc'
 import type { PublicSettings } from '../shared/types'
 import { currentOttyMood, onOttyMoodChange, signalOtty } from './mood'
@@ -14,7 +17,7 @@ import { setBadge } from './notify'
 import { createAfkTracker, type AfkTracker } from './pet/afk'
 import { createPetController, type PetController } from './pet/controller'
 import { createPetSensor, type PetSensor } from './pet/sensor'
-import { createBubble, createPanel, createQuick, defaultPoolPosition, getBubble, getPanel, setBubblePetHooks } from './windows'
+import { createBubble, createPanel, createQuick, defaultPoolPosition, getBubble, getPanel, setBubblePetHooks, setScreenOff } from './windows'
 
 let petSensor: PetSensor | null = null
 let afkTracker: AfkTracker | null = null
@@ -24,14 +27,13 @@ let petController: PetController | null = null
 // in `ipc/`, where captures go in `captureRoute.ts`, the menu bar and hotkeys in `controls.ts`, and what the user is
 // told in `notify.ts`.
 
-/** The network needs a moment after waking. */
-const WAKE_DELAY = 5_000
-
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.whenReady().then(() => {
     startLog(app.getPath('logs'), app.getVersion())
+    // The brain first (D-90): it opens the database while the windows are made, and nothing here waits for it.
+    startBrain()
     // Otty lives in the bubble and the menu bar, never the Dock, in both window states (2026-11-21): only a
     // background-only app can float over full-screen apps, and switching in and out of it moved the focus.
     app.dock?.hide()
@@ -41,6 +43,11 @@ if (!app.requestSingleInstanceLock()) {
     createQuick().on('show', () => setBadge(false))
     petSensor = createPetSensor()
     afkTracker = createAfkTracker()
+    // D-105: something waiting for a good moment looks again when one of these changes.
+    setMomentSensor(petSensor)
+    petSensor.onMoment(() => brain.recheck())
+    afkTracker.onChange(() => brain.recheck())
+    watchPower()
     // Otty keeps to the pool until onboarding has introduced the swimming (D-95), and under Reduce motion.
     const still = () => process.platform === 'darwin' && systemPreferences.getAnimationSettings().prefersReducedMotion
     const petSettings = (s: PublicSettings): PublicSettings => ((s.onboarded && !still()) || s.petMode === 'quiet' ? s : { ...s, petMode: 'pool' })
@@ -109,15 +116,13 @@ if (!app.requestSingleInstanceLock()) {
       lastAsleep = snap.asleep
       signalOtty({ kind: 'afk', asleep: snap.asleep, morning: snap.morning })
     })
+    watchScreen(powerMonitor, setScreenOff)
     registerHotkeys()
-    setImmediate(startServices)
-    powerMonitor.on('suspend', () => jobs.suspend())
+    setImmediate(brain.start)
+    powerMonitor.on('suspend', () => brain.suspend())
     powerMonitor.on('resume', () => {
-      checkPause()
-      beside.check()
-      morning.check()
-      nudge.check()
-      setTimeout(() => void jobs.wake(), WAKE_DELAY)
+      scheduler.check()
+      brain.woke()
     })
 
     createTray()
@@ -130,7 +135,12 @@ if (!app.requestSingleInstanceLock()) {
   // (D-65, Spec 06). The bubble and Open chat keep the floating one.
   app.on('second-instance', openRoomy)
   app.on('activate', openRoomy)
-  app.on('will-quit', () => {
+  app.on('will-quit', (event) => {
+    // The database is closed before Otty goes, without holding a quit for long. Then it exits: another quit would ask
+    // every window first, and one the brain opened meanwhile could refuse it.
+    event.preventDefault()
+    void Promise.race([stopBrain(), new Promise((r) => setTimeout(r, 2_000))]).finally(() => setImmediate(() => app.exit(0)))
+    scheduler.stop()
     setBubblePetHooks(null)
     setPetActions(null)
     petController?.stop()
@@ -140,7 +150,6 @@ if (!app.requestSingleInstanceLock()) {
     afkTracker?.stop()
     afkTracker = null
     globalShortcut.unregisterAll()
-    closeStore()
   })
   // Keep running with no windows focused; Otty quits only from its menu.
   app.on('window-all-closed', () => {

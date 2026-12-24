@@ -1,0 +1,1 @@
+Screen: a spreadsheet app (made up, Gridwell). The user sorted only column B of a three-column table (Name, Score, Comment), so names no longer match scores, then typed one new comment in C4. The file has not been saved. Edit menu: Undo Typing (⌘Z), Redo.

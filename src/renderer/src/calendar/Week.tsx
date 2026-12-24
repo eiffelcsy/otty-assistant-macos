@@ -1,7 +1,8 @@
+import { t } from '../../../shared/i18n'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as PointerEv } from 'react'
 import type { CalendarItem } from '../../../shared/types'
 import { Icon } from '../components/Icon'
-import { addDays, atMinute, clock, eventLabel, minutesOf } from './time'
+import { addDays, atMinute, clock, eventLabel, minutesOf, weekday } from './time'
 
 // The week grid (Spec 11, Part 3). Hours are placed by their px height, so HOUR is the --s-12 token in styles.css.
 export const HOUR = 48
@@ -264,7 +265,7 @@ export function Week({ start, items, pending, today, loaded, waiting, onOpen, on
             const date = new Date(d)
             return (
               <div key={d} className="cal-day-head">
-                <span className="cal-day-head__wd">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()]}</span>
+                <span className="cal-day-head__wd">{weekday(d)}</span>
                 <span className={`cal-day-head__num${j === todayIdx ? ' cal-day-head__num--today' : ''}`}>{date.getDate()}</span>
               </div>
             )
@@ -282,7 +283,7 @@ export function Week({ start, items, pending, today, loaded, waiting, onOpen, on
                       {i.title}
                     </button>
                   ))}
-                  {here.length > ALL_DAY_MAX && <span className="cal-allday__more">+{here.length - ALL_DAY_MAX} more</span>}
+                  {here.length > ALL_DAY_MAX && <span className="cal-allday__more">{t('+{n} more', { n: here.length - ALL_DAY_MAX })}</span>}
                 </div>
               )
             })}
@@ -318,7 +319,7 @@ export function Week({ start, items, pending, today, loaded, waiting, onOpen, on
                       className={`cal-block${ext ? ' cal-block--ext' : ''}${p.item.madeBy === 'otty' ? ' cal-block--made' : ''}${moving ? ' cal-block--moving' : ''}`}
                       style={blockStyle(p.s, p.e - p.s, p.lane, p.lanes)}
                       aria-label={label}
-                      title={p.item.madeBy === 'otty' ? 'Otty added this' : ext ? `${p.item.title} · ${p.item.calendar ?? p.item.source}` : p.item.title}
+                      title={p.item.madeBy === 'otty' ? t('Otty added this') : ext ? `${p.item.title} · ${p.item.calendar ?? p.item.source}` : p.item.title}
                       onPointerDown={(e) => onDown(p.item, e)}
                       onClick={(e) => {
                         e.stopPropagation()

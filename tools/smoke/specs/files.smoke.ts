@@ -86,9 +86,11 @@ test('a PDF, a Word document and a photo become chips, and ↵ summarizes them w
   expect(await otter.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
 })
 
-test('a 300-page PDF is read in part and says so; scans, odd kinds, huge files and a sixth file are turned away kindly', { tag: ['@step-31', '@step-33'] }, async ({ otty, world }) => {
+test('a 300-page PDF is read in part and says so; wordless PDFs, odd kinds, huge files and a sixth file are turned away kindly', { tag: ['@step-31', '@step-33'] }, async ({ otty, world }) => {
   const long = join(otty.home, 'long-study.pdf')
   makePdf(long, 300)
+  const odd = join(otty.home, 'song.mp3')
+  writeFileSync(odd, 'la')
   const huge = join(otty.home, 'huge.pdf')
   writeFileSync(huge, '')
   truncateSync(huge, 30 * 1024 * 1024)
@@ -103,9 +105,9 @@ test('a 300-page PDF is read in part and says so; scans, odd kinds, huge files a
   for (const name of ['otters.pdf', 'enclosure.docx', 'kelp.png', 'train.py', 'weights.ipynb']) await expect(trayChip(panel, name)).not.toContainText('Reading')
   while ((await panel.locator('.file-tray .file-chip__x').count()) > 0) await panel.locator('.file-tray .file-chip__x').first().click()
 
-  await attach(otty, panel, [fixture('scan.pdf'), fixture('budget.numbers'), huge])
-  await expect(trayChip(panel, 'scan.pdf')).toContainText('looks like a scan')
-  await expect(trayChip(panel, 'budget.numbers')).toContainText('can’t read this kind of file yet')
+  await attach(otty, panel, [fixture('scan.pdf'), odd, huge])
+  await expect(trayChip(panel, 'scan.pdf')).toContainText('couldn’t find words')
+  await expect(trayChip(panel, 'song.mp3')).toContainText('can’t read this kind of file yet')
   await expect(trayChip(panel, 'huge.pdf')).toContainText('too big for Otty')
   while ((await panel.locator('.file-tray .file-chip__x').count()) > 0) await panel.locator('.file-tray .file-chip__x').first().click()
 
@@ -117,8 +119,8 @@ test('a 300-page PDF is read in part and says so; scans, odd kinds, huge files a
   await expect(trayChip(panel, 'long-study.pdf')).toContainText('300 pages')
   await box.press('Enter')
   await expect(panel.getByText('The study follows otters for a year.')).toBeVisible()
-  await expect(sentChip(panel, 'long-study.pdf')).toContainText(/Otty read the first \d+ of 300 pages\./)
-  expect(lastUserContent(world)).toContain('of 300 fit')
+  await expect(sentChip(panel, 'long-study.pdf')).toContainText(/Otty read the first \d+ of 300 pages, and can look up the rest\./)
+  expect(lastUserContent(world)).toContain('of its 300 pages are here')
 })
 
 test('a reopened chat keeps its file chips, answers follow-ups about the file, and is found by the file’s name', { tag: ['@step-32'] }, async ({ otty, world }) => {

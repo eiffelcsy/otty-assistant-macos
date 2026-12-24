@@ -5,11 +5,15 @@
     "tools/smoke/specs/*.smoke.ts",
     "tools/smoke/*.mjs",
     "tools/verify/**/*.mjs",
+    "tools/head-to-head/*.mjs",
+    "tools/head-to-head/vitest.config.ts",
+    "tools/head-to-head/run.run.ts",
     "tools/ui-preview/screens/*.screens.ts",
-    "src/main/env.ts"
+    "src/main/env.ts",
+    "tools/eval/pointing/{draw.mjs,pointing.run.ts,vitest.config.ts}"
   ],
   "project": ["src/**/*.{ts,tsx}", "tools/**/*.{ts,mts,mjs}", "*.{ts,mts,mjs}"],
-  "ignoreBinaries": ["swiftc", "lipo", "pbcopy", "pbpaste"],
+  "ignoreBinaries": ["swiftc", "lipo", "pbcopy", "pbpaste", "ioreg", "top"],
   "ignoreDependencies": ["oxlint", "oxlint-tsgolint"],
   "ignoreExportsUsedInFile": true
 }
