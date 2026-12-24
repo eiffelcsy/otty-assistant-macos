@@ -156,7 +156,8 @@ test('the panel offers Summarize this page from the otter, and removing the app 
   const bubble = await otty.view('bubble')
   await bubble.locator('.bubble').click()
   const panel = await otty.view('panel')
-  const tile = panel.getByRole('button', { name: 'Summarize this page' })
+  // Not the suggestion “Summarize this page in 3 points”.
+  const tile = panel.getByRole('button', { name: /^Summarize this page( ↵)?$/ })
   await expect(tile).toBeVisible()
   await panel.getByTitle('Don’t tell Otty about this app').click()
   await expect(tile).toHaveCount(0)
