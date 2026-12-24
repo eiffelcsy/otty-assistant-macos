@@ -1983,13 +1983,17 @@ const api: OttyApi = {
 // Load the real renderer only once the mock is in place.
 void import('../../src/renderer/src/main.tsx')
 
-// D-127: a copied key is looked for on the way back to the window.
+// D-127: a copied key is looked for on the way back to the window: again until the step is listening, which takes longer
+// on a busy Mac. `onboarding-key-error` then presses its button, with a key that fails.
 if (/^onboarding-key-(found|error)/.test(scene)) {
-  // Again until the step is listening, which takes longer on a busy Mac.
-  const back = setInterval(() => (document.querySelector('.onboarding__page') ? (dispatchEvent(new Event('focus')), clearInterval(back)) : undefined), 300)
+  const back = setInterval(() => {
+    const paste = document.querySelector<HTMLElement>('.onboarding__page .btn--primary:not(:disabled)')
+    if (!paste) return void dispatchEvent(new Event('focus'))
+    clearInterval(back)
+    if (scene === 'onboarding-key-error') paste.click()
+  }, 200)
 }
-// D-127: the two onboarding scenes that need a press: the key that fails, and the practice as a person does it.
-if (scene.startsWith('onboarding-key-error')) setTimeout(() => clickWhenThere('.onboarding__page .btn--primary:not(:disabled)'), 400)
+// D-127: the practice as a person does it.
 if (scene.startsWith('onboarding-done'))
   setTimeout(() => {
     getSelection()?.selectAllChildren(document.querySelector('.practice')!)
