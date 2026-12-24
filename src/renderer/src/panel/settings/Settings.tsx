@@ -293,6 +293,8 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
   const row = (id: string) => ({ found: found === id, failed: failed === id })
   // A shortcut that needs a change, or one that was searched for, is never folded away.
   const moreKeys = allKeys || (['snapHotkey', 'screenHotkey'] as const).some((k) => found === k || clash === k || settings.takenHotkeys.includes(settings[k]))
+  // Once unfolded they stay, so a shortcut that was just put right doesn't vanish.
+  if (moreKeys && !allKeys) setAllKeys(true)
   const title = t(SECTIONS.find((s) => s.id === section)!.title)
   return (
     <div className="settings">
