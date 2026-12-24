@@ -135,7 +135,7 @@ describe('what Otty knows', () => {
 
 describe('why, and taking it back (D-116)', () => {
   it('lists the steps oldest first with a way to the chat', async () => {
-    why = [{ line: 'Otty noted it', when: 'Today' }, { line: 'You told Otty', when: '', open: { chatId: 'c1' } }]
+    why = [{ at: 2, line: 'Otty noted it', when: 'Today' }, { at: 1, line: 'You told Otty', when: '', open: { chatId: 'c1', messageId: 'm1' } }]
     await show()
     await first('Why Otty knows this')
     expect(within(screen.getByRole('list', { name: 'Why' })).getAllByRole('listitem')[0].textContent).toContain('You told Otty')
@@ -198,7 +198,7 @@ describe('why, and taking it back (D-116)', () => {
 
 describe('the phrasebook', () => {
   beforeEach(() => {
-    phrases = [phrase('a'), phrase('b', { lang: 'zh-Hant', dueAt: Number.MAX_SAFE_INTEGER, example: '' })]
+    phrases = [phrase('a'), phrase('b', { lang: 'zh-HK', dueAt: Number.MAX_SAFE_INTEGER, example: '' })]
   })
   const open = async () => {
     await show()

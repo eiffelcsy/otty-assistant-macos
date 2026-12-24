@@ -6,13 +6,14 @@ import { FindBar } from '../FindBar'
 
 const onClose = vi.fn()
 let chat: HTMLDivElement
+let scrollBy: () => void
 let top: number
 beforeEach(() => {
   vi.useFakeTimers()
   top = 100
   chat = document.body.appendChild(document.createElement('div'))
   chat.innerHTML = '<div data-msg-id="a">otter and otter</div><div data-msg-id="b"><span class="context-text__body--fold">one more OTTER</span></div>'
-  chat.scrollBy = vi.fn()
+  chat.scrollBy = scrollBy = vi.fn<() => void>()
   chat.getBoundingClientRect = () => ({ top: 0, bottom: 500, height: 500 }) as DOMRect
   // jsdom has no layout: every match sits at `top`.
   Range.prototype.getBoundingClientRect = () => ({ top, bottom: top + 20 }) as DOMRect
@@ -62,13 +63,13 @@ describe('find in this chat', () => {
     top = 900
     show()
     await search('otter')
-    expect(chat.scrollBy).toHaveBeenCalledTimes(1)
+    expect(scrollBy).toHaveBeenCalledTimes(1)
     top = 100
     await act(async () => void fireEvent.keyDown(box(), { key: 'Enter' }))
-    expect(chat.scrollBy).toHaveBeenCalledTimes(1)
+    expect(scrollBy).toHaveBeenCalledTimes(1)
     top = 900
     chat.dispatchEvent(new Event('scrollend'))
-    expect(chat.scrollBy).toHaveBeenCalledTimes(2)
+    expect(scrollBy).toHaveBeenCalledTimes(2)
     await act(() => vi.advanceTimersByTimeAsync(1100))
   })
 })

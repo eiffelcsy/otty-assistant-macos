@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // D-124: Otty's den: play with Otty, keepsakes, little promises and the story, all from main's page.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import type * as Motion from 'motion/react'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DenPage } from '../../../../shared/den'
@@ -9,7 +10,7 @@ import { Den } from '../Den'
 // jsdom has no layout or animation: the hooks are faked so a throw's two legs can be stepped through.
 const motion = vi.hoisted(() => ({ reduced: true, legs: [] as (() => void)[], land: null as null | (() => void) }))
 vi.mock('motion/react', async (original) => {
-  const real = await original<typeof import('motion/react')>()
+  const real = await original<typeof Motion>()
   return {
     ...real,
     useReducedMotion: () => motion.reduced,

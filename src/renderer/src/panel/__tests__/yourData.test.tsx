@@ -112,7 +112,7 @@ describe('restoring', () => {
   ])('counts %i chats and %i notes properly', async (chats, notes, words) => {
     otty.lookAtBackup.mockResolvedValueOnce({ made: new Date(2026, 0, 5).getTime(), chats, notes })
     await open()
-    expect(screen.getByText(/^Made /).textContent!.replace('Jan 5', '5 Jan')).toBe(words)
+    expect(screen.getByText(/^Made /).textContent.replace('Jan 5', '5 Jan')).toBe(words)
   })
 
   it('a wrong passphrase says so, and typing again clears it', async () => {
