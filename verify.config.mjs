@@ -32,7 +32,9 @@ export default {
   // Coverage floors (tools/verify/coverage.mjs), lines and branches, that only go up. Groups are folder prefixes; files
   // are the safety modules, held on their own so a drop there can't hide in a folder's average.
   coverage: {
-    groups: ['src/core/', 'src/main/', 'src/shared/', 'src/renderer/'],
+    // `src/core/brain/` is the wiring that used to sit in `src/main/` (D-90). Smoke is what drives it, so its low number
+    // is its own and can't drag down, or hide in, the rest of core.
+    groups: ['src/core/', 'src/core/brain/', 'src/main/', 'src/shared/', 'src/renderer/'],
     files: [
       'src/core/toolSafety.ts',
       'src/core/knownUrls.ts',

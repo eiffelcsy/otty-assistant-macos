@@ -35,7 +35,9 @@ const measure = (picked) => {
 }
 
 const now = {}
-for (const g of groups) now[g] = measure(rows.filter(([f]) => f.startsWith(g)))
+// The longest prefix wins, so a folder inside a group can be held on its own.
+const groupOf = (f) => groups.filter((g) => f.startsWith(g)).sort((x, y) => y.length - x.length)[0]
+for (const g of groups) now[g] = measure(rows.filter(([f]) => groupOf(f) === g))
 for (const f of files) {
   const row = rows.find(([r]) => r === f)
   if (!row) {
