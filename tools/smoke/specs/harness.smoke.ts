@@ -3,12 +3,9 @@ import { expect, test } from '../fixtures'
 
 test('every way out of the machine is refused', { tag: ['@harness'] }, async ({ otty }) => {
   const refused = await otty.control((c) => c.probeEscapes())
-  expect(refused).toEqual([
-    'connect 1.1.1.1:443',
-    'connect 1.1.1.1:443',
-    'spawn /usr/bin/curl',
-    'run /bin/sh -c echo hi'
-  ])
+  const each = ['connect 1.1.1.1:443', 'connect 1.1.1.1:443', 'spawn /usr/bin/curl', 'run /bin/sh -c echo hi']
+  // The brain is a process of its own (D-90), with its own guards.
+  expect(refused).toEqual([...each, ...each.map((what) => `brain: ${what}`)])
 })
 
 test('the world refuses what nobody scripted', { tag: ['@harness'] }, async ({ otty, world }) => {

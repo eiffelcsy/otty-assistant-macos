@@ -4,7 +4,7 @@ import { resolve } from 'path'
 const here = import.meta.dirname
 import { defineConfig } from 'vite'
 
-// D-47: builds only the smoke entry, into out-smoke/smoke.js. The app itself is the release build in out/, untouched,
+// D-47: builds only the smoke entries, into out-smoke/ (smoke.js, and brain.js for the brain's process). The app itself is the release build in out/, untouched,
 // and electron-builder never sees out-smoke/.
 export default defineConfig({
   build: {
@@ -14,9 +14,9 @@ export default defineConfig({
     minify: false,
     ssr: true,
     rollupOptions: {
-      input: resolve(here, 'app/main.ts'),
+      input: { smoke: resolve(here, 'app/main.ts'), brain: resolve(here, 'app/brain.ts') },
       external: ['electron', ...builtinModules, ...builtinModules.map((m) => `node:${m}`)],
-      output: { format: 'cjs', entryFileNames: 'smoke.js' }
+      output: { format: 'cjs', entryFileNames: '[name].js' }
     }
   }
 })

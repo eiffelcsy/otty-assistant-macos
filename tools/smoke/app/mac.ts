@@ -265,7 +265,7 @@ function overlayClass<C extends new (...args: never[]) => object>(Real: C, fakes
  * Electron's own module can't be changed (its getters aren't configurable, and native methods are reset at ready),
  * so the swap happens where Otty asks for it. The smoke entry itself keeps the real module.
  */
-export function installMac(appRoot: string): void {
+export function installMac(appRoot: string, fork: (real: typeof ElectronModule.utilityProcess.fork) => typeof ElectronModule.utilityProcess.fork): void {
   const electron = require('electron') as typeof ElectronModule
   let blocker = 0
   const fakes: Partial<Record<keyof typeof electron, unknown>> = {
@@ -276,6 +276,7 @@ export function installMac(appRoot: string): void {
         return menu
       }
     }),
+    utilityProcess: overlay(electron.utilityProcess, { fork: fork((...a) => electron.utilityProcess.fork(...a)) }),
     powerSaveBlocker: {
       start: (type: string) => (record('awake', ['start', type]), ++blocker),
       stop: () => record('awake', ['stop']),
