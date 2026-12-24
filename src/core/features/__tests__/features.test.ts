@@ -211,3 +211,85 @@ describe('the builder', () => {
     expect(store.list()).toMatchObject([{ name: 'Pomodoro', state: 'draft' }])
   })
 })
+
+describe('the host when things are damaged, full or paused', () => {
+  const counter = `exports.start = () => 0; exports.view = (s) => ({ type: 'text', role: 'body', text: String(s) }); exports.on = (s) => s + 1`
+
+  it('takes a damaged row as broken, and an unknown one as gone', async () => {
+    const t = setup()
+    expect(await t.host.view('nope')).toEqual({ broken: 'gone' })
+    expect(await t.host.preview('nope', 1)).toEqual({ broken: 'gone' })
+    expect(t.host.use('nope', 1)).toBe(false)
+    t.host.dismiss('nope', 1)
+    t.host.setOn('nope', true)
+    t.store.create({ id: 'd', name: 'D', icon: 'leaf', version: 1, state: 'on', createdAt: 0 })
+    t.store.addVersion('d', { manifest: 'junk', code: '', asked: '', at: 0 })
+    expect(t.host.manifestOf('d', 1)).toBeNull()
+  })
+
+  it('previews without touching anything real, and says when the code is broken', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const t = setup()
+    t.add('b', feature(`exports.start = async () => ({ a: await host.ask({ question: 'q' }), c: await host.calendarToday() }); exports.view = (s) => ({ type: 'text', role: 'body', text: s.a }); exports.on = (s) => { otty.notify('hi'); otty.timer.start('t', 5); otty.timer.stop('t'); otty.cheer(); return s }`, ['ask', 'calendar', 'timer', 'notify'] as Manifest['uses']))
+    // calendar and ask together are refused, so this row reads as damaged.
+    expect(await t.host.preview('b', 1)).toEqual({ broken: 'gone' })
+    for (let i = 0; i < 6; i++) t.add(`p${i}`, feature(`exports.start = async () => (await otty.ask('q')) ; exports.view = (s) => ({ type: 'text', role: 'body', text: s }); exports.on = (s) => { otty.notify('hi'); otty.timer.start('t', 5); otty.timer.stop('t'); otty.cheer(); return s }`, ['ask', 'timer', 'notify']))
+    for (let i = 0; i < 6; i++) expect(await tree(t.host.preview(`p${i}`, 1))).toContain('only a preview')
+    expect(await tree(t.host.preview('p5', 1, { event: 'go', value: null }))).toContain('only a preview')
+    expect(t.told).toEqual([])
+    expect(t.asked).toEqual([])
+    t.add('x', feature(`exports.view = () => { throw new Error('no') }`))
+    expect(await t.host.preview('x', 1)).toEqual({ broken: 'broken' })
+    t.host.close()
+    error.mockRestore()
+  })
+
+  it('refuses silly timers and over-full notes', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const t = setup()
+    t.add('b', feature(`exports.start = () => []; exports.view = (s) => ({ type: 'text', role: 'body', text: s.join('|') })
+      exports.on = async () => {
+        const said = []
+        const attempt = async (f) => { try { await f(); said.push('ok') } catch (e) { said.push('no') } }
+        await attempt(() => otty.timer.start('a b', 5))
+        await attempt(() => otty.timer.start('a', 0))
+        for (let i = 0; i < 11; i++) await attempt(() => otty.timer.start('t' + i, 60))
+        await attempt(() => otty.store.set('big', 'x'.repeat(300000)))
+        for (let i = 0; i < 101; i++) await attempt(() => otty.store.set('k' + i, 1))
+        await attempt(() => otty.store.set('k0', undefined))
+        await attempt(() => otty.notify('   '))
+        await attempt(() => otty.ask(' '))
+        return [said.slice(0, 2).join(), said.slice(12, 14).join()]
+      }`, ['timer', 'storage', 'notify', 'ask']))
+    expect(await tree(t.host.event('b', 'go', null))).toContain('no,no|no,no')
+    expect(t.store.data('b', 'k:big')).toBeUndefined()
+    expect(t.store.dataKeys('b').filter((k) => k.startsWith('k:')).length).toBeLessThanOrEqual(100)
+    expect(t.told).toEqual([])
+    error.mockRestore()
+  })
+
+  it('keeps its state off and on, offers can be put aside, and removing forgets it', async () => {
+    const t = setup()
+    t.add('b', feature(counter))
+    await t.host.event('b', 'go', null)
+    t.host.setOn('b', false)
+    expect(await t.host.view('b')).toEqual({ broken: 'off' })
+    expect(t.host.use('b', 1)).toBe(true)
+    expect(t.store.get('b')!.state).toBe('off')
+    t.host.setOn('b', true)
+    expect(await tree(t.host.view('b'))).toContain('"1"')
+    t.store.addVersion('b', { manifest: JSON.stringify({ name: 'Bad', icon: 'leaf', uses: [] }), code: counter, asked: '', at: 0 })
+    t.host.dismiss('b', 2)
+    expect(t.store.versions('b').map((v) => v.n)).toEqual([1])
+    t.host.remove('b')
+    expect(t.store.get('b')).toBeUndefined()
+    t.store.create({ id: 'd', name: 'D', icon: 'leaf', version: 1, state: 'draft', createdAt: 0 })
+    t.host.setOn('d', true)
+    t.host.dismiss('d', 1)
+    expect(t.store.get('d')).toBeUndefined()
+    expect(t.host.counts('b').today).toEqual({ notified: 0, asked: 0 })
+    await t.host.start()
+    await t.host.recheck()
+    await t.host.runDue()
+  })
+})
