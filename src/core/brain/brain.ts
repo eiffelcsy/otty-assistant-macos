@@ -1,4 +1,5 @@
-import { record as recordClicks } from '../hands'
+import type { Click } from '../routines/steps'
+import { setExec } from '../exec'
 import { PRIVATE_APPS } from '../act/risk'
 import { createTeach, namePrompt, readNames, type Redo } from '../routines/teach'
 import { routineStore } from '../routines/store'
@@ -356,7 +357,6 @@ export async function logbookSources(): Promise<LogSources> {
 /** Home's widgets changed by Otty itself (the first saved word turns the phrasebook's on). */
 export function setHomeWidgets(homeWidgets: HomeWidget[]): void {
   settings.update({ homeWidgets })
-  shell().tellSettings()
 }
 
 /** Something Otty is doing changed. `news` means there's something for the user to see. */
@@ -389,7 +389,6 @@ export const door = createDoor({
   quieted: () => settings.getStored().quieted,
   setQuieted: (quieted) => {
     settings.update({ quieted })
-    shell().tellSettings()
   }
 })
 
@@ -401,7 +400,6 @@ function speakWhenGood(chatId: string, line: string): void {
 /** "Always for this site", said on a card or taken back in Settings. */
 export function setGrant(tool: Grant['tool'], host: string, on: boolean): void {
   settings.saveGrant(tool, host, on)
-  shell().tellSettings()
 }
 
 export const chat = new ChatSession((e) => shell().chatEvent(e, chat.threadId), {
@@ -421,12 +419,11 @@ export const chat = new ChatSession((e) => shell().chatEvent(e, chat.threadId), 
   withdrawJob: (id) => jobs.withdraw(id),
   onHomeUsed: () => {
     settings.update({ homeUsed: true })
-    shell().tellSettings()
   },
   onSpoken: (chatId, line) => shell().speak(chatId, line),
   onTeach: () => beginTeaching(),
   onUndone: (ref) => door.undone(ref)
-}, { ...liveDeps, saving: (works) => { if (settings.setSaving(works)) shell().tellSettings() }, grants: { has: settings.hasGrant, since: (tool, host) => settings.getStored().grants.find((g) => g.tool === tool && g.host === host)?.at, add: (tool, host) => setGrant(tool, host, true) } })
+}, { ...liveDeps, saving: settings.setSaving, grants: { has: settings.hasGrant, since: (tool, host) => settings.getStored().grants.find((g) => g.tool === tool && g.host === host)?.at, add: (tool, host) => setGrant(tool, host, true) } })
 export const jobs = createRunner((news) => void activityChanged(news), overCap, async (job, report) => {
   const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
   if (delivered) speakWhenGood(job.sourceThread!, reportLine(job.title))
@@ -575,6 +572,25 @@ function offerRecipe(typed: string, action?: string): void {
   }
 }
 
+/** The clicks the shell is hearing for Teach, by id. */
+const recording = new Map<number, { click: (click: Click) => void; end: (why: string) => void }>()
+let lastRecording = 0
+export const clicked = (id: number, click: Click): void => recording.get(id)?.click(click)
+export function clicksEnded(id: number, why: string): void {
+  recording.get(id)?.end(why)
+  recording.delete(id)
+}
+
+function recordClicks(onClick: (click: Click) => void, onEnd: (why: string) => void): () => void {
+  const id = ++lastRecording
+  recording.set(id, { click: onClick, end: onEnd })
+  shell().clicks.start(id, PRIVATE_APPS.source)
+  return () => {
+    recording.delete(id)
+    shell().clicks.stop(id)
+  }
+}
+
 // D-123: teaching Otty a routine. What the user sees while it watches is here; the menu bar's part is in `controls.ts`.
 function showWatching(count: number | null): void {
   shell().watching(count)
@@ -588,7 +604,7 @@ function showWatching(count: number | null): void {
 
 export const teach = createTeach({
   store: routineStore,
-  record: (onClick, onEnd) => recordClicks(shell().info.pid, PRIVATE_APPS.source, onClick, onEnd),
+  record: recordClicks,
   name: async (app, list) => {
     if (webOff()) return null
     const provider = activeProvider({ kind: 'question', what: t('Naming a routine you showed Otty') })
@@ -731,7 +747,6 @@ export const care = createCare({
   setting: () => settings.getStored().lookAfterMe,
   turnOn: (lookAfterMe) => {
     settings.update({ lookAfterMe })
-    shell().tellSettings()
     care.check()
     nudge.check()
   },
@@ -829,7 +844,6 @@ export function careLess(id: number): Lately[] {
     offers().settle(id, 'less', Date.now())
     const quieted = settings.getStored().quieted
     settings.update({ quieted: { ...quieted, [offer.kind]: (quieted[offer.kind] ?? 0) + 1 } })
-    shell().tellSettings()
   }
   return careLately()
 }
@@ -907,6 +921,14 @@ export function sandboxExit(id: number): void {
 
 /** What needs to know the shell, once it's plugged in. */
 export function plugBrain(): void {
+  setExec((program, args, { signal, ...options }, done) => {
+    void shell()
+      .exec(program, args, options, signal)
+      .then(
+        ({ error, out, err }) => done(error && Object.assign(new Error(error.message), error), out, err),
+        (e: Error) => done(e, '', '')
+      )
+  })
   /** Where `otty.db` lives (D-90 stage 2). */
   setDataFolder(shell().info.folder)
   // D-112: meaning is the Mac's here. Without it, recall searches words only.

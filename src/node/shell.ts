@@ -3,7 +3,7 @@ import { extract, FileError } from '../core/files/extract'
 import type { ChatEvent } from '../shared/types'
 
 // D-90: a shell with no Mac and no windows (`core/brain/shell.ts`). What needs the Mac says so. It runs no programs
-// (there's no `exec` to plug yet), has no sandbox, and reads files in this process.
+// (a helper asked for says so), has no sandbox, and reads files in this process.
 
 const NEEDS_MAC = 'That needs Otty on your Mac.'
 const needsMac = (): Promise<never> => Promise.reject(new Error(NEEDS_MAC))
@@ -12,7 +12,7 @@ const nothing = (): void => {}
 export function nodeShell(folder: string, hooks: { chatEvent(e: ChatEvent): void; sandboxExit(id: number): void }): Shell {
   return {
     // Not the real platform: on 'darwin' the brain would plug the Mac's meaning, folder picker and PDF export.
-    info: { folder, helpers: { calendar: '', hands: '', voice: '', meaning: '', ocr: '' }, pid: process.pid, version: '', packaged: true, platform: 'linux' },
+    info: { folder, helpers: { calendar: '', hands: '', voice: '', meaning: '', ocr: '' }, pid: process.pid, version: '', packaged: true, platform: 'linux', languages: [] },
     send: nothing,
     chatEvent: (e) => {
       if (e) hooks.chatEvent(e)
@@ -23,7 +23,11 @@ export function nodeShell(folder: string, hooks: { chatEvent(e: ChatEvent): void
     speak: nothing,
     tellActivity: nothing,
     tellLogbook: nothing,
-    tellSettings: nothing,
+    // One settings copy here, so nothing to pass on.
+    settings: nothing,
+    facts: nothing,
+    log: nothing,
+    ready: nothing,
     celebrate: nothing,
     signal: nothing,
     featureNotify: nothing,
@@ -34,6 +38,8 @@ export function nodeShell(folder: string, hooks: { chatEvent(e: ChatEvent): void
     idleMs: async () => 0,
     pace: async () => 'slow',
     awake: nothing,
+    exec: async () => ({ error: { message: NEEDS_MAC }, out: '', err: '' }),
+    clicks: { start: nothing, stop: nothing },
     mac: { open: needsMac, copy: needsMac, remind: needsMac, unremind: needsMac, point: nothing },
     meaning: { embed: async () => null },
     captureScreen: async () => null,

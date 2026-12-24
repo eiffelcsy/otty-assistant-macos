@@ -10,8 +10,13 @@ import { app, session, type Session } from 'electron'
 /** Refused attempts. The fixture fails the test when any are left at the end. */
 export const blocked: string[] = []
 
+let heard: (what: string) => void = () => {}
+/** The brain passes each one on to main. */
+export const onRefused = (fn: (what: string) => void): void => void (heard = fn)
+
 export function refuse(what: string): Error {
   blocked.push(what)
+  heard(what)
   return new Error(`Smoke run refused: ${what}`)
 }
 

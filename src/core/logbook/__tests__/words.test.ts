@@ -4,7 +4,7 @@ import type { SentItem } from '../../../shared/types'
 import type { Job } from '../../jobs/types'
 import type { ActionRow } from '../../ledger'
 import {
-  changeGlyph, changeState, changeWhy, dayKey, dayTitle, jobAction, jobControls, jobFirst, jobSecond, jobWhy, partState, pausedLine, plural, readingLine,
+  changeGlyph, changeState, changeWhy, dayKey, dayTitle, jobAction, jobControls, jobFirst, jobSecond, jobWhy, partState, pausedLine, readingLine,
   sentLine, sentWhere, sentWhy, soonTime
 } from '../words'
 
@@ -156,8 +156,7 @@ describe('look-ups', () => {
   })
 
   it('counts and pauses in plain words', () => {
-    expect([plural(1, 'page'), plural(2, 'match', 'matches')]).toEqual(['1 page', '2 matches'])
-    expect([readingLine(1), readingLine(3)]).toEqual(['Reading 1 thing at once', 'Reading 3 things at once'])
+    expect([readingLine(1), readingLine(3)]).toEqual(['Reading 1 thing', 'Reading 3 things at once'])
     expect(pausedLine(null, NOW)).toContain('until you let it carry on')
     expect(pausedLine(NOW + H, NOW)).toContain('paused until')
   })

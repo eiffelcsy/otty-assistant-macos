@@ -1,7 +1,6 @@
 {
   "src/core/__tests__/allowedTools.test.ts::typescript(unbound-method)": 2,
   "src/core/__tests__/explainCache.test.ts::eslint(no-unused-vars)": 1,
-  "src/core/__tests__/pageReader.test.ts::typescript(no-unnecessary-type-assertion)": 3,
   "src/core/__tests__/readPage.test.ts::typescript(consistent-type-imports)": 1,
   "src/core/__tests__/web.test.ts::typescript(no-base-to-string)": 1,
   "src/core/act/card.ts::typescript(no-base-to-string)": 2,

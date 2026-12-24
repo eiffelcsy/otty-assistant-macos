@@ -1042,6 +1042,8 @@ export function Panel() {
             {shown === 'history' && <History onOpen={() => go('chat')} focusSearch={searchFocus} keep={settings.keepChats} />}
             {shown === 'home' && (
               <div className="frame__screen">
+                {/* Nothing here works or lasts, so it's said here too, and not only in a chat. */}
+                {(settings.brainStopped || settings.databaseFailed) && <HealthBanner settings={settings} onOpenSettings={(section) => openSettings(section)} />}
                 <Home
                   needsModel={settings.needsKey && !settings.hasApiKey}
                   firstTip={firstTip}

@@ -4,7 +4,7 @@ import { join } from 'path'
 import { inflateRawSync } from 'zlib'
 import { t } from '../shared/i18n'
 import { zip } from './files/zipWrite'
-import { backupSettings, databaseKey, isDatabaseFailed, restoreKey, restoreSettings } from './settings'
+import { backupSettings, databaseKey, isDatabaseFailed, restoreKey, restoreSettings, settingsStored } from './settings'
 import { dataFolder, database } from './store'
 import { openDatabase, SCHEMA_VERSION } from './store/db'
 import { fileKind, rekey, restoring, shredDatabase, wholeFile } from './store/files'
@@ -128,7 +128,7 @@ export interface BackupContents {
 }
 
 /** Unlocks a backup, checks everything in it, and hands its database to `then` as a temporary plain file. */
-async function opened<T>(path: string, passphrase: string, then: (db: string, found: BackupContents, settings: unknown) => T): Promise<T> {
+async function opened<T>(path: string, passphrase: string, then: (db: string, found: BackupContents, settings: unknown) => T | Promise<T>): Promise<T> {
   if (statSync(path).size > MAX_BYTES) throw damaged()
   const plain = await unseal(readFileSync(path), passphrase)
   const tmp = temporary()
@@ -145,7 +145,7 @@ async function opened<T>(path: string, passphrase: string, then: (db: string, fo
       writeFileSync(tmp, files.get('otty.db')!, { mode: 0o600 })
       chmodSync(tmp, 0o600)
       if (fileKind(tmp) !== 'plain') throw damaged()
-      return then(tmp, { made, ...counted(tmp) }, settings)
+      return await then(tmp, { made, ...counted(tmp) }, settings)
     } catch (err) {
       if (err instanceof BackupError) throw err
       console.error('Could not read a backup', err)
@@ -177,7 +177,7 @@ export const lookAtBackup = (path: string, passphrase: string): Promise<BackupCo
  * The swap happens at the next launch, before anything opens the database, so the caller restarts Otty now.
  */
 export function restoreBackup(path: string, passphrase: string): Promise<void> {
-  return opened(path, passphrase, (tmp, _found, settings) => {
+  return opened(path, passphrase, async (tmp, _found, settings) => {
     const file = join(dataFolder(), 'otty.db')
     const staged = `${restoring(file)}.tmp`
     try {
@@ -200,6 +200,8 @@ export function restoreBackup(path: string, passphrase: string): Promise<void> {
       }
       renameSync(tmp, staged)
       commit()
+      // A new key must be on disk before anything locked with it is swapped in.
+      await settingsStored()
       restoreSettings(settings)
       // Named last: only a finished restore is ever swapped in.
       renameSync(staged, restoring(file))

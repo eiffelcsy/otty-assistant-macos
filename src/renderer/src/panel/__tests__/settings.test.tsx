@@ -117,7 +117,7 @@ describe('each kind of row saves through main as it changes', () => {
 
   it('a shortcut, recorded as a whole chord; Esc and a lone modifier change nothing', async () => {
     open('keys')
-    fireEvent.click(screen.getByRole('button', { name: /^Ask Otty: Alt\+Space/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Ask Otty: Option\+Space/ }))
     const field = screen.getByRole('button', { name: /listening/ })
     fireEvent.keyDown(field, { key: 'Shift', code: 'ShiftLeft', shiftKey: true })
     expect(otty.setSetting).not.toHaveBeenCalled()

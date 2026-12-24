@@ -18,10 +18,10 @@ export default defineConfig({
     plugins: [headlessCore],
     build: {
       outDir: 'out/main',
-      // The file reader runs in its own utility process (src/main/files/index.ts forks fileWorker.js), and so does the
+      // The brain is a process of its own (D-90, brain.js). The file reader runs in its own utility process (src/main/files/index.ts forks fileWorker.js), and so does the
       // sandbox (D-119, src/main/sandboxOnMac.ts), the only place QuickJS is bundled.
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/main/index.ts'), fileWorker: resolve(__dirname, 'src/core/files/worker.ts'), sandboxWorker: resolve(__dirname, 'src/core/sandbox/worker.ts') }
+        input: { index: resolve(__dirname, 'src/main/index.ts'), brain: resolve(__dirname, 'src/main/brainProcess.ts'), fileWorker: resolve(__dirname, 'src/core/files/worker.ts'), sandboxWorker: resolve(__dirname, 'src/core/sandbox/worker.ts') }
       }
     }
   },

@@ -40,6 +40,8 @@ export interface SettingsBackend {
   loginItem: { get(): boolean; set(on: boolean): void } | null
   /** Secrets handed in by whoever runs Otty, never saved. Only the Node shell's; the app takes them from the Keychain. */
   env?: { apiKey: string | null; dbKey: string }
+  /** Resolves once what was written is really on disk. Left out where `write` puts it there itself (D-90: not the brain). */
+  stored?(): Promise<void>
 }
 
 let backend: SettingsBackend | null = null
@@ -72,7 +74,7 @@ export interface PickedFolder {
   change: boolean
 }
 
-export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'notSaving' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown' | 'picturesReady'> {
+export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'notSaving' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown' | 'picturesReady' | 'brainStopped'> {
   /** One per service, so a key only ever goes to the service it belongs to. */
   apiKeys?: Partial<Record<ServiceId, SavedKey>>
   /** D-120: keys for who makes pictures, apart from OpenAI's, which is shared. `host` pins one to its own address. */
@@ -161,16 +163,32 @@ let databaseFailed: PublicSettings['databaseFailed'] = false
 let notSaving = false
 let dataLocked = false
 
+let brainStopped = false
+
+/** D-90: the brain stopped too often to be started again. Only the Mac's copy says so. */
+export function setBrainStopped(): void {
+  brainStopped = true
+}
+
+type Facts = Pick<PublicSettings, 'databaseFailed' | 'dataLocked'> & { notSaving: boolean }
+let factsChanged: (facts: Facts) => void = () => {}
+
+/** D-90: what only the brain knows about its database, told to the Mac, whose settings the windows see. */
+export function onFacts(fn: (facts: Facts) => void): void {
+  factsChanged = fn
+}
+
 /** `otty.db` couldn't be opened, so nothing in it is kept after a quit and the panel says so. */
 export function setDatabaseFailed(why: PublicSettings['databaseFailed'] = true): void {
   databaseFailed = why
+  factsChanged({ databaseFailed, dataLocked, notSaving })
 }
 
-/** Whether chats are being saved right now. True when that changed, so the windows hear it once. */
-export function setSaving(works: boolean): boolean {
-  const changed = notSaving === works
+/** Whether chats are being saved right now. Heard only when it changed. */
+export function setSaving(works: boolean): void {
+  if (notSaving !== works) return
   notSaving = !works
-  return changed
+  factsChanged({ databaseFailed, dataLocked, notSaving })
 }
 
 export const isDatabaseFailed = (): boolean => Boolean(databaseFailed)
@@ -178,6 +196,7 @@ export const isDatabaseFailed = (): boolean => Boolean(databaseFailed)
 /** Whether the open `otty.db` is encrypted (D-101), for Privacy to say so truthfully. */
 export function setDataLocked(on: boolean): void {
   dataLocked = on
+  factsChanged({ databaseFailed, dataLocked, notSaving })
 }
 
 function load(): StoredSettings {
@@ -253,6 +272,24 @@ export function getStored(): StoredSettings {
   return load()
 }
 
+/** D-90: takes the top-level keys the other copy of the settings changed (`core/brain/settingsLink.ts`). */
+export function mergeStored(patch: Partial<StoredSettings>, gone: string[]): void {
+  const s = load()
+  Object.assign(s, patch)
+  for (const key of gone) Reflect.deleteProperty(s, key)
+  if (patch.uiLanguage !== undefined) setUiLanguage(uiLanguageFor(s.uiLanguage, using().systemLanguages()))
+  persist()
+}
+
+/** Every value in `s` that the Keychain locked. */
+export function lockedValues(s: Partial<StoredSettings>): string[] {
+  const keys = [...Object.values(s.apiKeys ?? {}), ...Object.values(s.pictureKeys ?? {})].filter((k) => !k.plain).map((k) => k.enc)
+  return [...keys, ...(s.connections ?? []).map((c) => c.secret), s.dbKey, ...(s.oldDbKeys ?? [])].filter((v): v is string => Boolean(v))
+}
+
+/** See `SettingsBackend.stored`. */
+export const settingsStored = (): Promise<void> => using().stored?.() ?? Promise.resolve()
+
 export function getPublic(): PublicSettings {
   const s = load()
   const { apiKeys, apiKeyEnc: _e, apiKeyPlain: _p, bubblePosition: _b, moveDeclined: _m, windowBounds: _w, connections: _c, morningMade: _mm, nudge: _n, care: _cs, dbKey: _d, oldDbKeys: _o, dueWidgetAdded: _dw, pictureKeys: _pk, folders: _f, ...rest } = s
@@ -265,6 +302,7 @@ export function getPublic(): PublicSettings {
     databaseFailed,
     notSaving,
     dataLocked,
+    ...(brainStopped ? { brainStopped } : {}),
     keychain: using().keychain.available(),
     ...loginItem(),
     uiShown: uiLanguage(),

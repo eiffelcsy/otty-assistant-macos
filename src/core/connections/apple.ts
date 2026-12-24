@@ -1,5 +1,5 @@
 // D-54: Apple Calendar and Reminders, read through the small Swift helper (macOS asks once for access).
-import { execFile } from 'child_process'
+import { exec } from '../exec'
 import { maskSecrets } from '../../shared/secrets'
 import { ConnectionError, LIMITS, type CalendarEvent, type NewEvent, type OneEvent, type Reminder } from './types'
 
@@ -16,7 +16,7 @@ const DENIED = 'Otty isn’t allowed to read your calendars. Turn it on in Syste
 async function run(args: string[]): Promise<any> {
   if (process.platform !== 'darwin') throw new ConnectionError('Apple Calendar only works on a Mac.', 'bad')
   const stdout = await new Promise<string>((resolve, reject) => {
-    execFile(helper(), args, { timeout: LIMITS.connectMs, maxBuffer: 4_000_000 }, (err, out) => {
+    exec(helper(), args, { timeout: LIMITS.connectMs, maxBuffer: 4_000_000 }, (err, out) => {
       if (err) reject(err)
       else resolve(String(out))
     })

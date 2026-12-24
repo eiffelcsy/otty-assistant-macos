@@ -346,6 +346,8 @@ export interface PublicSettings {
   notSaving: boolean
   /** D-101: `otty.db` is encrypted with a key in the Keychain. */
   dataLocked: boolean
+  /** D-90: Otty's brain kept stopping, and wasn't started again. */
+  brainStopped?: boolean
   onboarded: boolean
   /** Send the frontmost app's name, window title and page address with each question. */
   shareAppContext: boolean
@@ -448,7 +450,7 @@ export interface SentItem {
   group?: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'notSaving' | 'dataLocked' | 'canOpenAtLogin' | 'keychain' | 'picturesReady'>> {
+export interface SettingsUpdate extends Partial<Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'notSaving' | 'dataLocked' | 'brainStopped' | 'canOpenAtLogin' | 'keychain' | 'picturesReady'>> {
   /** A key for the Best model's service, saved with it. */
   bestApiKey?: string
   /** Plaintext key from the settings form; main encrypts it. Empty string clears it. */

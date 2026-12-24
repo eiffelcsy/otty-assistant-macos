@@ -37,9 +37,14 @@ function apply(contents: WebContents): void {
   if (!contents.isDestroyed()) void contents.executeJavaScript(rendererPatch(clock.offset)).catch(() => {})
 }
 
-export function installClock(startOffset: number): void {
+/** Just this process's `Date`, for the brain. */
+export function installDate(startOffset: number): void {
   clock.offset = startOffset
   globalThis.Date = SmokeDate as DateConstructor
+}
+
+export function installClock(startOffset: number): void {
+  installDate(startOffset)
   app.on('web-contents-created', (_e, contents) => contents.on('dom-ready', () => apply(contents)))
 }
 

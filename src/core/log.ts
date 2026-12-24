@@ -14,6 +14,8 @@ const LINE_CHARS = 300
 
 let file: string | null = null
 let folder = ''
+/** Where a masked line goes: the file here, or from the brain (D-90) over the port to the shell's. */
+let put: (line: string) => void = () => {}
 
 /** One line: the time, the level and the message. Masked before it's cut, so half a key can't survive. */
 export function logLine(level: 'info' | 'warn' | 'error', args: unknown[], now = new Date()): string {
@@ -24,11 +26,14 @@ export function logLine(level: 'info' | 'warn' | 'error', args: unknown[], now =
   return `${now.toISOString()} ${level} ${masked.replace(/\s+/g, ' ').trim().slice(0, LINE_CHARS)}\n`
 }
 
-function write(level: 'info' | 'warn' | 'error', args: unknown[]): void {
+const write = (level: 'info' | 'warn' | 'error', args: unknown[]): void => put(logLine(level, args))
+
+/** A line already masked, such as one the brain sent. */
+export function writeLine(line: string): void {
   if (!file) return
   try {
     if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) > MAX_BYTES) renameSync(file, `${file.slice(0, -4)}.1.log`)
-    appendFileSync(file, logLine(level, args))
+    appendFileSync(file, line)
   } catch {
     /* a log must never break Otty */
   }
@@ -43,6 +48,13 @@ export function startLog(dir: string, version: string): void {
   }
   folder = dir
   file = join(dir, 'otty.log')
+  startLogTo(writeLine)
+  write('info', [`Otty ${version} started`])
+}
+
+/** Tees warnings and errors, masked, to `sink`. */
+export function startLogTo(sink: (line: string) => void): void {
+  put = sink
   for (const level of ['warn', 'error'] as const) {
     const original = console[level].bind(console)
     console[level] = (...args: unknown[]) => {
@@ -50,8 +62,10 @@ export function startLog(dir: string, version: string): void {
       write(level, args)
     }
   }
-  write('info', [`Otty ${version} started`])
 }
+
+/** A fact worth keeping that isn't a warning. */
+export const logInfo = (message: string): void => write('info', [message])
 
 /** The log's last lines, for Copy diagnostics. */
 export function lastLines(n: number): string[] {
