@@ -197,6 +197,8 @@ export interface SessionDeps {
   eventStore(): EventStore
   /** D-118: Otty docs. Left out, a chat has no documents. */
   docs?(): DocStore
+  /** Whether chats are being saved: false when a write failed (a full disk), true again once one works. */
+  saving?(works: boolean): void
   /** "Always for this site". Left out, every card asks every time. */
   grants?: { has(tool: Grant['tool'], host: string): boolean; add(tool: Grant['tool'], host: string): void; since?(tool: Grant['tool'], host: string): number | undefined }
 }
@@ -216,6 +218,8 @@ export class ChatSession {
   private queues = new Map<string, Promise<void>>()
   /** Chats the user deleted while a turn was still running: that turn must not write them back. */
   private forgotten = new Set<string>()
+  /** Chats with rows a failed save left out. The next save writes them whole. */
+  private unsaved = new Set<string>()
   /** What went wrong with a step, for the model to hear with the next question. */
   private stepNotes = new Map<string, string[]>()
   /**
@@ -513,12 +517,25 @@ export class ChatSession {
     }
   }
 
-  /** Saves a turn's rows, if the user keeps chats. Never throws: a failed save shouldn't break the answer. */
+  /**
+   * Saves a turn's rows, if the user keeps chats. Never throws: a failed save (a full disk) shouldn't break the answer.
+   * The user is told, and the next save of the chat brings along what this one lost.
+   */
   private persist(thread: Thread, from: WriteFrom): void {
     if (!this.deps.settings().rememberChats || this.forgotten.has(thread.id)) return
     this.deps.chats()
-      .write(thread, from)
-      .catch((err) => console.error('Could not save chat', err))
+      .write(thread, this.unsaved.has(thread.id) ? { messages: 0, history: 0 } : from)
+      .then(
+        () => {
+          this.unsaved.delete(thread.id)
+          this.deps.saving?.(true)
+        },
+        (err) => {
+          console.error('Could not save chat', err)
+          this.unsaved.add(thread.id)
+          this.deps.saving?.(false)
+        }
+      )
   }
 
   /** Stops the answer on show. */

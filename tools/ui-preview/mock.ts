@@ -239,6 +239,7 @@ const settings: PublicSettings = {
   uiShown,
   grants: scene === 'settings-privacy' ? [{ tool: 'read_page', host: 'www.nus.edu.sg', at: Date.now() }] : [],
   databaseFailed: false,
+  notSaving: false,
   dataLocked: true,
   takenHotkeys: q.get('taken') || scene === 'settings-keys' ? ['Command+Alt+Shift+Space'] : [],
   onboarded: !scene.startsWith('onboarding'),

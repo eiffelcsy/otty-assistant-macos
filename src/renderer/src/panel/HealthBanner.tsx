@@ -63,6 +63,8 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
       ? t('Your Mac’s Keychain wouldn’t open Otty’s saved chats. They’re still there. Restart Otty, or restore a backup in Settings.')
       : problem.kind === 'database'
       ? t('Otty couldn’t open its saved chats, notes and calendar. Anything new will be lost when Otty quits.')
+      : problem.kind === 'saving'
+        ? t('Otty can’t save this chat. Your Mac may be out of space. It tries again with your next message.')
       : problem.kind === 'accessibility'
         ? t('{key} can’t read highlighted text until Otty is allowed under Accessibility.', { key: prettyKey(settings.askHotkey) })
         : problem.kind === 'screen'
@@ -90,7 +92,7 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
           >
             {problem.kind === 'hotkey' ? t('Change it') : t('Change the limit')}
           </button>
-        ) : problem.kind !== 'database' ? (
+        ) : problem.kind !== 'database' && problem.kind !== 'saving' ? (
           <button className="btn btn--primary btn--small" onClick={() => void window.otty.openPermissionSettings(problem.kind)}>
             {t('Allow')}
           </button>

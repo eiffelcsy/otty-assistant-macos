@@ -72,7 +72,7 @@ export interface PickedFolder {
   change: boolean
 }
 
-export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown' | 'picturesReady'> {
+export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'notSaving' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown' | 'picturesReady'> {
   /** One per service, so a key only ever goes to the service it belongs to. */
   apiKeys?: Partial<Record<ServiceId, SavedKey>>
   /** D-120: keys for who makes pictures, apart from OpenAI's, which is shared. `host` pins one to its own address. */
@@ -158,11 +158,19 @@ export function setTakenHotkeys(hotkeys: string[]): void {
 }
 
 let databaseFailed: PublicSettings['databaseFailed'] = false
+let notSaving = false
 let dataLocked = false
 
 /** `otty.db` couldn't be opened, so nothing in it is kept after a quit and the panel says so. */
 export function setDatabaseFailed(why: PublicSettings['databaseFailed'] = true): void {
   databaseFailed = why
+}
+
+/** Whether chats are being saved right now. True when that changed, so the windows hear it once. */
+export function setSaving(works: boolean): boolean {
+  const changed = notSaving === works
+  notSaving = !works
+  return changed
 }
 
 export const isDatabaseFailed = (): boolean => Boolean(databaseFailed)
@@ -255,6 +263,7 @@ export function getPublic(): PublicSettings {
     readsPages: profileFor(rest.baseUrl, rest.apiFormat).web !== 'off',
     takenHotkeys,
     databaseFailed,
+    notSaving,
     dataLocked,
     keychain: using().keychain.available(),
     ...loginItem(),

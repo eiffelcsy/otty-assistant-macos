@@ -8,6 +8,8 @@ import { nearCap } from './cap'
 export type HealthProblem =
   /** `otty.db` couldn't be opened: chats, notes and events made now are gone after a quit. */
   | { kind: 'database'; locked?: true }
+  /** A chat couldn't be saved, most likely for want of space. */
+  | { kind: 'saving' }
   | { kind: 'accessibility' }
   | { kind: 'screen' }
   /** `free` is a shortcut that works, asked by the panel with `hotkeys:suggest` (D-80). */
@@ -27,11 +29,12 @@ const WHAT: Record<HotkeySetting, string> = {
 /** The most important problem, or null when everything works. Losing data comes first, then Accessibility: without it, the main shortcut does nothing. */
 export function healthProblem(
   perms: Permissions | null,
-  s: Pick<PublicSettings, 'takenHotkeys' | HotkeySetting> & Partial<Pick<PublicSettings, 'capNoticed' | 'screenAsked' | 'databaseFailed'>>,
+  s: Pick<PublicSettings, 'takenHotkeys' | HotkeySetting> & Partial<Pick<PublicSettings, 'capNoticed' | 'screenAsked' | 'databaseFailed' | 'notSaving'>>,
   cap: CapStatus | null = null,
   now = new Date()
 ): HealthProblem | null {
   if (s.databaseFailed) return { kind: 'database', ...(s.databaseFailed === 'locked' ? { locked: true as const } : {}) }
+  if (s.notSaving) return { kind: 'saving' }
   if (perms?.platform === 'darwin' && !perms.accessibility) return { kind: 'accessibility' }
   for (const key of HOTKEYS) {
     if (s.takenHotkeys.includes(s[key])) return { kind: 'hotkey', hotkey: s[key], what: WHAT[key] }

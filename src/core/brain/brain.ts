@@ -426,7 +426,7 @@ export const chat = new ChatSession((e) => shell().chatEvent(e, chat.threadId), 
   onSpoken: (chatId, line) => shell().speak(chatId, line),
   onTeach: () => beginTeaching(),
   onUndone: (ref) => door.undone(ref)
-}, { ...liveDeps, grants: { has: settings.hasGrant, since: (tool, host) => settings.getStored().grants.find((g) => g.tool === tool && g.host === host)?.at, add: (tool, host) => setGrant(tool, host, true) } })
+}, { ...liveDeps, saving: (works) => void (settings.setSaving(works) && shell().tellSettings()), grants: { has: settings.hasGrant, since: (tool, host) => settings.getStored().grants.find((g) => g.tool === tool && g.host === host)?.at, add: (tool, host) => setGrant(tool, host, true) } })
 export const jobs = createRunner((news) => void activityChanged(news), overCap, async (job, report) => {
   const delivered = await chat.deliverReport(job.sourceThread!, job.id, job.title, report, job.language)
   if (delivered) speakWhenGood(job.sourceThread!, reportLine(job.title))

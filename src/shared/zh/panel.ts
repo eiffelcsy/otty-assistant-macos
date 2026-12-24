@@ -41,6 +41,7 @@ export const panel: Record<string, string> = {
   'No matches': '沒有符合',
   'Previous (⇧↵)': '上一個 (⇧↵)',
   'Next (↵)': '下一個 (↵)',
+  'Otty can’t save this chat. Your Mac may be out of space. It tries again with your next message.': 'Otty 儲存不到這個對話。Mac 可能空間不足。你下次傳送訊息時會再試。',
   'Otty couldn’t open its saved chats, notes and calendar. Anything new will be lost when Otty quits.': 'Otty 打不開已儲存的對話、筆記和日曆。新的內容在 Otty 結束後就會消失。',
   '{key} can’t read highlighted text until Otty is allowed under Accessibility.': '要先在「輔助使用」允許 Otty，{key} 才能讀到反白的文字。',
   'Snips can only see your wallpaper. Allow Screen Recording, then reopen Otty.': '截圖只看到桌面背景。允許螢幕錄製後，重新開啟 Otty。',
