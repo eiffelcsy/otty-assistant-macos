@@ -80,6 +80,8 @@ export async function testConnection(): Promise<{ ok: boolean; message: string }
         : t('Connected to {model}. Otty is ready to help.', { model })
     return { ok: true, message }
   } catch (err) {
+    // They're looking at the key's own box, so not "check it in Settings".
+    if (err instanceof FriendlyError && err.kind === 'key') return { ok: false, message: t('That key doesn’t look right. Check that you copied all of it.') }
     return { ok: false, message: err instanceof FriendlyError ? err.message : t('Couldn’t connect. Try again.') }
   }
 }

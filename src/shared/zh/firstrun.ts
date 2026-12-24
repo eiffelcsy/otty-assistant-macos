@@ -51,6 +51,7 @@ export const firstrun: Record<string, string> = {
   'Copy all': '全部拷貝',
   'Close (Esc)': '關閉（Esc）',
   'Close': '關閉',
+  'That key doesn’t look right. Check that you copied all of it.': '這個金鑰似乎不對。請檢查是否已完整拷貝。',
   'Otty’s key doesn’t look right. Check it in Settings.': 'Otty 的金鑰似乎不對。請到「設定」檢查。',
   'Your {name} balance is empty. Top up at {url}, then try again.': '你的 {name} 餘額已用完。請到 {url} 充值，然後再試。',
   'Your balance is empty.': '你的餘額已用完。',

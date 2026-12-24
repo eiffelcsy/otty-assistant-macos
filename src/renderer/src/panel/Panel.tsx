@@ -945,11 +945,15 @@ export function Panel() {
                           )}
                         </div>
                       )}
-                      {actions.length > 0 && <QuickActions items={actions} disabled={busy} onPick={(a) => send('', true, a)} />}
-                      {pageText && (
-                        <button className="icon-btn tray-window" title={t('This window’s text')} aria-label={t('This window’s text')} disabled={busy} onClick={() => send(t('Tell me about this page, from this window’s text.'))}>
-                          <Icon name="browser" />
-                        </button>
+                      {(actions.length > 0 || pageText) && (
+                        <div className="tray-acts">
+                          {actions.length > 0 && <QuickActions items={actions} disabled={busy} onPick={(a) => send('', true, a)} />}
+                          {pageText && (
+                            <button className="icon-btn" title={t('This window’s text')} aria-label={t('This window’s text')} disabled={busy} onClick={() => send(t('Tell me about this page, from this window’s text.'))}>
+                              <Icon name="browser" />
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   )

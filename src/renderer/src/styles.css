@@ -2485,8 +2485,13 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   color: var(--cove-ink);
 }
 /* What scrolls under the header fades out just below it, on the painting, instead of the header frosting over. */
-.frame__main--full .cove-scroll {
+.frame__main--full .den.cove-scroll {
   mask-image: linear-gradient(transparent 44px, black calc(44px + var(--s-4)));
+}
+/* Each piece fades itself as it passes the header (scroll-driven below). One mask on the scroller would cut the cards'
+   frost off from the painting behind it, and the words on them need that frost to be read. */
+.frame__main--full .cove-scroll {
+  --fade-at: 44px;
 }
 .frame__main--full > .panel__header--scrolled .panel__title {
   visibility: visible;
@@ -2580,8 +2585,11 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   text-wrap: balance;
   color: var(--cove-sub);
 }
+/* It sits on the painting, so it follows the painting's ink, not the theme's. */
 .cove-hero kbd {
-  background: var(--fill-strong);
+  background: color-mix(in srgb, var(--cove-ink) 9%, transparent);
+  border-color: color-mix(in srgb, var(--cove-ink) 16%, transparent);
+  color: var(--cove-sub);
 }
 
 /* Otty, placed by its waterline (70% down the float pose, which is 768 × 447), in the water (InWater, D-83), with its reflection. */
@@ -2713,7 +2721,7 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 }
 /* The scroller already starts below the header, so only its own edge fades. */
 .frame__main--full .frame__screen:has(> .health) .cove-scroll {
-  mask-image: linear-gradient(transparent, black var(--s-3));
+  --fade-at: 0px;
 }
 .frame__main--full .frame__screen:has(> .health) .cove-hero__words {
   margin-top: var(--hero-top);
@@ -2749,6 +2757,14 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
     animation-timeline: --cove;
     animation-range: 0 var(--horizon);
   }
+  .cove-scroll :is(.cove-hero, .home-block, .home-left, .home-now, .home-morning, .home-first-tip, .try) {
+    /* 16px larger than the piece all round, so its shadow and a button's focus ring stay. !important, because a fade
+       isn't motion: with reduced motion the words would otherwise run under the header. */
+    mask: linear-gradient(transparent var(--gone), black calc(var(--gone) + 16px)) -16px -16px / calc(100% + 32px) calc(100% + 32px) no-repeat no-clip;
+    animation: cove-gone linear !important;
+    animation-timeline: view(y var(--fade-at) 0px) !important;
+    animation-range: exit-crossing 0% exit-crossing 100% !important;
+  }
   .cove-hero__words {
     animation: cove-words linear both;
     animation-timeline: --cove;
@@ -2769,6 +2785,15 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 }
 @keyframes cove-near {
   to { transform: translateY(-36px); }
+}
+/* How much of a piece has gone under the header. */
+@property --gone {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes cove-gone {
+  to { --gone: calc(100% - 16px); }
 }
 @keyframes cove-words {
   to { opacity: 0; transform: translateY(-24px); }
@@ -3924,6 +3949,11 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
 .app-tag b {
   font-weight: 600;
   color: var(--text);
+}
+/* On the bare water by the message box, which is dark at every hour. */
+.frame__main--full .composer > .app-tag :is(b, .icon),
+.frame__main--full .composer > .app-tag {
+  color: var(--cv-night-heading);
 }
 .app-tag .icon {
   font-size: var(--i-sm);

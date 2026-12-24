@@ -392,6 +392,17 @@ describe('DESIGN.md "Colour roles": text passes WCAG AA wherever it sits, light 
       })
     }
 
+    it('masks no scroller of the cove’s cards, which would cut their frost off from the painting (each card fades itself)', () => {
+      const masked = [...everyRule().matchAll(/([^{}]*\.cove-scroll)\s*\{([^}]*)\}/g)].filter((m) => /mask|clip-path|(?<!-)opacity|filter/.test(m[2])).map((m) => m[1].trim().split('\n').pop())
+      // The den's cards are solid.
+      expect(masked).toEqual(['.frame__main--full .den.cove-scroll'])
+    })
+    for (const p of Object.keys(PAINTINGS) as Painting[]) {
+      it(`${p}: the app’s tag reads on the bare water over the message box`, () => {
+        expect(contrast(colour(t['--cv-night-heading']), colour(PAINTINGS[p].deep))).toBeGreaterThanOrEqual(3.5)
+      })
+    }
+
     it('reads the filter the way CSS applies it', () => {
       expect(frost([128, 128, 128], 'saturate(1) contrast(1) brightness(1)')).toEqual([128, 128, 128])
       expect(frost([0, 0, 0], 'saturate(1) contrast(0.6) brightness(1.5)').map(Math.round)).toEqual([77, 77, 77])

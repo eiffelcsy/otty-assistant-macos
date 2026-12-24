@@ -1208,7 +1208,7 @@ const api: OttyApi = {
   settingsCounts: async () => ({ chats: 142, olderThan: { '30d': 23, '1y': 4, forever: 0 }, notes: 18, pebbles: scene === 'pouch-empty' ? 0 : POUCH_SAMPLE.length }),
   testConnection: async () =>
     scene.startsWith('onboarding-key-error')
-      ? { ok: false, message: 'Otty’s key doesn’t look right. Check that you copied all of it.' }
+      ? { ok: false, message: t('That key doesn’t look right. Check that you copied all of it.') }
       : { ok: true, message: 'Connected to deepseek-flash. Otty is ready to help.' },
   copiedKey: async () => (/^onboarding-key-(found|error)/.test(scene) ? 'sk-0123456789abcdef0123456789abcdef' : null),
   getPermissions: async () => ({ platform: 'darwin', accessibility: !scene.startsWith('onboarding-permission'), screen: scene === 'near' || scene === 'cap' }),
@@ -1986,7 +1986,7 @@ void import('../../src/renderer/src/main.tsx')
 // D-127: a copied key is looked for on the way back to the window.
 if (/^onboarding-key-(found|error)/.test(scene)) setTimeout(() => dispatchEvent(new Event('focus')), 300)
 // D-127: the two onboarding scenes that need a press: the key that fails, and the practice as a person does it.
-if (scene.startsWith('onboarding-key-error')) setTimeout(() => clickWhenThere('.onboarding__page .btn--soft'), 400)
+if (scene.startsWith('onboarding-key-error')) setTimeout(() => clickWhenThere('.onboarding__page .btn--primary:not(:disabled)'), 400)
 if (scene.startsWith('onboarding-done'))
   setTimeout(() => {
     getSelection()?.selectAllChildren(document.querySelector('.practice')!)

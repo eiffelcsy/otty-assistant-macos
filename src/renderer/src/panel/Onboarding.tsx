@@ -214,6 +214,8 @@ function Key({ settings, onNext }: { settings: PublicSettings; onNext: () => voi
     setTesting(false)
   }
   const canTest = connectionReady(connection) && (!service.needsKey || Boolean(key.trim()) || saved.includes(service.id))
+  /** The key they just copied: pasting it is then the step's one button. */
+  const paste = !key && !test?.ok && !testing ? copied : null
   const link = (words: string, onClick: () => void) => (
     <button type="button" className="link-btn" onClick={onClick}>
       {words}
@@ -250,17 +252,8 @@ function Key({ settings, onNext }: { settings: PublicSettings; onNext: () => voi
           </li>
         </ol>
       )}
-      {copied && !key && !test?.ok && !testing && (
-        <button className="btn btn--soft btn--wide" onClick={() => {
-          setCopied(null)
-          void saveAndTest(copied)
-        }}>
-          <Icon name="paste" />
-          {t('Paste the key you copied')}
-        </button>
-      )}
       {!other && !settings.keychain && <p className="hint hint--warn">{t('Otty can’t reach your Mac’s Keychain, so it won’t save a key. Restart your Mac, then try again.')}</p>}
-      {!other && !test && <p className="hint">{t('DeepSeek asks for a small top-up first.')}</p>}
+      {!other && !test && !paste && <p className="hint">{t('DeepSeek asks for a small top-up first.')}</p>}
       {test && (
         <div className={test.ok ? 'ok-card onboarding__tick' : 'error-card'} role="status">
           {test.ok && <Icon name="check-circle" solid />}
@@ -270,6 +263,14 @@ function Key({ settings, onNext }: { settings: PublicSettings; onNext: () => voi
       {test?.ok ? (
         <button className="btn btn--primary btn--large btn--wide" onClick={onNext}>
           {t('Next')}
+        </button>
+      ) : paste ? (
+        <button className="btn btn--primary btn--large btn--wide" onClick={() => {
+          setCopied(null)
+          void saveAndTest(paste)
+        }}>
+          <Icon name="paste" />
+          {t('Paste the key you copied')}
         </button>
       ) : (
         <button className="btn btn--primary btn--large btn--wide" disabled={testing || !canTest} onClick={() => void saveAndTest()}>

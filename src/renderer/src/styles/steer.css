@@ -6,7 +6,12 @@
   line-height: var(--lh-meta);
 }
 
-/* “This window’s text”, under the page's quick action. */
-.tray-window {
-  align-self: flex-start;
+/* “This window’s text”, beside the page's quick action. */
+.tray-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.tray-acts > .quick-actions {
+  flex: 1;
 }
