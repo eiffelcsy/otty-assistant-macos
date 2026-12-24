@@ -221,10 +221,10 @@ Model     DeepSeek · or one local model that every brain on the machine shares
 | --- | --- | --- |
 | Shortcut to panel | 400 ms (NFR-1) | Set |
 | First word | 2 s (NFR-2) | Set |
-| CPU, Otty on show | 25% of one core (NFR-3) | **Not settled.** 23–25% resting, 18–25% perched, 28–39% swimming, 18–33% on Home, on an M4 that was busy with other work (2026-12-24). Run `npm run perf` on a quiet Mac |
-| CPU, nobody can see Otty | 0.5% of one core (NFR-3) | 0.5% hidden, 0.7% asleep or locked, same day |
+| CPU, Otty on show | 25% of one core (NFR-3) | **Not settled.** On an M4 with nobody at it (2026-12-24): 11% resting, 9% perched, 15% swimming, 20–23% on Home. The same build with someone using the Mac: 15–28%, 19–39%, 37–50%, 32–56%. Input explains only part of it. Run `npm run perf` hands off, then find the rest |
+| CPU, nobody can see Otty | 0.5% of one core (NFR-3) | 0.3% hidden, 0% locked, 0.2% asleep, once Rive stopped polling for game controllers. Up to 1.5% with someone using the Mac, same day |
 | Touch, open and scroll | No dropped frames on the oldest supported Mac | Proposed; measure first |
-| Memory | 900 MB (NFR-3) | 620–900 MB before the brain had its own process, which adds about 90 MB. Measure again |
+| Memory | 900 MB, proposed | 540–770 MB, the brain included, as Activity Monitor counts it (2026-12-24) |
 | Battery | To be set in 6.6 | Not measured |
 
 ---

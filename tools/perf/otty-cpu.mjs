@@ -9,7 +9,7 @@ import { createServer } from 'http'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { fileURLToPath } from 'url'
-import { judge, parsePs, total } from './stats.mjs'
+import { judge, parsePs, parseTop, total } from './stats.mjs'
 
 const root = resolve(fileURLToPath(import.meta.url), '../../..')
 const entry = join(root, 'out-smoke/smoke.js')
@@ -73,7 +73,7 @@ const pet = (posture) =>
     globalThis.__perfSwim = setInterval(() => win.setPosition(Math.round(home.x - 300 - 120 * Math.sin((t += 0.008))), home.y - 300), 16)
   }, posture)
 
-const sample = () => parsePs(execFileSync('ps', ['-axo', 'pid=,ppid=,rss=,cputime='], { encoding: 'utf8' }), app.process().pid)
+const sample = () => parsePs(execFileSync('ps', ['-axo', 'pid=,ppid=,cputime='], { encoding: 'utf8' }), app.process().pid)
 
 const results = []
 const measure = async (state, shown) => {
@@ -82,7 +82,9 @@ const measure = async (state, shown) => {
   const t0 = performance.now()
   await wait(SAMPLE_MS)
   const after = sample()
-  const row = { state, shown, ...total(before, after, performance.now() - t0) }
+  const ms = performance.now() - t0
+  const footprints = parseTop(execFileSync('top', ['-l', '1', '-stats', 'pid,mem'], { encoding: 'utf8' }))
+  const row = { state, shown, ...total(before, after, ms, footprints) }
   results.push(row)
   if (process.env.OTTY_PERF_WHO) {
     const who = execFileSync('ps', ['-o', 'pid=,command=', '-p', [...after.keys()].join(',')], { encoding: 'utf8' }).split('\n')

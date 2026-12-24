@@ -148,6 +148,8 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     autoplay: true,
     autoBind: true,
     enableRiveAssetCDN: false,
+    // Otherwise Chromium polls for game controllers all day, 0.6% of a core even while Otty is hidden.
+    shouldDisableGamepad: true,
     layout: new Layout({ fit: Fit.Contain }),
     onLoad: () => {
       if (stopped) return
