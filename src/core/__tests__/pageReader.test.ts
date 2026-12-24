@@ -76,7 +76,7 @@ describe('readPageFromMac', () => {
       .fn()
       .mockResolvedValueOnce(new Response(null, { status: 301, headers: { location: '/new' } }))
       .mockResolvedValueOnce(html('<p>Moved here.</p>'))
-    const out = await readPageFromMac('https://example.com/old', fetcher as unknown as typeof fetch, publicDns)
+    const out = await readPageFromMac('https://example.com/old', fetcher, publicDns)
     expect(out).toContain('Source: https://example.com/new')
   })
 
@@ -96,7 +96,7 @@ describe('readPageFromMac', () => {
 
   it('never follows redirects by itself and sends no credentials', async () => {
     const fetcher = vi.fn(async () => html('<p>Hi</p>'))
-    await readPageFromMac('https://example.com/', fetcher as unknown as typeof fetch, publicDns)
+    await readPageFromMac('https://example.com/', fetcher, publicDns)
     const init = (fetcher.mock.calls as unknown as [string, RequestInit][])[0][1]
     expect(init.redirect).toBe('manual')
     expect((init as { dispatcher?: unknown }).dispatcher).toBeDefined()
@@ -117,7 +117,7 @@ describe('readPageFromMac', () => {
 
   it('stops reading a huge page', async () => {
     const big = async () => html(`<p>${'word '.repeat(2_000_000)}</p>`)
-    const out = await readPageFromMac('https://example.com/', big as unknown as typeof fetch, publicDns)
+    const out = await readPageFromMac('https://example.com/', big, publicDns)
     expect(out.length).toBeLessThan(26_000)
     expect(out).toContain('Only the first')
   })
@@ -182,7 +182,7 @@ describe('the connection’s own lookup (DNS rebinding)', () => {
 })
 
 describe('pages that are hard to read', () => {
-  const read = (res: () => Response) => readPageFromMac('https://example.com/', (async () => res()) as unknown as typeof fetch, publicDns)
+  const read = (res: () => Response) => readPageFromMac('https://example.com/', (async () => res()), publicDns)
   const typed = (body: ConstructorParameters<typeof Response>[0], type: string) => () => new Response(body, { headers: { 'content-type': type } })
 
   it.each([

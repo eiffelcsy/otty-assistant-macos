@@ -32,7 +32,7 @@ describe('times', () => {
     const early = new Date(2026, 10, 19, 1, 0).getTime()
     expect(soonTime(job({ dueAt: early + 20 * H }), early)).toMatch(/9:00/)
     expect(soonTime(job({ repeat: { every: 'week' } as Job['repeat'] }), NOW)).toBe('weekly')
-    expect(soonTime(job({ repeat: { every: 'day' } as Job['repeat'] }), NOW)).toBe('daily')
+    expect(soonTime(job({ repeat: { every: 'day' } }), NOW)).toBe('daily')
   })
 })
 
@@ -110,7 +110,7 @@ describe('look-ups', () => {
   it('names the page it waits on, a repeat, and a hold', () => {
     expect(jobFirst(job({ status: 'waiting', waitUrl: 'https://a.com/x' }), false).strong).toBe('a.com')
     expect(jobFirst(job({ status: 'waiting', waitUrl: 'nonsense' }), false).strong).toBe('a page')
-    expect(jobFirst(job({ status: 'scheduled', repeat: { every: 'day' } as Job['repeat'] }), false).first).toBe('Checks “Trains”')
+    expect(jobFirst(job({ status: 'scheduled', repeat: { every: 'day' } }), false).first).toBe('Checks “Trains”')
     expect(jobFirst(job({ status: 'working' }), true).first).toBe('Paused: “Trains”')
   })
 
@@ -123,7 +123,7 @@ describe('look-ups', () => {
     expect(kinds(job({ status: 'failed' }))).toEqual(['Try again'])
     expect(kinds(job({ resultThread: 't' }))).toEqual(['Open the report'])
     expect(kinds(job({ status: 'scheduled' }))).toEqual(['Cancel'])
-    expect(kinds(job({ status: 'scheduled', repeat: { every: 'day' } as Job['repeat'] }))).toEqual(['Stop repeating'])
+    expect(kinds(job({ status: 'scheduled', repeat: { every: 'day' } }))).toEqual(['Stop repeating'])
   })
 
   it('carries one action on its line', () => {
@@ -133,7 +133,7 @@ describe('look-ups', () => {
     expect(action({ status: 'paused' })).toBe('Decide')
     expect(action({ status: 'working' }, true)).toBeUndefined()
     expect(action({ status: 'scheduled' })).toBe('Cancel')
-    expect(action({ status: 'scheduled', repeat: { every: 'day' } as Job['repeat'] })).toBe('Stop')
+    expect(action({ status: 'scheduled', repeat: { every: 'day' } })).toBe('Stop')
     expect(action({})).toBeUndefined()
   })
 

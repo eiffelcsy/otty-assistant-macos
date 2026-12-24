@@ -165,11 +165,11 @@ describe('pictures', () => {
 describe('what main alone keeps', () => {
   it('saves it, and a window never sees it', () => {
     start()
-    settings.saveWindowBounds('floating' as never, { x: 1, y: 2, width: 3, height: 4 })
+    settings.saveWindowBounds('floating', { x: 1, y: 2, width: 3, height: 4 })
     settings.saveBubblePosition({ x: 1, y: 1 })
     settings.saveFolders([{ id: 'f', path: '/p', name: 'p', change: false }])
     settings.saveMorningMade('2026-12-24', null)
-    settings.saveCare({} as never)
+    settings.saveCare({})
     settings.saveNudge({} as never)
     settings.saveMoveDeclined()
     settings.saveConnections([])

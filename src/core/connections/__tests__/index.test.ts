@@ -134,7 +134,7 @@ describe('signing in to Microsoft, Slack and Mail', () => {
 
   it('connects each, says what to try, and never shows a token', async () => {
     for (const kind of ['microsoft', 'slack', 'applemail', 'notion', 'apple'] as const) {
-      const r = await index.connect(kind === 'notion' ? { kind, token: ` ${TOKEN} ` } : ({ kind } as never))
+      const r = await index.connect(kind === 'notion' ? { kind, token: ` ${TOKEN} ` } : { kind })
       expect(r.ok, kind).toBe(true)
       expect(r.message).toMatch(/Ask|Connected/)
       expect(JSON.stringify(r.view)).not.toContain(TOKEN)

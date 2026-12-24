@@ -1,3 +1,4 @@
+import { pageCard } from '../cards'
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { Memory } from '../../shared/types'
@@ -122,5 +123,13 @@ describe('why, for the trails that run short', () => {
     const now = new Date(2026, 11, 24, 15).getTime()
     expect(whenShort(now - 60_000, now)).not.toContain('Dec')
     expect(whenShort(now - 86_400_000, now)).toContain('23 Dec')
+  })
+})
+
+describe('a page card for something that isn’t an address', () => {
+  it('shows it as it came, cut short', () => {
+    const card = pageCard('open', `not a url ${'x'.repeat(200)}`)
+    expect(card).toMatchObject({ kind: 'open', yes: 'Open it' })
+    expect((card as { host: string }).host).toHaveLength(80)
   })
 })
