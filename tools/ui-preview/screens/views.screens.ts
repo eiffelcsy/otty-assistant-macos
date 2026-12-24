@@ -25,8 +25,8 @@ async function media(page: Page, scheme: 'light' | 'dark'): Promise<void> {
 /** The mock's sample chats are dated from now, so the clock is fixed for "2 hours ago" to stay the same. */
 const NOW = new Date('2026-11-17T10:00:00+08:00')
 
-/** What a Pouch scene ends on: until it's there, there's nothing to wait for the drawings of. */
-const LATE: Record<string, string> = { pouch: '.stone', 'pouch-list': '.stone', 'pouch-card': '.pouch-card', 'pouch-search': '.pouch-ok', 'pouch-kinds': '.stone', 'pouch-filter': '.pouch-kind .menu', 'pouch-refresh': '.pouch-card__versions', 'steps-kept': '.pouch-card' }
+/** What a scene ends on: until it's there, it isn't finished (or, in the Pouch, there are no drawings to wait for). */
+const LATE: Record<string, string> = { pouch: '.stone', 'pouch-list': '.stone', 'pouch-card': '.pouch-card', 'pouch-search': '.pouch-ok', 'pouch-kinds': '.stone', 'pouch-filter': '.pouch-kind .menu', 'pouch-refresh': '.pouch-card__versions', 'steps-kept': '.pouch-card', 'home-ready': '.ready__detail', 'home-ready-changed': '.ready__detail' }
 
 /** Drawings on screen that haven't appeared yet. Mermaid is large, so on a busy runner they come well after the rest; a
  * stone further down is only drawn once it's scrolled to, so it doesn't count. */

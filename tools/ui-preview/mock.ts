@@ -1723,7 +1723,7 @@ const api: OttyApi = {
   },
   onPanelOpen: (cb) => {
     openCb = cb
-    if (scene.startsWith('home-ready')) setTimeout(() => clickWhenThere('.ready__head .btn'), 300)
+    if (scene.startsWith('home-ready')) setTimeout(() => !document.querySelector('.ready__head [aria-expanded="true"]') && clickWhenThere('.ready__head .btn'), 300)
     if (scene === 'page') setTimeout(() => cb({ context: null, app }), 80)
     if (/^(plans|goal|recipe|teach-review)/.test(scene)) setTimeout(() => cb({ context: null, notice: `open-plans:${scene.startsWith('goal') ? 'go1' : ''}` }), 80)
     if (scene.startsWith('recipe')) setTimeout(() => clickWhenThere('.plan-recipe__main'), 200)
