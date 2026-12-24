@@ -1984,7 +1984,10 @@ const api: OttyApi = {
 void import('../../src/renderer/src/main.tsx')
 
 // D-127: a copied key is looked for on the way back to the window.
-if (/^onboarding-key-(found|error)/.test(scene)) setTimeout(() => dispatchEvent(new Event('focus')), 300)
+if (/^onboarding-key-(found|error)/.test(scene)) {
+  // Again until the step is listening, which takes longer on a busy Mac.
+  const back = setInterval(() => (document.querySelector('.onboarding__page') ? (dispatchEvent(new Event('focus')), clearInterval(back)) : undefined), 300)
+}
 // D-127: the two onboarding scenes that need a press: the key that fails, and the practice as a person does it.
 if (scene.startsWith('onboarding-key-error')) setTimeout(() => clickWhenThere('.onboarding__page .btn--primary:not(:disabled)'), 400)
 if (scene.startsWith('onboarding-done'))

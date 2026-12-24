@@ -26,7 +26,16 @@ async function media(page: Page, scheme: 'light' | 'dark'): Promise<void> {
 const NOW = new Date('2026-11-17T10:00:00+08:00')
 
 /** What a scene ends on: until it's there, it isn't finished (or, in the Pouch, there are no drawings to wait for). */
-const LATE: Record<string, string> = { pouch: '.stone', 'pouch-list': '.stone', 'pouch-card': '.pouch-card', 'pouch-search': '.pouch-ok', 'pouch-kinds': '.stone', 'pouch-filter': '.pouch-kind .menu', 'pouch-refresh': '.pouch-card__versions', 'steps-kept': '.pouch-card', 'home-ready': '.ready__detail', 'home-ready-changed': '.ready__detail' }
+const LATE: Record<string, string> = {
+  'home-ready': '.ready__detail',
+  'home-ready-changed': '.ready__detail',
+  'onboarding-key-found': '.onboarding__page .btn--primary:not(:disabled)',
+  'onboarding-key-error': '.onboarding__page .error-card',
+  'rewind-done': '.rewind-sheet__done',
+  'deck-compact': '.deck-thumb--on:nth-child(2)',
+  'doc-versions': 'button[aria-label="Versions"][aria-expanded="true"]',
+  pouch: '.stone', 'pouch-list': '.stone', 'pouch-card': '.pouch-card', 'pouch-search': '.pouch-ok', 'pouch-kinds': '.stone', 'pouch-filter': '.pouch-kind .menu', 'pouch-refresh': '.pouch-card__versions', 'steps-kept': '.pouch-card'
+}
 
 /** Drawings on screen that haven't appeared yet. Mermaid is large, so on a busy runner they come well after the rest; a
  * stone further down is only drawn once it's scrolled to, so it doesn't count. */
@@ -52,7 +61,7 @@ for (const scheme of ['light', 'dark'] as const) {
         // glides to its last message at its own pace.
         await page.waitForLoadState('networkidle')
         await page.waitForTimeout(800)
-        if (LATE[scene]) await page.locator(LATE[scene]).first().waitFor()
+        if (LATE[scene]) await page.locator(LATE[scene]).first().waitFor({ state: 'attached' })
         await expect.poll(() => undrawn(page), { timeout: 15_000 }).toBe(0)
         let last = ''
         await expect.poll(async () => last === (last = await scrolled()), { intervals: [250], timeout: 5_000 }).toBe(true)
