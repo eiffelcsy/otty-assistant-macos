@@ -197,3 +197,87 @@ describe('the user’s own tools', () => {
     expect(ownSafety(OWN_NAME)?.changes).toBe('lasting')
   })
 })
+
+describe('when a connection has nothing, fails or isn’t there', () => {
+  const lock = (token: string) => 'L:' + Buffer.from(JSON.stringify({ token })).toString('base64')
+  const all = () => [saved('apple', 'apple', { writes: true }), saved('canvas', 'canvas', { url: 'https://school.edu', secret: lock('t') }), saved('notion', 'notion', { secret: lock('t') }), saved('microsoft', 'microsoft', { secret: lock('t') })]
+  const day = { from: '2026-12-01', to: '2026-12-01' }
+  const run = (name: string, args: object = day, over: object = {}) => runTool(name, args as never, { ...ctx(), ...over })
+
+  beforeEach(() => {
+    state.list = all()
+  })
+
+  it.each([
+    ['reminders_due', 'appleReminders', 'No open reminders.'],
+    ['canvas_due', 'canvasDue', 'Nothing due in that time.'],
+    ['canvas_announcements', 'canvasAnnouncements', 'No announcements.'],
+    ['notion_search', 'notionSearch', 'No pages found']
+  ] as const)('%s says so when empty, in words when it fails, and when not connected', async (tool, fake, empty) => {
+    const args = { ...day, query: 'x' }
+    mocks[fake].mockResolvedValueOnce([])
+    expect((await run(tool, args)).result).toContain(empty)
+    mocks[fake].mockRejectedValueOnce(new ConnectionError('It said no.'))
+    expect(await run(tool, args)).toEqual({ result: 'It said no.', status: 'error' })
+    state.list = []
+    expect((await run(tool, args)).result).toContain('isn’t connected')
+  })
+
+  it('lists reminders with their ids only where they can be ticked, and what’s due', async () => {
+    mocks.appleReminders.mockResolvedValue([{ id: 'r1', title: 'Milk', list: 'Home', due: at(1, 9) }, { title: 'Eggs', list: 'Home' }])
+    expect((await run('reminders_due', {})).result).toMatch(/Milk · due .* \(Home\) \[id r1\]\n- Eggs \(Home\)$/)
+    mocks.canvasDue.mockResolvedValue([{ title: 'Essay', course: 'EN', kind: 'assignment', due: at(1, 9) }, { title: 'Note', course: 'EN', kind: 'note' }])
+    expect((await run('canvas_due')).result).toContain('No date · Note (EN, note)')
+    mocks.canvasAnnouncements.mockResolvedValue([{ title: 'Room', course: 'EN', posted: at(1, 9), message: 'Moved.' }])
+    expect((await run('canvas_announcements', {})).result).toContain('## Room (EN')
+  })
+
+  it('refuses bad ranges and an unreadable Notion page', async () => {
+    for (const tool of ['calendar_free', 'canvas_due']) expect((await run(tool, { from: 'x', to: 'y' })).status).toBe('error')
+    mocks.notionPage.mockRejectedValueOnce(new ConnectionError('Gone.'))
+    expect((await run('notion_page', { id: 'p' })).result).toBe('Gone.')
+    state.list = []
+    expect((await run('notion_page', { id: 'p' })).result).toBe('Notion isn’t connected.')
+  })
+
+  it('says a day is free or full, and reads nothing a run wasn’t given', async () => {
+    mocks.appleEvents.mockResolvedValue([{ ...lunch, start: at(1, 0), end: at(2, 0), allDay: false, location: 'Home', ref: 'apple:e1' }])
+    expect((await run('calendar_free')).result).toContain('No free time')
+    expect((await run('calendar_events')).result).toContain('· Home (Home, Apple Calendar) [id apple:e1]')
+    mocks.appleEvents.mockClear()
+    expect((await run('calendar_events', day, { sources: new Set() })).result).toBe('No events in that time.')
+    expect(mocks.appleEvents).not.toHaveBeenCalled()
+  })
+
+  it('takes the web-off and failure paths of the user’s own tools', async () => {
+    state.list = [ownConnection(true)]
+    mocks.callTool.mockResolvedValueOnce({ text: '', isError: true })
+    expect(await run(OWN_NAME, {})).toEqual({ result: '(No result.)', status: 'error' })
+    mocks.callTool.mockRejectedValueOnce(new ConnectionError('Signed out.', 'auth'))
+    expect((await run(OWN_NAME, {})).result).toBe('Signed out.')
+    expect(state.list[0].expired).toBe(true)
+    expect(ownToolNames()).toEqual([])
+    state.list = [ownConnection(true)]
+    mocks.callTool.mockRejectedValueOnce(new Error('boom'))
+    expect((await run(OWN_NAME, {})).status).toBe('error')
+  })
+})
+
+describe('the deadline nudge’s read of Canvas (D-97)', () => {
+  it('keeps only what’s to hand in, and is null when it can’t read', async () => {
+    const { canvasDeadlines, connected } = await import('../tools')
+    state.list = []
+    expect(await canvasDeadlines(0, 1)).toBeNull()
+    expect(connected('canvas')).toBe(false)
+    state.list = [saved('canvas', 'canvas', { url: 'https://school.edu' })]
+    mocks.canvasDue.mockResolvedValueOnce([
+      { title: 'Essay', course: 'EN', kind: 'assignment', due: 5 },
+      { title: 'Done', course: 'EN', kind: 'quiz', due: 5, done: true },
+      { title: 'Talk', course: 'EN', kind: 'announcement', due: 5 },
+      { title: 'Lab', course: 'SC', kind: 'quiz', due: 6, url: 'u' }
+    ])
+    expect(await canvasDeadlines(0, 1)).toEqual([{ id: 'EN Essay', title: 'Essay', course: 'EN', due: 5 }, { id: 'u', title: 'Lab', course: 'SC', due: 6 }])
+    mocks.canvasDue.mockRejectedValueOnce(new ConnectionError('no'))
+    expect(await canvasDeadlines(0, 1)).toBeNull()
+  })
+})
