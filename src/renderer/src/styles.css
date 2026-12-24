@@ -2759,9 +2759,12 @@ html[data-view='panel'][data-asleep] .panel:not(.panel--roomy):not(.panel--movin
   }
   .cove-scroll :is(.cove-hero, .home-block, .home-left, .home-now, .home-morning, .home-first-tip, .try) {
     /* 16px larger than the piece all round, so its shadow and a button's focus ring stay. !important, because a fade
-       isn't motion: with reduced motion the words would otherwise run under the header. */
+       isn't motion: with reduced motion the words would otherwise run under the header. Not the
+       shorthand, which would also overrule the pause while Otty is asleep. */
     mask: linear-gradient(transparent var(--gone), black calc(var(--gone) + 16px)) -16px -16px / calc(100% + 32px) calc(100% + 32px) no-repeat no-clip;
-    animation: cove-gone linear !important;
+    animation-name: cove-gone !important;
+    animation-duration: auto !important;
+    animation-timing-function: linear !important;
     animation-timeline: view(y var(--fade-at) 0px) !important;
     animation-range: exit-crossing 0% exit-crossing 100% !important;
   }
