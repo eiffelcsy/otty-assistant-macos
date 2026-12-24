@@ -4,16 +4,6 @@
 export const HOME_WIDGETS = ['calendar', 'due', 'today', 'goals', 'after', 'tiles', 'phrases'] as const
 export type HomeWidget = (typeof HOME_WIDGETS)[number] | `feature:${string}`
 
-export const WIDGET_NAMES: Record<(typeof HOME_WIDGETS)[number], string> = {
-  calendar: 'Calendar',
-  due: 'Due',
-  today: 'Today',
-  goals: 'Goals',
-  after: 'Looking after',
-  tiles: 'My tiles',
-  phrases: 'Phrasebook'
-}
-
 /** A list main may keep: known widgets, each at most once. */
 export const validWidgets = (x: unknown): x is HomeWidget[] =>
   Array.isArray(x) && x.every((w) => (HOME_WIDGETS as readonly unknown[]).includes(w) || isFeature(w)) && new Set(x).size === x.length

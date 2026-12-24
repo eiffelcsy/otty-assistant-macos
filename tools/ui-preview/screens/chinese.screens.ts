@@ -8,16 +8,26 @@ import { SCENES } from './scenes'
 
 const unescaped = (s: string) => s.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\n/g, '\n').replace(/\\(['"`\\])/g, '$1')
 // A template's `${…}` splits it, and each part is allowed on its own.
-const MOCK = unescaped(readFileSync(join(__dirname, '../mock.ts'), 'utf8')).replace(/\s+/g, ' ')
+// Markdown’s marks go too: a preview shows the words without them.
+const MOCK = unescaped(readFileSync(join(__dirname, '../mock.ts'), 'utf8')).replace(/[#*]+/g, '').replace(/\s+/g, ' ')
 const PARTS = MOCK.split(/\$\{[^}]*\}|['"`]/).map((p) => p.trim()).filter((p) => /[A-Za-z]{2}/.test(p))
 
 /** Names that are the same in both languages: brands, keys and formats. */
-const NAMES = /\b(?:Otty|Mac|macOS|Google|Canvas|Notion|Apple|Gmail|Microsoft|Slack|DeepSeek|Claude|OpenAI|Anthropic|Keynote|PowerPoint|Excel|Word|PDF|PNG|CSV|English|Esc|Tab|Space|Enter|fx|Ctrl|Shift|Option|Command)\b|https?:\/\/\S+/g
+const NAMES = /#(?:DIV\/0!|VALUE!|CIRC!|NAME\?|REF!)|\b(?:Otty|Mac|macOS|Google|Canvas|Notion|Apple|Gmail|Microsoft|Slack|DeepSeek|Claude|OpenAI|Anthropic|Keynote|PowerPoint|Excel|Word|PDF|PNG|CSV|English|Esc|Tab|Space|Enter|fx|Ctrl|Shift|Option|Command)\b|https?:\/\/\S+/g
 
 /** What's left once the sample data and the names are taken away. */
 const english = (found: string): string => {
   let left = found.replace(/\s+/g, ' ').trim()
   if (MOCK.includes(left)) return ''
+  // A chart read out as “label value” pairs, with the mock’s own labels.
+  if (/^\w+ \d+(, \w+ \d+)+$/.test(left) && left.split(', ').every((pair) => MOCK.includes(`'${pair.split(' ')[0]}'`))) return ''
+  // Sample words inside a Chinese sentence (“閱讀 {title}”): each run between the Chinese is looked up whole first.
+  // Only long runs, so one of the app’s own short words isn’t let off for turning up somewhere in the mock.
+  left = left
+    .split(/[\u3000-\u9fff\uff00-\uffef“”「」·]+/)
+    .map((run) => run.trim())
+    .filter((run) => !(run.length >= 8 && run.includes(' ') && MOCK.includes(run)))
+    .join(' ')
   for (const part of PARTS.filter((p) => p.length > 3 && left.includes(p)).sort((a, b) => b.length - a.length)) left = left.split(part).join(' ')
   return /[A-Za-z]{2}/.test(left.replace(NAMES, '')) ? found : ''
 }
@@ -31,14 +41,16 @@ for (const [view, scenes] of Object.entries(SCENES)) {
       await page.waitForTimeout(400)
       const found = await page.evaluate(() => {
         const root = document.getElementById('root')!
-        const words: string[] = []
+        const words: [string, string][] = []
+        // The nearest class says which part of the window a line is in.
+        const at = (el: Element) => el.closest('[class]')?.getAttribute('class')?.split(' ')[0] ?? ''
         const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
         while (walk.nextNode()) {
           // Code, formulas and drawings' own source aren't words of the app's.
-          if (!walk.currentNode.parentElement!.closest('style, script, code, pre, kbd, .katex')) words.push(walk.currentNode.textContent!.trim())
+          if (!walk.currentNode.parentElement!.closest('style, script, code, pre, kbd, .katex')) words.push([walk.currentNode.textContent!.trim(), at(walk.currentNode.parentElement!)])
         }
         for (const el of document.querySelectorAll('[title], [aria-label], [placeholder], [data-title]'))
-          for (const name of ['title', 'aria-label', 'placeholder', 'data-title']) words.push(el.getAttribute(name) ?? '')
+          for (const name of ['title', 'aria-label', 'placeholder', 'data-title']) words.push([el.getAttribute(name) ?? '', at(el)])
         const shown = (el: Element) => {
           const r = el.getBoundingClientRect()
           return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[aria-hidden="true"], [inert]')
@@ -49,12 +61,12 @@ for (const [view, scenes] of Object.entries(SCENES)) {
           return own && shown(el) && el.clientWidth > 1 && style.overflowX !== 'visible' && !/auto|scroll/.test(style.overflowX) && style.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 1
         })
         return {
-          words: [...new Set(words.filter((w) => /[A-Za-z]{2}/.test(w)))],
+          words: words.filter(([w]) => /[A-Za-z]{2}/.test(w)),
           cut: [...new Set(cut.map((el) => `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}"> ${el.textContent?.slice(0, 60)}`))],
           sideways: root.scrollWidth - root.clientWidth
         }
       })
-      expect.soft(found.words.map(english).filter(Boolean), 'English still showing').toEqual([])
+      expect.soft([...new Set(found.words.filter(([w]) => english(w)).map(([w, where]) => `.${where} ${w}`))], 'English still showing').toEqual([])
       expect.soft(found.cut, 'words cut off').toEqual([])
       expect.soft(found.sideways, 'the window scrolls sideways').toBeLessThanOrEqual(0)
     })
