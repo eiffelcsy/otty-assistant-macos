@@ -45,7 +45,7 @@ export function UserText({ text }: { text: string }) {
       </div>
       {long && (
         <button className="msg__more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? 'Show less' : 'Show all'}
+          {open ? t('Show less') : t('Show all')}
         </button>
       )}
     </>
@@ -58,7 +58,7 @@ export function ContextPreview({ ctx, compact = false, fold = false }: { ctx: Sc
     return (
       <div className="context-text">
         <span className="context-text__label">
-          <Icon name={ctx.wholeScreen ? 'expand' : 'scissors'} /> {ctx.wholeScreen ? 'Whole screen' : 'Screen snip'} (not saved)
+          <Icon name={ctx.wholeScreen ? 'expand' : 'scissors'} /> {ctx.wholeScreen ? t('Whole screen (not saved)') : t('Screen snip (not saved)')}
         </span>
       </div>
     )
@@ -69,18 +69,18 @@ export function ContextPreview({ ctx, compact = false, fold = false }: { ctx: Sc
       <div className="context-picture">
         {ctx.wholeScreen && (
           <span className="context-text__label context-picture__label">
-            <Icon name="expand" /> Whole screen
+            <Icon name="expand" /> {t('Whole screen')}
           </span>
         )}
         <button
           className="context-picture__open"
-          title="Open larger"
-          aria-label="Open snip larger"
+          title={t('Open larger')}
+          aria-label={t('Open snip larger')}
           onClick={() => void window.otty.showDrawing({ kind: 'picture', dataUrl, width: 0, height: 0, screenshot: true })}
         >
-          <img className="context-img" src={dataUrl} alt="Your screen snip" />
+          <img className="context-img" src={dataUrl} alt={t('Your screen snip')} />
         </button>
-        <button className="icon-btn icon-btn--sm context-picture__pickup" title="Pick up text" onClick={() => void window.otty.pickUpText(dataUrl)}>
+        <button className="icon-btn icon-btn--sm context-picture__pickup" title={t('Pick up text')} onClick={() => void window.otty.pickUpText(dataUrl)}>
           <Icon name="text" />
         </button>
       </div>
@@ -91,7 +91,7 @@ export function ContextPreview({ ctx, compact = false, fold = false }: { ctx: Sc
   return (
     <div className="context-text">
       <span className="context-text__label">
-        <Icon name="highlighter" /> Highlighted
+        <Icon name="highlighter" /> {t('Highlighted')}
       </span>
       <span className="context-text__body">{ctx.text.length > max ? ctx.text.slice(0, max) + '…' : ctx.text}</span>
     </div>
@@ -114,14 +114,14 @@ function FoldedText({ text }: { text: string }) {
   return (
     <div className="context-text">
       <span className="context-text__label">
-        <Icon name="highlighter" /> Highlighted
+        <Icon name="highlighter" /> {t('Highlighted')}
       </span>
       <span ref={ref} className={`context-text__body context-text__body--fold${open ? ' context-text__body--open' : ''}`}>
         {text}
       </span>
       {long && (
         <button className="msg__more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? 'Show less' : 'Show all'}
+          {open ? t('Show less') : t('Show all')}
         </button>
       )}
     </div>
@@ -175,7 +175,7 @@ export function CaptureList({
           {c.app && <AppTag app={c.app} onRemove={onForgetApp && (() => onForgetApp(c.id))} />}
           <ContextPreview ctx={c.context} compact={compact} fold={!compact && !onRemove} />
           {onRemove && (
-            <button className="context-card__x" title="Remove" onClick={() => onRemove(c.id)}>
+            <button className="context-card__x" title={t('Remove')} onClick={() => onRemove(c.id)}>
               <Icon name="cross-small" />
             </button>
           )}
@@ -192,11 +192,11 @@ export function AppTag({ app, onRemove }: { app: AppInfo; onRemove?: () => void 
     <span className="app-tag" title={[app.title, app.url].filter(Boolean).join('\n') || app.name}>
       <Icon name={app.url ? 'globe' : 'apps'} />
       <span className="app-tag__text">
-        In <b>{app.name}</b>
+        {t('In')} <b>{app.name}</b>
         {detail && <> · {detail}</>}
       </span>
       {onRemove && (
-        <button className="app-tag__x" title="Don’t tell Otty about this app" onClick={onRemove}>
+        <button className="app-tag__x" title={t('Don’t tell Otty about this app')} onClick={onRemove}>
           <Icon name="cross-small" />
         </button>
       )}
@@ -235,10 +235,10 @@ function ToolChip({ tool }: { tool: ToolChipInfo }) {
   const words = (
     <>
       <Icon name={copied ? 'check' : (tool.icon ?? 'tools')} />
-      {copied ? 'Copied' : tool.label}
+      {copied ? t('Copied') : tool.label}
       {tool.status === 'running' && '…'}
-      {tool.status === 'denied' && ' (skipped)'}
-      {tool.status === 'error' && ' (didn’t work)'}
+      {tool.status === 'denied' && ` ${t('(skipped)')}`}
+      {tool.status === 'error' && ` ${t('(didn’t work)')}`}
     </>
   )
   if (tool.open)
@@ -252,7 +252,7 @@ function ToolChip({ tool }: { tool: ToolChipInfo }) {
   return (
     <button
       className={`tool-chip tool-chip--${tool.status} tool-chip--tap`}
-      title="Copy the result"
+      title={t('Copy the result')}
       onClick={() => {
         void window.otty.copyText(tool.copy!)
         setCopied(true)
@@ -264,29 +264,29 @@ function ToolChip({ tool }: { tool: ToolChipInfo }) {
   )
 }
 
-const NOTED: Record<MemoryNote['action'], string> = { added: 'Noted', updated: 'Updated', forgotten: 'Forgot' }
+const noted = (): Record<MemoryNote['action'], string> => ({ added: t('Noted'), updated: t('Updated'), forgotten: t('Forgot') })
 
 /**
  * What Otty just learned, in the open, in full (Spec 01, N1–N3). Trust comes from seeing it and being able to take it
  * back, not from being asked. `fresh` draws the underline once, on an answer arriving now.
  */
 function MemoryLine({ answerId, note, fresh }: { answerId: string; note: MemoryNote; fresh: boolean }) {
-  const words = `${NOTED[note.action]}: ${note.text}`
+  const words = `${noted()[note.action]}: ${note.text}`
   const [why, setWhy] = useState(false)
   return (
     <>
     <div className={`memory-line${note.undone ? ' memory-line--undone' : ''}${fresh ? ' memory-line--fresh' : ''}`}>
       <Icon name="notebook" />
       <span className="memory-line__text">
-        <span className="memory-line__label">{NOTED[note.action]}:</span> <span className="memory-line__fact">{note.text}</span>
-        {note.action === 'updated' && note.before && <span className="memory-line__was"> (was: {note.before})</span>}
+        <span className="memory-line__label">{noted()[note.action]}:</span> <span className="memory-line__fact">{note.text}</span>
+        {note.action === 'updated' && note.before && <span className="memory-line__was"> {t('(was: {before})', { before: note.before })}</span>}
         <span className="memory-line__actions">
           {note.undone ? (
-            <span className="memory-line__done">{note.action === 'forgotten' ? 'Remembered again' : 'Forgotten'}</span>
+            <span className="memory-line__done">{note.action === 'forgotten' ? t('Remembered again') : t('Forgotten')}</span>
           ) : (
             <>
-              <button className="memory-line__btn" aria-label={`Undo: ${words}`} onClick={() => void window.otty.undoMemory(answerId, note.memoryId)}>
-                Undo
+              <button className="memory-line__btn" aria-label={t('Undo: {what}', { what: words })} onClick={() => void window.otty.undoMemory(answerId, note.memoryId)}>
+                {t('Undo')}
               </button>
               {note.action !== 'forgotten' && (
                 <button className="icon-btn icon-btn--sm memory-line__icon" title={t('Why Otty knows this')} aria-label={t('Why Otty knows this')} aria-expanded={why} onClick={() => setWhy(!why)}>
@@ -294,7 +294,7 @@ function MemoryLine({ answerId, note, fresh }: { answerId: string; note: MemoryN
                 </button>
               )}
               {note.action !== 'forgotten' && (
-                <button className="icon-btn icon-btn--sm memory-line__icon" title="Edit in the Notebook" onClick={() => void window.otty.openMemories()}>
+                <button className="icon-btn icon-btn--sm memory-line__icon" title={t('Edit in the Notebook')} onClick={() => void window.otty.openMemories()}>
                   <Icon name="pencil" />
                 </button>
               )}
@@ -314,7 +314,7 @@ function MemoryLine({ answerId, note, fresh }: { answerId: string; note: MemoryN
 
 /** The notes an answer read, folded into one button in the action row; its menu lists them (UX_REVIEW #6). */
 function UsedMarker({ used }: { used: UsedMemory[] }) {
-  const label = `Used ${used.length === 1 ? '1 note' : `${used.length} notes`} from your Notebook`
+  const label = used.length === 1 ? t('Used 1 note from your Notebook') : t('Used {n} notes from your Notebook', { n: used.length })
   return (
     <MenuButton glyph="notebook" label={label} className="used">
       {() => (
@@ -325,7 +325,7 @@ function UsedMarker({ used }: { used: UsedMemory[] }) {
             </div>
           ))}
           <button className="menu__item" role="menuitem" onClick={() => void window.otty.openMemories()}>
-            Open the Notebook
+            {t('Open the Notebook')}
           </button>
         </>
       )}
@@ -347,11 +347,11 @@ export function HiddenLine({ id, hidden }: { id: string; hidden?: number }) {
       <button
         className="hidden-line"
         aria-expanded={open}
-        title="Things that looked like keys or passwords became [hidden key], here and in what was sent. Tap to see which lines."
+        title={t('Things that looked like keys or passwords became [hidden key], here and in what was sent. Tap to see which lines.')}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="shield-check" />
-        <span>{hidden === 1 ? '1 key hidden' : `${hidden} keys hidden`}</span>
+        <span>{hidden === 1 ? t('1 key hidden') : t('{n} keys hidden', { n: hidden })}</span>
       </button>
       {open && <HiddenSheet id={id} />}
     </>
@@ -423,12 +423,12 @@ function RewindCard({ mode, plan, onGo, onCancel }: { mode: RewindMode; plan: Re
       return next
     })
   return (
-    <div className="confirm-card rewind-card" ref={card} role="group" aria-label={mode === 'retry' ? 'Try this again?' : 'Edit your question?'}>
-      <div className="ask__title">{mode === 'retry' ? 'Try this again?' : 'Edit your question?'}</div>
-      <div className="ask__sub">This answer goes{mode === 'edit' ? ', and your question comes back to the box' : ''}.</div>
+    <div className="confirm-card rewind-card" ref={card} role="group" aria-label={mode === 'retry' ? t('Try this again?') : t('Edit your question?')}>
+      <div className="ask__title">{mode === 'retry' ? t('Try this again?') : t('Edit your question?')}</div>
+      <div className="ask__sub">{mode === 'edit' ? t('This answer goes, and your question comes back to the box.') : t('This answer goes.')}</div>
       {plan.undo.length > 0 && (
         <div className="rewind-card__list">
-          <div className="rewind-card__label">Otty will also undo</div>
+          <div className="rewind-card__label">{t('Otty will also undo')}</div>
           {plan.undo.map((u) => (
             <label key={u.id} className="rewind-card__item">
               <input type="checkbox" className="check" checked={ticked.has(u.id)} onChange={() => flip(u.id)} />
@@ -439,7 +439,7 @@ function RewindCard({ mode, plan, onGo, onCancel }: { mode: RewindMode; plan: Re
       )}
       {plan.lasting.length > 0 && (
         <div className="rewind-card__list">
-          <div className="rewind-card__label">Can’t be undone</div>
+          <div className="rewind-card__label">{t('Can’t be undone')}</div>
           {plan.lasting.map((l, i) => (
             <div key={i} className="rewind-card__item rewind-card__item--lasting">
               <Icon name="lock" />
@@ -450,10 +450,10 @@ function RewindCard({ mode, plan, onGo, onCancel }: { mode: RewindMode; plan: Re
       )}
       <div className="confirm-card__row">
         <button className="btn btn--primary" onClick={() => onGo([...ticked])}>
-          {mode === 'retry' ? 'Try again' : 'Edit question'}
+          {mode === 'retry' ? t('Try again') : t('Edit question')}
         </button>
         <button className="btn btn--soft" onClick={onCancel}>
-          Keep this answer
+          {t('Keep this answer')}
         </button>
       </div>
     </div>
@@ -583,7 +583,7 @@ export function AssistantMessage({
       {!m.streaming && tasks && <KeepList answerId={m.id} index={pebblesOf(m).findIndex((p) => p.code === tasks)} />}
       {m.steps && <StepCard answerId={m.id} card={m.steps} guiding={m.guiding} stuck={!m.streaming} keepAt={m.streaming ? -1 : pebblesOf(m).findIndex((p) => p.code === checklistCode(m.steps!))} />}
       {m.confirm && <ConfirmCard key={m.confirm.confirmId} {...m.confirm} />}
-      {m.stopped && !m.error && <div className="msg__stopped">You stopped this answer.</div>}
+      {m.stopped && !m.error && <div className="msg__stopped">{t('You stopped this answer.')}</div>}
       {m.error && (
         <div className="error-card" role="alert">
           <Icon name="sad" />
@@ -591,16 +591,16 @@ export function AssistantMessage({
             {m.error}
             {m.errorKind === 'key' && onSettings ? (
               <button className="btn btn--primary btn--small" onClick={onSettings}>
-                Open Settings
+                {t('Open Settings')}
               </button>
             ) : m.errorKind === 'too-long' ? (
               <button className="btn btn--primary btn--small" onClick={() => void window.otty.resetChat()}>
-                Start a new chat
+                {t('Start a new chat')}
               </button>
             ) : (
               canRewind && (
                 <button className="btn btn--primary btn--small" onClick={() => void rewind('retry')}>
-                  Try again
+                  {t('Try again')}
                 </button>
               )
             )}
@@ -611,7 +611,7 @@ export function AssistantMessage({
         // D-85, Spec 03: icon buttons, each named by its tooltip; the latest answer's keys are in it.
         <div className="msg__actions">
           {m.text && (
-            <button className="icon-btn icon-btn--sm" title={copied ? 'Copied' : 'Copy'} aria-label="Copy" data-keys={latest ? '⇧⌘C' : undefined} onClick={copy}>
+            <button className="icon-btn icon-btn--sm" title={copied ? t('Copied') : t('Copy')} aria-label={t('Copy')} data-keys={latest ? '⇧⌘C' : undefined} onClick={copy}>
               <Icon name={copied ? 'check' : 'copy-alt'} />
             </button>
           )}
@@ -622,12 +622,12 @@ export function AssistantMessage({
           )}
           {rewindingFrom && <RewindSheet kind="from" id={m.id} onClose={() => setRewindingFrom(false)} />}
           {canRewind && !m.error && (
-            <button className="icon-btn icon-btn--sm" title="Try again" data-keys="⌘R" onClick={() => void rewind('retry')}>
+            <button className="icon-btn icon-btn--sm" title={t('Try again')} data-keys="⌘R" onClick={() => void rewind('retry')}>
               <Icon name="refresh" />
             </button>
           )}
           {canRewind && !m.error && (
-            <MenuButton glyph="settings-sliders" label="Try another way">
+            <MenuButton glyph="settings-sliders" label={t('Try another way')}>
               {(close) =>
                 TWISTS.map(([twist, label]) => (
                   <button
@@ -639,19 +639,19 @@ export function AssistantMessage({
                       void rewind('retry', twist)
                     }}
                   >
-                    {label}
+                    {t(label)}
                   </button>
                 ))
               }
             </MenuButton>
           )}
           {canRewind && onEdit && (
-            <button className="icon-btn icon-btn--sm edit-question" title="Edit question" onClick={() => void rewind('edit')}>
+            <button className="icon-btn icon-btn--sm edit-question" title={t('Edit question')} onClick={() => void rewind('edit')}>
               <Icon name="edit" />
             </button>
           )}
           {m.calc && (
-            <button className="icon-btn icon-btn--sm" title="Explain the working" onClick={() => ask('Explain the working', 'working')}>
+            <button className="icon-btn icon-btn--sm" title={t('Explain the working')} onClick={() => ask('Explain the working', 'working')}>
               <Icon name="list" />
             </button>
           )}

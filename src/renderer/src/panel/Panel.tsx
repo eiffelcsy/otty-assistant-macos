@@ -57,78 +57,76 @@ function shownBefore(): View {
   }
 }
 
-const NOTICES: Record<string, { title: string; body: string; kind?: PermissionKind }> = {
+const notices = (): Record<string, { title: string; body: string; kind?: PermissionKind }> => ({
   'needs-accessibility': {
-    title: 'Otty needs a little permission',
-    body: 'To read the text you highlight, macOS needs you to let Otty use “Accessibility”. It only copies what you highlight, when you ask.',
+    title: t('Otty needs a little permission'),
+    body: t('To read the text you highlight, macOS needs you to let Otty use “Accessibility”. It only copies what you highlight, when you ask.'),
     kind: 'accessibility'
   },
   'ask-screen': {
-    title: 'Let Otty see your snips',
-    body: 'macOS asks first. Turn Otty on under “Screen & System Audio Recording”, then reopen Otty. Otty only looks at what you snip, when you snip it.',
+    title: t('Let Otty see your snips'),
+    body: t('macOS asks first. Turn Otty on under “Screen & System Audio Recording”, then reopen Otty. Otty only looks at what you snip, when you snip it.'),
     kind: 'screen'
   },
   'needs-screen': {
-    title: 'Otty can only see your wallpaper',
+    title: t('Otty can only see your wallpaper'),
     // Ad-hoc builds lose the grant on every update while Settings still shows Otty on (macOS ties it to the exact build).
-    body: 'Turn Otty on under “Screen & System Audio Recording” (the top list, not “System Audio Recording Only”), then reopen Otty. If Otty is already on there, select it, remove it with −, and add it again.',
+    body: t('Turn Otty on under “Screen & System Audio Recording” (the top list, not “System Audio Recording Only”), then reopen Otty. If Otty is already on there, select it, remove it with −, and add it again.'),
     kind: 'screen'
   },
   'snip-mac-only': {
-    title: 'Snipping works on macOS',
-    body: 'Screen snips use the Mac’s built-in snipping tool.'
+    title: t('Snipping works on macOS'),
+    body: t('Screen snips use the Mac’s built-in snipping tool.')
   },
   reattach: {
-    title: 'Attach your files again',
-    body: 'Files aren’t kept with a question, so add them again with the paperclip if this one needs them.'
+    title: t('Attach your files again'),
+    body: t('Files aren’t kept with a question, so add them again with the paperclip if this one needs them.')
   },
   'tray-full': {
-    title: `Otty can look at ${MAX_CAPTURES} things at once`,
-    body: 'Remove one with its ✕ to add another, or ask about these first.'
+    title: t('Otty can look at {n} things at once', { n: MAX_CAPTURES }),
+    body: t('Remove one with its ✕ to add another, or ask about these first.')
   },
   // D-98. The words are made on the Mac, and only the user sends them.
   talking: {
-    title: 'Listening…',
-    body: 'Keep holding the keys while you talk. When you let go, your words go in the box for you to check and send. Your voice stays on this Mac.'
+    title: t('Listening…'),
+    body: t('Keep holding the keys while you talk. When you let go, your words go in the box for you to check and send. Your voice stays on this Mac.')
   },
   'talk-nothing': {
-    title: 'I didn’t catch that',
-    body: 'Hold the keys down, talk, then let go.'
+    title: t('I didn’t catch that'),
+    body: t('Hold the keys down, talk, then let go.')
   },
   'talk-no-mic': {
-    title: 'Otty can’t hear you yet',
-    body: 'Turn Otty on under “Microphone”. Otty only listens while you hold the keys.',
+    title: t('Otty can’t hear you yet'),
+    body: t('Turn Otty on under “Microphone”. Otty only listens while you hold the keys.'),
     kind: 'microphone'
   },
   'talk-no-speech': {
-    title: 'Otty can’t turn talking into words yet',
-    body: 'Turn Otty on under “Speech Recognition”. The words are made on this Mac.',
+    title: t('Otty can’t turn talking into words yet'),
+    body: t('Turn Otty on under “Speech Recognition”. The words are made on this Mac.'),
     kind: 'speech'
   },
   'talk-no-language': {
-    title: 'Your Mac doesn’t know that language yet',
-    body: 'Turn on Dictation under Keyboard, add the language there, and give your Mac a few minutes to download it. Otty won’t send your voice away to do it.',
+    title: t('Your Mac doesn’t know that language yet'),
+    body: t('Turn on Dictation under Keyboard, add the language there, and give your Mac a few minutes to download it. Otty won’t send your voice away to do it.'),
     kind: 'dictation'
   },
   'talk-failed': {
-    title: 'Listening didn’t work',
-    body: 'Try again in a moment, or type instead.'
+    title: t('Listening didn’t work'),
+    body: t('Try again in a moment, or type instead.')
   }
-}
+})
 
-const TITLES: Partial<Record<string, string>> = {
-  home: 'Home',
-  history: 'Chats',
-  logbook: 'Logbook',
-  settings: 'Settings',
-  notebook: 'Notebook',
-  calendar: 'Calendar',
-  plans: 'Plans',
-  pouch: 'Pouch',
-  get den() {
-    return t('Den')
-  }
-}
+const titles = (): Partial<Record<string, string>> => ({
+  home: t('Home'),
+  history: t('Chats'),
+  logbook: t('Logbook'),
+  settings: t('Settings'),
+  notebook: t('Notebook'),
+  calendar: t('Calendar'),
+  plans: t('Plans'),
+  pouch: t('Pouch'),
+  den: t('Den')
+})
 
 /** Once the window is at the glide's size and a frame has been drawn there, tell main (and then go on). */
 /**
@@ -767,7 +765,7 @@ export function Panel() {
   const place: Place = shown === 'history' ? 'chats' : shown === 'doc' ? 'pouch' : shown
   const pushed = (stack.length > 0 && shown !== 'chat') || (shown === 'plans' && goalId !== null)
   const featureId = shown.startsWith('feature:') ? shown.slice(8) : null
-  const title = shown === 'chat' ? (messages.length ? 'Chat' : 'New chat') : shown === 'doc' ? t('Document') : shown === 'plans' ? t('Plans') : featureId ? (features?.find((f) => f.id === featureId)?.name ?? t('Your feature')) : TITLES[shown]!
+  const title = shown === 'chat' ? (messages.length ? t('Chat') : t('New chat')) : shown === 'doc' ? t('Document') : shown === 'plans' ? t('Plans') : featureId ? (features?.find((f) => f.id === featureId)?.name ?? t('Your feature')) : titles()[shown]!
   const onChat = shown === 'chat' && messages.length > 0
   const learnOff = onChat && settings.learn && !learn
   const toggleLearn = () => void window.otty.setChatLearn(!learn)
@@ -775,9 +773,9 @@ export function Panel() {
   /** The chat's own actions: in the compact screen menu, or as header buttons once there's room. */
   const menuExtras = onChat
     ? [
-        { label: 'Find in this chat', icon: 'search', keys: '⌘F', onClick: findInChat },
+        { label: t('Find in this chat'), icon: 'search', keys: '⌘F', onClick: findInChat },
         ...(settings.learn
-          ? [{ label: learn ? 'Don’t learn from this chat' : 'Let Otty learn from this chat', icon: learn ? 'eye-crossed' : 'brain', onClick: toggleLearn }]
+          ? [{ label: learn ? t('Don’t learn from this chat') : t('Let Otty learn from this chat'), icon: learn ? 'eye-crossed' : 'brain', onClick: toggleLearn }]
           : [])
       ]
     : []
@@ -785,7 +783,7 @@ export function Panel() {
   const learnButton = (
     <button
       className={`icon-btn${learn ? '' : ' icon-btn--on'}`}
-      title={learn ? 'Don’t learn from this chat' : 'Otty isn’t learning from this chat. Press to let it'}
+      title={learn ? t('Don’t learn from this chat') : t('Otty isn’t learning from this chat. Press to let it')}
       aria-pressed={!learn}
       onClick={toggleLearn}
     >
@@ -797,7 +795,7 @@ export function Panel() {
     learnOff && learnButton
   ) : onChat ? (
     <>
-      <button className="icon-btn" title="Find in this chat (⌘F)" onClick={findInChat}>
+      <button className="icon-btn" title={t('Find in this chat (⌘F)')} onClick={findInChat}>
         <Icon name="search" />
       </button>
       {settings.learn && learnButton}
@@ -823,7 +821,7 @@ export function Panel() {
           {dragging && (
             <div className="drop-veil">
               <Icon name="clip" />
-              <span>Drop files to ask Otty about them</span>
+              <span>{t('Drop files to ask Otty about them')}</span>
             </div>
           )}
           <Frame
@@ -834,7 +832,7 @@ export function Panel() {
             onBack={back}
             onGo={go}
             needsYou={needsYou}
-            status={settings.workPaused ? 'Paused' : busy ? 'Working' : needsYou ? needYou(needsYou) : 'All quiet'}
+            status={settings.workPaused ? t('Paused') : busy ? t('Working') : needsYou ? needYou(needsYou) : t('All quiet')}
             busy={busy}
             paused={settings.workPaused}
             onNewChat={newChat}
@@ -897,15 +895,15 @@ export function Panel() {
             </div>
             {away && busy ? (
               <button className="new-text" onClick={catchUp}>
-                <Icon name="arrow-small-down" /> New text
+                <Icon name="arrow-small-down" /> {t('New text')}
               </button>
             ) : (
               <button
                 className="chat-end"
                 data-shown={down || undefined}
                 inert={!down || undefined}
-                title="Go to the end"
-                aria-label="Go to the end"
+                title={t('Go to the end')}
+                aria-label={t('Go to the end')}
                 onClick={catchUp}
                 onPointerEnter={() => clearTimeout(downRest.current)}
                 onPointerLeave={restDown}
@@ -915,7 +913,7 @@ export function Panel() {
             )}
 
             <footer className="composer" data-shared="box">
-              {notice && NOTICES[notice] && <NoticeCard notice={notice} onClose={() => setNotice(null)} />}
+              {notice && notices()[notice] && <NoticeCard notice={notice} onClose={() => setNotice(null)} />}
               <WorkStrip items={strip} hidden={cardOnScreen} />
               {app && <AppTag app={app} onRemove={() => setApp(null)} />}
               <MessageBox
@@ -937,12 +935,12 @@ export function Panel() {
                         <div className="tray-hint">
                           {captures.length < MAX_CAPTURES && (
                             <>
-                              <Icon name="plus" /> To add more, highlight or snip, then press <kbd>{prettyKey(settings.askHotkey)}</kbd>
+                              <Icon name="plus" /> {t('To add more, highlight or snip, then press')} <kbd>{prettyKey(settings.askHotkey)}</kbd>
                             </>
                           )}
                           {captures.length > 1 && (
                             <span className="tray-count">
-                              {captures.length} of {MAX_CAPTURES}
+                              {t('{n} of {max}', { n: captures.length, max: MAX_CAPTURES })}
                             </span>
                           )}
                         </div>
@@ -973,14 +971,14 @@ export function Panel() {
                 }}
                 placeholder={
                   captures.length > 1
-                      ? 'Ask about these…'
+                      ? t('Ask about these…')
                       : captures.length
-                        ? 'Ask about this…'
+                        ? t('Ask about this…')
                         : att.chips.length
-                          ? 'Ask about your files…'
+                          ? t('Ask about your files…')
                           : messages.length
-                            ? 'Ask a follow-up…'
-                            : 'Ask Otty anything…'
+                            ? t('Ask a follow-up…')
+                            : t('Ask Otty anything…')
                 }
                 onPaste={(e) => {
                   // A file copied in Finder pastes as a file, not text.
@@ -1086,8 +1084,8 @@ export function Panel() {
                     onSend={() => void askFromHome()}
                     canSend={Boolean(homeInput.trim())}
                     paused={settings.workPaused}
-                    placeholder="Ask Otty anything, or give it something to look after"
-                    label="Ask Otty"
+                    placeholder={t('Ask Otty anything, or give it something to look after')}
+                    label={t('Ask Otty')}
                   />
                 </footer>
               </div>
@@ -1124,10 +1122,10 @@ function Thinking({ messages, service }: { messages: UiMessage[]; service: strin
             animate={{ opacity: 1, y: 0, transition: { duration: T.quick, ease: glide } }}
             exit={{ opacity: 0, y: -3, transition: { duration: 0.14, ease: ebb } }}
           >
-            {tool ? `${tool.label}…` : 'Otty is thinking'}
+            {tool ? `${tool.label}…` : t('Otty is thinking')}
           </m.span>
         </AnimatePresence>
-        {slow && <span className="thinking__slow">Still with you. {service} is slow right now.</span>}
+        {slow && <span className="thinking__slow">{t('Still with you. {service} is slow right now.', { service })}</span>}
       </span>
     </div>
   )
@@ -1141,16 +1139,16 @@ function EmptyState({ settings, known, app, onSuggest }: { settings: PublicSetti
       {/* The same cove as Home, full bleed (D-74, Spec 07): the words on the sky, Otty in the water. */}
       <div className="cove-hero">
         <div className="cove-hero__words" data-shared="words">
-          <h2 className="cove-hero__hello" data-fresh>Hi, I’m Otty</h2>
+          <h2 className="cove-hero__hello" data-fresh>{t('Hi, I’m Otty')}</h2>
           <p className="cove-hero__sentence" data-fresh>
-            Highlight anything and press <kbd>{prettyKey(settings.askHotkey)}</kbd>, or just ask below.
+            {t('Highlight anything and press')} <kbd>{prettyKey(settings.askHotkey)}</kbd>{t(', or just ask below.')}
           </p>
         </div>
         <CoveOtty />
       </div>
       {suggestions.length > 0 && (
         <div className="try" data-shared="try">
-          <span className="try__label">Try asking</span>
+          <span className="try__label">{t('Try asking')}</span>
           {suggestions.map((s) => (
             <button key={s.text} className="try__row" data-fresh onClick={() => onSuggest(s.text)}>
               <Icon name={s.icon} />
@@ -1164,7 +1162,7 @@ function EmptyState({ settings, known, app, onSuggest }: { settings: PublicSetti
 }
 
 function NoticeCard({ notice, onClose }: { notice: string; onClose: () => void }) {
-  const n = NOTICES[notice]
+  const n = notices()[notice]
   return (
     <div className="notice-card">
       <div className="notice-card__title">{n.title}</div>
@@ -1172,16 +1170,16 @@ function NoticeCard({ notice, onClose }: { notice: string; onClose: () => void }
       <div className="confirm-card__row">
         {n.kind && (
           <button className="btn btn--primary btn--small" onClick={() => window.otty.openPermissionSettings(n.kind!)}>
-            Open Settings
+            {t('Open Settings')}
           </button>
         )}
         {n.kind === 'screen' && (
           <button className="btn btn--soft btn--small" onClick={() => void window.otty.relaunch()}>
-            Reopen Otty
+            {t('Reopen Otty')}
           </button>
         )}
         <button className="btn btn--soft btn--small" onClick={onClose}>
-          Got it
+          {t('Got it')}
         </button>
       </div>
     </div>

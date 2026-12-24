@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Icon } from '../components/Icon'
 import { findInChat, paintMatches } from '../lib/findInChat'
@@ -36,7 +37,7 @@ export function FindBar({
   }, [query])
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       const found = chat.current ? findInChat(chat.current, query) : []
       setMatches(found)
       if (jump.current === 'first') {
@@ -49,7 +50,7 @@ export function FindBar({
         setCurrent((c) => Math.min(c, Math.max(0, found.length - 1)))
       }
     }, 80)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [query, messages, chat])
 
   useEffect(() => {
@@ -104,7 +105,7 @@ export function FindBar({
         <input
           ref={inputRef}
           type="search"
-          placeholder="Find in this chat"
+          placeholder={t('Find in this chat')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -116,17 +117,17 @@ export function FindBar({
         />
         {searching && (
           <span className="find-bar__count" aria-live="polite">
-            {matches.length ? `${current + 1} of ${matches.length}` : 'No matches'}
+            {matches.length ? t('{n} of {max}', { n: current + 1, max: matches.length }) : t('No matches')}
           </span>
         )}
       </label>
-      <button className="icon-btn" title="Previous (⇧↵)" disabled={!matches.length} onClick={() => step(-1)}>
+      <button className="icon-btn" title={t('Previous (⇧↵)')} disabled={!matches.length} onClick={() => step(-1)}>
         <Icon name="angle-small-up" />
       </button>
-      <button className="icon-btn" title="Next (↵)" disabled={!matches.length} onClick={() => step(1)}>
+      <button className="icon-btn" title={t('Next (↵)')} disabled={!matches.length} onClick={() => step(1)}>
         <Icon name="angle-small-down" />
       </button>
-      <button className="icon-btn" title="Close (Esc)" onClick={onClose}>
+      <button className="icon-btn" title={t('Close (Esc)')} onClick={onClose}>
         <Icon name="cross-small" />
       </button>
     </div>

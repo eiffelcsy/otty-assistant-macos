@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { t } from '../../../shared/i18n'
+import { t, uiLocale } from '../../../shared/i18n'
 import type { Memory, MemoryKind, Phrase, Slip } from '../../../shared/types'
 import { Icon } from '../components/Icon'
 import { Why } from '../components/Why'
@@ -16,12 +16,12 @@ const GROUPS: { kind: MemoryKind; label: string }[] = [
   { kind: 'goal', label: 'What you’re working towards' }
 ]
 
-const shortDate = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const shortDate = (at: number) => new Date(at).toLocaleDateString(uiLocale() ?? 'en-GB', { day: 'numeric', month: 'short' })
 
 function Source({ memory: m, onOpenChat }: { memory: Memory; onOpenChat: () => void }) {
-  if (m.origin === 'observed') return <span className="memory__source">Noticed from how you use Otty</span>
-  if (m.origin === 'settings') return <span className="memory__source">Added by you</span>
-  if (!m.sourceChatId) return <span className="memory__source">From a chat on {shortDate(m.createdAt)}</span>
+  if (m.origin === 'observed') return <span className="memory__source">{t('Noticed from how you use Otty')}</span>
+  if (m.origin === 'settings') return <span className="memory__source">{t('Added by you')}</span>
+  if (!m.sourceChatId) return <span className="memory__source">{t('From a chat on {date}', { date: shortDate(m.createdAt) })}</span>
   return (
     <button
       className="memory__source memory__source--link"
@@ -30,7 +30,7 @@ function Source({ memory: m, onOpenChat }: { memory: Memory; onOpenChat: () => v
         onOpenChat()
       }}
     >
-      From a chat on {shortDate(m.createdAt)}
+      {t('From a chat on {date}', { date: shortDate(m.createdAt) })}
     </button>
   )
 }
@@ -57,7 +57,7 @@ function Row({ memory: m, onChange, onOpenChat }: { memory: Memory; onChange: (l
             autoFocus
             value={text}
             maxLength={200}
-            aria-label="Edit what Otty knows"
+            aria-label={t('Edit what Otty knows')}
             onChange={(e) => setText(e.target.value)}
             onBlur={() => void save()}
             onKeyDown={(e) => {
@@ -78,17 +78,17 @@ function Row({ memory: m, onChange, onOpenChat }: { memory: Memory; onChange: (l
         <button className="icon-btn icon-btn--sm" title={t('Why Otty knows this')} aria-label={t('Why Otty knows this')} aria-expanded={why} onClick={() => setWhy(!why)}>
           <Icon name="interrogation" />
         </button>
-        <button className="icon-btn icon-btn--sm" title="Edit" onClick={() => setEditing(true)}>
+        <button className="icon-btn icon-btn--sm" title={t('Edit')} onClick={() => setEditing(true)}>
           <Icon name="pencil" />
         </button>
         <button
           className="icon-btn icon-btn--sm"
-          title={paused ? 'Use this again' : 'Pause: keep it, but don’t use it'}
+          title={paused ? t('Use this again') : t('Pause: keep it, but don’t use it')}
           onClick={() => void window.otty.updateMemory(m.id, { status: paused ? 'active' : 'paused' }).then(onChange)}
         >
           <Icon name={paused ? 'play' : 'pause'} />
         </button>
-        <button className="icon-btn icon-btn--sm" title="Delete" onClick={() => void window.otty.removeMemory(m.id).then(onChange)}>
+        <button className="icon-btn icon-btn--sm" title={t('Delete')} onClick={() => void window.otty.removeMemory(m.id).then(onChange)}>
           <Icon name="trash" />
         </button>
       </div>
@@ -184,11 +184,11 @@ export function Notebook({ onOpenChat, onBack, practise = false, onPractised }: 
     <div className="settings notebook">
       <div className="set-bar">
         {onBack && (
-          <button className="icon-btn icon-btn--sm" title="All settings" aria-label="All settings" onClick={onBack}>
+          <button className="icon-btn icon-btn--sm" title={t('All settings')} aria-label={t('All settings')} onClick={onBack}>
             <Icon name="angle-small-left" />
           </button>
         )}
-        <h2 className="set-bar__title">What Otty knows about you</h2>
+        <h2 className="set-bar__title">{t('What Otty knows about you')}</h2>
       </div>
       {phrases.length > 0 && (
         <div className="lang-pill notebook__tabs" role="group" aria-label={t('Notebook section')}>
@@ -204,13 +204,13 @@ export function Notebook({ onOpenChat, onBack, practise = false, onPractised }: 
         <Phrasebook phrases={phrases} onChange={setPhrases} practising={practising} onPractising={setPractising} />
       ) : (
         <>
-      {memories?.length === 0 && <p className="hint">Nothing yet. What Otty notes stays on this Mac, and only goes to your service with your questions.</p>}
+      {memories?.length === 0 && <p className="hint">{t('Nothing yet. What Otty notes stays on this Mac, and only goes to your service with your questions.')}</p>}
       {GROUPS.map(({ kind, label }) => {
         const group = memories?.filter((m) => m.kind === kind) ?? []
         if (!group.length) return null
         return (
           <div key={kind} className="memory-group">
-            <div className="memory-group__label">{label}</div>
+            <div className="memory-group__label">{t(label)}</div>
             <ul className="memory-list">
               {group.map((m) => (
                 <Row key={m.id} memory={m} onChange={setMemories} onOpenChat={onOpenChat} />
@@ -222,8 +222,8 @@ export function Notebook({ onOpenChat, onBack, practise = false, onPractised }: 
       <div className="memory-add">
         <input
           className="field"
-          placeholder="Add something, like “I’m a nurse”"
-          aria-label="Add something Otty should know"
+          placeholder={t('Add something, like “I’m a nurse”')}
+          aria-label={t('Add something Otty should know')}
           maxLength={200}
           value={adding}
           onChange={(e) => {
@@ -233,10 +233,10 @@ export function Notebook({ onOpenChat, onBack, practise = false, onPractised }: 
           onKeyDown={(e) => e.key === 'Enter' && void add()}
         />
         <button className="btn btn--soft btn--small" disabled={!adding.trim()} onClick={() => void add()}>
-          Add
+          {t('Add')}
         </button>
       </div>
-      {refused && <p className="hint hint--warn">Otty never keeps passwords, keys or codes.</p>}
+      {refused && <p className="hint hint--warn">{t('Otty never keeps passwords, keys or codes.')}</p>}
       <Writing />
         </>
       )}

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useState } from 'react'
 import type { ApiFormat, PublicSettings } from '../../../shared/types'
 import { serviceAt, serviceById, SERVICES, type ServiceId } from '../../../shared/services'
@@ -45,26 +46,26 @@ export function ConnectionFields({
 
   return (
     <div className="connection">
-      <div className="choices" role="radiogroup" aria-label="Service">
+      <div className="choices" role="radiogroup" aria-label={t('Service')}>
         {SERVICES.map((s) => (
           <label key={s.id} className={`choice${picked === s.id ? ' choice--on' : ''}`}>
             <input type="radio" name={group} checked={picked === s.id} onChange={() => pick(s.id)} />
             <span className="choice__text">
-              <b>{s.label}</b>
-              <span>{s.blurb}</span>
+              <b>{t(s.label)}</b>
+              <span>{t(s.blurb)}</span>
             </span>
           </label>
         ))}
       </div>
-      <p className="hint">{service.privacy}</p>
+      <p className="hint">{t(service.privacy)}</p>
 
       {picked !== 'local' && (
         <label className="label">
-          Key
+          {t('Key')}
           <input
             className="field"
             type="password"
-            placeholder={savedKeys.includes(picked) ? 'Saved (paste to replace)' : service.keyHint}
+            placeholder={savedKeys.includes(picked) ? t('Saved (paste to replace)') : t(service.keyHint)}
             value={apiKey}
             onChange={(e) => onKey(e.target.value)}
             autoFocus={autoFocus}
@@ -72,21 +73,21 @@ export function ConnectionFields({
         </label>
       )}
       {picked !== 'local' && !keychain && (
-        <p className="hint hint--warn">Otty can’t reach your Mac’s Keychain right now, so it can’t keep a key safely and won’t save it. Restart your Mac, then paste the key again.</p>
+        <p className="hint hint--warn">{t('Otty can’t reach your Mac’s Keychain right now, so it can’t keep a key safely and won’t save it. Restart your Mac, then paste the key again.')}</p>
       )}
       {service.keyUrl && (
         <button type="button" className="link-btn" onClick={() => window.otty.openExternal(service.keyUrl!)}>
-          Don’t have a key? Get one here <Icon name="arrow-up-right-from-square" />
+          {t('Don’t have a key? Get one here')} <Icon name="arrow-up-right-from-square" />
         </button>
       )}
-      {picked === 'local' && <p className="hint">Start Ollama or LM Studio first, then enter the name of a model you’ve downloaded.</p>}
+      {picked === 'local' && <p className="hint">{t('Start Ollama or LM Studio first, then enter the name of a model you’ve downloaded.')}</p>}
 
       <label className="label">
-        Model
+        {t('Model')}
         <input
           className="field"
           value={value.model}
-          placeholder="The model’s name"
+          placeholder={t('The model’s name')}
           onChange={(e) => onChange({ ...value, model: e.target.value })}
         />
       </label>
@@ -94,7 +95,7 @@ export function ConnectionFields({
       {showAddress && (
         <>
           <label className="label">
-            Server address
+            {t('Server address')}
             <input
               className="field"
               value={value.baseUrl}
@@ -103,18 +104,18 @@ export function ConnectionFields({
             />
           </label>
           <label className="label">
-            API format
+            {t('API format')}
             <select className="field" value={value.apiFormat} onChange={(e) => onChange({ ...value, apiFormat: e.target.value as ApiFormat })}>
-              <option value="auto">Automatic</option>
-              <option value="openai">OpenAI-style</option>
-              <option value="anthropic">Anthropic-style</option>
+              <option value="auto">{t('Automatic')}</option>
+              <option value="openai">{t('OpenAI-style')}</option>
+              <option value="anthropic">{t('Anthropic-style')}</option>
             </select>
           </label>
         </>
       )}
       {picked !== 'custom' && !advanced && (
         <button type="button" className="link-btn" onClick={() => setAdvanced(true)}>
-          Advanced
+          {t('Advanced')}
         </button>
       )}
     </div>

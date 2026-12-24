@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { useState } from 'react'
 import type { ActivityItem, WorkCard as Work } from '../../../shared/types'
 import { ConfirmCard, ReceiptLine } from '../components/ConfirmCard'
@@ -35,7 +36,7 @@ function Receipts({ work }: { work: Work }) {
     <div className="receipts work-card__receipts">
       {more > 0 && (
         <button className="work-card__more" onClick={() => setAll(true)}>
-          and {more} more
+          {t('and {n} more', { n: more })}
         </button>
       )}
       {shown.map((r, i) => (
@@ -53,18 +54,18 @@ function Ended({ item, ended }: { item: ActivityItem; ended: NonNullable<Work['e
       <span className="work-line__text">{ended.line}</span>
       {ended.checked && <span className="work-line__checked">· {ended.checked}</span>}
       {ended.tone === 'done' && ended.reportHere && (
-        <button className="icon-btn icon-btn--sm" title="Go to the report" aria-label="Go to the report" onClick={() => goToReport(item.id)}>
+        <button className="icon-btn icon-btn--sm" title={t('Go to the report')} aria-label={t('Go to the report')} onClick={() => goToReport(item.id)}>
           <Icon name="arrow-down" />
         </button>
       )}
       {ended.tone === 'done' && !ended.reportHere && (
-        <button className="icon-btn icon-btn--sm" title="Open the report" aria-label="Open the report" onClick={() => void window.otty.openActivity(item.id)}>
+        <button className="icon-btn icon-btn--sm" title={t('Open the report')} aria-label={t('Open the report')} onClick={() => void window.otty.openActivity(item.id)}>
           <Icon name="arrow-up-right-from-square" />
         </button>
       )}
       {ended.tone === 'failed' && (
         <button className="btn btn--soft btn--small" onClick={() => void window.otty.retryActivity(item.id)}>
-          Try again
+          {t('Try again')}
         </button>
       )}
     </div>
@@ -95,14 +96,14 @@ export function WorkCard({ item }: { item: ActivityItem }) {
   return (
     <div className={`work-card${waiting ? ' work-card--waiting' : ''}${paused ? ' log-now--paused' : ''}`} role="group" aria-labelledby={`work-${item.id}`} data-work-id={item.id}>
       <span className="sr-only" role="status">
-        {waiting ? `${item.title} needs your OK` : ''}
+        {waiting ? t('{title} needs your OK', { title: item.title }) : ''}
       </span>
       <div className="work-card__head">
         <span className="log-now__dot" aria-hidden="true" />
         <span className="work-card__title" id={`work-${item.id}`}>
           {item.title}
         </span>
-        <MenuButton glyph="menu-dots" label="More">
+        <MenuButton glyph="menu-dots" label={t('More')}>
           {(close) => (
             <>
               <button
@@ -113,7 +114,7 @@ export function WorkCard({ item }: { item: ActivityItem }) {
                   setNoting(true)
                 }}
               >
-                Add a note
+                {t('Add a note')}
               </button>
               <button
                 className="menu__item"
@@ -123,7 +124,7 @@ export function WorkCard({ item }: { item: ActivityItem }) {
                   void window.otty.stopActivity(item.id)
                 }}
               >
-                Stop
+                {t('Stop')}
               </button>
               {showLog && (
                 <button
@@ -134,7 +135,7 @@ export function WorkCard({ item }: { item: ActivityItem }) {
                     showLog(item.id)
                   }}
                 >
-                  Show in the Logbook
+                  {t('Show in the Logbook')}
                 </button>
               )}
             </>
@@ -149,8 +150,8 @@ export function WorkCard({ item }: { item: ActivityItem }) {
           autoFocus
           maxLength={500}
           value={note}
-          aria-label="A note for this look-up"
-          placeholder="Tell it something, like “only check JR East”"
+          aria-label={t('A note for this look-up')}
+          placeholder={t('Tell it something, like “only check JR East”')}
           onChange={(e) => setNote(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && note.trim()) void send()
@@ -166,7 +167,7 @@ export function WorkCard({ item }: { item: ActivityItem }) {
       {paused && (
         <div className="log-now__actions">
           <button className="btn btn--primary btn--small" onClick={() => void (item.held ? window.otty.saveSettings({ workPaused: false }) : window.otty.resumeActivity(item.id))}>
-            {item.overCap ? 'Run it anyway' : 'Carry on'}
+            {item.overCap ? t('Run it anyway') : t('Carry on')}
           </button>
         </div>
       )}
@@ -188,8 +189,8 @@ export function WorkStrip({ items, hidden }: { items: ActivityItem[]; hidden: bo
     card?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     if (waiting) card?.querySelector<HTMLElement>('.ask')?.focus({ preventScroll: true })
   }
-  const words = waiting ? 'needs your OK' : first.work?.line.toLowerCase()
-  const label = `Go to ${first.title}${waiting ? ', needs your OK' : ''}`
+  const words = waiting ? t('needs your OK') : first.work?.line.toLowerCase()
+  const label = waiting ? t('Go to {title}, needs your OK', { title: first.title }) : t('Go to {title}', { title: first.title })
   return (
     <div className={`work-strip${waiting ? ' work-strip--waiting' : ''}`} data-hidden={hidden || undefined} inert={hidden || undefined}>
       {waiting ? (
@@ -198,7 +199,7 @@ export function WorkStrip({ items, hidden }: { items: ActivityItem[]; hidden: bo
           <span className="work-strip__title">{first.title}</span>
           <span className="work-strip__line">
             · {words}
-            {more > 0 && ` · and ${more} more`}
+            {more > 0 && ` · ${t('and {n} more', { n: more })}`}
           </span>
         </button>
       ) : (
@@ -207,9 +208,9 @@ export function WorkStrip({ items, hidden }: { items: ActivityItem[]; hidden: bo
           <span className="work-strip__title">{first.title}</span>
           <span className="work-strip__line">
             · {words}
-            {more > 0 && ` · and ${more} more`}
+            {more > 0 && ` · ${t('and {n} more', { n: more })}`}
           </span>
-          <button className="icon-btn icon-btn--sm" title="Go to it" aria-label={label} onClick={go}>
+          <button className="icon-btn icon-btn--sm" title={t('Go to it')} aria-label={label} onClick={go}>
             <Icon name="arrow-up" />
           </button>
         </>

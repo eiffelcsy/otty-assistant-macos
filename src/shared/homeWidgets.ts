@@ -1,17 +1,33 @@
+import { t } from './i18n'
 // Home's widgets (D-86): which ones show, in this order. Needs you and the What left your Mac line aren't here: they
 // are the safety surface and always show when they have something. A feature's own widget (D-55) is `feature:<id>`.
 
 export const HOME_WIDGETS = ['calendar', 'due', 'today', 'goals', 'after', 'tiles', 'phrases'] as const
 export type HomeWidget = (typeof HOME_WIDGETS)[number] | `feature:${string}`
 
+// Getters, so each read is in the app's language now, not the one Otty started in.
 export const WIDGET_NAMES: Record<(typeof HOME_WIDGETS)[number], string> = {
-  calendar: 'Calendar',
-  due: 'Due',
-  today: 'Today',
-  goals: 'Goals',
-  after: 'Looking after',
-  tiles: 'My tiles',
-  phrases: 'Phrasebook'
+  get calendar() {
+    return t('Calendar')
+  },
+  get due() {
+    return t('Due')
+  },
+  get today() {
+    return t('Today')
+  },
+  get goals() {
+    return t('Goals')
+  },
+  get after() {
+    return t('Looking after')
+  },
+  get tiles() {
+    return t('My tiles')
+  },
+  get phrases() {
+    return t('Phrasebook')
+  }
 }
 
 /** A list main may keep: known widgets, each at most once. */

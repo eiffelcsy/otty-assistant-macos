@@ -1,3 +1,4 @@
+import { t, uiLanguage } from './i18n'
 // The services Otty offers. A preset only fills in the address and model; the user can change either.
 
 export type ServiceId = 'deepseek' | 'claude' | 'openai' | 'local' | 'custom'
@@ -36,8 +37,8 @@ export const LOOKUP_PLACES = {
 /** The look-up places a service's setup can reach: its own search first, when it has one (DeepSeek and Claude). */
 export function lookupsGoTo(id: ServiceId): string {
   const own = id === 'deepseek' || id === 'claude' ? [LOOKUP_PLACES.search(serviceById(id).label)] : []
-  const names = [...own, LOOKUP_PLACES.lookup, LOOKUP_PLACES.page]
-  return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`
+  const names = [...own, t(LOOKUP_PLACES.lookup), t(LOOKUP_PLACES.page)]
+  return t('{places}, and {last}', { places: names.slice(0, -1).join(uiLanguage() === 'en' ? ', ' : '、'), last: names[names.length - 1] })
 }
 
 export const SERVICES: Service[] = [
