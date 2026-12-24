@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import type { Db } from './store/sqlite'
 import type { SentItem, SentKind } from '../shared/types'
 
@@ -63,13 +64,13 @@ export function hostOf(url: string): string {
 }
 
 /** "Budget.xlsx · 2 highlights · 3 keys hidden": what went with a question, without its words. */
-export function questionWhat(t: { files: string[]; highlights: number; pictures: number; hidden: number }): string {
-  const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+export function questionWhat(q: { files: string[]; highlights: number; pictures: number; hidden: number }): string {
+  const named = q.files.slice(0, 3).join(', ')
   const parts = [
-    t.files.length ? t.files.slice(0, 3).join(', ') + (t.files.length > 3 ? ` and ${t.files.length - 3} more` : '') : '',
-    t.highlights ? plural(t.highlights, 'highlight') : '',
-    t.pictures ? plural(t.pictures, 'picture of the screen', 'pictures of the screen') : '',
-    t.hidden ? `${plural(t.hidden, 'key')} hidden` : ''
+    q.files.length > 3 ? t('{names} and {n} more', { names: named, n: q.files.length - 3 }) : named,
+    q.highlights === 1 ? t('1 highlight') : q.highlights ? t('{n} highlights', { n: q.highlights }) : '',
+    q.pictures === 1 ? t('1 picture of the screen') : q.pictures ? t('{n} pictures of the screen', { n: q.pictures }) : '',
+    q.hidden === 1 ? t('1 key hidden') : q.hidden ? t('{n} keys hidden', { n: q.hidden }) : ''
   ]
   return parts.filter(Boolean).join(' · ')
 }
