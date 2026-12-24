@@ -1,9 +1,9 @@
-import type { Json } from '../../shared/features/kit'
-import type { FeatureAction } from '../../shared/types'
-import { changeFeature, summaries } from '../../core/features/summary'
-import * as settings from '../../core/settings'
-import { featureWidgets, features, setHomeWidgets } from '../core'
-import { handle } from './check'
+import type { Json } from '../../../shared/features/kit'
+import type { FeatureAction } from '../../../shared/types'
+import { changeFeature, summaries } from '../../features/summary'
+import * as settings from '../../settings'
+import { featureWidgets, features, setHomeWidgets } from '../brain'
+import { handle } from '../channels'
 
 // D-55: your features. A window sends a feature's id and what was pressed; the code runs sealed off, in main's care.
 export function registerFeatures(): void {

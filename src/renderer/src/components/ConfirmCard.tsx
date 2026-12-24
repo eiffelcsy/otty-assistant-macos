@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import type { ConfirmCard as Card, Receipt, Unusual } from '../../../shared/types'
-import { t } from '../../../shared/i18n'
+import { t, uiLocale } from '../../../shared/i18n'
 import { Icon } from './Icon'
 import { GoalEdit, RecipeLines } from './PlanCards'
 import { Why } from './Why'
@@ -18,16 +18,16 @@ const RING_MS = 60_000
 
 const GLYPH: Record<Card['kind'], string> = { read: 'globe', open: 'arrow-up-right-from-square', search: 'search', reminder: 'bell', job: 'lookup', use: 'puzzle-alt', event: 'calendar-plus', write: 'edit', files: 'folder', folder: 'folder', recipe: 'arrows-repeat', goal: 'bullseye', 'goal-change': 'bullseye', teach: 'eye', window: 'browser' }
 
-const UNUSUAL: Record<Exclude<Unusual, 'files' | 'from-mail' | 'page'>, string> = {
-  alphabet: 'This address uses letters from another alphabet.',
-  http: 'This page isn’t private: anyone on your network could see it.',
-  private: 'These words leave your Mac. Check they don’t include anything private.',
-  cap: 'You’re past this month’s limit.'
-}
+const unusual = (): Record<Exclude<Unusual, 'files' | 'from-mail' | 'page'>, string> => ({
+  alphabet: t('This address uses letters from another alphabet.'),
+  http: t('This page isn’t private: anyone on your network could see it.'),
+  private: t('These words leave your Mac. Check they don’t include anything private.'),
+  cap: t('You’re past this month’s limit.')
+})
 
 /** Said when the card is drawn, so it's in the app's language. */
 const unusualWords = (why: Unusual): string =>
-  why === 'from-mail' ? t('This address came from an email, not from you.') : why === 'files' ? t('Some files are replaced or go to the Trash. You can undo it.') : why === 'page' ? t('This came from a page, not from you.') : UNUSUAL[why]
+  why === 'from-mail' ? t('This address came from an email, not from you.') : why === 'files' ? t('Some files are replaced or go to the Trash. You can undo it.') : why === 'page' ? t('This came from a page, not from you.') : unusual()[why]
 
 /** True once the element has been at least half visible for ARM_MS. Without an observer (tests), it counts from now. */
 function useArmed(el: React.RefObject<HTMLElement | null>): boolean {
@@ -64,7 +64,7 @@ function Query({ text }: { text: string }) {
       <div ref={el} className={`ask__query${all ? '' : ' ask__query--clip'}`}>“{text}”</div>
       {long && !all && (
         <button className="ask__more" onClick={() => setAll(true)}>
-          Show all
+          {t('Show all')}
         </button>
       )}
     </>
@@ -127,14 +127,14 @@ function Detail({ card, confirmId }: { card: Card; confirmId: string }) {
             {card.readable && <span className="ask__readable"> {card.readable}</span>}
           </div>
           {card.rest && <div className="ask__sub">{card.rest}</div>}
-          {card.kind === 'open' && <div className="ask__meta">Opens in your browser</div>}
+          {card.kind === 'open' && <div className="ask__meta">{t('Opens in your browser')}</div>}
         </>
       )
     case 'search':
       return (
         <>
           <Query text={card.query ?? ''} />
-          {card.service && <div className="ask__meta">Goes to {card.service}</div>}
+          {card.service && <div className="ask__meta">{t('Goes to {service}', { service: card.service })}</div>}
         </>
       )
     case 'reminder':
@@ -208,7 +208,7 @@ function Detail({ card, confirmId }: { card: Card; confirmId: string }) {
   }
 }
 
-const clock = (at: number) => new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+const clock = (at: number) => new Date(at).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' })
 
 /** A card waiting for the user. `since` is when it appeared, for "waiting since" and the ring on return. */
 export function ConfirmCard({
@@ -243,7 +243,7 @@ export function ConfirmCard({
 
   useEffect(() => {
     // Said once, politely, after the region exists. Focus moves to the card only when the user isn't typing somewhere.
-    const say = setTimeout(() => setSaid(`Otty is asking: ${card.title} ${what}`), 50)
+    const say = setTimeout(() => setSaid(t('Otty is asking: {what}', { what: `${card.title} ${what}` })), 50)
     const active = document.activeElement
     if (!active || active === document.body) el.current?.focus({ preventScroll: true })
     const waited = setTimeout(() => setLate(true), Math.max(0, since + WAITING_MS - Date.now()))
@@ -314,18 +314,18 @@ export function ConfirmCard({
             {card.yes}
           </button>
           <button className="btn btn--soft" aria-busy={pressed === 'no'} disabled={pressed !== null && pressed !== 'no'} onClick={answer('no')}>
-            {card.no ?? (card.kind === 'window' ? t('Not now') : 'Skip')}
+            {card.no ?? (card.kind === 'window' ? t('Not now') : t('Skip'))}
           </button>
           {card.always && (
-            <button className="btn btn--soft" title={`Otty won’t ask before ${card.kind === 'open' ? 'opening' : 'reading'} pages on ${card.host}. Take it back in Settings.`} aria-busy={pressed === 'always'} disabled={pressed !== null && pressed !== 'always'} onClick={answer('always')}>
-              Always for this site
+            <button className="btn btn--soft" title={card.kind === 'open' ? t('Otty won’t ask before opening pages on {host}. Take it back in Settings.', { host: card.host ?? '' }) : t('Otty won’t ask before reading pages on {host}. Take it back in Settings.', { host: card.host ?? '' })} aria-busy={pressed === 'always'} disabled={pressed !== null && pressed !== 'always'} onClick={answer('always')}>
+              {t('Always for this site')}
             </button>
           )}
-          {late && <span className="ask__since">waiting since {clock(since)}</span>}
+          {late && <span className="ask__since">{t('waiting since {time}', { time: clock(since) })}</span>}
           {rowAfter}
         </div>
         {refused && <div className="ask__failed" role="alert">{refused}</div>}
-        {failed && <div className="ask__failed">Couldn’t send that. Try again.</div>}
+        {failed && <div className="ask__failed">{t('Couldn’t send that. Try again.')}</div>}
       </div>
     </div>
   )
@@ -345,12 +345,12 @@ export function ReceiptLine({ answerId, at, receipt, fresh = false }: { answerId
       <span className="receipt__text">
         {receipt.verb} <b>{receipt.what}</b>
         {receipt.why && ` (${receipt.why})`}
-        {receipt.undone && ' · Undone'}
+        {receipt.undone && ` · ${t('Undone')}`}
         {receipt.undo && !receipt.undone && (
           <>
             {' · '}
             <button className="receipt__undo" aria-label={receipt.undo.label} onClick={() => void undo()}>
-              Undo
+              {t('Undo')}
             </button>
           </>
         )}
@@ -362,7 +362,7 @@ export function ReceiptLine({ answerId, at, receipt, fresh = false }: { answerId
             </button>
           </>
         )}
-        {failed && ' · Couldn’t undo that.'}
+        {failed && ` · ${t('Couldn’t undo that.')}`}
         {unopened && ` · ${t('Couldn’t open Mail.')}`}
       </span>
       {receipt.undo && (

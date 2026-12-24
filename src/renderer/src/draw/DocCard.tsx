@@ -71,9 +71,12 @@ export function DocCard({ code, done, pebble }: { code: string; done: boolean; p
           <div className="doc-card__meta">{docMeta(facts)}</div>
         </div>
       </div>
-      <button className="doc-card__preview" onClick={open} title={t('Read it all')} aria-label={t('Read {title}', { title: facts.title })}>
-        <Markdown text={docBody(code)} />
-      </button>
+      <div className="doc-card__preview">
+        <div inert>
+          <Markdown text={docBody(code)} />
+        </div>
+        <button className="doc-card__open" onClick={open} title={t('Read it all')} aria-label={t('Read {title}', { title: facts.title })} />
+      </div>
       {done && (
         <div className="drawing-card__bar">
           <button className="icon-btn icon-btn--sm" title={t('Read it all')} onClick={open}>

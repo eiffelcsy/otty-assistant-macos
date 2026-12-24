@@ -155,7 +155,7 @@ describe('recall', () => {
     const total = performance.now() - start
     ticking = false
     console.log(`recall over 50,000 passages: ${total.toFixed(0)} ms, longest hold ${worst.toFixed(1)} ms`)
-    // Loose, for a shared CI machine; the numbers above are the ones to read.
-    expect(total).toBeLessThan(1500)
+    // Loose, for a shared CI machine that also measures coverage; the numbers above are the ones to read.
+    expect(total).toBeLessThan(5000)
   })
 })

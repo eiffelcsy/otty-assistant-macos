@@ -54,10 +54,10 @@ export function MessageBox({ value, onChange, onSend, placeholder, label, canSen
       <div className="composer__row">
         {tools && (
           <>
-            <button className="composer__tool" title="Snip part of my screen" aria-label="Snip part of my screen" onClick={tools.onSnip}>
+            <button className="composer__tool" title={t('Snip part of my screen')} aria-label={t('Snip part of my screen')} onClick={tools.onSnip}>
               <Icon name="scissors" />
             </button>
-            <button className="composer__tool" title="Attach files" aria-label="Attach files" onClick={tools.onAttach}>
+            <button className="composer__tool" title={t('Attach files')} aria-label={t('Attach files')} onClick={tools.onAttach}>
               <Icon name="clip" />
             </button>
           </>
@@ -66,7 +66,7 @@ export function MessageBox({ value, onChange, onSend, placeholder, label, canSen
           ref={inputRef}
           className="composer__input"
           rows={1}
-          placeholder={paused ? 'Otty is paused' : busy && onStop ? t('Add something, or change course…') : placeholder}
+          placeholder={paused ? t('Otty is paused') : busy && onStop ? t('Add something, or change course…') : placeholder}
           aria-label={label}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -87,12 +87,12 @@ export function MessageBox({ value, onChange, onSend, placeholder, label, canSen
         {!paused && !(busy && onStop) && extra}
         {!noSend &&
           (paused ? (
-            <button className="btn btn--quiet btn--small message-box__paused" title="Otty is paused. Let it carry on" onClick={() => void window.otty.saveSettings({ workPaused: false })}>
-              Paused · Carry on
+            <button className="btn btn--quiet btn--small message-box__paused" title={t('Otty is paused. Let it carry on')} onClick={() => void window.otty.saveSettings({ workPaused: false })}>
+              {t('Paused · Carry on')}
             </button>
           ) : busy && onStop ? (
             <>
-              <button className="send-btn send-btn--stop" title="Stop" aria-label="Stop" onClick={onStop}>
+              <button className="send-btn send-btn--stop" title={t('Stop')} aria-label={t('Stop')} onClick={onStop}>
                 <Icon name="stop" solid />
               </button>
               {adding && (
@@ -102,7 +102,7 @@ export function MessageBox({ value, onChange, onSend, placeholder, label, canSen
               )}
             </>
           ) : (
-            <button className="send-btn" title="Send" aria-label="Send" disabled={!canSend || busy} onClick={send}>
+            <button className="send-btn" title={t('Send')} aria-label={t('Send')} disabled={!canSend || busy} onClick={send}>
               <Icon name="arrow-small-up" />
             </button>
           ))}

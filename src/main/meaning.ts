@@ -1,8 +1,6 @@
-import { app } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'
-import { join } from 'path'
 import { createInterface } from 'readline'
-import type { Embedded, Meaning } from '../core/recall/meaning'
+import type { Embedded, MeaningLang } from '../core/recall/meaning'
 
 // The Mac's meaning (D-112): `tools/otty-meaning`, kept running while it's being used. It stops itself after a quiet
 // minute, and the next call starts it again. Text goes over stdin, never argv.
@@ -22,15 +20,15 @@ export function readEmbedded(line: string): { id: number; made: Embedded | null 
   }
 }
 
-/** `mayDownload`: false while nothing may leave the Mac, so macOS isn't asked to fetch a model. */
-export function macMeaning(mayDownload: () => boolean): Meaning {
+/** `download`: false while nothing may leave the Mac, so macOS isn't asked to fetch a model. */
+export function macMeaning(path: string) {
   let helper: ChildProcess | null = null
   let ids = 0
   const waiting = new Map<number, (made: Embedded | null) => void>()
 
   const start = (): ChildProcess => {
     if (helper) return helper
-    const child = spawn(app.isPackaged ? join(process.resourcesPath, 'otty-meaning') : join(app.getAppPath(), 'build/bin/otty-meaning'), [], { stdio: ['pipe', 'pipe', 'ignore'] })
+    const child = spawn(path, [], { stdio: ['pipe', 'pipe', 'ignore'] })
     const gone = () => {
       if (helper !== child) return
       helper = null
@@ -50,8 +48,8 @@ export function macMeaning(mayDownload: () => boolean): Meaning {
   }
 
   return {
-    embed: (texts, lang) =>
-      new Promise((resolve) => {
+    embed: (texts: string[], lang: MeaningLang, download: boolean) =>
+      new Promise<Embedded | null>((resolve) => {
         const id = ++ids
         const timeout = setTimeout(() => done(null), TIMEOUT_MS)
         const done = (made: Embedded | null) => {
@@ -60,7 +58,7 @@ export function macMeaning(mayDownload: () => boolean): Meaning {
           resolve(made)
         }
         waiting.set(id, done)
-        start().stdin!.write(`${JSON.stringify({ id, texts, lang, download: mayDownload() })}\n`)
+        start().stdin!.write(`${JSON.stringify({ id, texts, lang, download })}\n`)
       })
   }
 }

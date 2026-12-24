@@ -6,7 +6,8 @@ import { findRanges, parseQuery } from '../../../../shared/match'
 import { MORNING_TIMES } from '../../../../shared/morning'
 import { HOTKEYS, type HotkeySetting } from '../../../../shared/hotkeys'
 import { TEXT_SIZES } from '../../../../shared/textSize'
-import { t } from '../../../../shared/i18n'
+import { t, uiLanguage, uiLocale } from '../../../../shared/i18n'
+import { ZH } from '../../../../shared/zh'
 import { PICTURE_PRESETS } from '../../../../shared/pictures'
 import { connectionReady, ConnectionFields } from '../../components/ConnectionFields'
 import { Icon } from '../../components/Icon'
@@ -22,18 +23,18 @@ import { YourData } from './YourData'
 import { ChoiceRow, CustomRow, Group, HoldButton, HoldRow, KeysRow, LinkRow, SwitchRow, ValueRow } from './rows'
 
 /** D-93: Off, or the times main accepts, as the Mac writes them ("7:30 AM"). */
-const NUDGE_OPTIONS = [
-  { value: 'off', label: 'Off' },
-  { value: '1', label: 'The day before' },
-  { value: '2', label: '2 days before' },
-  { value: '3', label: '3 days before' }
+const nudgeOptions = () => [
+  { value: 'off', label: t('Off') },
+  { value: '1', label: t('The day before') },
+  { value: '2', label: t('2 days before') },
+  { value: '3', label: t('3 days before') }
 ]
 
-const MORNING_OPTIONS = [
-  { value: 'off', label: 'Off' },
-  ...MORNING_TIMES.map((t) => {
-    const [h, m] = t.split(':').map(Number)
-    return { value: t, label: new Date(2026, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) }
+const morningOptions = () => [
+  { value: 'off', label: t('Off') },
+  ...MORNING_TIMES.map((time) => {
+    const [h, m] = time.split(':').map(Number)
+    return { value: time, label: new Date(2026, 0, 1, h, m).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' }) }
   })
 ]
 
@@ -126,10 +127,9 @@ const PET_MODES: { value: PetMode; label: string }[] = [
   { value: 'quiet', label: 'Quiet' }
 ]
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 const nextMonth = () => {
   const d = new Date()
-  return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+  return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long' })
 }
 
 interface Props {
@@ -148,32 +148,42 @@ interface Props {
 function summary(id: SectionId, s: PublicSettings, usage: UsageReport | null, links: ConnectionsState | null): { text: string; warn?: boolean } {
   switch (id) {
     case 'you':
-      return { text: [`Otter ${s.showBubble ? 'on' : 'off'}`, `notifications ${s.notifyDone ? 'on' : 'off'}`, ...(s.openAtLogin ? ['opens at login'] : [])].join(' · ') }
+      return { text: [s.showBubble ? t('Otter on') : t('Otter off'), s.notifyDone ? t('notifications on') : t('notifications off'), ...(s.openAtLogin ? [t('opens at login')] : [])].join(' · ') }
     case 'care':
       return { text: careOn(s.lookAfterMe) ? t('On') : t('Off') }
     case 'tiles':
-      return { text: s.myTiles.length ? s.myTiles.map((t) => t.name).join(' · ') : 'Your own one-tap questions' }
+      return { text: s.myTiles.length ? s.myTiles.map((tile) => tile.name).join(' · ') : t('Your own one-tap questions') }
     case 'keys': {
       const taken = HOTKEYS.filter((k) => s.takenHotkeys.includes(s[k])).length
-      return taken ? { text: `${plural(taken, 'shortcut needs', 'shortcuts need')} a change`, warn: true } : { text: `${prettyKey(s.askHotkey)} to ask about highlighted text` }
+      return taken
+        ? { text: taken === 1 ? t('1 shortcut needs a change') : t('{n} shortcuts need a change', { n: taken }), warn: true }
+        : { text: t('{key} to ask about highlighted text', { key: prettyKey(s.askHotkey) }) }
     }
-    case 'privacy':
-      return { text: `${s.rememberChats ? `Chats kept ${KEEP.find((k) => k.value === s.keepChats)?.label.toLowerCase()}` : 'Chats not kept'} · notes ${s.learn ? 'on' : 'off'}` }
+    case 'privacy': {
+      const keep = KEEP.find((k) => k.value === s.keepChats)?.label ?? ''
+      return { text: `${s.rememberChats ? t('Chats kept {time}', { time: t(keep).toLowerCase() }) : t('Chats not kept')} · ${s.learn ? t('notes on') : t('notes off')}` }
+    }
     case 'links': {
       if (!links) return { text: '' }
       const need = links.connected.find((c) => c.status === 'needs-sign-in' || c.status === 'changed')
-      if (need) return { text: `${need.label} needs you`, warn: true }
+      if (need) return { text: t('{name} needs you', { name: need.label }), warn: true }
       const names = links.connected.map((c) => c.label)
-      if (!names.length) return { text: 'None yet' }
-      return { text: names.length <= 2 ? `${names.join(' and ')} on` : `${names[0]} and ${names.length - 1} more on` }
+      if (!names.length) return { text: t('None yet') }
+      if (names.length === 1) return { text: t('{name} on', { name: names[0] }) }
+      return { text: names.length === 2 ? t('{a} and {b} on', { a: names[0], b: names[1] }) : t('{name} and {n} more on', { name: names[0], n: names.length - 1 }) }
     }
-    case 'usage':
+    case 'usage': {
       if (!usage) return { text: '' }
-      return { text: s.monthlyCap?.unit === 'questions' ? `${usage.month.questions.toLocaleString()} of ${s.monthlyCap.limit.toLocaleString()} this month` : `${plural(usage.month.questions, 'question')} this month` }
-    case 'conn':
-      return s.needsKey && !s.hasApiKey ? { text: `${serviceById(serviceAt(s.baseUrl)).label} · needs a key`, warn: true } : { text: `${serviceById(serviceAt(s.baseUrl)).label} · ${s.model}` }
+      const n = usage.month.questions
+      if (s.monthlyCap?.unit === 'questions') return { text: t('{n} of {limit} this month', { n: n.toLocaleString(uiLocale()), limit: s.monthlyCap.limit.toLocaleString(uiLocale()) }) }
+      return { text: n === 1 ? t('1 question this month') : t('{n} questions this month', { n: n.toLocaleString(uiLocale()) }) }
+    }
+    case 'conn': {
+      const service = t(serviceById(serviceAt(s.baseUrl)).label)
+      return s.needsKey && !s.hasApiKey ? { text: t('{service} · needs a key', { service }), warn: true } : { text: `${service} · ${s.model}` }
+    }
     case 'help':
-      return { text: 'Diagnostics, shown before they’re copied' }
+      return { text: t('Diagnostics, shown before they’re copied') }
     case 'features':
       return { text: t('Small tools Otty built for you') }
   }
@@ -238,14 +248,14 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
 
   if (!section) {
     const terms = parseQuery(query)
-    const hits = terms.length ? FINDABLE.filter((f) => terms.every((term) => findRanges(`${f.title} ${t(f.title)} ${f.words ?? ''}`, [term]).length)) : null
+    const hits = terms.length ? FINDABLE.filter((f) => terms.every((term) => findRanges(`${f.title} ${ZH[f.title] ?? ''} ${f.words ?? ''}`, [term]).length)) : null
     return (
       <div className="settings">
         <label className="set-find">
           <Icon name="search" />
           <input
-            placeholder="Find a setting"
-            aria-label="Find a setting"
+            placeholder={t('Find a setting')}
+            aria-label={t('Find a setting')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && hits?.[0] && open(hits[0].section, hits[0].id)}
@@ -274,7 +284,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
                   </button>
                 )
               })}
-          {hits?.length === 0 && <p className="set-none">No setting matches “{query}”.</p>}
+          {hits?.length === 0 && <p className="set-none">{t('No setting matches “{query}”.', { query })}</p>}
         </div>
       </div>
     )
@@ -287,7 +297,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
   return (
     <div className="settings">
       <div className="set-bar">
-        <button className="icon-btn icon-btn--sm" title="All settings" aria-label="All settings" onClick={() => onSection(null)}>
+        <button className="icon-btn icon-btn--sm" title={t('All settings')} aria-label={t('All settings')} onClick={() => onSection(null)}>
           <Icon name="angle-small-left" />
         </button>
         <h2 className="set-bar__title">{title}</h2>
@@ -296,20 +306,20 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
       {section === 'care' && <Care shown={shown} save={save} />}
       {section === 'you' && (
         <>
-          <Group label="Otty on your screen">
-            <SwitchRow {...row('showBubble')} title="Show the floating otter" description="Click it to open Otty. Right-click for Pause and more." on={shown.showBubble} onChange={(v) => void save('showBubble', v)} />
+          <Group label={t('Otty on your screen')}>
+            <SwitchRow {...row('showBubble')} title={t('Show the floating otter')} description={t('Click it to open Otty. Right-click for Pause and more.')} on={shown.showBubble} onChange={(v) => void save('showBubble', v)} />
             <ChoiceRow
               {...row('petMode')}
-              title="Desktop pet"
-              description="Let Otty swim around your screen and perch on windows, stay in the pool, or stay quiet."
+              title={t('Desktop pet')}
+              description={t('Let Otty swim around your screen and perch on windows, stay in the pool, or stay quiet.')}
               value={shown.petMode ?? 'roam'}
-              options={PET_MODES}
+              options={PET_MODES.map((o) => ({ ...o, label: t(o.label) }))}
               onChange={(v) => void save('petMode', v)}
             />
             <SwitchRow
               {...row('petCaretPeek')}
-              title="Peek while I type"
-              description="Otty can perch near your text cursor when you pause. Never reads what you type or password fields."
+              title={t('Peek while I type')}
+              description={t('Otty can perch near your text cursor when you pause. Never reads what you type or password fields.')}
               disabled={!shown.showBubble || (shown.petMode ?? 'roam') !== 'roam'}
               on={Boolean(shown.petCaretPeek)}
               onChange={(v) => void save('petCaretPeek', v)}
@@ -324,33 +334,33 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
             {shown.den && <HoldRow title={t('Start the den again')} description={t('Clears keepsakes, snacks and promises.')} onDone={() => void window.otty.resetDen()} />}
             <SwitchRow
               {...row('speaks')}
-              title="Let Otty say short things"
-              description="Like “Copied!” or “Reminder set”, over the floating otter, when the chat isn’t open."
+              title={t('Let Otty say short things')}
+              description={t('Like “Copied!” or “Reminder set”, over the floating otter, when the chat isn’t open.')}
               disabled={!shown.showBubble}
               on={shown.speaks}
               onChange={(v) => void save('speaks', v)}
             />
             <SwitchRow
               {...row('notifyDone')}
-              title="Tell me when something is ready"
-              description="A Mac notification when something Otty looked into is done, or needs your OK."
+              title={t('Tell me when something is ready')}
+              description={t('A Mac notification when something Otty looked into is done, or needs your OK.')}
               on={shown.notifyDone}
               onChange={(v) => void save('notifyDone', v)}
             />
             <ChoiceRow
               {...row('morningNote')}
-              title="Morning note"
-              description="Each morning Otty plans your day with you: what matters most, why, and a first step. Your calendars, look-ups and what Otty knows about you go to your service to plan it; times and events are copied straight from your calendar."
+              title={t('Morning note')}
+              description={t('Each morning Otty plans your day with you: what matters most, why, and a first step. Your calendars, look-ups and what Otty knows about you go to your service to plan it; times and events are copied straight from your calendar.')}
               value={shown.morningNote ?? 'off'}
-              options={MORNING_OPTIONS}
+              options={morningOptions()}
               onChange={(v) => void save('morningNote', v === 'off' ? null : v)}
             />
             <ChoiceRow
               {...row('deadlineNudge')}
-              title="Deadline nudge"
-              description="When something’s due on Canvas and not handed in, Otty brings it up once and offers to put free time aside for it. At most one a day, less often each time you say Not now, and never while Otty is paused or on Quiet. Connect Canvas in Connections first."
+              title={t('Deadline nudge')}
+              description={t('When something’s due on Canvas and not handed in, Otty brings it up once and offers to put free time aside for it. At most one a day, less often each time you say Not now, and never while Otty is paused or on Quiet. Connect Canvas in Connections first.')}
               value={String(shown.deadlineNudge ?? 'off')}
-              options={NUDGE_OPTIONS}
+              options={nudgeOptions()}
               onChange={(v) => void save('deadlineNudge', v === 'off' ? null : Number(v))}
             />
             {Boolean(shown.quieted.deadline) && (
@@ -362,8 +372,8 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
             )}
             <SwitchRow
               {...row('openAtLogin')}
-              title="Open Otty when I log in"
-              description={settings.canOpenAtLogin ? 'So things you asked Otty to check later still happen after a restart.' : 'Only in the installed app.'}
+              title={t('Open Otty when I log in')}
+              description={settings.canOpenAtLogin ? t('So things you asked Otty to check later still happen after a restart.') : t('Only in the installed app.')}
               disabled={!settings.canOpenAtLogin}
               on={shown.openAtLogin}
               onChange={(v) => void save('openAtLogin', v)}
@@ -376,17 +386,17 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
               onChange={(v) => void save('keepAwake', v)}
             />
           </Group>
-          <Group label="Reading">
+          <Group label={t('Reading')}>
             <ChoiceRow
               {...row('textSize')}
-              title="Text size"
-              description="In Otty’s own windows. ⌘+ and ⌘− change it too."
+              title={t('Text size')}
+              description={t('In Otty’s own windows. ⌘+ and ⌘− change it too.')}
               value={String(shown.textSize)}
-              options={TEXT_SIZES.map((s, i) => ({ value: String(s), label: ['Usual', 'Large', 'Largest'][i] }))}
+              options={TEXT_SIZES.map((s, i) => ({ value: String(s), label: [t('Usual'), t('Large'), t('Largest')][i] }))}
               onChange={(v) => void save('textSize', Number(v))}
             />
           </Group>
-          <Group label="Language">
+          <Group label={t('Language')}>
             <ChoiceRow
               {...row('uiLanguage')}
               title={t('Otty’s language')}
@@ -401,19 +411,19 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
             />
             <ChoiceRow
               {...row('homeLanguage')}
-              title="Help in my own language"
-              description="For when a word or a step is easier in your own language. The app stays in English."
+              title={t('Help in my own language')}
+              description={t('For when a word or a step is easier in your own language. The app stays in English.')}
               value={shown.homeLanguage ?? 'none'}
               options={[
-                { value: 'none', label: 'English only' },
+                { value: 'none', label: t('English only') },
                 { value: 'zh-HK', label: '繁體中文（香港）' }
               ]}
               onChange={(v) => void save('homeLanguage', v === 'none' ? null : v)}
             />
             <SwitchRow
               {...row('languageSwitch')}
-              title="Show the language switch"
-              description={shown.homeLanguage ? 'EN and 中 in the message box, to pick the language of the next answer.' : 'Choose a language above first.'}
+              title={t('Show the language switch')}
+              description={shown.homeLanguage ? t('EN and 中 in the message box, to pick the language of the next answer.') : t('Choose a language above first.')}
               disabled={!shown.homeLanguage}
               on={!!shown.homeLanguage && (shown.languageSwitch ?? shown.homeUsed)}
               onChange={(v) => void save('languageSwitch', v)}
@@ -424,15 +434,15 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
       {section === 'features' && features && <FeaturesSettings links={features} />}
       {section === 'tiles' && <MyTiles tiles={shown.myTiles} save={(t) => void save('myTiles', t)} />}
       {section === 'keys' && (
-        <Group label="Shortcuts">
+        <Group label={t('Shortcuts')}>
           {(
             [
               ['askHotkey', t('Ask Otty'), t('Selected words, a part of the screen, or press it twice for all of it')],
-              ['talkHotkey', 'Talk to Otty', 'Hold it while you talk. Your Mac turns it into words, and you send them.'],
+              ['talkHotkey', t('Talk to Otty'), t('Hold it while you talk. Your Mac turns it into words, and you send them.')],
               ...(moreKeys
                 ? ([
-                    ['snapHotkey', 'Snip part of the screen', undefined],
-                    ['screenHotkey', 'The whole screen', 'Includes everything on it, such as notifications and other windows. Nothing is sent until you ask.']
+                    ['snapHotkey', t('Snip part of the screen'), undefined],
+                    ['screenHotkey', t('The whole screen'), t('Includes everything on it, such as notifications and other windows. Nothing is sent until you ask.')]
                   ] as const)
                 : [])
             ] as const
@@ -456,8 +466,8 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
           )}
           <ChoiceRow
             {...row('talkLanguage')}
-            title="I talk in"
-            description="Made into words on this Mac, never sent away. For Cantonese, your Mac may need to download it first."
+            title={t('I talk in')}
+            description={t('Made into words on this Mac, never sent away. For Cantonese, your Mac may need to download it first.')}
             value={shown.talkLanguage}
             options={[
               { value: 'en', label: 'English' },
@@ -483,7 +493,7 @@ function Saved({ on }: { on: boolean }) {
     <span className={`set-saved${on ? ' set-saved--on' : ''}`} role="status">
       {on && (
         <>
-          <Icon name="check" /> Saved
+          <Icon name="check" /> {t('Saved')}
         </>
       )}
     </span>
@@ -512,11 +522,11 @@ function ForgetPrompt({ text, onForget, onKeep }: { text: string; onForget: () =
       <Icon name="triangle-warning" className="ask__glyph" />
       <div className="ask__body">
         <div className="ask__host">{text}</div>
-        <div className="ask__sub">This can’t be undone.</div>
+        <div className="ask__sub">{t('This can’t be undone.')}</div>
         <div className="confirm-card__row">
-          <HoldButton label="Hold to forget" onDone={onForget} />
+          <HoldButton label={t('Hold to forget')} onDone={onForget} />
           <button className="btn btn--soft btn--small" onClick={onKeep}>
-            Keep them
+            {t('Keep them')}
           </button>
         </div>
       </div>
@@ -551,45 +561,47 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
     })
   const refresh = () => void fresh()
   useEffect(refresh, [settings.rememberChats, settings.keepChats])
-  const keepLabel = (k: KeepChats) => KEEP.find((x) => x.value === k)!.label.toLowerCase()
+  const keepLabel = (k: KeepChats) => t(KEEP.find((x) => x.value === k)!.label).toLowerCase()
   return (
     <>
-      <Group label="What Otty keeps">
+      <Group label={t('What Otty keeps')}>
         <SwitchRow
           {...row('rememberChats')}
-          title="Remember my chats"
-          description="On this Mac only. Keeps the text Otty read from files, never the files or pictures."
+          title={t('Remember my chats')}
+          description={t('On this Mac only. Keeps the text Otty read from files, never the files or pictures.')}
           on={shown.rememberChats && asking?.kind !== 'off'}
           onChange={(on) => (on ? void save('rememberChats', true) : askOr({ kind: 'off' }, (c) => c.chats, () => save('rememberChats', false)))}
         />
         {asking?.kind === 'off' && asking.counted && (
-          <ForgetPrompt text={`Turn off and forget ${plural(counts?.chats ?? 0, 'chat')}?`} onKeep={() => setAsking(null)} onForget={() => (setAsking(null), void save('rememberChats', false))} />
+          <ForgetPrompt text={counts?.chats === 1 ? t('Turn off and forget 1 chat?') : t('Turn off and forget {n} chats?', { n: (counts?.chats ?? 0).toLocaleString(uiLocale()) })} onKeep={() => setAsking(null)} onForget={() => (setAsking(null), void save('rememberChats', false))} />
         )}
         {shown.rememberChats && (
           <ChoiceRow
             {...row('keepChats')}
-            title="Keep chats for"
-            description="Counted from a chat’s last message."
+            title={t('Keep chats for')}
+            description={t('Counted from a chat’s last message.')}
             value={asking?.kind === 'keep' ? asking.keep : shown.keepChats}
-            options={KEEP}
+            options={KEEP.map((o) => ({ ...o, label: t(o.label) }))}
             onChange={(keep) => askOr({ kind: 'keep', keep }, (c) => c.olderThan[keep], () => save('keepChats', keep))}
           />
         )}
         {asking?.kind === 'keep' && asking.counted && (
           <ForgetPrompt
-            text={`Forget ${plural(counts?.olderThan[asking.keep] ?? 0, 'chat')} older than ${keepLabel(asking.keep)}?`}
+            text={counts?.olderThan[asking.keep] === 1
+              ? t('Forget 1 chat older than {time}?', { time: keepLabel(asking.keep) })
+              : t('Forget {n} chats older than {time}?', { n: (counts?.olderThan[asking.keep] ?? 0).toLocaleString(uiLocale()), time: keepLabel(asking.keep) })}
             onKeep={() => setAsking(null)}
             onForget={() => (setAsking(null), void save('keepChats', asking.keep))}
           />
         )}
-        <SwitchRow {...row('learn')} title="Let Otty note things about me" description="Every note shows under the answer with an Undo." on={shown.learn} onChange={(v) => void save('learn', v)} />
-        <LinkRow {...row('notebook')} title="Open the Notebook" onClick={onOpenNotebook} />
+        <SwitchRow {...row('learn')} title={t('Let Otty note things about me')} description={t('Every note shows under the answer with an Undo.')} on={shown.learn} onChange={(v) => void save('learn', v)} />
+        <LinkRow {...row('notebook')} title={t('Open the Notebook')} onClick={onOpenNotebook} />
       </Group>
-      <Group label="What goes with a question">
+      <Group label={t('What goes with a question')}>
         <SwitchRow
           {...row('shareAppContext')}
-          title="Tell Otty which app I’m using"
-          description="The app’s name, window title and page address (without anything after “?”)."
+          title={t('Tell Otty which app I’m using')}
+          description={t('The app’s name, window title and page address (without anything after “?”).')}
           on={shown.shareAppContext}
           onChange={(v) => void save('shareAppContext', v)}
         />
@@ -602,61 +614,61 @@ function Privacy({ shown, settings, row, save, onOpenLogbook, onOpenNotebook }: 
         />
       </Group>
       {settings.grants.length > 0 && (
-        <Group label="Always allowed">
+        <Group label={t('Always allowed')}>
           {settings.grants.map((g) => (
             <ValueRow
               key={`${g.tool} ${g.host}`}
               title={g.host}
-              description={g.tool === 'read_page' ? 'Otty reads pages here without asking, in chats and look-ups.' : 'Otty opens pages here in your browser without asking.'}
+              description={g.tool === 'read_page' ? t('Otty reads pages here without asking, in chats and look-ups.') : t('Otty opens pages here in your browser without asking.')}
               value={
-                <button className="btn btn--soft btn--small" aria-label={`Ask again for ${g.host}`} onClick={() => void window.otty.removeGrant(g.tool, g.host)}>
-                  Ask again
+                <button className="btn btn--soft btn--small" aria-label={t('Ask again for {host}', { host: g.host })} onClick={() => void window.otty.removeGrant(g.tool, g.host)}>
+                  {t('Ask again')}
                 </button>
               }
             />
           ))}
         </Group>
       )}
-      <Group label="What leaves your Mac">
+      <Group label={t('What leaves your Mac')}>
         <ValueRow
-          title="Web look-ups"
+          title={t('Web look-ups')}
           description={
             settings.readsPages
-              ? `${serviceById(serviceAt(settings.baseUrl)).webPrivacy} Look-ups can go to: ${lookupsGoTo(serviceAt(settings.baseUrl))}.`
-              : 'Nothing leaves this Mac.'
+              ? [t(serviceById(serviceAt(settings.baseUrl)).webPrivacy), t('Look-ups can go to: {places}.', { places: lookupsGoTo(serviceAt(settings.baseUrl)) })].join(uiLanguage() === 'en' ? ' ' : '')
+              : t('Nothing leaves this Mac.')
           }
         />
         {settings.picturesReady && settings.picturesService !== 'off' && settings.readsPages && (
           <ValueRow title={t('Pictures')} description={t('Your description of a picture goes to {service}.', { service: PICTURE_PRESETS[settings.picturesService].label })} />
         )}
         {settings.bestModel && settings.readsPages && (
-          <ValueRow title={t('Harder work')} description={t('It also goes to {service}.', { service: serviceById(serviceAt(settings.bestModel.baseUrl)).label })} />
+          <ValueRow title={t('Harder work')} description={t('It also goes to {service}.', { service: t(serviceById(serviceAt(settings.bestModel.baseUrl)).label) })} />
         )}
-        <LinkRow {...row('sent')} title="See what left my Mac" onClick={() => onOpenLogbook('sent')} />
-        <LinkRow {...row('changed')} title="See what Otty changed" onClick={() => onOpenLogbook('changed')} />
+        <LinkRow {...row('sent')} title={t('See what left my Mac')} onClick={() => onOpenLogbook('sent')} />
+        <LinkRow {...row('changed')} title={t('See what Otty changed')} onClick={() => onOpenLogbook('changed')} />
       </Group>
       <YourData settings={settings} row={row} />
-      <Group label="Can’t be undone">
+      <Group label={t('Can’t be undone')}>
           {chatsRow && (
             <HoldRow
               {...row('forgetChats')}
-              title="Forget all chats"
-              description={`${plural(counts?.chats ?? 0, 'chat')}. Your Pouch and calendar are kept.`}
+              title={t('Forget all chats')}
+              description={counts?.chats === 1 ? t('1 chat. Your Pouch and calendar are kept.') : t('{n} chats. Your Pouch and calendar are kept.', { n: (counts?.chats ?? 0).toLocaleString(uiLocale()) })}
               onDone={() => (setForgot((f) => ({ ...f, chats: true })), void window.otty.clearChats().then(refresh))}
             />
           )}
           {notesRow && (
             <HoldRow
               {...row('forgetNotes')}
-              title="Forget everything in the Notebook"
-              description={`${plural(counts?.notes ?? 0, 'note')}.${counts?.phrases ? ` ${t('Saved words: {n}.', { n: counts.phrases })}` : ''}`}
+              title={t('Forget everything in the Notebook')}
+              description={`${counts?.notes === 1 ? t('1 note.') : t('{n} notes.', { n: (counts?.notes ?? 0).toLocaleString(uiLocale()) })}${counts?.phrases ? ` ${t('Saved words: {n}.', { n: counts.phrases })}` : ''}`}
               onDone={() => (setForgot((f) => ({ ...f, notes: true })), void window.otty.clearMemories().then(refresh))}
             />
           )}
           <HoldRow
             {...row('forgetPouch')}
-            title="Forget my Pouch"
-            description={pouchCount ? `${plural(pouchCount, 'kept thing')}. Chats aren’t touched.` : 'Nothing kept yet.'}
+            title={t('Forget my Pouch')}
+            description={pouchCount === 0 ? t('Nothing kept yet.') : pouchCount === 1 ? t('1 kept thing. Chats aren’t touched.') : t('{n} kept things. Chats aren’t touched.', { n: pouchCount.toLocaleString(uiLocale()) })}
             disabled={!pouchCount}
             onDone={() => void window.otty.forgetPouch().then(refresh)}
           />
@@ -680,45 +692,52 @@ function Usage({ usage, cap, row, save }: { usage: UsageReport | null; cap: Mont
   }
   return (
     <>
-      <Group label="This month">
+      <Group label={t('This month')}>
         <div className={`meter${row('usage').found ? ' set-row--found' : ''}`}>
           <div className="meter__top">
-            <span className="meter__count">{used.toLocaleString()}</span>
-            <span className="meter__unit">{used === 1 ? 'question' : 'questions'}</span>
-            {cap?.unit === 'questions' && <span className="meter__limit">of {cap.limit.toLocaleString()}</span>}
+            <span className="meter__count">{used.toLocaleString(uiLocale())}</span>
+            <span className="meter__unit">{used === 1 ? t('question') : t('questions')}</span>
+            {cap?.unit === 'questions' && <span className="meter__limit">{t('of {limit}', { limit: cap.limit.toLocaleString(uiLocale()) })}</span>}
           </div>
           {cap?.unit === 'questions' && (
-            <div className="meter__bar" role="meter" aria-label="Used this month" aria-valuemin={0} aria-valuemax={cap.limit} aria-valuenow={used}>
+            <div className="meter__bar" role="meter" aria-label={t('Used this month')} aria-valuemin={0} aria-valuemax={cap.limit} aria-valuenow={used}>
               <span className={share >= 0.8 ? 'meter__fill meter__fill--near' : 'meter__fill'} style={{ width: `${share * 100}%` }} />
             </div>
           )}
           <p className="meter__note">
-            {usage.jobs || usage.searches || usage.pages ? `In the last ${usage.days} days, also ${plural(usage.jobs, 'look-up')} on its own, ${plural(usage.searches, 'search', 'searches')} and ${plural(usage.pages, 'page')}. ` : ''}
-            Resets on {nextMonth()}.
+            {usage.jobs || usage.searches || usage.pages
+              ? `${t('In the last {days} days, also {looks} on its own, {searches} and {pages}.', {
+                  days: usage.days,
+                  looks: usage.jobs === 1 ? t('1 look-up') : t('{n} look-ups', { n: usage.jobs.toLocaleString(uiLocale()) }),
+                  searches: usage.searches === 1 ? t('1 search') : t('{n} searches', { n: usage.searches.toLocaleString(uiLocale()) }),
+                  pages: usage.pages === 1 ? t('1 page') : t('{n} pages', { n: usage.pages.toLocaleString(uiLocale()) })
+                })} `
+              : ''}
+            {t('Resets on {date}.', { date: nextMonth() })}
           </p>
         </div>
-        {usage.usageUrl && <LinkRow title={`See what it cost on ${usage.service}`} out onClick={() => void window.otty.openExternal(usage.usageUrl!)} />}
+        {usage.usageUrl && <LinkRow title={t('See what it cost on {service}', { service: usage.service })} out onClick={() => void window.otty.openExternal(usage.usageUrl!)} />}
       </Group>
-      <Group label="Monthly limit">
+      <Group label={t('Monthly limit')}>
         <SwitchRow
           {...row('monthlyCap')}
-          title="Set a monthly limit"
-          description="Past it, Otty asks before starting anything on its own. Your own questions always go through."
+          title={t('Set a monthly limit')}
+          description={t('Past it, Otty asks before starting anything on its own. Your own questions always go through.')}
           on={Boolean(cap)}
           onChange={(on) => void save('monthlyCap', on ? { ...DEFAULT_CAP, limit: Math.max(1, Number(limit) || DEFAULT_CAP.limit) } : null)}
         />
         {cap?.unit === 'questions' && (
-          <CustomRow title="Limit">
+          <CustomRow title={t('Limit')}>
             <span className="limit">
-              <input className="field limit__field" inputMode="numeric" aria-label="Limit" value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ''))} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} />
-              <span>questions a month</span>
+              <input className="field limit__field" inputMode="numeric" aria-label={t('Limit')} value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ''))} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} />
+              <span>{t('questions a month')}</span>
             </span>
           </CustomRow>
         )}
         {cap?.unit === 'tokens' && (
-          <CustomRow title={`${cap.limit.toLocaleString()} tokens a month`}>
+          <CustomRow title={t('{n} tokens a month', { n: cap.limit.toLocaleString(uiLocale()) })}>
             <button className="btn btn--soft btn--small" onClick={() => void save('monthlyCap', DEFAULT_CAP)}>
-              Count questions instead
+              {t('Count questions instead')}
             </button>
           </CustomRow>
         )}
@@ -746,16 +765,16 @@ function Conn({ settings, shown, row, save, onSaved }: { settings: PublicSetting
   }
   return (
     <>
-      <Group label="Your service">
+      <Group label={t('Your service')}>
         <ValueRow
           {...row('service')}
-          title={service.label}
-          description={!settings.needsKey ? 'Runs on this Mac, with no key.' : settings.hasApiKey ? 'Key in your Mac’s Keychain.' : 'No key saved yet.'}
-          value={status ? (status.ok ? 'Working' : 'Not working') : undefined}
+          title={t(service.label)}
+          description={!settings.needsKey ? t('Runs on this Mac, with no key.') : settings.hasApiKey ? t('Key in your Mac’s Keychain.') : t('No key saved yet.')}
+          value={status ? (status.ok ? t('Connected') : t('Not working')) : undefined}
         />
         <button className="set-row set-row--tap" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="set-row__text">
-            <span className="set-row__title">Change service or key</span>
+            <span className="set-row__title">{t('Change service or key')}</span>
           </span>
           <Icon name={open ? 'angle-small-up' : 'angle-small-down'} className="set-row__chevron" />
         </button>
@@ -763,12 +782,12 @@ function Conn({ settings, shown, row, save, onSaved }: { settings: PublicSetting
           <div className="set-conn">
             <ConnectionFields value={form} onChange={(c) => setForm((f) => ({ ...f, ...c }))} apiKey={key} onKey={setKey} savedKeys={settings.savedKeys} keychain={settings.keychain} />
             <button className="btn btn--primary" disabled={checking || !connectionReady(form)} onClick={() => void check()}>
-              {checking ? 'Checking…' : 'Check and save'}
+              {checking ? t('Checking…') : t('Check and save')}
             </button>
             {status && <div className={status.ok ? 'ok-card' : 'error-card'}>{status.message}</div>}
           </div>
         )}
-        <SwitchRow {...row('thinking')} title="Always think deeper" description="Slower, and uses more of your plan, but better on hard questions." on={shown.thinking} onChange={(v) => void save('thinking', v)} />
+        <SwitchRow {...row('thinking')} title={t('Always think deeper')} description={t('Slower, and uses more of your plan, but better on hard questions.')} on={shown.thinking} onChange={(v) => void save('thinking', v)} />
       </Group>
       <BestModelGroup settings={settings} {...row('bestModel')} onSaved={onSaved} />
       <PicturesGroup settings={settings} shown={shown} row={row} save={save} onSaved={onSaved} />
@@ -812,7 +831,7 @@ function BestModelGroup({ settings, onSaved, found, failed }: { settings: Public
                 ? t('No key saved for it yet, so the usual one answers.')
                 : t('For reports, documents and checking. Leave it as the same to keep costs down.')}
           </span>
-          <span className="set-row__sum">{service && !local ? `${service.label} · ${best.model}` : t('Same as above')}</span>
+          <span className="set-row__sum">{service && !local ? `${t(service.label)} · ${best.model}` : t('Same as above')}</span>
         </span>
         {!local && <Icon name={open ? 'angle-small-up' : 'angle-small-down'} className="set-row__chevron" />}
       </button>
@@ -904,32 +923,32 @@ function Help({ settings }: { settings: PublicSettings }) {
   const [sheet, setSheet] = useState(false)
   return (
     <>
-      <Group label="How do I…">
+      <Group label={t('How do I…')}>
         {howTo(settings).map((h) => (
           <HowTo key={h.question} {...h} />
         ))}
       </Group>
-      <Group label="Tell us">
+      <Group label={t('Tell us')}>
         <button className="set-row set-row--tap" aria-expanded={sheet} onClick={() => setSheet(!sheet)}>
           <span className="set-row__text">
-            <span className="set-row__title">Send feedback</span>
-            <span className="set-row__desc">Your words, and the last day’s log if you choose. Shown before anything is copied.</span>
+            <span className="set-row__title">{t('Send feedback')}</span>
+            <span className="set-row__desc">{t('Your words, and the last day’s log if you choose. Shown before anything is copied.')}</span>
           </span>
           <Icon name={sheet ? 'angle-small-up' : 'angle-small-right'} className="set-row__chevron" />
         </button>
         {sheet && <Feedback />}
-        <LinkRow title="Copy diagnostics" description="Shown in full before anything is copied. Never your chats or keys." onClick={() => void window.otty.getDiagnostics().then(setReport)} />
+        <LinkRow title={t('Copy diagnostics')} description={t('Shown in full before anything is copied. Never your chats or keys.')} onClick={() => void window.otty.getDiagnostics().then(setReport)} />
         {report !== null && (
           <div className="set-conn">
-            <pre className="diagnostics" aria-label="Diagnostics">
+            <pre className="diagnostics" aria-label={t('Diagnostics')}>
               {report}
             </pre>
             <button className="btn btn--soft btn--small" onClick={() => void window.otty.copyText(report).then(() => setCopied(true), () => setCopied('failed'))}>
-              <Icon name="copy" /> {copied === 'failed' ? 'Couldn’t copy, try again' : copied ? 'Copied' : 'Copy this'}
+              <Icon name="copy" /> {copied === 'failed' ? t('Couldn’t copy, try again') : copied ? t('Copied') : t('Copy this')}
             </button>
           </div>
         )}
-        <LinkRow title="Open the log folder" description="Otty’s log, with nothing of your chats in it." onClick={() => void window.otty.openLogFolder()} />
+        <LinkRow title={t('Open the log folder')} description={t('Otty’s log, with nothing of your chats in it.')} onClick={() => void window.otty.openLogFolder()} />
       </Group>
     </>
   )
@@ -989,23 +1008,23 @@ function Feedback() {
   return (
     <div className="set-conn">
       <label>
-        <span className="set-row__title">What happened, or what you’d like</span>
+        <span className="set-row__title">{t('What happened, or what you’d like')}</span>
         <textarea className="field" value={note} maxLength={4000} rows={5} onChange={(e) => setNote(e.target.value)} />
       </label>
       <label>
-        <input type="checkbox" checked={withLog} onChange={(e) => setWithLog(e.target.checked)} /> Attach the last day’s log
+        <input type="checkbox" checked={withLog} onChange={(e) => setWithLog(e.target.checked)} /> {t('Attach the last day’s log')}
       </label>
       {preview !== null && (
-        <pre className="diagnostics" aria-label="What will be sent">
+        <pre className="diagnostics" aria-label={t('What will be sent')}>
           {preview}
         </pre>
       )}
       <button className="btn btn--primary" disabled={!note.trim()} onClick={send}>
-        {email ? 'Send' : 'Copy it'}
+        {email ? t('Send') : t('Copy it')}
       </button>
-      {done === 'mailed' && <p>Your note is on the clipboard too. Paste it into the email if the log didn’t fit.</p>}
-      {done === 'copied' && <p>Copied. Send it to the person who gave you Otty.</p>}
-      {done === 'failed' && <p>Couldn’t copy, try again</p>}
+      {done === 'mailed' && <p>{t('Your note is on the clipboard too. Paste it into the email if the log didn’t fit.')}</p>}
+      {done === 'copied' && <p>{t('Copied. Send it to the person who gave you Otty.')}</p>}
+      {done === 'failed' && <p>{t('Couldn’t copy, try again')}</p>}
     </div>
   )
 }

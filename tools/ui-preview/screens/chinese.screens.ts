@@ -12,13 +12,15 @@ const unescaped = (s: string) => s.replace(/\\u([0-9a-f]{4})/gi, (_, h) => Strin
 const MOCK = unescaped(readFileSync(join(__dirname, '../mock.ts'), 'utf8')).replace(/[#*]+/g, '').replace(/\s+/g, ' ')
 const PARTS = MOCK.split(/\$\{[^}]*\}|['"`]/).map((p) => p.trim()).filter((p) => /[A-Za-z]{2}/.test(p))
 
-/** Names that are the same in both languages: brands, keys and formats. */
-const NAMES = /#(?:DIV\/0!|VALUE!|CIRC!|NAME\?|REF!)|\b(?:Otty|Mac|macOS|Google|Canvas|Notion|Apple|Gmail|Microsoft|Slack|DeepSeek|Claude|OpenAI|Anthropic|Keynote|PowerPoint|Excel|Word|PDF|PNG|CSV|English|Esc|Tab|Space|Enter|fx|Ctrl|Shift|Option|Command)\b|https?:\/\/\S+/g
+/** Names that are the same in both languages: brands, keys, formats and another site’s button. */
+const NAMES = /#(?:DIV\/0!|VALUE!|CIRC!|NAME\?|REF!)|\b(?:Otty|Mac|macOS|Google|Canvas|Notion|Apple|Gmail|Microsoft|Slack|DeepSeek|Claude|OpenAI|Anthropic|Keynote|PowerPoint|Excel|Word|PDF|PNG|CSV|English|Escape|Esc|EN|MCP|API|AI|ChatGPT|Ollama|LM Studio|Wikipedia|DuckDuckGo|Gemini|Create new API key|hidden key|Tab|Space|Enter|fx|Ctrl|Shift|Option|Command)\b|https?:\/\/\S+/g
 
 /** What's left once the sample data and the names are taken away. */
 const english = (found: string): string => {
   let left = found.replace(/\s+/g, ' ').trim()
   if (MOCK.includes(left)) return ''
+  // Names go first, so no part of the mock can cut one in two.
+  left = left.replace(NAMES, ' ')
   // A chart read out as “label value” pairs, with the mock’s own labels.
   if (/^\w+ \d+(, \w+ \d+)+$/.test(left) && left.split(', ').every((pair) => MOCK.includes(`'${pair.split(' ')[0]}'`))) return ''
   // Sample words inside a Chinese sentence (“閱讀 {title}”): each run between the Chinese is looked up whole first.
@@ -29,7 +31,7 @@ const english = (found: string): string => {
     .filter((run) => !(run.length >= 8 && run.includes(' ') && MOCK.includes(run)))
     .join(' ')
   for (const part of PARTS.filter((p) => p.length > 3 && left.includes(p)).sort((a, b) => b.length - a.length)) left = left.split(part).join(' ')
-  return /[A-Za-z]{2}/.test(left.replace(NAMES, '')) ? found : ''
+  return /[A-Za-z]{2}/.test(left) ? found : ''
 }
 
 for (const [view, scenes] of Object.entries(SCENES)) {

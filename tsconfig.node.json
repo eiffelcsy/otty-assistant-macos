@@ -13,5 +13,5 @@
     "isolatedModules": true,
     "resolveJsonModule": true
   },
-  "include": ["electron.vite.config.ts", "csp.config.ts", "src/core/**/*", "src/main/**/*", "src/__tests__/**/*", "src/preload/**/*", "src/shared/**/*", "tools/eval/**/*", "tools/head-to-head/**/*.ts", "tools/head-to-head/tasks.json", "tools/eval/prices.json", "tools/smoke/**/*", "tools/verify/**/*"]
+  "include": ["electron.vite.config.ts", "vite.node.config.mts", "src/node/**/*", "csp.config.ts", "src/core/**/*", "src/main/**/*", "src/__tests__/**/*", "src/preload/**/*", "src/shared/**/*", "tools/eval/**/*", "tools/head-to-head/**/*.ts", "tools/head-to-head/tasks.json", "tools/eval/prices.json", "tools/smoke/**/*", "tools/verify/**/*"]
 }

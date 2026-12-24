@@ -1,10 +1,10 @@
 import { randomUUID } from 'crypto'
-import type { EventFields } from '../../shared/types'
-import { calendarRange } from '../../core/calendar/range'
-import { cleanFields, toItem } from '../../core/calendar/fields'
-import type { StoredEvent } from '../../core/calendar/store'
-import { door, eventStore } from '../core'
-import { handle } from './check'
+import type { EventFields } from '../../../shared/types'
+import { calendarRange } from '../../calendar/range'
+import { cleanFields, toItem } from '../../calendar/fields'
+import type { StoredEvent } from '../../calendar/store'
+import { door, eventStore } from '../brain'
+import { handle } from '../channels'
 
 // D-73: the Calendar screen. Main checks every field and looks up every id; a window sends only numbers and words.
 const DAY_MS = 86_400_000

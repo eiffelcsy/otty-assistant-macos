@@ -4,6 +4,7 @@ import type { ChatEvent } from '../../shared/types'
 // D-87: a look-up's card and report stay in the chat that asked for it, through a real ChatSession with the network
 // stubbed. The report only ever adds to the end, so everything already sent stays byte for byte and the cache holds.
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   clipboard: { writeText: async () => {}, write: async () => {} },
   ClipboardItem: class {},
@@ -19,7 +20,8 @@ vi.mock('../../core/store', () => ({ chatStore: () => ({ write: async () => {}, 
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
-const { liveDeps } = await import('../sessionDeps')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
 
 let requests: { messages: { role: string; content: unknown }[] }[] = []
 let replies: object[][] = []

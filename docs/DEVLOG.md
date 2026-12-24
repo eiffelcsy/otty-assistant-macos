@@ -18,7 +18,9 @@ The working plan: how we'll build each piece, and how to check it works. What co
 ```
 ┌──────────────── main process (Node 24) ────────────────┐
 │ index.ts       the lifecycle, nothing else             │
-│ core.ts        the chat, jobs and stores, made once    │
+│ brain.ts       joins the brain to the Mac, over a port │
+│ shell.ts       what the Mac does when the brain asks   │
+│ brain/         the chat, jobs and stores, made once    │
 │ ipc/           every channel, checked in check.ts      │
 │ captureRoute   where a capture goes: tray or window    │
 │ controls.ts    menu bar, hotkeys, applying settings    │
@@ -32,7 +34,6 @@ The working plan: how we'll build each piece, and how to check it works. What co
 │ chat/          its parts: answers, explain, events     │
 │ loop.ts        the tool loop, shared by chats and jobs │
 │ prompts.ts     system prompt: settings only            │
-│ sessionDeps.ts what ChatSession reaches, for real      │
 │ toolSafety.ts  what each tool reads, sends and changes │
 │ policy.ts      allow, ask or refuse, and the grants    │
 │ compact.ts     makes room in a long chat, in code      │

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import { m } from 'motion/react'
 import { useId } from 'react'
 import type { AnswerLanguage, HomeLanguage } from '../../../shared/types'
@@ -23,7 +24,7 @@ export function LanguagePill({
   // One per pill, so the quick view's and the panel's never glide into each other.
   const mark = useId()
   return (
-    <div className={`lang-pill${value ? ' lang-pill--set' : ''}`} role="group" aria-label="Answer language for this message">
+    <div className={`lang-pill${value ? ' lang-pill--set' : ''}`} role="group" aria-label={t('Answer language for this message')}>
       {options.map((l) => (
         <button
           key={l}
@@ -31,7 +32,7 @@ export function LanguagePill({
           className="lang-pill__opt"
           aria-pressed={value === l}
           disabled={disabled}
-          title={value === l ? 'Back to Auto: answer in the language I type' : `Answer this message in ${LANGUAGE_SHORT[l]}`}
+          title={value === l ? t('Back to Auto: answer in the language I type') : t('Answer this message in {language}', { language: LANGUAGE_SHORT[l] })}
           onClick={() => onChange(value === l ? undefined : l)}
         >
           {/* M8: the lit side slides across; pressing it again lets it fade back to Auto. */}

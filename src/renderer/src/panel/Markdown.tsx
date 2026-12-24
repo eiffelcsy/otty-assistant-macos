@@ -153,14 +153,14 @@ function ExplainTerm({
             <Icon name="book-alt" />
             <span className="explain-card__term">{term}</span>
             {home && (
-              <div className="lang-pill" role="group" aria-label="Explanation language">
+              <div className="lang-pill" role="group" aria-label={t('Explanation language')}>
                 {(['en', home] as AnswerLanguage[]).map((l) => (
                   <button
                     key={l}
                     type="button"
                     className="lang-pill__opt"
                     aria-pressed={lang === l}
-                    title={`Explain in ${LANGUAGE_SHORT[l]}`}
+                    title={t('Explain in {language}', { language: LANGUAGE_SHORT[l] })}
                     onClick={() => lang !== l && load(l)}
                   >
                     {l === 'en' ? 'EN' : LANGUAGE_SHORT[l]}
@@ -171,7 +171,7 @@ function ExplainTerm({
             {text !== null && <SavePhrase key={lang} term={term} lang={lang} />}
           </div>
           {text === null ? (
-            <div className="explain-card__waiting" role="status" aria-label="Otty is thinking">
+            <div className="explain-card__waiting" role="status" aria-label={t('Otty is thinking')}>
               <span />
               <span />
             </div>
@@ -199,7 +199,7 @@ function ExplainTerm({
               ask(lang === 'en' ? `Tell me more about “${term}”.` : `請再詳細解釋「${term}」。`)
             }}
           >
-            Ask more about this <Icon name="arrow-small-right" />
+            {t('Ask more about this')} <Icon name="arrow-small-right" />
           </button>
         </div>
       )}
@@ -238,7 +238,7 @@ function TipCard({ children }: { children?: ReactNode }) {
   if (!done) return null
   return (
     <aside className="tip-card">
-      <div className="tip-card__label">Good to know</div>
+      <div className="tip-card__label">{t('Good to know')}</div>
       <div className="tip-card__body">{children}</div>
     </aside>
   )
@@ -248,7 +248,7 @@ function TipCard({ children }: { children?: ReactNode }) {
 export function NoRemoteImage({ alt }: { alt?: string }) {
   return (
     <span className="md-picture">
-      <Icon name="picture" /> Picture not shown, to keep you safe{alt ? `: ${alt}` : ''}
+      <Icon name="picture" /> {alt ? t('Picture not shown, to keep you safe: {alt}', { alt }) : t('Picture not shown, to keep you safe')}
     </span>
   )
 }
@@ -396,7 +396,7 @@ function FixedCard({ text }: { text: string }) {
           }}
         >
           <Icon name={copied ? 'check' : 'copy-alt'} />
-          {copied ? 'Copied' : reasons.length ? t('Copy text') : 'Copy fixed text'}
+          {copied ? t('Copied') : reasons.length ? t('Copy text') : t('Copy fixed text')}
         </button>
       )}
     </div>
@@ -415,11 +415,11 @@ function CopyableCode({ label, children }: { label: string | null; children?: Re
   return (
     <div className="code-block">
       <div className="code-block__bar">
-        <span className="code-block__lang">{label ?? 'Code'}</span>
+        <span className="code-block__lang">{label ?? t('Code')}</span>
         <button
           className="icon-btn icon-btn--sm"
-          title={copied ? 'Copied' : 'Copy code'}
-          aria-label={copied ? 'Copied' : 'Copy code'}
+          title={copied ? t('Copied') : t('Copy code')}
+          aria-label={copied ? t('Copied') : t('Copy code')}
           onClick={() => {
             void window.otty.copyText(stripLineNumbers(textOf(children).replace(/\n$/, '')))
             setCopied(true)
@@ -458,14 +458,14 @@ function TileCard({ code }: { code: string }) {
   const tile = draftTile(code)
   if (!done || !tile) return null
   if (said) return <p className="tile-card tile-card--said">{said}</p>
-  const save = async (t: MyTile) => {
+  const save = async (mine: MyTile) => {
     const now = await window.otty.getSettings()
-    const next = await window.otty.setSetting('myTiles', [...now.myTiles, t]).catch(() => null)
-    setSaid(next ? `Saved “${t.name}” to My tiles. It shows under ${WHEN_LABELS[t.when].toLowerCase()} you send.` : 'Couldn’t save that tile. Add it in Settings › My tiles.')
+    const next = await window.otty.setSetting('myTiles', [...now.myTiles, mine]).catch(() => null)
+    setSaid(next ? t('Saved “{name}” to My tiles. It shows under {when} you send.', { name: mine.name, when: WHEN_LABELS[mine.when].toLowerCase() }) : t('Couldn’t save that tile. Add it in Settings › My tiles.'))
   }
   return (
     <div className="tile-card">
-      <TileEditor tile={tile} saveLabel="Save tile" onSave={(t) => void save(t)} />
+      <TileEditor tile={tile} saveLabel={t('Save tile')} onSave={(mine) => void save(mine)} />
     </div>
   )
 }
@@ -487,9 +487,9 @@ function ConnectCard({ code }: { code: string }) {
   // The quick view is too small for a form, and a key typed there would be one window too many (Spec 10, Part 4).
   const quick = document.documentElement.dataset.view === 'quick'
   const name = draft.kind === 'mcp' ? draft.name : CONNECT_NAMES[draft.kind]
-  const title = draft.kind === 'mcp' ? `Add “${draft.name}”` : `Connect ${name}`
+  const title = draft.kind === 'mcp' ? t('Add “{name}”', { name: draft.name }) : t('Connect {name}', { name })
   const host = draft.kind === 'mcp' ? new URL(draft.url).host : null
-  const manage = 'Manage it in Settings › Connections.'
+  const manage = t('Manage it in Settings › Connections.')
   return (
     <div className="tile-card connect-card">
       <div className="connect-card__head">
@@ -500,11 +500,11 @@ function ConnectCard({ code }: { code: string }) {
         </div>
       </div>
       {made ? (
-        <p className="tile-card--said">{name} is connected. {manage}</p>
+        <p className="tile-card--said">{t('{name} is connected.', { name })} {manage}</p>
       ) : have && draft.kind !== 'mcp' ? (
-        <p className="tile-card--said">{name} is already connected. {manage}</p>
+        <p className="tile-card--said">{t('{name} is already connected.', { name })} {manage}</p>
       ) : quick ? (
-        <p className="tile-card--said">Continue in chat to set this up.</p>
+        <p className="tile-card--said">{t('Continue in chat to set this up.')}</p>
       ) : (
         <ConnectForm kind={draft.kind} draft={draft} onDone={(view) => setMade(view)} />
       )}

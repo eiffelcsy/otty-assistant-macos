@@ -12,14 +12,14 @@ const GLYPH: Record<ConnectionKind, string> = { apple: 'brand-apple', google: 'b
 
 /** The add-group rows: the words under each, from the spec. */
 const offerWords = (): Record<ConnectionOffer['kind'], { title: string; description: string }> => ({
-  apple: { title: 'Apple Calendar and Reminders', description: 'Your Mac’s calendars, including Google ones you’ve added to Calendar. Stays on this Mac.' },
-  google: { title: 'Google Calendar', description: t('Sign in with Google. Otty reads your calendars, and changes them only if you allow it.') },
+  apple: { title: t('Apple Calendar and Reminders'), description: t('Your Mac’s calendars, including Google ones you’ve added to Calendar. Stays on this Mac.') },
+  google: { title: t('Google Calendar'), description: t('Sign in with Google. Otty reads your calendars, and changes them only if you allow it.') },
   gmail: { title: 'Gmail', description: t('Sign in with Google. Otty reads your mail and writes drafts. It never sends.') },
-  applemail: { title: 'Apple Mail', description: t('The inboxes in Mail on this Mac. Otty writes drafts and never sends.') },
+  applemail: { title: t('Apple Mail'), description: t('The inboxes in Mail on this Mac. Otty writes drafts and never sends.') },
   microsoft: { title: 'Microsoft 365', description: t('Sign in with Microsoft for your Outlook calendar and mail.') },
   slack: { title: 'Slack', description: t('Sign in with Slack. Otty reads and searches your messages.') },
-  canvas: { title: 'Canvas', description: 'Paste a key from your Canvas profile. Otty can read what’s due and announcements.' },
-  notion: { title: 'Notion', description: 'Paste the secret of a connection you made in Notion. Otty sees only pages you share with it.' }
+  canvas: { title: 'Canvas', description: t('Paste a key from your Canvas profile. Otty can read what’s due and announcements.') },
+  notion: { title: 'Notion', description: t('Paste the secret of a connection you made in Notion. Otty sees only pages you share with it.') }
 })
 
 /** The "Let Otty add things" switch (D-107), in each connection's own words. */
@@ -37,13 +37,13 @@ const toolTitle = (t: ConnectionToolView) => t.title || (t.name.replace(/_/g, ' 
 
 function Tool({ tool, onChange }: { tool: ConnectionToolView; onChange: (on: boolean) => void }) {
   const description = tool.changed ? (
-    <span className="hint--warn">Changed since you turned it on. Check what it does before turning it on again.</span>
+    <span className="hint--warn">{t('Changed since you turned it on. Check what it does before turning it on again.')}</span>
   ) : (
     <>
       <span className="set-tool__desc" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
         {tool.description}
       </span>
-      {!tool.readOnly && <span className="hint"> Asks first</span>}
+      {!tool.readOnly && <span className="hint"> {t('Asks first')}</span>}
     </>
   )
   return <SwitchRow title={toolTitle(tool)} description={description} on={tool.on && !tool.changed} onChange={onChange} />
@@ -55,7 +55,7 @@ function Detail({ view, onState, fail, say, busy, setBusy, onRemoved }: { view: 
     setBusy(true)
     fail('')
     say('')
-    const r = await action().catch((): ConnectResult => ({ ok: false, message: 'Something went wrong. Try again.' }))
+    const r = await action().catch((): ConnectResult => ({ ok: false, message: t('Something went wrong. Try again.') }))
     setBusy(false)
     if (!r.ok) fail(r.message)
     else if (r.message) say(r.message)
@@ -70,7 +70,7 @@ function Detail({ view, onState, fail, say, busy, setBusy, onRemoved }: { view: 
         </Group>
       )}
       {view.kind === 'mcp' && (
-        <Group label="What Otty may use">
+        <Group label={t('What Otty may use')}>
           {view.tools.map((t) => (
             <Tool key={t.name} tool={t} onChange={(on) => void run(() => window.otty.setConnectionTool(view.id, t.name, on))} />
           ))}
@@ -79,15 +79,15 @@ function Detail({ view, onState, fail, say, busy, setBusy, onRemoved }: { view: 
       <div className="confirm-card__row">
         {view.kind === 'mcp' && (
           <button className="btn btn--soft btn--small" disabled={busy} onClick={() => void run(() => window.otty.recheckConnection(view.id))}>
-            {busy ? 'Checking…' : 'Check again'}
+            {busy ? t('Checking…') : t('Check again')}
           </button>
         )}
         {view.status === 'needs-sign-in' && (
           <button className="btn btn--soft btn--small" disabled={busy} onClick={() => void run(() => window.otty.signInAgain(view.id))}>
-            Sign in again
+            {t('Sign in again')}
           </button>
         )}
-        <HoldButton label="Hold to disconnect" what={view.label} onDone={() => void window.otty.removeConnection(view.id).then((s) => (onRemoved(), onState(s)))} />
+        <HoldButton label={t('Hold to disconnect')} what={view.label} onDone={() => void window.otty.removeConnection(view.id).then((s) => (onRemoved(), onState(s)))} />
       </div>
     </div>
   )
@@ -111,7 +111,7 @@ export function Connections({ state, onChange }: { state: ConnectionsState; onCh
   return (
     <>
       {state.connected.length > 0 && (
-        <Group label="Connected">
+        <Group label={t('Connected')}>
           {state.connected.map((c) => {
             const isOpen = open === c.id
             const warn = c.status === 'needs-sign-in' || c.status === 'changed'
@@ -123,8 +123,8 @@ export function Connections({ state, onChange }: { state: ConnectionsState; onCh
                     <span className="set-row__title">{c.label}</span>
                     <span className="set-row__desc">{c.reads}</span>
                   </span>
-                  {warn && <span className="set-row__sum set-row__sum--warn">Needs you</span>}
-                  {c.status === 'off' && <span className="set-row__sum">Off</span>}
+                  {warn && <span className="set-row__sum set-row__sum--warn">{t('Needs you')}</span>}
+                  {c.status === 'off' && <span className="set-row__sum">{t('Off')}</span>}
                   <Icon name={isOpen ? 'angle-small-up' : 'angle-small-down'} className="set-row__chevron" />
                 </button>
                 {isOpen && (
@@ -139,13 +139,13 @@ export function Connections({ state, onChange }: { state: ConnectionsState; onCh
         </Group>
       )}
 
-      <Group label="Add a connection">
+      <Group label={t('Add a connection')}>
         {state.offers.map((o) => {
           const key = `add-${o.kind}`
           const isOpen = open === key
           const onMac = o.kind === 'apple' || o.kind === 'applemail'
           const blocked = !o.available || (webOff && !onMac)
-          const description = blocked && (o.why ?? (webOff && !onMac ? OFF : undefined))
+          const description = blocked && (o.why ?? (webOff && !onMac ? t(OFF) : undefined))
           return (
             <div key={o.kind}>
               <button className={`set-row set-row--tap${blocked ? ' set-row--off' : ''}`} disabled={blocked} aria-expanded={isOpen} onClick={() => toggle(key)}>
@@ -168,8 +168,8 @@ export function Connections({ state, onChange }: { state: ConnectionsState; onCh
           <button className={`set-row set-row--tap${webOff ? ' set-row--off' : ''}`} disabled={webOff} aria-expanded={open === 'add-mcp'} onClick={() => toggle('add-mcp')}>
             <Icon name={GLYPH.mcp} className="set-row__glyph" />
             <span className="set-row__text">
-              <span className="set-row__title">{OWN}</span>
-              <span className="set-row__desc">{webOff ? OFF : OWN_DESCRIPTION}</span>
+              <span className="set-row__title">{t(OWN)}</span>
+              <span className="set-row__desc">{webOff ? t(OFF) : t(OWN_DESCRIPTION)}</span>
             </span>
             <Icon name={open === 'add-mcp' ? 'angle-small-up' : 'angle-small-down'} className="set-row__chevron" />
           </button>
@@ -181,7 +181,7 @@ export function Connections({ state, onChange }: { state: ConnectionsState; onCh
         </div>
       </Group>
       <p className="hint" style={{ marginTop: 'var(--s-3)' }}>
-        Connections only work while you’re asking. Background look-ups never use them.
+        {t('Connections only work while you’re asking. Background look-ups never use them.')}
       </p>
     </>
   )

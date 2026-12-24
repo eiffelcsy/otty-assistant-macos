@@ -8,7 +8,7 @@ import { sourceFiles, read, withoutComments, lineAt } from './source'
 afterEach(() => setUiLanguage('en'))
 
 /** Names that are the same in both languages: brands, keys, formats, and examples of what to type. */
-const NAMES = /\b(?:Otty|Mac|macOS|Google|Canvas|Notion|Apple|Gmail|Microsoft|Slack|DeepSeek|Claude|OpenAI|Anthropic|Esc|PDF|PNG|CSV|Word|Linear|ntn_|fx)\b|https?:\/\/\S+|canvas\.nus\.edu\.sg/g
+const NAMES = /\b(?:Otty|Mac|macOS|Google|Canvas|Notion|Apple|Gmail|Microsoft|Slack|DeepSeek|Claude|OpenAI|Anthropic|Esc|esc|EN|PDF|PNG|CSV|Word|Linear|ntn_|fx)\b|https?:\/\/\S+|canvas\.nus\.edu\.sg/g
 
 type Node = { type: string; start: number; [k: string]: unknown }
 

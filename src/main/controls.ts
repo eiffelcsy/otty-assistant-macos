@@ -7,11 +7,13 @@ import { HOTKEYS, type HotkeySetting } from '../shared/hotkeys'
 import { nextTextSize } from '../shared/textSize'
 import * as settings from '../core/settings'
 import { askAboutSelection, openChat, snapWholeScreen, snipScreen, talk } from './captureRoute'
-import { activityChanged, care, chat, door, eventStore, features, forgetAllChats, goals, jobs, morning, nudge, onWatching, recipes, scheduler, teach, tidyOldChats } from './core'
+import { brain } from './brain'
+import { onWatching, watchingCount } from './shell'
+import { scheduler } from './scheduler'
 import { alarm } from '../core/runs/scheduler'
 import { setWorkingBeside } from './moment'
 import { updateAwake } from './awake'
-import { answerPool, askedNow, askFromPool, dropQuestion, onAsking, setQuiet, tellLogbook, tellSettings } from './notify'
+import { answerPool, askedNow, askFromPool, dropQuestion, onAsking, setQuiet, tellSettings } from './notify'
 import { Beside, BESIDE_ANSWERS, BESIDE_MINUTES } from '../core/beside'
 import { signalOtty } from './mood'
 import { trayIcon } from './trayIcon'
@@ -61,14 +63,13 @@ export const beside = new Beside({
   changed: (on) => {
     setQuiet(on)
     signalOtty({ kind: 'beside', on })
-    if (!on) void door.recheck()
+    if (!on) brain.recheck()
     refreshTray()
   },
   ask: (minutes, answer) =>
     askFromPool({ title: 'How did it go?', detail: `That’s ${minutes} minutes of work.`, answers: BESIDE_ANSWERS }, `That’s ${minutes} minutes. Time for a break?`, answer),
   save: (event) => {
-    eventStore().save(event)
-    tellLogbook()
+    brain.addEvent(event)
     sayLineNow('It’s in Today')
   }
 })
@@ -78,12 +79,12 @@ setWorkingBeside(() => beside.until !== null)
 onWatching((count) => {
   tray?.setTitle(count === null ? '' : `● ${t('Watching')}`)
   if (count === null) globalShortcut.unregister('Escape')
-  else if (count === 0) globalShortcut.register('Escape', () => void teach.done())
+  else if (count === 0) globalShortcut.register('Escape', () => brain.teachDone())
   if (!count) refreshTray()
 })
 
 function teachItems(): Item[] {
-  if (teach.watching !== null) return [{ label: t('Done watching'), click: () => void teach.done() }, { label: t('Cancel watching'), click: () => teach.cancel() }]
+  if (watchingCount() !== null) return [{ label: t('Done watching'), click: () => brain.teachDone() }, { label: t('Cancel watching'), click: () => brain.teachCancel() }]
   return [{ label: t('Teach Otty a routine'), enabled: !settings.getStored().workPaused, click: () => openPanel({ context: null, notice: 'open-teach' }, 'bubble') }]
 }
 
@@ -198,7 +199,7 @@ export function refreshOtty(): void {
 
 /** A window that shows the chat is listening. Only one that was just reloaded is sent it again. */
 export function chatReady(webContentsId: number): void {
-  if (reloading.delete(webContentsId)) chat.replay()
+  if (reloading.delete(webContentsId)) brain.replay()
 }
 
 export function menuTemplate(): Item[] {
@@ -343,30 +344,17 @@ export function createTray(): void {
 
 export function applySettings(u: SettingsUpdate) {
   settings.update(u)
-  if (u.rememberChats === false) void forgetAllChats()
-  if (u.keepChats !== undefined) void tidyOldChats()
   if (u.workPaused !== undefined) {
     if (u.workPaused) {
-      chat.stopAll()
-      chat.stopShowing()
       beside.stop()
-      teach.cancel()
       dropQuestion()
     }
-    recipes.check()
-    goals.check()
-    void (u.workPaused ? jobs.hold() : jobs.release()).catch((err) => console.error('Could not change what Otty does on its own', err))
     tray?.setToolTip(pausedWords())
-    void activityChanged(false)
     checkPause()
   }
   if (u.keepAwake !== undefined || u.workPaused !== undefined) updateAwake()
-  if (u.workPaused !== undefined || u.petMode !== undefined) void door.recheck()
+  brain.settingsApplied(u)
   if (u.textSize !== undefined) applyTextSize()
-  if (u.morningNote !== undefined) morning.check()
-  if (u.workPaused !== undefined) void features.recheck()
-  if (u.deadlineNudge !== undefined || u.lookAfterMe !== undefined || u.workPaused !== undefined || u.petMode !== undefined) nudge.check()
-  if (u.lookAfterMe !== undefined) care.check()
   if (HOTKEYS.some((k) => u[k] !== undefined)) registerHotkeys()
   if (u.showBubble !== undefined) {
     const b = getBubble()

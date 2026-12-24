@@ -1,9 +1,9 @@
-import { cleanGoal, dayAt } from '../../core/goals/clean'
-import { ready } from '../../core/recipes/ready'
-import { validTime } from '../../shared/plans'
-import { beginTeaching, chat, goals, plans, recipes, teach } from '../core'
-import type { TeachSave } from '../../shared/routines'
-import { handle } from './check'
+import { cleanGoal, dayAt } from '../../goals/clean'
+import { ready } from '../../recipes/ready'
+import { validTime } from '../../../shared/plans'
+import { beginTeaching, chat, goals, plans, recipes, teach } from '../brain'
+import type { TeachSave } from '../../../shared/routines'
+import { handle } from '../channels'
 
 // D-110: the Plans screen. Windows send ids and form fields; recipes and goals check them.
 export function registerPlans(): void {

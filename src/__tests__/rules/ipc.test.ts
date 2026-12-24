@@ -2,7 +2,7 @@
 // src/main/ipc/check.ts, and the preload uses only channels its table lists.
 import * as fc from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
-import { findIn, mainFiles, read } from './source'
+import { findIn, mainFiles, read, sourceFiles } from './source'
 
 const registered = new Map<string, (e: unknown, ...args: unknown[]) => unknown>()
 vi.mock('electron', () => ({
@@ -240,5 +240,13 @@ describe('one setting at a time (D-61)', () => {
     const shelf = CHANNELS['pouch:shelf'].args[2]
     for (const ok of ['Biology', null]) expect(shelf(ok), String(ok)).toBe(true)
     for (const bad of [5, {}, undefined]) expect(shelf(bad), JSON.stringify(bad)).toBe(false)
+  })
+})
+
+describe('D-90: every channel has one home, the shell or the brain', () => {
+  it('is registered in exactly one of them', () => {
+    const homes = (folder: string) => sourceFiles(folder).flatMap((f) => [...read(f).matchAll(/^\s*(?:handle|on)\('([^']+)'/gm)].map((m) => m[1]))
+    const all = [...homes('src/main/ipc'), ...homes('src/core/brain/channels')]
+    expect([...all].sort((a, b) => a.localeCompare(b))).toEqual(Object.keys(CHANNELS).sort((a, b) => a.localeCompare(b)))
   })
 })

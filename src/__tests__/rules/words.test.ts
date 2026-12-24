@@ -40,7 +40,7 @@ const EXCEPTIONS: Record<string, string> = {
   'Press “Create new API key” and copy it': 'the name of DeepSeek’s own button',
   'In Canvas: Account › Settings › New access token.': 'the name of Canvas’s own button',
   'At notion.so/my-integrations, make a connection, copy its secret, then share pages with it.': 'Notion’s own address',
-  '… tokens a month': 'a saved limit counted in the service’s own unit, from an old version'
+  '{n} tokens a month': 'a saved limit counted in the service’s own unit, from an old version'
 }
 
 const LABELS = new Set(['title', 'placeholder', 'aria-label', 'alt', 'label', 'description', 'body', 'name', 'heading', 'hint', 'message', 'blurb', 'privacy', 'webPrivacy', 'sentence', 'why', 'sub'])

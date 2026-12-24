@@ -24,7 +24,9 @@ const MAX_BYTES = 2 * 1024 ** 3
 export const PASSPHRASE_MIN = 8
 
 /** Said to the user as it is. */
-export class BackupError extends Error {}
+export class BackupError extends Error {
+  override name = 'BackupError'
+}
 const damaged = () => new BackupError(t('That file isn’t an Otty backup, or it’s damaged.'))
 
 const derive = (passphrase: string, salt: Buffer): Promise<Buffer> =>

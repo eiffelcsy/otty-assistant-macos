@@ -803,7 +803,7 @@ const workChat = (report: boolean): ChatMessage[] => [
   { id: 'a1', role: 'assistant', language: 'en', tools: [], text: 'I’ll look into it in the background, so we can keep talking. Its card below shows how it’s going.', jobs: [{ id: 'w1', title: 'Trains to Sendai on Saturday' }] },
   ...(report ? [{ id: 'a2', role: 'assistant' as const, language: 'en', tools: [], text: scene === 'report-checked' ? DEEP_REPORT : DOC_REPORT, report: { jobId: 'w1' } }] : []),
   // The strip scenes keep talking past the card, so it scrolls out of view.
-  ...(scene.startsWith('work-strip') ? sample.slice(0, 6) : [])
+  ...(scene.startsWith('work-strip') ? sample.slice(0, 6).map((m) => ({ ...m, id: `more-${m.id}` })) : [])
 ]
 const READ_CARD: ConfirmCard = { kind: 'read', title: 'Read this page?', yes: 'Read it', host: 'eki-net.com', rest: '/en/jreast-train-reservation/Top/Index' }
 const workItem = (): ActivityItem | null => {
@@ -1623,7 +1623,7 @@ const api: OttyApi = {
       once.meaning = true
       setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'f', metaKey: true })), 120)
       setTimeout(() => {
-        const box = document.querySelector<HTMLInputElement>('input[placeholder="Search your chats"]')
+        const box = document.querySelector<HTMLInputElement>(`input[placeholder="${t('Search your chats')}"]`)
         if (!box) return
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'plan')
         box.dispatchEvent(new Event('input', { bubbles: true }))
@@ -1750,38 +1750,38 @@ const api: OttyApi = {
       pressed.add(sel + text)
       el.click()
     }
-    if (section) setTimeout(() => press('.set-row--section', titles[section], 80, true), 160)
+    if (section) setTimeout(() => press('.set-row--section', t(titles[section]), 80, true), 160)
     if (scene === 'settings-pictures') setTimeout(() => document.querySelector('.set-conn')?.scrollIntoView({ block: 'end' }), 600)
-    if (scene === 'provider') setTimeout(() => press('.set-row', 'Change service or key'), 240)
+    if (scene === 'provider') setTimeout(() => press('.set-row', t('Change service or key')), 240)
     if (scene === 'settings-recording') setTimeout(() => press('.keys-btn'), 240)
     // D-54: the own connection's form with "A key or token" chosen, or Linear's detail open.
-    if (scene === 'connections-add') setTimeout(() => (press('.set-row', 'Your own connection'), setTimeout(() => (() => { const s = document.querySelector<HTMLSelectElement>('select[aria-label="How it signs in"]'); if (s) { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(s, 'token'); s.dispatchEvent(new Event('change', { bubbles: true })) } })(), 80)), 240)
+    if (scene === 'connections-add') setTimeout(() => (press('.set-row', t('Your own connection')), setTimeout(() => (() => { const s = document.querySelector<HTMLSelectElement>(`select[aria-label="${t('How it signs in')}"]`); if (s) { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(s, 'token'); s.dispatchEvent(new Event('change', { bubbles: true })) } })(), 80)), 240)
     if (scene === 'connections-mcp') setTimeout(() => press('.set-row', 'Linear'), 240)
     if (scene === 'connection-writes') setTimeout(() => press('.set-row', 'Google Calendar'), 240)
     // D-79: the feedback sheet open, with the log ticked, so the preview shows.
-    if (scene === 'settings-feedback') setTimeout(() => (press('.set-row', 'Send feedback'), setTimeout(() => document.querySelector<HTMLInputElement>('.set-conn input[type="checkbox"]')?.click(), 240)), 240)
-    if (scene === 'settings-backup') setTimeout(() => press('.set-row .btn', 'Back up…'), 240)
+    if (scene === 'settings-feedback') setTimeout(() => (press('.set-row', t('Send feedback')), setTimeout(() => document.querySelector<HTMLInputElement>('.set-conn input[type="checkbox"]')?.click(), 240)), 240)
+    if (scene === 'settings-backup') setTimeout(() => press('.set-row .btn', t('Back up…')), 240)
     if (scene === 'settings-restore')
       setTimeout(() => {
-        press('.set-row .btn', 'Restore…')
+        press('.set-row .btn', t('Restore…'))
         setTimeout(() => {
           const box = document.querySelector<HTMLInputElement>('.data-card input')
           if (!box) return
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'correct horse')
           box.dispatchEvent(new Event('input', { bubbles: true }))
-          setTimeout(() => press('.data-card .btn', 'Look inside'), 80)
+          setTimeout(() => press('.data-card .btn', t('Look inside')), 80)
         }, 240)
       }, 240)
     if (scene === 'settings-retention')
       setTimeout(() => {
-        const keep = document.querySelector<HTMLSelectElement>('select[aria-label="Keep chats for"]')
+        const keep = document.querySelector<HTMLSelectElement>(`select[aria-label="${t('Keep chats for')}"]`)
         if (!keep) return
         Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(keep, '30d')
         keep.dispatchEvent(new Event('change', { bubbles: true }))
       }, 320)
     if (scene === 'settings-find')
       setTimeout(() => {
-        const box = document.querySelector<HTMLInputElement>('input[aria-label="Find a setting"]')
+        const box = document.querySelector<HTMLInputElement>(`input[aria-label="${t('Find a setting')}"]`)
         if (!box) return
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'shortcut')
         box.dispatchEvent(new Event('input', { bubbles: true }))
@@ -1817,14 +1817,14 @@ const api: OttyApi = {
       const word = scene === 'logbook-search' ? 'rail' : scene === 'logbook-none' ? 'passport' : ''
       if (word)
         setTimeout(() => {
-          const box = document.querySelector<HTMLInputElement>('input[aria-label="Search the Logbook"]')
+          const box = document.querySelector<HTMLInputElement>(`input[aria-label="${t('Search the Logbook')}"]`)
           if (!box) return
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, word)
           box.dispatchEvent(new Event('input', { bubbles: true }))
         }, 200)
     }
     if (scene === 'frame-menu') setTimeout(() => press('.screen-menu__btn'), 200)
-    if (scene === 'frame-pushed') setTimeout(() => (press('.screen-menu__btn'), setTimeout(() => press('.screen-menu__item', 'Chats'), 60)), 200)
+    if (scene === 'frame-pushed') setTimeout(() => (press('.screen-menu__btn'), setTimeout(() => press('.screen-menu__item', t('Chats')), 60)), 200)
     if (scene === 'find') setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'f', metaKey: true })), 200)
     if (scene === 'history') setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'f', metaKey: true })), 120)
     return () => {}

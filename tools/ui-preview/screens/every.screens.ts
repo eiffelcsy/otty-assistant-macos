@@ -5,10 +5,15 @@ import { SCENES } from './scenes'
 // - every control says what it is, so VoiceOver can read it out
 // - nothing runs off the side of its window
 // - no words are cut off without an ellipsis
+// - React has nothing to say about how it's built, such as a button inside a button
 
 for (const [view, scenes] of Object.entries(SCENES)) {
   for (const scene of scenes) {
     test(`${view} ${scene}: every control has a name, and nothing runs off the side`, async ({ page }) => {
+      const built: string[] = []
+      page.on('console', (m) => {
+        if (m.type() === 'error' && /descendant|cannot contain a nested|same key|unique "key"|validateDOMNesting/.test(m.text())) built.push(m.text().slice(0, 300))
+      })
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto(`/?view=${view}&scene=${scene}`)
       await page.waitForLoadState('networkidle')
@@ -37,6 +42,7 @@ for (const [view, scenes] of Object.entries(SCENES)) {
           sideways: root.scrollWidth - root.clientWidth
         }
       })
+      expect(built, 'what React says is built wrong').toEqual([])
       expect(found.unnamed, 'controls VoiceOver can’t name').toEqual([])
       expect(found.cut, 'words cut off').toEqual([])
       expect(found.sideways, 'the window scrolls sideways').toBeLessThanOrEqual(0)

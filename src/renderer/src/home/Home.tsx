@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useState } from 'react'
 import type { CalendarItem, DayPage, HomeNeed, HomePage, LogControl, Words } from '../../../shared/types'
 import { Kit } from '../features/Kit'
 import { useFeatures, useWidgets } from '../features/useFeatures'
-import { flipWidget, HOME_WIDGETS, type HomeWidget } from '../../../shared/homeWidgets'
+import { flipWidget, HOME_WIDGETS, WIDGET_NAMES, type HomeWidget } from '../../../shared/homeWidgets'
 import type { MyTile } from '../../../shared/tiles'
 import { MenuButton } from '../components/MenuButton'
 import { addDays, clock, comma, dayStart, shortDay } from '../calendar/time'
@@ -348,9 +348,6 @@ function TilesWidget({ tiles, needsModel, onAsk, onMake }: { tiles: MyTile[]; ne
   )
 }
 
-const widgetName = (w: (typeof HOME_WIDGETS)[number]): string =>
-  ({ calendar: t('Calendar'), due: t('Due'), today: t('Today'), goals: t('Goals'), after: t('Looking after'), tiles: t('My tiles'), phrases: t('Phrasebook') })[w]
-
 export interface HomeProps {
   /** No key yet (onboarding's Later): tiles can't ask. */
   needsModel?: boolean
@@ -531,7 +528,7 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
           <MenuButton glyph="settings-sliders" label={t('Customise Home')} className="home-custom">
             {() =>
               [
-                ...HOME_WIDGETS.map((w) => ({ w: w as HomeWidget, name: widgetName(w) })),
+                ...HOME_WIDGETS.map((w) => ({ w: w as HomeWidget, name: WIDGET_NAMES[w] })),
                 ...mine.map((f) => ({ w: `feature:${f.id}` as const, name: f.name }))
               ].map(({ w, name }) => (
                 <button key={w} className="menu__item home-custom__item" role="menuitemcheckbox" aria-checked={on(w)} onClick={() => onWidgets(flipWidget(widgets, w))}>

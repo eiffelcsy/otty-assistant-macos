@@ -4,6 +4,7 @@ import type { Thread } from '../../core/store'
 
 // Confirm cards and receipts (D-60), through a real ChatSession and the real tools, with the network and the Mac faked.
 
+import { plugShell, type Shell } from '../../core/brain/shell'
 vi.mock('electron', () => ({
   clipboard: {},
   ClipboardItem: class {},
@@ -19,7 +20,8 @@ vi.mock('../../core/store', () => ({ chatStore: () => ({}), pruneOldChats: async
 vi.mock('../files', () => ({ takeFiles: () => [] }))
 
 const { ChatSession } = await import('../../core/llm')
-const { liveDeps } = await import('../sessionDeps')
+const { liveDeps } = await import('../../core/brain/sessionDeps')
+plugShell({ mac: (await import('../macHands')).macHands } as unknown as Shell)
 const { MemoryLedger, setLedger } = await import('../../core/ledger')
 const { pageCard } = await import('../../core/cards')
 const { TOOLS } = await import('../../core/tools')
