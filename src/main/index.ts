@@ -135,11 +135,11 @@ if (!app.requestSingleInstanceLock()) {
   // (D-65, Spec 06). The bubble and Open chat keep the floating one.
   app.on('second-instance', openRoomy)
   app.on('activate', openRoomy)
-  let closed = false
   app.on('will-quit', (event) => {
-    if (closed) return
-    // The database is closed before Otty goes, without holding a quit for long.
+    // The database is closed before Otty goes, without holding a quit for long. Then it exits: another quit would ask
+    // every window first, and one the brain opened meanwhile could refuse it.
     event.preventDefault()
+    void Promise.race([stopBrain(), new Promise((r) => setTimeout(r, 2_000))]).finally(() => setImmediate(() => app.exit(0)))
     scheduler.stop()
     setBubblePetHooks(null)
     setPetActions(null)
@@ -150,11 +150,6 @@ if (!app.requestSingleInstanceLock()) {
     afkTracker?.stop()
     afkTracker = null
     globalShortcut.unregisterAll()
-    void Promise.race([stopBrain(), new Promise((r) => setTimeout(r, 2_000))]).finally(() => {
-      closed = true
-      // Not at once: with the brain already gone this runs inside this very quit, where Electron ignores another.
-      setImmediate(() => app.quit())
-    })
   })
   // Keep running with no windows focused; Otty quits only from its menu.
   app.on('window-all-closed', () => {
