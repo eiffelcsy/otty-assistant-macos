@@ -99,6 +99,7 @@ export const AREAS = [
   [['src/core/compact.ts'], ['long']],
   [['src/core/beside.ts', 'src/renderer/src/say/**'], ['beside']],
   [['src/shared/textSize.ts'], ['textSize']],
+  [['src/shared/i18n.ts', 'src/shared/zh/**'], ['chineseMac']],
   [['src/core/talk.ts', 'src/shared/hotkeys.ts', 'tools/otty-voice/**'], ['talk']],
   [['src/core/nudge.ts', 'src/shared/attention.ts'], ['nudge']],
   [['src/core/say.ts', 'src/renderer/src/say/**', 'src/renderer/src/panel/WorkCard.tsx', 'src/renderer/src/lib/useWork.ts', 'src/shared/doc.ts', 'src/renderer/src/draw/DocCard.tsx'], ['work', 'jobs']],
