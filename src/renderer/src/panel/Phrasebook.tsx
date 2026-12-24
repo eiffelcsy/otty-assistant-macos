@@ -7,7 +7,7 @@ import type { Phrase, PracticeAnswer } from '../../../shared/types'
 import { Icon } from '../components/Icon'
 import { Otter } from '../components/Otter'
 
-const langName = (p: Phrase) => (p.lang === 'en' ? 'English' : LANGUAGE_SHORT[p.lang])
+const langName = (p: Phrase) => (p.lang === 'en' ? t('English') : LANGUAGE_SHORT[p.lang])
 
 const answers = (): { id: PracticeAnswer; label: string }[] => [
   { id: 'again', label: t('Again') },

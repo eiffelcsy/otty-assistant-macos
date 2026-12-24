@@ -77,7 +77,7 @@ function Entry({ entry, selected, terms, onOpen, onAction }: { entry: LogEntry; 
         </span>
       </button>
       {entry.undone ? (
-        <span className="log-entry__done">Undone</span>
+        <span className="log-entry__done">{t('Undone')}</span>
       ) : entry.action?.kind === 'undo' ? (
         // D-85: Undo shows on hover or focus, as an icon; anything that needs you keeps its word.
         <button className="icon-btn icon-btn--sm log-entry__undo" title={entry.action.label} onClick={() => onAction(entry.action!)}>
@@ -114,7 +114,7 @@ function Day({ day, terms, openId, onOpen, onAction, onRewind }: { onRewind?: ()
         </ul>
       ) : (
         <button className="log-day__more" onClick={() => setShown(true)}>
-          Show {day.count}
+          {t('Show {n}', { n: day.count })}
         </button>
       )}
     </section>
@@ -139,7 +139,7 @@ function NowCard({ now, stopping, onStop }: { now: LogNow; stopping: boolean; on
         {now.title}
       </div>
       <div className="log-now__line">{now.line}</div>
-      {now.note && <div className="log-now__note">Your note: {now.note}</div>}
+      {now.note && <div className="log-now__note">{t('Your note: {note}', { note: now.note })}</div>}
       <div className="log-now__progress" role="progressbar" aria-label={now.line} aria-valuemin={0} aria-valuemax={now.expected} aria-valuenow={now.done}>
         {segments ? (
           Array.from({ length: now.expected }, (_, i) => <span key={i} className={`log-now__seg${i < now.done ? ' log-now__seg--done' : i === now.done ? ' log-now__seg--now' : ''}`} />)
@@ -153,7 +153,7 @@ function NowCard({ now, stopping, onStop }: { now: LogNow; stopping: boolean; on
           autoFocus
           maxLength={500}
           value={note}
-          placeholder="Tell it something, like “only check JR East”"
+          placeholder={t('Tell it something, like “only check JR East”')}
           onChange={(e) => setNote(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && note.trim()) void send()
@@ -167,17 +167,17 @@ function NowCard({ now, stopping, onStop }: { now: LogNow; stopping: boolean; on
       <div className="log-now__actions">
         {now.paused ? (
           <button className="btn btn--primary btn--small" onClick={() => void window.otty.saveSettings({ workPaused: false })}>
-            Carry on
+            {t('Carry on')}
           </button>
         ) : (
           <>
             {!noting && (
               <button className="btn btn--soft btn--small" onClick={() => setNoting(true)}>
-                Add a note
+                {t('Add a note')}
               </button>
             )}
             <button className="btn btn--quiet btn--small" disabled={stopping} onClick={onStop}>
-              {stopping ? 'Stopping…' : 'Stop'}
+              {stopping ? t('Stopping…') : t('Stop')}
             </button>
           </>
         )}
@@ -190,7 +190,7 @@ function Details({ details, onBack, onPress, onOpenChat, onEntry, onRewind }: { 
   return (
     <div className="log-details">
       <button className="log-details__back btn btn--quiet btn--small" onClick={onBack}>
-        <Icon name="angle-small-left" /> Logbook
+        <Icon name="angle-small-left" /> {t('Logbook')}
       </button>
       <div className="log-details__head">
         <div>
@@ -209,7 +209,7 @@ function Details({ details, onBack, onPress, onOpenChat, onEntry, onRewind }: { 
         )}
       </div>
       {details.waitUrl && (
-        <Block label="Wants to read">
+        <Block label={t('Wants to read')}>
           <code className="log-details__url">{details.waitUrl}</code>
         </Block>
       )}
@@ -232,7 +232,7 @@ function Details({ details, onBack, onPress, onOpenChat, onEntry, onRewind }: { 
         </Block>
       )}
       {details.sent.length > 0 && (
-        <Block label="What it sent">
+        <Block label={t('What it sent')}>
           <ul className="log-details__list">
             {details.sent.map((s, i) => (
               <li key={i}>{s}</li>
@@ -241,7 +241,7 @@ function Details({ details, onBack, onPress, onOpenChat, onEntry, onRewind }: { 
         </Block>
       )}
       {details.changes.length > 0 && (
-        <Block label="What it changed">
+        <Block label={t('What it changed')}>
           {details.changes.map((c, i) => (
             <div key={i} className="log-details__change">
               <span>
@@ -258,7 +258,7 @@ function Details({ details, onBack, onPress, onOpenChat, onEntry, onRewind }: { 
         </Block>
       )}
       {details.partOf && (
-        <Block label="Part of">
+        <Block label={t('Part of')}>
           <button className="log-details__link" onClick={() => onOpenChat(details.partOf!.chatId)}>
             <Icon name="comment" /> {details.partOf.label}
           </button>
@@ -303,8 +303,8 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
   }, [view, search])
 
   useEffect(() => {
-    const t = setTimeout(load, search ? 150 : 0)
-    return () => clearTimeout(t)
+    const timer = setTimeout(load, search ? 150 : 0)
+    return () => clearTimeout(timer)
   }, [load, search])
 
   useEffect(() => {
@@ -350,15 +350,15 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
 
   return (
     <div className={`logbook${openId && details ? ' logbook--open' : ''}`}>
-      <nav className="logbook__views" aria-label="Logbook views">
-        <div role="listbox" aria-label="Views">
+      <nav className="logbook__views" aria-label={t('Logbook views')}>
+        <div role="listbox" aria-label={t('Views')}>
           {page?.views.slice(0, 3).map((v) => (
             <button key={v.view} role="option" aria-selected={v.view === view} className="log-view" onClick={() => pick(v.view)}>
               <span>{v.name}</span>
               {v.count > 0 && <span className={`log-view__count${v.view === 'wait' ? ' log-view__count--wait' : ''}`}>{v.count}</span>}
             </button>
           ))}
-          <div className="log-views__label">Looking for…</div>
+          <div className="log-views__label">{t('Looking for…')}</div>
           {looking.map((v) => (
             <button key={v.view} role="option" aria-selected={v.view === view} className="log-view log-view--two" onClick={() => pick(v.view)}>
               <span>{v.name}</span>
@@ -388,7 +388,7 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
               ))}
             </div>
           )}
-          <input className="field log-head__search" type="search" maxLength={200} placeholder="Search the Logbook" aria-label="Search the Logbook" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className="field log-head__search" type="search" maxLength={200} placeholder={t('Search the Logbook')} aria-label={t('Search the Logbook')} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
 
         {page?.paused && (
@@ -396,7 +396,7 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
             <Icon name="pause" />
             <span>{page.paused}</span>
             <button className="btn btn--primary btn--small" onClick={() => void window.otty.saveSettings({ workPaused: false }).then(refresh)}>
-              Carry on
+              {t('Carry on')}
             </button>
           </div>
         )}
@@ -405,9 +405,9 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
           <div className="log-nows">
             {page.now.slice(0, 2).map((n) => (
               // Stopping… lasts while the look-up is still in Now, until the runner confirms (R8).
-              <NowCard key={n.id} now={n} stopping={stopping.has(`job:${n.id}`)} onStop={() => void run({ kind: 'stop', label: 'Stop' }, `job:${n.id}`)} />
+              <NowCard key={n.id} now={n} stopping={stopping.has(`job:${n.id}`)} onStop={() => void run({ kind: 'stop', label: t('Stop') }, `job:${n.id}`)} />
             ))}
-            {page.now.length > 2 && <div className="log-nows__more">and {page.now.length - 2} more</div>}
+            {page.now.length > 2 && <div className="log-nows__more">{t('and {n} more', { n: page.now.length - 2 })}</div>}
           </div>
         )}
 
@@ -421,7 +421,7 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
         </div>
       </div>
 
-      <aside className="logbook__details" aria-label="Entry">
+      <aside className="logbook__details" aria-label={t('Entry')}>
         {details ? (
           <Details
             details={details}
@@ -435,7 +435,7 @@ export function Logbook({ startView = 'all', startEntry, onOpenChat }: { startVi
             onRewind={(kind, id) => setRewinding({ kind, id })}
           />
         ) : (
-          <p className="log-empty">Choose an entry to see why it happened and what it touched.</p>
+          <p className="log-empty">{t('Choose an entry to see why it happened and what it touched.')}</p>
         )}
       </aside>
       {rewinding && (

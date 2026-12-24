@@ -69,6 +69,7 @@ export const AREAS = [
   [['src/core/folders/**', 'src/core/chat/folders.ts', 'src/core/tools/folders.ts', 'src/main/folders.ts', 'src/core/brain/channels/folders.ts', 'src/core/brain/fileChanges.ts', 'src/renderer/src/panel/settings/Folders.tsx'], ['folders']],
   [['src/core/memory/**'], ['memory', 'rewind']],
   [['src/core/slips.ts', 'src/core/phrases.ts', 'src/core/brain/channels/writing.ts', 'src/renderer/src/panel/Phrasebook.tsx', 'src/shared/reasons.ts'], ['writing', 'proofread', 'memory']],
+  [['src/shared/zh/**', 'src/shared/i18n.ts'], ['chinese', 'language']],
   [['src/core/providers/**', 'src/shared/services.ts', 'src/renderer/src/components/ConnectionFields.tsx'], ['providers', 'bestModel', 'web', 'language', 'long']],
   [['src/core/recall/**', 'src/core/tools/recall.ts', 'src/main/meaning.ts', 'tools/otty-meaning/**'], ['recall', 'history']],
   [['src/core/store/**', 'src/shared/match.ts'], ['history', 'privacy', 'find', 'sent', 'data']],

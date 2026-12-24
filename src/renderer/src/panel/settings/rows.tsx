@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../../components/Icon'
 import { keyWords, prettyKey } from '../../lib/keys'
@@ -37,7 +38,7 @@ function useFound(found: boolean | undefined) {
   return ref
 }
 
-const Failed = ({ failed }: { failed?: boolean }) => (failed ? <span className="set-row__failed">Couldn’t save that. Try again.</span> : null)
+const Failed = ({ failed }: { failed?: boolean }) => (failed ? <span className="set-row__failed">{t('Couldn’t save that. Try again.')}</span> : null)
 
 function Text({ title, description, failed, id }: RowProps & { id?: string }) {
   return (
@@ -192,10 +193,10 @@ export function KeysRow({
         {row.description && <span className="set-row__desc">{row.description}</span>}
         {clash && (
           <span className="set-row__failed">
-            {free ? `Another app uses this. ${keyWords(free)} is free.` : 'Another app uses this. Pick a different one.'}
+            {free ? t('Another app uses this. {key} is free.', { key: keyWords(free) }) : t('Another app uses this. Pick a different one.')}
             {free && onUse && (
               <button className="btn btn--soft btn--small" onClick={() => onUse(free)}>
-                Use it
+                {t('Use it')}
               </button>
             )}
           </span>
@@ -203,13 +204,13 @@ export function KeysRow({
         <Failed failed={row.failed} />
       </span>
       {recording ? (
-        <button ref={field} className="recorder" aria-label={`${row.title}: listening. Press the new shortcut, or Escape to cancel.`} onKeyDown={onKey} onBlur={() => setRecording(false)}>
-          {held ? <Keycaps accelerator={held} /> : 'Press the new shortcut'}
+        <button ref={field} className="recorder" aria-label={t('{title}: listening. Press the new shortcut, or Escape to cancel.', { title: row.title })} onKeyDown={onKey} onBlur={() => setRecording(false)}>
+          {held ? <Keycaps accelerator={held} /> : t('Press the new shortcut')}
         </button>
       ) : (
         <button
           className="keys-btn"
-          aria-label={`${row.title}: ${value}. Click to change.`}
+          aria-label={t('{title}: {value}. Click to change.', { title: row.title, value })}
           onClick={() => {
             setHeld('')
             setRecording(true)
@@ -225,7 +226,7 @@ export function KeysRow({
 export const HOLD_MS = 1200
 
 /** Can't be undone, so it's held: the fill sweeps over 1.2 s, and letting go early does nothing. */
-export function HoldButton({ label = 'Hold to forget', what, onDone, disabled = false }: { label?: string; what?: string; onDone: () => void; disabled?: boolean }) {
+export function HoldButton({ label = t('Hold to forget'), what, onDone, disabled = false }: { label?: string; what?: string; onDone: () => void; disabled?: boolean }) {
   const [holding, setHolding] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const start = () => {
@@ -260,7 +261,7 @@ export function HoldRow({ onDone, ...row }: RowProps & { onDone: () => void }) {
   const [done, setDone] = useState(false)
   return (
     <div className="set-row">
-      <Text {...row} description={done ? 'Forgotten' : row.description} />
+      <Text {...row} description={done ? t('Forgotten') : row.description} />
       {!done && (
         <HoldButton
           what={row.title}

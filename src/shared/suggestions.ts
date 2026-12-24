@@ -1,3 +1,4 @@
+import { t } from './i18n'
 // "Try asking" on an empty chat. Otty can do more than people guess, and the only way in to most of it is asking in
 // words, so the empty state shows a few real things to ask: one or two for the app they came from, then one each for
 // the abilities nobody finds alone (checking later, looking into something big, remembering).
@@ -41,7 +42,7 @@ export function suggestionsFor(app: string | null | undefined, learn: boolean, w
   const fromApp = (app && FOR_APP.find((a) => a.match.test(app))?.items) || []
   const using = learn ? known.filter((m) => m.status === 'active') : []
   const goal = using.find((m) => m.kind === 'goal' && goalWords(m.text).length <= 60)
-  const fromMemory: Suggestion[] = goal ? [{ text: `What’s one small step for ${goalWords(goal.text)} today?`, icon: 'bullseye' }] : []
+  const fromMemory: Suggestion[] = goal ? [{ text: t('What’s one small step for {goal} today?', { goal: goalWords(goal.text) }), icon: 'bullseye' }] : []
   const abilities = ABILITIES.filter((s) => (s.icon === 'notebook' ? learn && using.length === 0 : web))
-  return [...fromApp, ...fromMemory, ...abilities].slice(0, 4)
+  return [...fromApp, ...fromMemory, ...abilities].slice(0, 4).map((s) => ({ ...s, text: t(s.text) }))
 }
