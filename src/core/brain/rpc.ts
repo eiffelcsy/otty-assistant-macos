@@ -120,6 +120,8 @@ export function connect(port: Port, handlers: object): Rpc {
     closed() {
       gone = true
       for (const w of waiting.values()) w.reject(new BrainGone())
+      // Nobody is left to hear how what it asked for ends.
+      for (const c of cancels.values()) c.abort()
       waiting.clear()
     }
   }

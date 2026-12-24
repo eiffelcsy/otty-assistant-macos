@@ -72,7 +72,7 @@ export interface PickedFolder {
   change: boolean
 }
 
-export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown' | 'picturesReady'> {
+export interface StoredSettings extends Omit<PublicSettings, 'hasApiKey' | 'needsKey' | 'savedKeys' | 'readsPages' | 'takenHotkeys' | 'databaseFailed' | 'dataLocked' | 'openAtLogin' | 'canOpenAtLogin' | 'keychain' | 'uiShown' | 'picturesReady' | 'brainStopped'> {
   /** One per service, so a key only ever goes to the service it belongs to. */
   apiKeys?: Partial<Record<ServiceId, SavedKey>>
   /** D-120: keys for who makes pictures, apart from OpenAI's, which is shared. `host` pins one to its own address. */
@@ -159,6 +159,13 @@ export function setTakenHotkeys(hotkeys: string[]): void {
 
 let databaseFailed: PublicSettings['databaseFailed'] = false
 let dataLocked = false
+
+let brainStopped = false
+
+/** D-90: the brain stopped too often to be started again. Only the Mac's copy says so. */
+export function setBrainStopped(): void {
+  brainStopped = true
+}
 
 type Facts = { databaseFailed: PublicSettings['databaseFailed']; dataLocked: boolean }
 let factsChanged: (facts: Facts) => void = () => {}
@@ -284,6 +291,7 @@ export function getPublic(): PublicSettings {
     takenHotkeys,
     databaseFailed,
     dataLocked,
+    ...(brainStopped ? { brainStopped } : {}),
     keychain: using().keychain.available(),
     ...loginItem(),
     uiShown: uiLanguage(),

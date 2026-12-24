@@ -9,10 +9,12 @@ import { exportAll } from '../exportAll'
 import { closeStore } from '../store'
 import { docStore } from '../docs/hub'
 import { pendingFiles, remember } from '../files/registry'
-import { activityChanged, care, chat, clicked, clicksEnded, door, eventStore, features, forgetAllChats, goals, jobs, morning, nudge, recipes, sandboxExit, sandboxMessage, scheduler, startServices, teach, tidyOldChats } from './brain'
+import { activityChanged, care, chat, resetChat, clicked, clicksEnded, door, eventStore, features, forgetAllChats, goals, jobs, morning, nudge, recipes, sandboxExit, sandboxMessage, scheduler, startServices, teach, tidyOldChats } from './brain'
 import { answered, dropAsk, less, state } from './asks'
 import { kept } from './kept'
 import { shell } from './shell'
+import { t } from '../../shared/i18n'
+import type { SettingsMessage } from './settingsLink'
 
 // What the shell asks of the brain, and nothing more. Arguments and answers are plain data.
 
@@ -65,6 +67,11 @@ export const brainApi = {
     if (u.lookAfterMe !== undefined) care.check()
   },
   replay: () => chat.replay(),
+  /** After a crash: the chat that was on show comes back, or a fresh one. */
+  recover: async (chatId: string | null, answering: boolean) => {
+    if (chatId && (await chat.interrupted(chatId, answering ? t('Otty had to start again. Your question is still here.') : null))) return
+    resetChat()
+  },
   /** Spoken words join what's in the message box. Nothing is sent. */
   addToDraft: (words: string) => chat.setDraft([chat.draftOf(chat.threadId)?.trim(), words].filter(Boolean).join(' ')),
   jobsAnswer: (id: string, allow: boolean) => jobs.answer(id, allow),
@@ -90,7 +97,8 @@ export const brainApi = {
   channel: (name: Channel, view: View, args: unknown[]) => handlers.get(name)!.fn({ view, send: (channel, payload) => shell().send(view, channel, payload) }, ...(args as never[]))
 }
 
-export type BrainApi = typeof brainApi
+/** `settings` is the link's, joined on by whoever starts the brain. */
+export type BrainApi = typeof brainApi & { settings(m: SettingsMessage): void }
 
 /** What the shell sends without waiting for an answer. */
-export const TOLD_BRAIN = new Set('start suspend woke recheck shellState answered sandboxMessage sandboxExit click clicksEnded settingsApplied replay addToDraft addEvent teachDone teachCancel pointEsc'.split(' '))
+export const TOLD_BRAIN = new Set('settings start suspend woke recheck shellState answered sandboxMessage sandboxExit click clicksEnded settingsApplied replay addToDraft addEvent teachDone teachCancel pointEsc'.split(' '))

@@ -110,7 +110,7 @@ async function ask(where: 'cursor' | 'bubble', mine: Asking): Promise<void> {
   const [paths, app] = await Promise.all([files, appSoon, new Promise((r) => setTimeout(r, where === 'cursor' ? 220 : 0))])
   if (paths.length) {
     mine.whole = false
-    return openPanel({ context: null, app, files: await brain.remember(paths) }, where)
+    return openPanel({ context: null, app, files: await brain.remember(paths).catch(() => []) }, where)
   }
   const payload = await captureSelection()
   payload.app = app

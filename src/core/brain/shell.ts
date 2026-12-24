@@ -10,6 +10,7 @@ import type { Embedded, MeaningLang } from '../recall/meaning'
 import type { OcrLine } from '../../shared/types'
 import type { MacHands } from '../tools'
 import type { ExecOptions } from '../exec'
+import type { SettingsMessage } from './settingsLink'
 import type { FoundTarget } from '../../shared/types'
 
 // D-90 stages 2 and 5: everything the brain needs from the app it runs in. Arguments and answers survive structured
@@ -24,6 +25,8 @@ export interface ShellInfo {
   version: string
   packaged: boolean
   platform: NodeJS.Platform
+  /** The Mac's preferred languages. */
+  languages: string[]
 }
 
 /** How a program the brain asked for ended. */
@@ -44,7 +47,13 @@ export interface Shell {
   speak(chatId: string, line: string): void
   tellActivity(items: ActivityItem[], news: boolean): void
   tellLogbook(): void
-  tellSettings(): void
+  /** What changed in the brain's copy of the settings. */
+  settings(m: SettingsMessage): void
+  /** What only the brain knows about its database. */
+  facts(f: { databaseFailed: boolean | 'locked'; dataLocked: boolean }): void
+  /** A masked line for otty.log. */
+  log(line: string): void
+  ready(): void
   celebrate(): void
   signal(s: OttySignal): void
   featureNotify(id: string, name: string, text: string): void
@@ -93,5 +102,5 @@ export function shell(): Shell {
 
 /** What is sent without waiting for an answer when the shell is over a port. */
 export const TOLD_SHELL = new Set(
-  'send chatEvent open hideWindows sayLine speak tellActivity tellLogbook tellSettings celebrate signal featureNotify watching ask dropAsk awake sandbox.open sandbox.post sandbox.kill mac.point mac.unpoint mac.mark clicks.start clicks.stop'.split(' ')
+  'send chatEvent open hideWindows sayLine speak tellActivity tellLogbook settings facts log ready celebrate signal featureNotify watching ask dropAsk awake sandbox.open sandbox.post sandbox.kill mac.point mac.unpoint mac.mark clicks.start clicks.stop'.split(' ')
 )

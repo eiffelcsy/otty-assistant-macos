@@ -7,7 +7,7 @@ export function registerBrain(): void {
   for (const channel of Object.keys(CHANNELS) as Channel[]) {
     if (registered.has(channel)) continue
     const pass = (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent, ...args: never[]) => brain.channel(channel, viewOf(e.sender)!, args)
-    if ('send' in CHANNELS[channel]) on(channel, pass)
+    if ('send' in CHANNELS[channel]) on(channel, (e, ...args: never[]) => void Promise.resolve(pass(e, ...args)).catch((err) => console.error(`Could not do ${channel}`, err)))
     else handle(channel, pass)
   }
 }

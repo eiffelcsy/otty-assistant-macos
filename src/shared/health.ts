@@ -6,6 +6,8 @@ import { nearCap } from './cap'
 // panel says plainly what's missing and offers the fix. Pure, so it's tested without a Mac.
 
 export type HealthProblem =
+  /** D-90: the brain kept stopping, so nothing works until Otty is reopened. */
+  | { kind: 'stopped' }
   /** `otty.db` couldn't be opened: chats, notes and events made now are gone after a quit. */
   | { kind: 'database'; locked?: true }
   | { kind: 'accessibility' }
@@ -27,10 +29,11 @@ const WHAT: Record<HotkeySetting, string> = {
 /** The most important problem, or null when everything works. Losing data comes first, then Accessibility: without it, the main shortcut does nothing. */
 export function healthProblem(
   perms: Permissions | null,
-  s: Pick<PublicSettings, 'takenHotkeys' | HotkeySetting> & Partial<Pick<PublicSettings, 'capNoticed' | 'screenAsked' | 'databaseFailed'>>,
+  s: Pick<PublicSettings, 'takenHotkeys' | HotkeySetting> & Partial<Pick<PublicSettings, 'capNoticed' | 'screenAsked' | 'databaseFailed' | 'brainStopped'>>,
   cap: CapStatus | null = null,
   now = new Date()
 ): HealthProblem | null {
+  if (s.brainStopped) return { kind: 'stopped' }
   if (s.databaseFailed) return { kind: 'database', ...(s.databaseFailed === 'locked' ? { locked: true as const } : {}) }
   if (perms?.platform === 'darwin' && !perms.accessibility) return { kind: 'accessibility' }
   for (const key of HOTKEYS) {

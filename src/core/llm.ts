@@ -416,6 +416,24 @@ export class ChatSession {
     this.show(turn ? turn.thread : this.thread, undefined, turn)
   }
 
+  /**
+   * D-90: the brain started again. Shows the chat that was on show; if its answer was under way, the question says so
+   * and Try again works. False when it was never saved.
+   */
+  async interrupted(id: string, line: string | null): Promise<boolean> {
+    if (!(await this.open(id))) return false
+    const thread = this.thread
+    const last = thread.messages.at(-1)
+    if (!line || !last) return true
+    if (last.role === 'user') thread.messages.push({ id: randomUUID(), role: 'assistant', text: '', tools: [], language: last.language, at: Date.now(), error: line })
+    else last.error = line
+    // The lost turn was never part of what was sent.
+    if (thread.history.at(-1)?.role === 'user') thread.history.pop()
+    this.persist(thread, { messages: thread.messages.length - 1, history: thread.history.length })
+    this.show(thread)
+    return true
+  }
+
   /** Shows a chat that may not be saved, such as a report with "Remember my chats" off. */
   showThread(thread: Thread): void {
     this.show(structuredClone(thread))

@@ -4,7 +4,7 @@ import type { Shell } from '../core/brain/shell'
 import type { FromWorker } from '../core/sandbox/protocol'
 
 // D-119: the sandbox runs in a utility process (sandboxWorker.js), so runaway code is killed without touching Otty.
-export function macSandbox(message: (id: number, m: FromWorker) => void, exit: (id: number) => void): Shell['sandbox'] {
+export function macSandbox(message: (id: number, m: FromWorker) => void, exit: (id: number) => void): Shell['sandbox'] & { killAll(): void } {
   const running = new Map<number, UtilityProcess>()
   return {
     open(id) {
@@ -17,6 +17,7 @@ export function macSandbox(message: (id: number, m: FromWorker) => void, exit: (
       })
     },
     post: (id, m) => running.get(id)?.postMessage(m),
-    kill: (id) => void running.get(id)?.kill()
+    kill: (id) => void running.get(id)?.kill(),
+    killAll: () => running.forEach((w) => void w.kill())
   }
 }

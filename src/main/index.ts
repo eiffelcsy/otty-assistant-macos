@@ -6,7 +6,7 @@ import { startMetrics } from './metrics'
 import { watchScreen } from './screenOff'
 import { openChat } from './captureRoute'
 import { createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
-import { brain } from './brain'
+import { brain, startBrain, stopBrain } from './brain'
 import { scheduler } from './scheduler'
 import { watchPower } from './awake'
 import { setMomentSensor } from './moment'
@@ -32,6 +32,8 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.whenReady().then(() => {
     startLog(app.getPath('logs'), app.getVersion())
+    // The brain first (D-90): it opens the database while the windows are made, and nothing here waits for it.
+    startBrain()
     // Otty lives in the bubble and the menu bar, never the Dock, in both window states (2026-11-21): only a
     // background-only app can float over full-screen apps, and switching in and out of it moved the focus.
     app.dock?.hide()
@@ -148,7 +150,7 @@ if (!app.requestSingleInstanceLock()) {
     afkTracker?.stop()
     afkTracker = null
     globalShortcut.unregisterAll()
-    void Promise.race([brain.close(), new Promise((r) => setTimeout(r, 2_000))]).finally(() => {
+    void Promise.race([stopBrain(), new Promise((r) => setTimeout(r, 2_000))]).finally(() => {
       closed = true
       app.quit()
     })

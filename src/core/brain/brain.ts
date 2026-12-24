@@ -357,7 +357,6 @@ export async function logbookSources(): Promise<LogSources> {
 /** Home's widgets changed by Otty itself (the first saved word turns the phrasebook's on). */
 export function setHomeWidgets(homeWidgets: HomeWidget[]): void {
   settings.update({ homeWidgets })
-  shell().tellSettings()
 }
 
 /** Something Otty is doing changed. `news` means there's something for the user to see. */
@@ -390,7 +389,6 @@ export const door = createDoor({
   quieted: () => settings.getStored().quieted,
   setQuieted: (quieted) => {
     settings.update({ quieted })
-    shell().tellSettings()
   }
 })
 
@@ -402,7 +400,6 @@ function speakWhenGood(chatId: string, line: string): void {
 /** "Always for this site", said on a card or taken back in Settings. */
 export function setGrant(tool: Grant['tool'], host: string, on: boolean): void {
   settings.saveGrant(tool, host, on)
-  shell().tellSettings()
 }
 
 export const chat = new ChatSession((e) => shell().chatEvent(e, chat.threadId), {
@@ -422,7 +419,6 @@ export const chat = new ChatSession((e) => shell().chatEvent(e, chat.threadId), 
   withdrawJob: (id) => jobs.withdraw(id),
   onHomeUsed: () => {
     settings.update({ homeUsed: true })
-    shell().tellSettings()
   },
   onSpoken: (chatId, line) => shell().speak(chatId, line),
   onTeach: () => beginTeaching(),
@@ -751,7 +747,6 @@ export const care = createCare({
   setting: () => settings.getStored().lookAfterMe,
   turnOn: (lookAfterMe) => {
     settings.update({ lookAfterMe })
-    shell().tellSettings()
     care.check()
     nudge.check()
   },
@@ -849,7 +844,6 @@ export function careLess(id: number): Lately[] {
     offers().settle(id, 'less', Date.now())
     const quieted = settings.getStored().quieted
     settings.update({ quieted: { ...quieted, [offer.kind]: (quieted[offer.kind] ?? 0) + 1 } })
-    shell().tellSettings()
   }
   return careLately()
 }

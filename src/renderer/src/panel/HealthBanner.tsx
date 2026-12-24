@@ -59,7 +59,9 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
   if (dismissed === id) return null
 
   const text =
-    problem.kind === 'database' && problem.locked
+    problem.kind === 'stopped'
+      ? t('Otty had to stop. Your chats are safe.')
+      : problem.kind === 'database' && problem.locked
       ? t('Your Mac’s Keychain wouldn’t open Otty’s saved chats. They’re still there. Restart Otty, or restore a backup in Settings.')
       : problem.kind === 'database'
       ? 'Otty couldn’t open its saved chats, notes and calendar. Anything new will be lost when Otty quits.'
@@ -90,12 +92,12 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
           >
             {problem.kind === 'hotkey' ? 'Change it' : 'Change the limit'}
           </button>
-        ) : problem.kind !== 'database' ? (
+        ) : problem.kind !== 'database' && problem.kind !== 'stopped' ? (
           <button className="btn btn--primary btn--small" onClick={() => void window.otty.openPermissionSettings(problem.kind)}>
             Allow
           </button>
         ) : null}
-        {(problem.kind === 'screen' || problem.kind === 'database') && (
+        {(problem.kind === 'screen' || problem.kind === 'database' || problem.kind === 'stopped') && (
           <button className="btn btn--soft btn--small" onClick={() => void window.otty.relaunch()}>
             Reopen Otty
           </button>
