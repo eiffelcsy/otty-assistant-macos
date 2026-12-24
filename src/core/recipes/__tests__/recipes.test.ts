@@ -207,3 +207,85 @@ it('counts a kind of question without keeping it', () => {
   expect([1, 2, 3].map(() => countAsk(db, key))).toEqual([1, 2, 3])
   expect(askKey('hi there')).toBeNull()
 })
+
+describe('recipes when things go wrong', () => {
+  const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  it('stops after three misses on a page it can’t judge', async () => {
+    const error = quiet()
+    let page = 'a'
+    const e = engine({ readPage: async () => page, ask: async () => 'nonsense' })
+    const r = e.r.add(watchDraft())!
+    await vi.waitFor(() => expect(e.store.get(r.id)!.lastAt).toBeDefined())
+    for (const next of ['b', 'c', 'd']) {
+      page = next
+      await e.r.runNow(r.id)
+    }
+    expect(e.store.get(r.id)).toMatchObject({ state: 'paused', misses: 3 })
+    expect(e.store.get(r.id)!.pausedWhy).toContain('three times')
+    e.r.turn(r.id, true)
+    expect(e.store.get(r.id)).toMatchObject({ state: 'on', misses: 0, pausedWhy: '' })
+    error.mockRestore()
+  })
+
+  it('counts an unreadable page as a miss, and waits past the month’s limit', async () => {
+    const error = quiet()
+    let cap = false
+    let page = 'a'
+    const e = engine({ readPage: async () => (page ? page : Promise.reject(new Error('down'))), overCap: () => cap })
+    const r = e.r.add(watchDraft())!
+    await vi.waitFor(() => expect(e.store.get(r.id)!.lastAt).toBeDefined())
+    cap = true
+    page = 'b'
+    await e.r.runNow(r.id)
+    expect(JSON.parse(e.store.get(r.id)!.memory).page).toBe('a')
+    page = ''
+    await e.r.runNow(r.id)
+    expect(e.store.get(r.id)!.misses).toBe(1)
+    error.mockRestore()
+  })
+
+  it('arms nothing while paused, moves a time, and forgets with the chats', async () => {
+    let paused = true
+    const e = engine({ paused: () => paused })
+    const r = e.r.add(draft())!
+    await e.r.runNow(r.id)
+    await e.r.tick()
+    expect(e.jobs).toEqual([])
+    paused = false
+    e.r.setTime(r.id, '10:00')
+    expect(e.store.get(r.id)!.trigger).toMatchObject({ time: '10:00' })
+    e.r.setTime('nope', '10:00')
+    e.r.turn('nope', true)
+    expect(e.r.remove('nope')).toBe(false)
+    e.r.failed({ seriesId: r.id } as never)
+    e.r.failed({} as never)
+    expect(e.store.get(r.id)!.misses).toBe(1)
+    expect(await e.r.finished({ id: 'x' } as never, '')).toBeNull()
+    e.store.put({ ...e.store.get(r.id)!, memory: JSON.stringify({ chatId: 'c', replies: [{ id: 'p' }, { id: 'q' }], brief: { until: Infinity } }) })
+    e.r.dropReply('p')
+    expect(e.r.replies().map((x) => x.id)).toEqual(['q'])
+    e.r.dropBrief(r.id)
+    e.r.forgetChats()
+    expect(e.store.get(r.id)!.memory).toBe('{}')
+  })
+
+  it('leaves a run it couldn’t read or start, and a calendar that won’t answer', async () => {
+    const error = quiet()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const bad = engine({ jobs: { start: async () => 'no room', all: async () => [] } })
+    const r = bad.r.add(draft())!
+    await bad.r.runNow(r.id)
+    expect(warn).toHaveBeenCalled()
+    bad.store.put({ ...bad.store.get(r.id)!, steps: [{ brief: '', scope: { ...bad.store.get(r.id)!.steps[0].scope, tools: ['calendar_events', 'search_web'] } }] })
+    await bad.r.runNow(r.id)
+    expect(bad.store.get(r.id)!.state).toBe('paused')
+    const meet = engine({ events: async () => Promise.reject(new Error('no')) })
+    const m = meet.r.add(draft({ trigger: { kind: 'before-event', minutes: 10 }, place: { kind: 'home' } }))!
+    await meet.r.runNow(m.id)
+    await meet.r.tick()
+    expect(meet.jobs).toEqual([])
+    error.mockRestore()
+    warn.mockRestore()
+  })
+})

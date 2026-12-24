@@ -1,3 +1,4 @@
+import { pageCard } from '../cards'
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { Memory } from '../../shared/types'
@@ -5,7 +6,7 @@ import { MemoryLedger, SqliteLedger, type ActionRow, type Agreed } from '../ledg
 import { MemoryStore } from '../memory'
 import type { RunEvent } from '../runs/log'
 import { openDatabase } from '../store/db'
-import { MAX_STEPS, why, type MemoryRecord, type WhySources } from '../why'
+import { MAX_STEPS, whenShort, why, type MemoryRecord, type WhySources } from '../why'
 
 const memory = (id: number, text: string, extra: Partial<Memory> = {}): Memory => ({ id, text, kind: 'about', origin: 'told', status: 'active', confidence: 1, createdAt: 10, updatedAt: 10, ...extra })
 const row = (id: number, extra: Partial<ActionRow> = {}): ActionRow => ({ id, at: id * 100, tool: 'plan_event', summary: `Added ${id}`, status: 'done', undo: 'event', ref: `e${id}`, ...extra })
@@ -79,5 +80,56 @@ describe('what is written down', () => {
     const { id } = store.add({ text: 'Likes trains', origin: 'told' }, 100)
     store.setBecause(id, { memories: [3] })
     expect(store.records()[0]).toMatchObject({ because: { memories: [3] }, memory: { updatedAt: 100 } })
+  })
+})
+
+describe('why, for the trails that run short', () => {
+  const line = (over: Partial<ActionRow>, s = sources({})) => why({ ...s, action: () => row(1, over) }, 'action', '1')[0].line
+
+  it('words a look-up and a memory without repeating what the model was told', () => {
+    const s = sources({ memories: [{ memory: memory(4, 'likes tea') }], events: [{ ...asked, id: 9, runId: 'j', detail: 'Fares' }] })
+    expect(line({ tool: 'start_job', ref: 'j' }, s)).toBe('Started looking into “Fares”')
+    expect(line({ tool: 'schedule_job', ref: 'gone', summary: 'Scheduled' }, s)).toBe('Scheduled')
+    expect(line({ tool: 'remember', ref: '4' }, s)).toBe('Noted “likes tea”')
+    expect(line({ tool: 'remember', ref: undefined }, s)).toBe('Noted something about you')
+    expect(line({ tool: 'forget', ref: '4' }, s)).toBe('Forgot something it knew')
+  })
+
+  it.each([
+    ['reminders_due', 'your reminders'], ['canvas_due', 'Canvas'], ['notion_page', 'Notion'], ['mail_read', 'your mail'], ['slack_search', 'Slack'],
+    ['list_folder', 'a folder you picked'], ['read_file', 'a file in this chat'], ['recall_chats', 'earlier chats'], ['search_web', 'searched the web'], ['other', 'looked something up']
+  ])('says where it looked for %s', (tool, words) => {
+    const steps = why(sources({ rows: [row(1, { because: { looked: [tool, tool] } })] }), 'action', '1')
+    expect(steps.filter((x) => x.line.includes(words))).toHaveLength(1)
+  })
+
+  it('says how a memory came to be, and what it came with', () => {
+    const of = (m: Memory, because?: MemoryRecord['because'], s: Parameters<typeof sources>[0] = {}) => why(sources({ ...s, memories: [{ memory: m, because }] }), 'memory', String(m.id)).map((x) => x.line)
+    expect(of(memory(1, 'a', { origin: 'settings' }))[1]).toContain('Notebook')
+    expect(of(memory(1, 'a', { origin: 'observed' }))[1]).toContain('noticed it')
+    expect(of(memory(1, 'a'), { actions: [1, 99], chatId: 'c' }, { rows: [row(1)], chats: [['c', 'Trip']] })).toEqual(['Noted “a”', 'Added 1', 'You asked in “Trip”'])
+  })
+
+  it('walks a run back to what started it, and is empty for an unknown id', () => {
+    const of = (events: RunEvent[], id = 'r') => why(sources({ events }), 'run', id).map((x) => x.line)
+    expect(of([{ ...asked, runId: 'r', runKind: 'recipe' }])).toContain('You started this in Plans')
+    expect(of([{ ...asked, runId: 'r', runKind: 'morning' }])).toContain('You turned this on in Settings')
+    expect(of([])).toEqual([])
+    expect(why(sources({}), 'memory', '5')).toEqual([])
+    expect(why(sources({}), 'action', '5')).toEqual([])
+  })
+
+  it('gives the day only when it wasn’t today', () => {
+    const now = new Date(2026, 11, 24, 15).getTime()
+    expect(whenShort(now - 60_000, now)).not.toContain('Dec')
+    expect(whenShort(now - 86_400_000, now)).toContain('23 Dec')
+  })
+})
+
+describe('a page card for something that isn’t an address', () => {
+  it('shows it as it came, cut short', () => {
+    const card = pageCard('open', `not a url ${'x'.repeat(200)}`)
+    expect(card).toMatchObject({ kind: 'open', yes: 'Open it' })
+    expect((card as { host: string }).host).toHaveLength(80)
   })
 })

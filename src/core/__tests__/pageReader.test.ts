@@ -76,7 +76,7 @@ describe('readPageFromMac', () => {
       .fn()
       .mockResolvedValueOnce(new Response(null, { status: 301, headers: { location: '/new' } }))
       .mockResolvedValueOnce(html('<p>Moved here.</p>'))
-    const out = await readPageFromMac('https://example.com/old', fetcher as unknown as typeof fetch, publicDns)
+    const out = await readPageFromMac('https://example.com/old', fetcher, publicDns)
     expect(out).toContain('Source: https://example.com/new')
   })
 
@@ -96,7 +96,7 @@ describe('readPageFromMac', () => {
 
   it('never follows redirects by itself and sends no credentials', async () => {
     const fetcher = vi.fn(async () => html('<p>Hi</p>'))
-    await readPageFromMac('https://example.com/', fetcher as unknown as typeof fetch, publicDns)
+    await readPageFromMac('https://example.com/', fetcher, publicDns)
     const init = (fetcher.mock.calls as unknown as [string, RequestInit][])[0][1]
     expect(init.redirect).toBe('manual')
     expect((init as { dispatcher?: unknown }).dispatcher).toBeDefined()
@@ -117,7 +117,7 @@ describe('readPageFromMac', () => {
 
   it('stops reading a huge page', async () => {
     const big = async () => html(`<p>${'word '.repeat(2_000_000)}</p>`)
-    const out = await readPageFromMac('https://example.com/', big as unknown as typeof fetch, publicDns)
+    const out = await readPageFromMac('https://example.com/', big, publicDns)
     expect(out.length).toBeLessThan(26_000)
     expect(out).toContain('Only the first')
   })
@@ -178,5 +178,57 @@ describe('the connection’s own lookup (DNS rebinding)', () => {
   it('falls back to UTF-8 for a charset nobody knows', async () => {
     const fetcher = (async () => new Response('<p>你好</p>', { headers: { 'content-type': 'text/html; charset=nope' } })) as unknown as typeof fetch
     expect(await readPageFromMac('https://example.com/', fetcher, publicDns)).toContain('你好')
+  })
+})
+
+describe('pages that are hard to read', () => {
+  const read = (res: () => Response) => readPageFromMac('https://example.com/', (async () => res()), publicDns)
+  const typed = (body: ConstructorParameters<typeof Response>[0], type: string) => () => new Response(body, { headers: { 'content-type': type } })
+
+  it.each([
+    ['a charset in the header', Buffer.from([0xa4, 0xa4, 0xa4, 0xe5]), 'text/plain; charset=big5', '中文'],
+    ['a charset nobody knows', Buffer.from('héllo'), 'text/plain; charset=klingon', 'héllo'],
+    ['a charset in the page', Buffer.concat([Buffer.from('<meta charset="gbk"><p>'), Buffer.from([0xd6, 0xd0])]), 'text/html', '中']
+  ])('reads %s', async (_name, body, type, words) => {
+    expect(await read(typed(body, type))).toContain(words)
+  })
+
+  it('stops reading a page that never ends', async () => {
+    const endless = new ReadableStream({ pull: (c) => c.enqueue(new Uint8Array(1_000_000).fill(97)) })
+    expect((await read(typed(endless, 'text/plain'))).length).toBeLessThan(3_100_000)
+  })
+
+  it.each([
+    ['nothing at all', () => new Response(null, { headers: { 'content-type': 'text/plain' } }), 'no text'],
+    ['no type', () => new Response(Buffer.from('x')), 'isn’t a page'],
+    ['a redirect to nowhere readable', () => new Response(null, { status: 302, headers: { location: 'ftp://x' } }), 'somewhere it can’t read'],
+    ['a redirect with no address', () => new Response(null, { status: 302 }), 'couldn’t be opened'],
+    ['a sign-in screen', () => new Response(null, { status: 302, headers: { location: 'https://accounts.example.com/x' } }), 'signed in']
+  ])('says why it can’t read %s', async (_name, res, why) => {
+    await expect(read(res)).rejects.toThrow(why)
+  })
+
+  it('gives up on a circle of redirects, an unknown site, a site off the list and a dead one', async () => {
+    await expect(read(() => new Response(null, { status: 302, headers: { location: '/again' } }))).rejects.toThrow('too many times')
+    const fetcher = (async () => { throw new Error('ECONNRESET') }) as unknown as typeof fetch
+    await expect(readPageFromMac('https://example.com/', fetcher, publicDns)).rejects.toThrow('timed out')
+    await expect(readPageFromMac('https://nowhere.example/', fetcher, async () => Promise.reject(new Error('ENOTFOUND')))).rejects.toThrow('couldn’t find')
+    await expect(readPageFromMac('https://empty.example/', fetcher, async () => [])).rejects.toThrow('public web pages')
+    await expect(readPageFromMac('https://example.com/', fetcher, publicDns, () => false)).rejects.toThrow('on this one’s list')
+  })
+
+  it('hands the connection every checked address, or the failure', async () => {
+    const look = (resolve: () => Promise<string[]>, all: boolean) =>
+      new Promise((done) => publicLookup(resolve)('x.example', { all }, (err, address, family) => done(err ? err.message : [address, family])))
+    expect(await look(async () => ['8.8.8.8'], false)).toEqual(['8.8.8.8', 4])
+    expect(await look(async () => ['8.8.8.8'], true)).toEqual([[{ address: '8.8.8.8', family: 4 }], undefined])
+    expect(await look(async () => [], false)).toContain('public web pages')
+    expect(await look(async () => Promise.reject(new Error('ENOTFOUND')), false)).toBe('ENOTFOUND')
+  })
+
+  it.each(['1:2:3', '1::2:3:4:5:6:7:8', '192.0.0.1', '198.18.0.1'])('treats %s as private', (ip) => expect(isPrivateAddress(ip)).toBe(true))
+
+  it('leaves unknown entities as they are', () => {
+    expect(htmlToText('<p>&bogus; &#0; &#x41;&#66; &#99999999;</p>').text).toBe('&bogus; &#0; AB &#99999999;')
   })
 })

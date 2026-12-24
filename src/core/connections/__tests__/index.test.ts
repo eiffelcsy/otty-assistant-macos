@@ -120,3 +120,84 @@ describe('checking and tools (D-54)', () => {
     expect(state.list).toEqual([])
   })
 })
+
+const signIns = vi.hoisted(() => ({ microsoft: vi.fn(), slack: vi.fn(), revokeSlack: vi.fn(async () => {}), mail: vi.fn(async () => {}) }))
+vi.mock('../microsoft', () => ({ MICROSOFT_SCOPES: { read: 'r', write: 'Calendars.ReadWrite' }, microsoftClient: () => ({ id: 'm' }), signInMicrosoft: signIns.microsoft, microsoftToken: vi.fn() }))
+vi.mock('../slack', () => ({ slackClient: () => ({ id: 's' }), signInSlack: signIns.slack, revokeSlack: signIns.revokeSlack, slackToken: vi.fn() }))
+vi.mock('../appleMail', () => ({ appleMailCheck: signIns.mail }))
+
+describe('signing in to Microsoft, Slack and Mail', () => {
+  beforeEach(() => {
+    signIns.microsoft.mockResolvedValue({ token: TOKEN, scope: 'Calendars.ReadWrite' })
+    signIns.slack.mockResolvedValue({ token: TOKEN })
+  })
+
+  it('connects each, says what to try, and never shows a token', async () => {
+    for (const kind of ['microsoft', 'slack', 'applemail', 'notion', 'apple'] as const) {
+      const r = await index.connect(kind === 'notion' ? { kind, token: ` ${TOKEN} ` } : { kind })
+      expect(r.ok, kind).toBe(true)
+      expect(r.message).toMatch(/Ask|Connected/)
+      expect(JSON.stringify(r.view)).not.toContain(TOKEN)
+    }
+    const s = index.connectionsState()
+    expect(s.connected.map((v) => v.host)).toEqual(['graph.microsoft.com', 'slack.com', '', 'api.notion.com', ''])
+    expect(s.offers.map((o) => o.kind)).not.toContain('slack')
+  })
+
+  it('shows online ones as off with a model on this Mac, while Mail stays', async () => {
+    await index.connect({ kind: 'microsoft' } as never)
+    await index.connect({ kind: 'applemail' } as never)
+    state.baseUrl = 'http://localhost:11434/v1'
+    const s = index.connectionsState()
+    expect(s.connected.map((v) => v.status)).toEqual(['off', 'on'])
+    expect(s.connected[1].privacy).toBe('Stays on this Mac.')
+    expect(s.offers.find((o) => o.kind === 'slack')).toMatchObject({ available: false })
+    expect(await index.connect({ kind: 'slack' } as never)).toMatchObject({ ok: false })
+    expect(await index.setWrites('microsoft', true)).toMatchObject({ ok: false })
+  })
+
+  it('turns writes on only when the permission came back', async () => {
+    await index.connect({ kind: 'microsoft' } as never)
+    signIns.microsoft.mockResolvedValueOnce({ token: TOKEN, scope: 'r' })
+    expect((await index.setWrites('microsoft', true)).message).toContain('wasn’t given')
+    expect(await index.setWrites('microsoft', true)).toMatchObject({ ok: true, view: { writes: true } })
+    expect(await index.setWrites('microsoft', false)).toMatchObject({ ok: true, view: { writes: false } })
+    expect((await index.setWrites('gone', true)).message).toContain('gone')
+  })
+
+  it('signs in again in place, and takes Slack’s sign-in back on removal', async () => {
+    await index.connect({ kind: 'slack' } as never)
+    expect(await index.signInAgain('slack')).toMatchObject({ ok: true, message: 'Signed in again.' })
+    await index.connect({ kind: 'applemail' } as never)
+    expect((await index.signInAgain('applemail')).message).toContain('new key')
+    await index.removeConnection('slack')
+    expect(signIns.revokeSlack).toHaveBeenCalled()
+    expect(savedConnection('slack')).toBeUndefined()
+  })
+
+  it('turns any other failure into plain words', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    signIns.mail.mockRejectedValueOnce(new Error('secret detail'))
+    expect(await index.connect({ kind: 'applemail' } as never)).toEqual({ ok: false, message: 'Something went wrong connecting. Try again.' })
+    index.cancelConnect()
+    warn.mockRestore()
+  })
+
+  it('wants a key before adding one of your own, and checks them again at launch', async () => {
+    mocks.signInMcp.mockResolvedValue(undefined)
+    mocks.listTools.mockResolvedValue([])
+    expect((await index.connect({ kind: 'mcp', name: '', url: 'https://mcp.example.com/mcp', auth: 'token', token: ' ' })).message).toBe('Paste the key first.')
+    expect(await index.connect({ kind: 'mcp', name: '', url: 'https://mcp.example.com/mcp', auth: 'token', token: TOKEN })).toMatchObject({ ok: true, view: { label: 'mcp.example.com' } })
+    const own = await index.connect({ kind: 'mcp', name: 'Own', url: 'https://o.example.com/mcp', auth: 'oauth' })
+    mocks.listTools.mockClear()
+    await index.refreshAll()
+    expect(mocks.listTools.mock.calls.map((c) => c[0].url)).toEqual(["https://mcp.example.com/mcp", "https://o.example.com/mcp"])
+    expect(await index.signInAgain(own.view!.id)).toMatchObject({ ok: true })
+    mocks.listTools.mockRejectedValueOnce(new ConnectionError('Signed out.', 'auth'))
+    expect(await index.recheck(own.view!.id)).toMatchObject({ ok: false })
+    expect(savedConnection(own.view!.id)!.expired).toBe(true)
+    await index.removeConnection(own.view!.id)
+    expect((await index.recheck(own.view!.id)).message).toContain('gone')
+    expect((await index.setTool(own.view!.id, 'x', true)).ok).toBe(false)
+  })
+})
