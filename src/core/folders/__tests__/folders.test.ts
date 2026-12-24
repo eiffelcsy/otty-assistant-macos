@@ -85,14 +85,21 @@ describe('paths inside a folder', () => {
 
   it('refuses a file swapped between looking and opening', async () => {
     put('a.txt', 'mine')
+    // Made while the first is still there: Linux gives a deleted file's number to the next one.
+    put('b.txt', 'another')
     const spot = await resolveIn(root, 'a.txt')
     rmSync(spot.path)
     symlinkSync(join(outside, 'private.txt'), spot.path)
     await expect(openSame(spot.path, spot.stat!)).rejects.toThrow('changed')
     rmSync(spot.path)
-    put('b.txt', 'another')
     renameSync(join(root, 'b.txt'), spot.path)
     await expect(openSame(spot.path, spot.stat!)).rejects.toThrow('changed')
+  })
+
+  it('refuses a new file that got the old one’s number', async () => {
+    put('a.txt', 'mine')
+    const spot = await resolveIn(root, 'a.txt')
+    await expect(openSame(spot.path, Object.assign(Object.create(Object.getPrototypeOf(spot.stat!)), spot.stat, { birthtimeMs: 1 }))).rejects.toThrow('changed')
   })
 
   it('says so for a cloud file that isn’t here', async () => {

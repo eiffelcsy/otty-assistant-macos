@@ -103,7 +103,7 @@ export async function openSame(path: string, seen: Stats, flags: number = consta
     throw new Refused('That file changed while Otty was opening it.')
   })
   const now = await handle.stat()
-  if (now.dev !== seen.dev || now.ino !== seen.ino || !now.isFile()) {
+  if (now.dev !== seen.dev || now.ino !== seen.ino || now.birthtimeMs !== seen.birthtimeMs || !now.isFile()) {
     await handle.close()
     throw new Refused('That file changed while Otty was opening it.')
   }

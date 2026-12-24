@@ -68,7 +68,7 @@ test.describe('a taken shortcut with a free one', () => {
   test('the Home banner names the free one, and Settings › Shortcuts uses it on Use it', { tag: ['@step-204'] }, async ({ otty }) => {
     const panel = await otty.openPanel()
     const banner = panel.getByRole('status').filter({ has: panel.locator('.health__text') })
-    await expect(banner).toContainText(/Another app uses ⌃⌥O, so it won’t work for snapping part of the screen\. ⌥⇧Space is free\./)
+    await expect(banner).toContainText(/Another app uses ⌃⌥O, so it won’t work for snipping part of the screen\. ⌥⇧Space is free\./)
     await banner.getByRole('button', { name: 'Change it' }).click()
 
     const row = panel.locator('.set-row', { hasText: 'Snip part of the screen' })

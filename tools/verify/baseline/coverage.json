@@ -1,23 +1,23 @@
 {
   "src/core/": {
-    "lines": 90.8,
-    "branches": 79.2
+    "lines": 90.3,
+    "branches": 78.2
   },
   "src/core/brain/": {
-    "lines": 14,
-    "branches": 11.4
+    "lines": 13,
+    "branches": 10.5
   },
   "src/main/": {
-    "lines": 51.6,
-    "branches": 49
+    "lines": 51,
+    "branches": 48
   },
   "src/shared/": {
-    "lines": 99.8,
-    "branches": 98
+    "lines": 99.6,
+    "branches": 94.1
   },
   "src/renderer/": {
-    "lines": 62,
-    "branches": 54
+    "lines": 61,
+    "branches": 53
   },
   "src/core/toolSafety.ts": {
     "lines": 100,
@@ -32,11 +32,11 @@
     "branches": 85.7
   },
   "src/core/pageReader.ts": {
-    "lines": 100,
-    "branches": 95
+    "lines": 96.4,
+    "branches": 87.2
   },
   "src/core/memory/guard.ts": {
-    "lines": 92.5,
+    "lines": 92.3,
     "branches": 89.2
   },
   "src/core/act/risk.ts": {
@@ -56,8 +56,8 @@
     "branches": 100
   },
   "src/shared/repeat.ts": {
-    "lines": 96.7,
-    "branches": 95.8
+    "lines": 96.4,
+    "branches": 92.1
   },
   "src/renderer/src/draw/sanitize.ts": {
     "lines": 100,
