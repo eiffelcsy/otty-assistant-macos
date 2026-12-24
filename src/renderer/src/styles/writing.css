@@ -142,6 +142,10 @@
 .phrase__more p {
   margin: 0;
 }
+/* A quiet button's word lines up with the text above it. */
+.phrase__more > .btn--quiet {
+  margin-left: calc(-1 * var(--s-3));
+}
 .phrase__example {
   color: var(--text-2);
 }

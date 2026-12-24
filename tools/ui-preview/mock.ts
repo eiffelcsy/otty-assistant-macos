@@ -58,11 +58,22 @@ const scene = q.get('scene') ?? 'chat'
 const view = q.get('view') ?? 'panel'
 // D-127: the first run keeps its step in the window, so a scene starts it there (`onboarding-done` is practice, answered).
 if (scene.startsWith('onboarding')) localStorage.setItem('otty.firstRun', scene.split('-')[1] === 'done' ? 'practice' : (scene.split('-')[1] ?? 'hello'))
+const clicked = new Set<string>()
 /** Clicks the first element matching `sel` once it has rendered (the Calendar draws after its first read). */
-const clickWhenThere = (sel: string, tries = 40): void => {
+const clickWhenThere = (sel: string, tries = 40, again = false): void => {
+  // Once each: a screen that listens twice (StrictMode) would otherwise press twice, and fold what it had opened.
+  if (!again && clicked.has(sel)) return
   const el = document.querySelector<HTMLElement>(sel)
-  if (el) el.click()
-  else if (tries) setTimeout(() => clickWhenThere(sel, tries - 1), 50)
+  if (el) {
+    clicked.add(sel)
+    el.click()
+  } else if (tries) setTimeout(() => clickWhenThere(sel, tries - 1, again), 50)
+}
+/** Runs once `ready` gives something, however long a busy Mac takes. */
+const whenThere = <T>(ready: () => T | null | undefined | false, run: (it: T) => void): void => {
+  const it = ready()
+  if (it) run(it)
+  else setTimeout(() => whenThere(ready, run), 50)
 }
 
 // D-74: `&time=dawn|day|golden|night` pins the cove's painting (and Home's greeting) by moving the clock to that hour.
@@ -1797,7 +1808,7 @@ const api: OttyApi = {
     if (scene.startsWith('rewind-')) {
       setTimeout(() => cb({ context: null, notice: 'open-activity' }), 80)
       setTimeout(() => clickWhenThere('.log-day__rewind'), 250)
-      if (scene === 'rewind-done') setTimeout(() => document.querySelector('.rewind-sheet .hold')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), 700)
+      if (scene === 'rewind-done') whenThere(() => document.querySelector('.rewind-sheet .hold'), () => setTimeout(() => document.querySelector('.rewind-sheet .hold')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), 450))
     }
     if (scene === 'memories' || scene === 'notebook-writing') setTimeout(() => cb({ context: null, notice: 'open-memory' }), 80)
     if (scene.startsWith('phrasebook')) {
@@ -1806,7 +1817,7 @@ const api: OttyApi = {
       if (scene === 'phrasebook') setTimeout(() => clickWhenThere('.phrase__row'), 400)
       if (scene === 'phrasebook-practice' || scene === 'phrasebook-done') setTimeout(() => clickWhenThere('.phrasebook__top .btn'), 400)
       if (scene === 'phrasebook-practice') setTimeout(() => clickWhenThere('.practice .btn--primary'), 600)
-      if (scene === 'phrasebook-done') for (const at of [600, 900]) setTimeout(() => (clickWhenThere('.practice .btn--primary'), setTimeout(() => clickWhenThere('.practice__answer:nth-child(2)'), 100)), at)
+      if (scene === 'phrasebook-done') for (const at of [600, 900]) setTimeout(() => (clickWhenThere('.practice .btn--primary', 40, true), setTimeout(() => clickWhenThere('.practice__answer:nth-child(2)', 40, true), 100)), at)
     }
     if (scene === 'tone-menu') setTimeout(() => cb({ context: { kind: 'text', text: toneDraft }, app }), 80)
     // D-63: the Logbook, on a view (`logbook-wait`…), with an entry open, or searched.
@@ -1995,8 +2006,11 @@ if (/^onboarding-key-(found|error)/.test(scene)) {
 }
 // D-127: the practice as a person does it.
 if (scene.startsWith('onboarding-done'))
-  setTimeout(() => {
-    getSelection()?.selectAllChildren(document.querySelector('.practice')!)
-    for (const cb of practised) cb()
-    for (const cb of chatCbs) cb({ type: 'done', id: 'p1' })
-  }, 600)
+  whenThere(
+    () => practised.size > 0 && document.querySelector('.practice'),
+    (words) => {
+      getSelection()?.selectAllChildren(words)
+      for (const cb of practised) cb()
+      for (const cb of chatCbs) cb({ type: 'done', id: 'p1' })
+    }
+  )
