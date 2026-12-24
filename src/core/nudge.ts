@@ -1,7 +1,7 @@
 import type { SayPage } from '../shared/types'
 import { mayBringUp, type Attention } from '../shared/attention'
 import type { Offering } from './attention'
-import { t } from '../shared/i18n'
+import { t, uiLocale } from '../shared/i18n'
 import { morningAt, untilNextMorning } from '../shared/morning'
 import { describeWhen } from '../shared/when'
 import type { CalendarEvent } from './connections/types'
@@ -107,9 +107,9 @@ export function createNudge(deps: NudgeDeps) {
     if (deps.silent() || deps.days() === null) return RETRY_MS
     const name = first.title.length > 60 ? `${first.title.slice(0, 59).trim()}…` : first.title
     const detail = [
-      `“${name}”${first.course ? `, ${first.course.slice(0, 40)}` : ''}.`,
-      slot && `You’re free ${describeWhen(slot.start)}.`,
-      more.length > 0 && `${more.length} more due soon.`
+      first.course ? t('“{name}”, {course}.', { name, course: first.course.slice(0, 40) }) : t('“{name}”.', { name }),
+      slot && t('You’re free {when}.', { when: describeWhen(slot.start) }),
+      more.length > 0 && t('{n} more due soon.', { n: more.length })
     ]
     const because = [
       t('“{name}” is due {when}', { name, when: describeWhen(first.due) }),
@@ -127,12 +127,12 @@ export function createNudge(deps: NudgeDeps) {
         happened({ kind: 'timer', runKind: 'nudge', detail: first.title })
         deps.save({ ...deps.state(), told: [...deps.state().told, first.id].slice(-TOLD_MAX) })
         deps.ask(
-          { title: `Due ${describeWhen(first.due)}`, detail: detail.filter(Boolean).join(' '), answers: [...(slot ? [`Save ${clock(slot.start)} for it`] : []), 'I’m on it'] },
+          { title: t('Due {date}', { date: describeWhen(first.due) }), detail: detail.filter(Boolean).join(uiLocale() ? '' : ' '), answers: [...(slot ? [t('Save {time} for it', { time: clock(slot.start) })] : []), t('I’m on it')] },
           (index) => {
             if (index !== 0 || !slot) return void react(index === null ? 'later' : 'taken')
             // Answered late, the time put aside starts now rather than in the past.
             const start = Math.max(slot.start, Date.now())
-            react('taken', `event:${deps.plan(`Work on “${name}”`, start, start + slot.end - slot.start)}`)
+            react('taken', `event:${deps.plan(t('Work on “{name}”', { name }), start, start + slot.end - slot.start)}`)
           },
           { why: because, less: () => react('less') }
         )

@@ -1,4 +1,4 @@
-import { t } from '../../shared/i18n'
+import { t, uiLocale } from '../../shared/i18n'
 import { randomUUID } from 'crypto'
 import type { AnswerLanguage, ChatEvent, ConfirmCard } from '../../shared/types'
 import { describeWhen, parseDue } from '../../shared/when'
@@ -35,7 +35,7 @@ export async function planEvent(confirm: Confirm, events: EventStore, thread: Th
   const fields = cleanFields({ title: args.title, start, end, allDay, notes: args.notes })
   if (!fields) return bad
   const when = whenWords(fields.start, fields.end, fields.allDay)
-  if (!(await confirm(eventCard(fields.title, when)))) return { result: 'The user declined.', status: 'denied' }
+  if (!(await confirm(eventCard(fields.title, whenWords(fields.start, fields.end, fields.allDay, uiLocale()))))) return { result: 'The user declined.', status: 'denied' }
   const now = Date.now()
   const event: StoredEvent = {
     id: randomUUID(),
@@ -51,7 +51,7 @@ export async function planEvent(confirm: Confirm, events: EventStore, thread: Th
     updated: now
   }
   events.save(event)
-  return { result: `Added “${fields.title}” to the calendar: ${when}.`, status: 'done', undo: { ref: event.id, label: `Remove “${fields.title}” from the calendar` } }
+  return { result: `Added “${fields.title}” to the calendar: ${when}.`, status: 'done', undo: { ref: event.id, label: t('Remove “{title}” from the calendar', { title: fields.title }) } }
 }
 
 /** The model only asks. The card is what starts a job, so a hostile page can't. */
@@ -74,12 +74,12 @@ export async function offerJob(
   const deep = !later && args.depth === 'deep'
   const cost = (await hooks.jobCost?.(deep).catch(() => '')) ?? ''
   const costLine = `${deep ? `\n\n${t('A deep look: about 40 pages, up to half an hour.')}` : ''}${cost ? `\n\n${cost}` : ''}`
-  const when = repeat && dueAt ? `${capitalised(repeatWords(repeat, dueAt))}, starting ${describeWhen(dueAt)}` : dueAt ? capitalised(describeWhen(dueAt)) : ''
-  const often = repeat ? ` That’s about ${runsPerMonth(repeat)} looks a month, each with its own note, until you cancel it in the Logbook.` : ''
+  const when = repeat && dueAt ? t('{repeat}, starting {when}', { repeat: capitalised(repeatWords(repeat, dueAt)), when: describeWhen(dueAt) }) : dueAt ? capitalised(describeWhen(dueAt)) : ''
+  const often = repeat ? `${uiLocale() ? '' : ' '}${t('That’s about {n} looks a month, each with its own note, until you cancel it in the Logbook.', { n: runsPerMonth(repeat) })}` : ''
   const detail = dueAt
-    ? `${when}, Otty will look this up on public web pages, using your AI key, and leave a note in the Logbook. It won’t send or change anything.${often} Otty has to be running then; if your Mac is asleep, it looks when it wakes.\n\n${brief}\n\nOnly this text goes with it.${costLine}`
-    : `${brief}\n\nOtty will look this up on public web pages using your AI key, and only this text goes with it.${costLine}`
-  const heading = repeat ? 'Check this regularly?' : dueAt ? 'Look into this later?' : 'Look into this in the background?'
+    ? `${t('{when}, Otty will look this up on public web pages, using your AI key, and leave a note in the Logbook. It won’t send or change anything.', { when })}${often}${uiLocale() ? '' : ' '}${t('Otty has to be running then; if your Mac is asleep, it looks when it wakes.')}\n\n${brief}\n\n${t('Only this text goes with it.')}${costLine}`
+    : `${brief}\n\n${t('Otty will look this up on public web pages using your AI key, and only this text goes with it.')}${costLine}`
+  const heading = repeat ? t('Check this regularly?') : dueAt ? t('Look into this later?') : t('Look into this in the background?')
   if (!(await confirm(jobCard(heading, title, detail, Boolean(dueAt), Boolean(hooks.overCap?.()))))) return { result: 'The user declined.', status: 'denied' }
   const seedUrls = urlsIn(brief).filter((url) => isKnownUrl(url, thread.history))
   const jobId = randomUUID()
@@ -87,7 +87,7 @@ export async function offerJob(
   if (problem) return { result: problem, status: 'error' }
   answer.jobs = [...(answer.jobs ?? []), { id: jobId, title }]
   tell({ type: 'job', id: answer.id, job: { id: jobId, title } })
-  const undo = { ref: jobId, label: `Stop looking into “${title}”` }
-  if (repeat && dueAt) return { result: `Scheduled ${repeatWords(repeat, dueAt)}, starting ${describeWhen(dueAt)}. Each look leaves its own note in the Logbook.`, status: 'done', undo }
-  return { result: dueAt ? `Scheduled for ${describeWhen(dueAt)}. The user will find the note in the Logbook.` : 'Started. Its card in this chat shows how it’s going, and the report will arrive at the end of this chat.', status: 'done', undo }
+  const undo = { ref: jobId, label: t('Stop looking into “{title}”', { title }) }
+  if (repeat && dueAt) return { result: `Scheduled ${repeatWords(repeat, dueAt, false)}, starting ${describeWhen(dueAt, undefined, false)}. Each look leaves its own note in the Logbook.`, status: 'done', undo }
+  return { result: dueAt ? `Scheduled for ${describeWhen(dueAt, undefined, false)}. The user will find the note in the Logbook.` : 'Started. Its card in this chat shows how it’s going, and the report will arrive at the end of this chat.', status: 'done', undo }
 }

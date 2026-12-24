@@ -983,7 +983,7 @@ export class ChatSession {
         },
         onRoom: () => {
           roomed = true
-          const chip = { callId: `room-${Date.now()}`, label: 'Made room in this chat', icon: 'compress', status: 'done' as const }
+          const chip = { callId: `room-${Date.now()}`, label: t('Made room in this chat'), icon: 'compress', status: 'done' as const }
           answer.tools = [...answer.tools, chip]
           this.tell(thread, { type: 'tool', id, ...chip })
         },
@@ -1015,7 +1015,7 @@ export class ChatSession {
             record.because.looked = [...new Set([...(record.because.looked ?? []), 'search_web'])]
             readOutside = true
             heard.hadOutside = true
-            const chip = { callId: `${id}-search-${e.round}`, label: 'Searching the web', icon: 'search' }
+            const chip = { callId: `${id}-search-${e.round}`, label: t('Searching the web'), icon: 'search' }
             if (e.status === 'done') answer.tools = [...answer.tools.filter((t) => t.callId !== chip.callId), { ...chip, status: 'done' }]
             this.tell(thread, { type: 'tool', id, ...chip, status: e.status })
           }
@@ -1042,7 +1042,7 @@ export class ChatSession {
         if (live.stopped) answer.stopped = true
         this.tell(thread, { type: 'done', id, ...(live.stopped ? { stopped: true as const } : {}) })
       } else {
-        const message = err instanceof FriendlyError ? err.message : 'Something unexpected happened. Try again.'
+        const message = err instanceof FriendlyError ? err.message : t('Something unexpected happened. Try again.')
         const kind = err instanceof FriendlyError ? err.kind : 'other'
         if (!(err instanceof FriendlyError)) console.error(err)
         answer.error = message
@@ -1555,7 +1555,7 @@ export class ChatSession {
     const mac = this.deps.mac
     const token = this.pointing
     if (!step.target) return Promise.resolve({ note: '' })
-    if (!mac.locate || !mac.point) return Promise.resolve({ note: 'Show me needs Otty on your Mac.' })
+    if (!mac.locate || !mac.point) return Promise.resolve({ note: t('Show me needs Otty on your Mac.') })
     const hands = { locate: (t: StepTarget, a: StepApp | null, w?: number) => mac.locate!(t, a, w), point: (f: FoundTarget, w: string, r: boolean) => mac.point!(f, w, r, onEsc) }
     return showMe(hands, step.target, card.app ?? null, () => token === this.pointing, step.text)
   }
@@ -1673,7 +1673,7 @@ export class ChatSession {
     if (isRisky(step.action) && !sure) return
     const thread = this.thread
     // A step's button changes something in another app, so it's written down first (D-46). It can't be undone.
-    const done = begin({ tool: `step:${step.action.kind}`, chatId: thread.id, answerId, summary: `Step: ${step.text}`, undo: 'none', agreed: pressed(step.text) }, this.deps.ledger())
+    const done = begin({ tool: `step:${step.action.kind}`, chatId: thread.id, answerId, summary: t('Step: {text}', { text: step.text }), undo: 'none', agreed: pressed(step.text) }, this.deps.ledger())
     // A Mac-only ability: without the Mac's hands, the step says so (D-90).
     const result = this.deps.mac.act ? await this.deps.mac.act(step.action, found.card.app ?? null) : { ok: false, message: 'This step needs Otty on your Mac.' }
     done({ status: result.ok ? 'done' : 'failed' })
@@ -1708,9 +1708,9 @@ export class ChatSession {
       const fields = cleanFields({ title: found.card.steps[0].text, start: now, end: now + start.minutes * 60_000, allDay: false })
       if (!fields) return
       const id = randomUUID()
-      const done = begin({ tool: 'start_first_step', chatId: thread.id, answerId, summary: `Put “${fields.title}” on the calendar`, undo: 'event', agreed: pressed(t('Start it')) }, this.deps.ledger())
+      const done = begin({ tool: 'start_first_step', chatId: thread.id, answerId, summary: t('Put “{title}” on the calendar', { title: fields.title }), undo: 'event', agreed: pressed(t('Start it')) }, this.deps.ledger())
       events.save({ id, ...fields, madeBy: 'otty', chatId: thread.id, answerId, created: now, updated: now })
-      done({ status: 'done', ref: id, undoLabel: `Remove “${fields.title}” from the calendar` })
+      done({ status: 'done', ref: id, undoLabel: t('Remove “{title}” from the calendar', { title: fields.title }) })
       start.eventId = id
       start.until = fields.end
     } else if (!on && start.eventId) {

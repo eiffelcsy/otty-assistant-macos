@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { readPageFromMac } from '../pageReader'
 import { profileFor, searchesOnServer } from '../providers/profiles'
 import { getApiKey, getStored } from '../settings'
@@ -90,7 +91,7 @@ const readPageDef = {
 
 export const searchWebTool: Tool = {
   offer: ({ web }) => (web === 'deepseek' ? searchWebDef : web === 'lookup' ? lookupDef : null),
-  label: (args) => ({ icon: 'search', label: `Looking up “${text(args, 'query')}”` }),
+  label: (args) => ({ icon: 'search', label: t('Looking up “{what}”', { what: text(args, 'query') }) }),
   async run(args, ctx) {
     // A model can call this even when it isn't offered, so "nothing leaves the Mac" is enforced here too.
     if (webOff()) return offWeb
@@ -104,7 +105,7 @@ export const searchWebTool: Tool = {
 
 export const readPageTool: Tool = {
   offer: ({ web }) => (web === 'off' ? null : readPageDef),
-  label: (args) => ({ icon: 'book-open-reader', label: `Reading ${hostOf(text(args, 'url'))}` }),
+  label: (args) => ({ icon: 'book-open-reader', label: t('Reading {file}', { file: hostOf(text(args, 'url')) }) }),
   async run(args, ctx) {
     if (webOff()) return offWeb
     // A run held to a list reads from the Mac, where every redirect can be checked against it.

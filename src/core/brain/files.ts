@@ -17,33 +17,33 @@ const fail = (message: string): AttachResult => ({ ok: false, message })
 /** `onPage` hears how far a slow read of scanned pages has got. */
 export async function readFile(id: string, onPage: (page: number, total: number) => void = () => {}): Promise<AttachResult> {
   const e = entries.get(id)
-  if (!e) return fail('Otty lost track of this file. Add it again.')
+  if (!e) return fail(t('Otty lost track of this file. Add it again.'))
   if (e.meta) return { ok: true, file: e.meta }
 
   const kind = kindOf(e.name)
-  if (!kind) return fail('Otty can’t read this kind of file yet. Try a PDF, a Word document, a picture, a text file or code.')
+  if (!kind) return fail(t('Otty can’t read this kind of file yet. Try a PDF, a Word document, a picture, a text file or code.'))
   let size: number
   try {
     const s = await stat(e.path)
     if (!s.isFile() && isIwork(kind)) return fail(exportLine(kind))
-    if (!s.isFile()) return fail('That’s a folder. Pick the files inside it instead.')
+    if (!s.isFile()) return fail(t('That’s a folder. Pick the files inside it instead.'))
     size = s.size
   } catch {
-    return fail('Otty couldn’t find this file. It may have been moved.')
+    return fail(t('Otty couldn’t find this file. It may have been moved.'))
   }
-  if (size > MAX_BYTES) return fail('That file is too big for Otty. Try one under 25 MB.')
-  if (size === 0) return fail('This file looks empty.')
+  if (size > MAX_BYTES) return fail(t('That file is too big for Otty. Try one under 25 MB.'))
+  if (size === 0) return fail(t('This file looks empty.'))
 
   if (kind === 'image') {
     const picture = await shell().files.picture(e.path)
-    if (!picture) return fail('Otty couldn’t open this picture.')
+    if (!picture) return fail(t('Otty couldn’t open this picture.'))
     e.image = picture.image
     e.meta = { id, name: e.name, kind, thumb: picture.thumb }
     return { ok: true, file: e.meta }
   }
 
   const reply = await shell().files.read(e.path, e.name, kind)
-  if (!reply.ok) return fail(reply.message ?? 'Otty couldn’t read this file. It may be damaged.')
+  if (!reply.ok) return fail(reply.message ?? t('Otty couldn’t read this file. It may be damaged.'))
   if (!entries.has(id)) return fail('Removed.') // ✕ was pressed while it was being read
   let doc = reply.result
   if (doc.kind === 'pdf' && doc.ocr) {

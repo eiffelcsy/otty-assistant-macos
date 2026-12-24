@@ -29,6 +29,10 @@ export const uiLocale = (): string | undefined => (language === 'zh-Hant' ? 'zh-
  * the language Otty started in. `{name}` is filled from `vars`.
  */
 export function t(en: string, vars?: Record<string, string | number>): string {
-  const said = (language === 'zh-Hant' && ZH[en]) || en
+  return fill((language === 'zh-Hant' && ZH[en]) || en, vars)
+}
+
+/** The English itself with its names filled in, for what the model reads in the same shape. */
+export function fill(said: string, vars?: Record<string, string | number>): string {
   return vars ? said.replace(/\{(\w+)\}/g, (whole, name: string) => (Object.hasOwn(vars, name) ? String(vars[name]) : whole)) : said
 }

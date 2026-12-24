@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { CalendarItem, EventFields } from '../../shared/types'
 import type { StoredEvent } from './store'
 
@@ -68,19 +69,21 @@ const hm = (ms: number) => {
   const d = new Date(ms)
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
-const dayWords = (ms: number, month = true) =>
-  new Date(ms).toLocaleDateString('en-GB', month ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric' })
+const dayWords = (locale: string | undefined, ms: number, month = true) =>
+  new Date(ms).toLocaleDateString(locale ?? 'en-GB', month ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric' })
 
 /** The time in words, en-GB: "Thu 4 Dec, 14:00–16:00", "Fri 5 Dec, all day", "Fri 5 – Sun 7 Dec, all day". */
-export function whenWords(start: number, end: number, allDay: boolean): string {
+export function whenWords(start: number, end: number, allDay: boolean, locale?: string): string {
+  // Without a locale it's English: the model reads this too.
+  const all = locale ? t('all day') : 'all day'
   if (allDay) {
     const last = startOfDay(end - 1)
-    if (last === startOfDay(start)) return `${dayWords(start)}, all day`
+    if (last === startOfDay(start)) return `${dayWords(locale, start)}, ${all}`
     const sameMonth = new Date(last).getMonth() === new Date(start).getMonth()
-    return `${dayWords(start, !sameMonth)} – ${dayWords(last)}, all day`
+    return `${dayWords(locale, start, !sameMonth)} – ${dayWords(locale, last)}, ${all}`
   }
-  if (startOfDay(start) === startOfDay(end)) return `${dayWords(start)}, ${hm(start)}–${hm(end)}`
-  return `${dayWords(start)} ${hm(start)} – ${dayWords(end)} ${hm(end)}`
+  if (startOfDay(start) === startOfDay(end)) return `${dayWords(locale, start)}, ${hm(start)}–${hm(end)}`
+  return `${dayWords(locale, start)} ${hm(start)} – ${dayWords(locale, end)} ${hm(end)}`
 }
 
 export function toItem(e: StoredEvent): CalendarItem {

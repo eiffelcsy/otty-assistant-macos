@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { app, autoUpdater, dialog, Notification } from 'electron'
 import { refused } from '../core/net'
 
@@ -34,16 +35,16 @@ export function startUpdates(onChange: () => void): void {
   autoUpdater.on('checking-for-update', () => set('checking'))
   autoUpdater.on('update-not-available', () => {
     set('idle')
-    if (byHand) tell('You have the newest Otty', `This is Otty ${app.getVersion()}.`)
+    if (byHand) tell(t('You have the newest Otty'), t('This is Otty {version}.', { version: app.getVersion() }))
   })
   autoUpdater.on('update-downloaded', (_e, _notes, name) => {
     set('ready')
-    if (Notification.isSupported()) new Notification({ title: 'A new Otty is ready', body: `Otty ${name} installs the next time Otty quits, or restart it now from the menu bar.` }).show()
+    if (Notification.isSupported()) new Notification({ title: t('A new Otty is ready'), body: t('Otty {version} installs the next time Otty quits, or restart it now from the menu bar.', { version: name }) }).show()
   })
   autoUpdater.on('error', (err) => {
     console.warn('Could not check for updates:', err.message)
     set('idle')
-    if (byHand) tell('Otty couldn’t check for updates', 'Check your internet connection, then try again a bit later.')
+    if (byHand) tell(t('Otty couldn’t check for updates'), t('Check your internet connection, then try again a bit later.'))
   })
   set('idle')
   setTimeout(() => checkForUpdates(false), FIRST)
@@ -53,7 +54,7 @@ export function startUpdates(onChange: () => void): void {
 export function checkForUpdates(asked = true): void {
   if (state !== 'idle') return
   if (refused('github.com')) {
-    if (asked) tell('Otty isn’t looking for updates', 'Your model runs on this Mac, so Otty doesn’t go online to check.')
+    if (asked) tell(t('Otty isn’t looking for updates'), t('Your model runs on this Mac, so Otty doesn’t go online to check.'))
     return
   }
   byHand = asked
@@ -63,7 +64,7 @@ export function checkForUpdates(asked = true): void {
 /** The menu bar's and the app menu's update line. Nothing outside the installed app. */
 export function updateItems(): Item[] {
   if (state === 'off') return []
-  if (state === 'ready') return [{ label: 'Restart to update Otty', click: () => autoUpdater.quitAndInstall() }]
-  if (state === 'checking') return [{ label: 'Checking for updates…', enabled: false }]
-  return [{ label: 'Check for updates…', click: () => checkForUpdates() }]
+  if (state === 'ready') return [{ label: t('Restart to update Otty'), click: () => autoUpdater.quitAndInstall() }]
+  if (state === 'checking') return [{ label: t('Checking for updates…'), enabled: false }]
+  return [{ label: t('Check for updates…'), click: () => checkForUpdates() }]
 }

@@ -22,6 +22,6 @@ export const hands: Record<string, string> = {
   'From {host}': '來自 {host}',
   'Worked in {app}. You have {now}.': '在 {app} 上成功過。你用的是 {now}。',
   'Worked here before · {app}': '以前在這裡成功過 · {app}',
-  'Keep in your Pouch': '收進小袋子',
-  'Kept in your Pouch. Take it out': '已收進小袋子。取出'
+  'Keep in your Pouch': '收進小袋',
+  'Kept in your Pouch. Take it out': '已收進小袋。取出'
 }

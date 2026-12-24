@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { DocRef } from '../../shared/types'
 import { CellError, parseRef, refName } from '../../shared/docs/formula'
 import { calculate, display, extent, flagUnknown, parseSheet, proposedContent, writeSheet, type SheetContent } from '../../shared/docs/sheet'
@@ -111,7 +112,7 @@ export function proposeSheet(
     const made = store.create({ kind: 'sheet', title, content, madeBy: 'otty', chatId })
     if (!made) return bad('That sheet is too big to keep.')
     say({ id: made.id, title: made.title, kind: 'sheet' })
-    return { result: `Made “${made.title}”.${results(next, null)}${flaggedLine(flagged)}`, status: 'done', undo: { ref: made.id, label: `Remove “${made.title}”` } }
+    return { result: `Made “${made.title}”.${results(next, null)}${flaggedLine(flagged)}`, status: 'done', undo: { ref: made.id, label: t('Remove “{title}”', { title: made.title }) } }
   }
   const n = store.propose(doc.id, content, text(args, 'note'), seen?.id === doc.id ? seen.version : undefined)
   if (n === undefined) return bad('Nothing is different from the sheet as it is.')
@@ -119,6 +120,6 @@ export function proposeSheet(
   return {
     result: `Changes to “${doc.title}” shown to the user as changes to accept.${results(next, before)}${flaggedLine(flagged)}`,
     status: 'done',
-    undo: { ref: `${doc.id}:${n}`, label: `Leave out the changes to “${doc.title}”` }
+    undo: { ref: `${doc.id}:${n}`, label: t('Leave out the changes to “{title}”', { title: doc.title }) }
   }
 }

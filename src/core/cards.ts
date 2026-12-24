@@ -20,8 +20,8 @@ function middle(s: string, max = 44): string {
 
 /** Read this page? or Open this link? `URL` turns another alphabet into `xn--`, and drops any user name before `@`. */
 export function pageCard(kind: 'read' | 'open', url: string): ConfirmCard {
-  const title = kind === 'read' ? 'Read this page?' : 'Open this link?'
-  const yes = kind === 'read' ? 'Read it' : 'Open it'
+  const title = kind === 'read' ? t('Read this page?') : t('Open this link?')
+  const yes = kind === 'read' ? t('Read it') : t('Open it')
   let u: URL
   try {
     u = new URL(url)
@@ -42,26 +42,26 @@ export function pageCard(kind: 'read' | 'open', url: string): ConfirmCard {
 
 /** Only shown when private data and outside words have met (D-41), so it's always unusual. */
 export function searchCard(query: string, service: string): ConfirmCard {
-  return { kind: 'search', title: 'Search the web for this?', yes: 'Search', query: cut(query, 500), service, unusual: 'private' }
+  return { kind: 'search', title: t('Search the web for this?'), yes: t('Search'), query: cut(query, 500), service, unusual: 'private' }
 }
 
 export function reminderCard(item: string, when: Date | null): ConfirmCard {
   const at = when ? describeWhen(+when) : ''
-  return { kind: 'reminder', title: 'Add this reminder?', yes: 'Add it', item: cut(item, 200), ...(at ? { when: at[0].toUpperCase() + at.slice(1) } : {}), list: 'In Reminders' }
+  return { kind: 'reminder', title: t('Add this reminder?'), yes: t('Add it'), item: cut(item, 200), ...(at ? { when: at[0].toUpperCase() + at.slice(1) } : {}), list: t('In Reminders') }
 }
 
 /** D-73: a plan_event card. `when` is the time in words, e.g. "Thu 4 Dec, 14:00–16:00". */
 export function eventCard(title: string, when: string): ConfirmCard {
-  return { kind: 'event', title: 'Add this to your calendar?', yes: 'Add it', item: cut(title, 200), when }
+  return { kind: 'event', title: t('Add this to your calendar?'), yes: t('Add it'), item: cut(title, 200), when }
 }
 
 export function jobCard(title: string, item: string, detail: string, later: boolean, overCap: boolean): ConfirmCard {
-  return { kind: 'job', title, yes: later ? 'Schedule it' : 'Start it', item, detail, ...(overCap ? { unusual: 'cap' as const } : {}) }
+  return { kind: 'job', title, yes: later ? t('Schedule it') : t('Start it'), item, detail, ...(overCap ? { unusual: 'cap' as const } : {}) }
 }
 
 /** D-120: shown only once private data and outside words have met, so it's always unusual. */
 export function pictureCard(service: string, description: string): ConfirmCard {
-  return { kind: 'use', title: `Send this to ${service}?`, yes: 'Make it', service, item: 'A description for a picture', query: cut(description, 500), unusual: 'private' }
+  return { kind: 'use', title: t('Send this to {service}?', { service }), yes: t('Make it'), service, item: t('A description for a picture'), query: cut(description, 500), unusual: 'private' }
 }
 
 /** D-115: before the words in a window are read. No "always": each window is its own yes. */
@@ -82,7 +82,7 @@ export function goalChangeCard(goal: string, changes: string[]): ConfirmCard {
   return { kind: 'goal-change', title: t('Change this goal?'), yes: t('Change it'), item: goal, changes }
 }
 
-const DONE: Record<Exclude<ConfirmCard['kind'], 'files' | 'folder' | 'write'>, string> = { window: 'Read', read: 'Read', open: 'Opened', search: 'Searched for', reminder: 'Added', job: 'Started', use: 'Used', event: 'Added to your calendar', recipe: 'Set up', goal: 'Planned', 'goal-change': 'Changed', teach: 'Started' }
+const done = (): Record<Exclude<ConfirmCard['kind'], 'files' | 'folder' | 'write'>, string> => ({ window: t('Read'), read: t('Read'), open: t('Opened'), search: t('Searched for'), reminder: t('Added'), job: 'Started', use: t('Used'), event: t('Added to your calendar'), recipe: t('Set up'), goal: t('Planned'), 'goal-change': t('Changed'), teach: t('Started') })
 
 /** D-123: before Otty watches the user click through something. */
 export const teachCard = (): ConfirmCard => ({ kind: 'teach', title: t('Teach Otty this?'), yes: t('Start'), item: t('Otty will watch what you click, not what you type.') })
@@ -91,8 +91,8 @@ export const teachCard = (): ConfirmCard => ({ kind: 'teach', title: t('Teach Ot
 export function connectionCard(service: string, item: string, args: string, reads = false): ConfirmCard {
   return {
     kind: 'use',
-    title: reads ? `Send this to ${service}?` : `Let ${service} do this?`,
-    yes: reads ? 'Send' : 'Go ahead',
+    title: reads ? t('Send this to {service}?', { service }) : t('Let {service} do this?', { service }),
+    yes: reads ? t('Send') : t('Go ahead'),
     service,
     item: cut(item, 200),
     query: cut(args, 300)
@@ -110,7 +110,7 @@ export function writeCard(card: Omit<ConfirmCard, 'kind'> & { verb: string }): C
 /** The line a card leaves behind. `why`: how it ended without the user's Skip, or that it's allowed from now on. */
 export function receiptFor(card: ConfirmCard, allowed: boolean, why?: string): Receipt {
   const what = card.kind === 'use' ? `${card.service}: ${card.item}` : card.kind === 'teach' ? t('watching your clicks') : card.host ?? (card.query !== undefined ? `“${cut(card.query, 60)}”` : `“${card.item ?? ''}”`)
-  const verb = !allowed ? 'Skipped' : card.kind === 'write' ? card.verb! : card.kind === 'files' ? t('Changed') : card.kind === 'folder' ? (card.folderId ? t('Allowed changes in') : t('Picked a folder')) : card.kind === 'job' && card.yes === 'Schedule it' ? 'Scheduled' : DONE[card.kind]
+  const verb = !allowed ? t('Skipped') : card.kind === 'write' ? card.verb! : card.kind === 'files' ? t('Changed') : card.kind === 'folder' ? (card.folderId ? t('Allowed changes in') : t('Picked a folder')) : card.kind === 'job' && card.yes === t('Schedule it') ? t('Scheduled') : done()[card.kind]
   return { allowed, verb, what, ...(why ? { why } : {}) }
 }
 

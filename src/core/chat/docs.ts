@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { ChatEvent, DocRef } from '../../shared/types'
 import { splitBlocks } from '../../shared/docs/blocks'
 import { adoptIds, deckFromSlides, parseDeck, serializeDeck, type ChartData } from '../../shared/docs/deck'
@@ -156,7 +157,7 @@ export function editDocument(
     const doc = store.create({ kind, title, content, madeBy: 'otty', chatId: thread.id })
     if (!doc) return bad('That document is too long to keep.')
     say({ id: doc.id, title: doc.title, kind: doc.kind })
-    return { result: `Made “${doc.title}”.`, status: 'done', undo: { ref: doc.id, label: `Remove “${doc.title}”` } }
+    return { result: `Made “${doc.title}”.`, status: 'done', undo: { ref: doc.id, label: t('Remove “{title}”', { title: doc.title }) } }
   }
   const doc = store.doc(id)
   if (!doc || doc.chatId !== thread.id) return bad('That document isn’t open in this chat.')
@@ -165,7 +166,7 @@ export function editDocument(
   const n = store.propose(id, content, text(args, 'note'), seen?.id === id ? seen.version : undefined)
   if (n === undefined) return bad('Nothing is different from the document as it is.')
   say({ id, title: doc.title, kind: doc.kind, proposal: n })
-  return { result: `Changes to “${doc.title}” shown to the user as changes to accept.`, status: 'done', undo: { ref: `${id}:${n}`, label: `Leave out the changes to “${doc.title}”` } }
+  return { result: `Changes to “${doc.title}” shown to the user as changes to accept.`, status: 'done', undo: { ref: `${id}:${n}`, label: t('Leave out the changes to “{title}”', { title: doc.title }) } }
 }
 
 /** Undo from the Logbook or Try again: the document it made goes, or the changes it suggested are left. */

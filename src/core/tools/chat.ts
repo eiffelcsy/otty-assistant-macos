@@ -30,7 +30,7 @@ export const calculateTool: Tool = {
     }
   }),
   // Faster than a frame, so it appears already done.
-  label: () => ({ icon: 'calculator', label: 'Calculated', show: 'after' }),
+  label: () => ({ icon: 'calculator', label: t('Calculated'), show: 'after' }),
   async run(args) {
     const out = await calculate(args.steps)
     return { result: out.result, status: out.ok ? 'done' : 'error', ...(out.label ? { chip: { label: out.label, copy: out.value } } : {}) }
@@ -78,7 +78,7 @@ export const showStepsTool: Tool = {
       }
     }
   }),
-  label: () => ({ icon: 'list-check', label: 'Steps', show: 'never' }),
+  label: () => ({ icon: 'list-check', label: t('Steps'), show: 'never' }),
   run: (args, ctx) => (ctx.showSteps ? ctx.showSteps(args) : unavailable('Steps can’t be shown here.'))
 }
 
@@ -105,7 +105,7 @@ export const makeChartTool: Tool = {
       }
     }
   }),
-  label: () => ({ icon: 'chart-histogram', label: 'Worked out the chart', show: 'after' }),
+  label: () => ({ icon: 'chart-histogram', label: t('Worked out the chart'), show: 'after' }),
   run: (args, ctx) => (ctx.makeChart ? ctx.makeChart(args) : unavailable('There’s no data to chart here.'))
 }
 
@@ -133,7 +133,7 @@ export const runDataTool: Tool = {
 }
 
 /** `remember` and `forget` are only offered with "Let Otty learn about me" on, and shown as a Noted line. */
-const learnLabel = () => ({ icon: 'notebook', label: 'Noted', show: 'never' as const })
+const learnLabel = () => ({ icon: 'notebook', label: t('Noted'), show: 'never' as const })
 const notLearning: ToolOutcome = { result: 'Otty isn’t learning here. Don’t say this was saved.', status: 'denied' }
 
 export const rememberTool: Tool = {
@@ -206,7 +206,7 @@ export const startJobTool: Tool = {
             }
           }
         },
-  label: (args) => ({ icon: 'lookup', label: `Looking into “${text(args, 'title', 'this')}”` }),
+  label: (args) => ({ icon: 'lookup', label: t('Looking into “{title}”', { title: text(args, 'title', t('this')) }) }),
   undo: 'job',
   async run(args, ctx) {
     if (webOff()) return needsWeb
@@ -236,7 +236,7 @@ export const scheduleJobTool: Tool = {
             }
           }
         },
-  label: (args) => ({ icon: 'alarm-clock', label: `Checking later: “${text(args, 'title', 'this')}”` }),
+  label: (args) => ({ icon: 'alarm-clock', label: t('Checking later: “{title}”', { title: text(args, 'title', t('this')) }) }),
   undo: 'job',
   async run(args, ctx) {
     if (webOff()) return needsWeb

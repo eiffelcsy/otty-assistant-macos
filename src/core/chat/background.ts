@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { AnswerLanguage } from '../../shared/types'
 import { createExplainCache } from '../explainCache'
 import { explainPrompt } from '../prompts'
@@ -13,7 +14,7 @@ async function fetchExplanation(term: string, around: string, language: AnswerLa
     maxTokens: 300,
     reasoning: 'least'
   })
-  if (!text) throw new FriendlyError('Hmm, Otty couldn’t think of a simple explanation. Try asking in the chat.')
+  if (!text) throw new FriendlyError(t('Hmm, Otty couldn’t think of a simple explanation. Try asking in the chat.'))
   return text
 }
 
@@ -23,7 +24,7 @@ export async function explainTerm(term: string, around: string, language: Answer
   try {
     return await explanations(term, around, language)
   } catch (err) {
-    return err instanceof FriendlyError ? err.message : 'Otty couldn’t fetch that explanation right now.'
+    return err instanceof FriendlyError ? err.message : t('Otty couldn’t fetch that explanation right now.')
   }
 }
 
@@ -75,10 +76,10 @@ export async function testConnection(): Promise<{ ok: boolean; message: string }
     const vision = await canSeeImages()
     const message =
       vision === false
-        ? `Connected to ${model}. Heads up: this model can’t look at screen snips, but questions about text work fine.`
-        : `Connected to ${model}. Otty is ready to help.`
+        ? t('Connected to {model}. Heads up: this model can’t look at screen snips, but questions about text work fine.', { model })
+        : t('Connected to {model}. Otty is ready to help.', { model })
     return { ok: true, message }
   } catch (err) {
-    return { ok: false, message: err instanceof FriendlyError ? err.message : 'Couldn’t connect. Try again.' }
+    return { ok: false, message: err instanceof FriendlyError ? err.message : t('Couldn’t connect. Try again.') }
   }
 }

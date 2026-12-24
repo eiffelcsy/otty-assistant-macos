@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 import { compactHistory } from './compact'
 import { ConnectionError, FriendlyError } from './providers/errors'
 import type { ChatRequest, ContentPart, Message, Provider, ProviderReplay, ToolCall, Usage } from './providers/types'
@@ -185,7 +186,7 @@ export async function runLoop(o: LoopOptions): Promise<void> {
       if (event.type === 'reasoning') reasoning += event.text
       if (event.type === 'tool') toolCalls.push(event.call)
       if (event.type === 'done') {
-        if (event.stop === 'refusal') throw new FriendlyError('Otty can’t help with that one. Try asking in a different way.')
+        if (event.stop === 'refusal') throw new FriendlyError(t('Otty can’t help with that one. Try asking in a different way.'))
         replay = event.replay
         paused = event.stop === 'paused'
         if (event.usage) o.onEvent({ type: 'usage', usage: event.usage })
@@ -208,7 +209,7 @@ export async function runLoop(o: LoopOptions): Promise<void> {
     } catch (err) {
       // A reply cut for a correction isn't a failure; it's handled below.
       if (!cut.signal.aborted || o.signal.aborted || stalled) {
-        if (stalled && !o.signal.aborted) throw new ConnectionError('Otty can’t reach the internet. Check your connection and try again.')
+        if (stalled && !o.signal.aborted) throw new ConnectionError(t('Otty can’t reach the internet. Check your connection and try again.'))
         if (err instanceof FriendlyError && err.kind === 'too-long' && !madeRoom) {
           madeRoom = true
           const { history, setAside } = compactHistory(o.history)

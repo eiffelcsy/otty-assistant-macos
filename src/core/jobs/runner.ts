@@ -2,7 +2,8 @@ import { randomUUID } from 'crypto'
 import type { ActivityItem, AnswerLanguage, HomeLanguage, MonthlyCap, WorkCard } from '../../shared/types'
 import { pageCard, receiptFor } from '../cards'
 import { partsGoing, typicalPages } from '../logbook'
-import { plural, readingLine } from '../logbook/words'
+import { readingLine } from '../logbook/words'
+import { errorWords } from '../logbook/errorWords'
 import { capReached, isCapNote } from '../../shared/cap'
 import { firstRun, nextRun, repeatWords, type Repeat } from '../../shared/repeat'
 import { describeWhen } from '../../shared/when'
@@ -1031,29 +1032,29 @@ export class JobRunner {
     if (!j.sourceThread || j.seriesId || j.repeat || j.status === 'scheduled') return undefined
     const total = Math.max(isDeep(j) ? 40 : expected, j.lookups + 1)
     const paused = j.status === 'paused' || (this.held && (j.status === 'working' || j.status === 'queued'))
-    const pages = plural(looked, 'page')
+    const pages = looked === 1 ? t('1 page') : t('{n} pages', { n: looked })
     const line =
       j.status === 'waiting'
-        ? 'Needs your OK'
+        ? t('Needs your OK')
         : paused
-          ? 'Paused'
+          ? t('Paused')
           : j.error && j.status === 'working'
-            ? j.error
+            ? errorWords(j)
             : this.checking.has(j.id)
               ? t('Checking it over…')
               : reading && j.status === 'working'
               ? isDeep(j) ? `${readingLine(reading)} · ${pages}` : readingLine(reading)
             : j.status === 'queued' && !j.rounds
-              ? 'Starting…'
-              : `Page ${Math.min(j.lookups + 1, total)} of about ${total}`
+              ? t('Starting…')
+              : t('Page {n} of about {total}', { n: Math.min(j.lookups + 1, total), total })
     const reportHere = j.resultThread === j.sourceThread
     const ended: WorkCard['ended'] =
       j.status === 'done'
-        ? { tone: 'done', line: `Looked into it · ${pages} · ${reportHere ? 'the report is below' : 'the report is in its own chat'}`, reportHere, ...(j.checked ? { checked: t('Checked') } : {}) }
+        ? { tone: 'done', line: reportHere ? t('Looked into it · {pages} · the report is below', { pages }) : t('Looked into it · {pages} · the report is in its own chat', { pages }), reportHere, ...(j.checked ? { checked: t('Checked') } : {}) }
         : j.status === 'failed' && j.error === STOPPED
-          ? { tone: 'stopped', line: `Stopped after ${pages}`, reportHere }
+          ? { tone: 'stopped', line: t('Stopped after {pages}', { pages }), reportHere }
           : j.status === 'failed'
-            ? { tone: 'failed', line: j.error ?? 'Something went wrong along the way.', reportHere }
+            ? { tone: 'failed', line: j.error ? errorWords(j) : t('Something went wrong along the way.'), reportHere }
             : undefined
     return {
       chatId: j.sourceThread,
@@ -1089,11 +1090,11 @@ export class JobRunner {
         ...(j.status === 'paused' && isCapNote(j.error) ? { overCap: true } : {}),
         ...(j.waitUrl ? { waitUrl: j.waitUrl } : {}),
         ...(this.held && (j.status === 'working' || j.status === 'queued' || j.status === 'scheduled')
-          ? { note: 'Paused until you let Otty carry on.' }
+          ? { note: t('Paused until you let Otty carry on.') }
           : j.ranLate && j.dueAt && j.status === 'done'
-            ? { note: `Looked a little late: it was due ${describeWhen(j.dueAt, j.updatedAt)}, but Otty wasn’t running then.` }
+            ? { note: t('Looked a little late: it was due {when}, but Otty wasn’t running then.', { when: describeWhen(j.dueAt, j.updatedAt) }) }
             : j.error
-              ? { note: j.error }
+              ? { note: errorWords(j) }
               : {}),
         ...(j.resultThread ? { chatId: j.resultThread } : {}),
         partial: j.partial,

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { FileError } from './errors'
 
 // Reads a Jupyter notebook (.ipynb, nbformat 4) into one block per cell, with the text outputs and errors kept,
@@ -58,13 +59,13 @@ export function readNotebook(raw: string): Notebook {
   try {
     nb = JSON.parse(raw)
   } catch {
-    throw new FileError('Otty couldn’t open this notebook. It may be damaged.')
+    throw new FileError(t('Otty couldn’t open this notebook. It may be damaged.'))
   }
   if (!nb || typeof nb !== 'object' || !Array.isArray(nb.cells)) {
     throw new FileError(
       typeof nb?.nbformat === 'number' && nb.nbformat < 4
-        ? 'This notebook is in an old format. Open it in Jupyter and save it again, then try once more.'
-        : 'Otty couldn’t open this notebook. It may be damaged.'
+        ? t('This notebook is in an old format. Open it in Jupyter and save it again, then try once more.')
+        : t('Otty couldn’t open this notebook. It may be damaged.')
     )
   }
   const meta = (nb.metadata ?? {}) as { kernelspec?: { language?: string }; language_info?: { name?: string } }
@@ -84,6 +85,6 @@ export function readNotebook(raw: string): Notebook {
       cells.push({ type: 'notes', text: source })
     }
   }
-  if (!cells.length) throw new FileError('This notebook looks empty.')
+  if (!cells.length) throw new FileError(t('This notebook looks empty.'))
   return { lang, cells }
 }

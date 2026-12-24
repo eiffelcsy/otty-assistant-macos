@@ -1,5 +1,6 @@
 // D-108: what recipes and the morning note may be given about mail and the calendar. Fixed requests built here, with no
 // words from a model, so nothing it wrote can leave. Not tools.
+import { t } from '../../shared/i18n'
 import { record } from '../sent'
 import { appleMailSearch, appleMailSentTo } from './appleMail'
 import { gmailSearch, gmailSentTo } from './gmail'
@@ -39,19 +40,19 @@ const mail = (q: MailQuery) => ({
 /** Unread mail from the last `days`: headers and a preview. A source that fails is left out. */
 export async function mailDigest(days: number): Promise<Mail[]> {
   const q = { query: '', unread: true, days: Math.max(1, Math.ceil(days)) }
-  const { got } = await everyMail((m: Mail[]) => `Read ${m.length} unread mails for a summary`, mail(q))
+  const { got } = await everyMail((m: Mail[]) => t('Read {n} unread mails for a summary', { n: m.length }), mail(q))
   return got.sort((a, b) => b.date - a.date)
 }
 
 /** D-105b: recent mail from one address, to see whether they’ve written again. Null when none could be read. */
 export async function mailFrom(address: string, days: number): Promise<Mail[] | null> {
-  const { got, failed } = await everyMail((m: Mail[]) => `Read ${m.length} mails from one sender`, mail({ query: '', from: address, days }))
+  const { got, failed } = await everyMail((m: Mail[]) => t('Read {n} mails from one sender', { n: m.length }), mail({ query: '', from: address, days }))
   return failed && !got.length ? null : got
 }
 
 /** D-105b: the addresses the user has written to lately. */
 export async function writtenTo(): Promise<Set<string>> {
-  const { got } = await everyMail((a: string[]) => `Read who ${a.length} sent mails went to`, {
+  const { got } = await everyMail((a: string[]) => t('Read who {n} sent mails went to', { n: a.length }), {
     gmail: () => gmailSentTo(authFor('gmail')),
     microsoft: () => microsoftSentTo(authFor('microsoft')),
     applemail: appleMailSentTo
@@ -61,4 +62,4 @@ export async function writtenTo(): Promise<Set<string>> {
 
 /** The connected calendars and Otty's own between two times. */
 export const calendarDigest = (range: { from: number; to: number }): Promise<Events> =>
-  readCalendars(range.from, range.to, (service, host, local, what) => record({ kind: 'connection', service, host, local, what: `${what} for a summary` }))
+  readCalendars(range.from, range.to, (service, host, local, what) => record({ kind: 'connection', service, host, local, what: t('{what} for {purpose}', { what, purpose: t('a summary') }) }))

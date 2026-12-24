@@ -8,7 +8,7 @@ export const writing: Record<string, string> = {
   'Keep mine': '保留原本的',
   'Use this': '用這個',
   'Why these changes': '為甚麼這樣改',
-  'Copy text': '複製文字',
+  'Copy text': '拷貝文字',
   'Save to your phrasebook': '存入你的詞語簿',
   'Remove from your phrasebook': '從詞語簿移除',
   Phrasebook: '詞語簿',
