@@ -181,7 +181,7 @@ export function Calendar({ band }: { band: Band }) {
     <div className={`frame__screen cal${compact ? ' cal--list' : ''}`}>
       <div className="cal-bar">
         <h2 className="cal-bar__title">{title}</h2>
-        <div className="lang-pill cal-mode" role="group" aria-label={t('Show')}>
+        <div className="lang-pill cal-mode" data-tour="cal-view" role="group" aria-label={t('Show')}>
           {(['week', 'month'] as const).map((x) => (
             <button key={x} type="button" className="lang-pill__opt" aria-pressed={mode === x} onClick={() => setMode(x)}>
               {mode === x && <m.span layoutId="cal-mode" className="lang-pill__mark" transition={{ duration: T.quick, ease: glide }} />}
@@ -198,7 +198,7 @@ export function Calendar({ band }: { band: Band }) {
         <button className="icon-btn" aria-label={t('Later')} title={monthly ? t('Next month ⌘→') : t('Next week ⌘→')} onClick={() => shift(1)}>
           <Icon name="angle-small-right" />
         </button>
-        <button className="btn btn--primary btn--small" aria-label={t('Add an event')} title={t('Add an event ⌘N')} onClick={add}>
+        <button className="btn btn--primary btn--small" data-tour="cal-add" aria-label={t('Add an event')} title={t('Add an event ⌘N')} onClick={add}>
           <Icon name="plus" />
           {t('Add')}
         </button>

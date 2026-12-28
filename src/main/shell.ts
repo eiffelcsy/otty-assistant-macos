@@ -16,7 +16,7 @@ import { signalOtty } from './mood'
 import { askedNow, askFromPool, busyAsking, celebrate, dropQuestion, featureNotify, forward, setShownChat, speak, tellActivity, tellLogbook } from './notify'
 import { readText } from './ocr'
 import { macSandbox } from './sandboxOnMac'
-import { getBubble, getPanel, getPickup, getQuick, openPanel, sayLineNow, shownWindows } from './windows'
+import { getBubble, getPanel, getPickup, getQuick, openPanel, poolOn, sayLineNow, shownWindows } from './windows'
 
 // D-90: the Mac, as the brain sees it (`core/brain/shell.ts`). Joined to it by `brain.ts`.
 
@@ -89,7 +89,7 @@ export function macShell(brain: BrainApi): { shell: FromMac; reset(): { chat: st
       watchingShown(count)
     },
     ask(id, question, otherwise, why, quietly) {
-      if (!quietly || getBubble()?.isVisible()) {
+      if (!quietly || poolOn()) {
         lastAsk = { id, question }
         askFromPool(question, otherwise, (index) => brain.answered(id, index), why && { why, less: () => brain.less(id) })
       }

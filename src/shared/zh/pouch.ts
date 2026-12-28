@@ -1,5 +1,12 @@
 /** The Pouch holds everything (D-121). */
 export const pouch: Record<string, string> = {
+  '1 thing': '1 件',
+  '{n} things': '{n} 件',
+  'Nothing in your Pouch yet': '小袋裏還未有東西',
+  'Press Keep under a chart, a picture or slides, and it lands here. Or start something of your own.': '在圖表、圖片或簡報下按「保留」，就會放在這裏。你也可以自己動手做。',
+  'New doc': '新文件',
+  'New slides': '新簡報',
+  'New sheet': '新試算表',
   Chart: '圖表',
   Diagram: '示意圖',
   Picture: '圖片',

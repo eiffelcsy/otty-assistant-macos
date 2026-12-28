@@ -197,7 +197,7 @@ test('Put back takes a stone away with Undo, and Forget my Pouch leaves the empt
   await otty.settings(panel, 'Privacy')
   await otty.hold(panel.getByRole('button', { name: 'Hold to forget: Forget my Pouch' }))
   await openPouch(otty, panel)
-  await expect(panel.getByText('Keep a chart, a diagram or slides from any answer, and it lands here.')).toBeVisible()
+  await expect(panel.getByText('Nothing in your Pouch yet')).toBeVisible()
   await expect(stone(panel, 'Tide times')).toHaveCount(0)
   await expect(stone(panel, 'Rainfall by month')).toHaveCount(0)
 })

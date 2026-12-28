@@ -20,7 +20,7 @@ export function FeaturesSettings({ links }: { links: FeatureLinks }) {
   if (!list) return null
   if (!mine.length)
     return (
-      <div className="features-empty">
+      <div className="features-empty" data-tour="features">
         <Icon name="apps" />
         <p>{t('Nothing here yet. Ask Otty for a small tool, and it’s built for you.')}</p>
         <button className="btn btn--soft btn--small" onClick={() => links.ask(t('Make me a pomodoro timer'))}>
@@ -29,7 +29,7 @@ export function FeaturesSettings({ links }: { links: FeatureLinks }) {
       </div>
     )
   return (
-    <ul className="set-group__box features">
+    <ul className="set-group__box features" data-tour="features">
       {mine.map((f) => (
         <Row key={f.id} f={f} links={links} onList={setList} />
       ))}

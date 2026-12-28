@@ -1,0 +1,122 @@
+/* Show me around (D-129, Spec 15): a layer over the panel that lets every press through, above the frame's menus and
+   under the tooltip. The paw inside is Show me's `.point`, held to this layer instead of the screen. */
+.tour {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+.point.tour__paw {
+  position: absolute;
+}
+.tour__box {
+  position: absolute;
+  width: min(300px, calc(100% - 2 * var(--s-2)));
+  padding: var(--s-4);
+  box-shadow: var(--elev-3);
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
+.tour__box--unplaced {
+  visibility: hidden;
+  animation: none;
+}
+.tour__box--below {
+  transform-origin: var(--tail-x) 0;
+}
+.tour__box--below::after {
+  top: auto;
+  bottom: 100%;
+  border-top: 0;
+  border-bottom: 8px solid var(--surface);
+}
+.tour__box--dock::after {
+  display: none;
+}
+.tour__top {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+/* Wandered off, and at the end, there's no part to name: the ✕ sits in the corner, beside the first line. */
+.tour__top:not(:has(.tour__meta)) {
+  float: right;
+}
+.tour__meta {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: 500;
+  color: var(--text-2);
+}
+.tour__meta b {
+  font-weight: 500;
+  margin-right: var(--s-1);
+}
+.tour__close {
+  margin-left: auto;
+}
+.tour__title {
+  margin: var(--s-1) 0 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: 700;
+  color: var(--heading);
+}
+.tour__words {
+  margin: var(--s-1) 0 0;
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  color: var(--text);
+}
+.tour__buttons {
+  display: flex;
+  margin-top: var(--s-3);
+}
+.tour__primary {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour__box {
+    animation: point-fade 200ms linear both;
+  }
+}
+
+/* Settings › Show me around. */
+.tour-page__start {
+  flex: none;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--s-4);
+  padding: var(--s-4);
+}
+.tour-page__words {
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+}
+.tour-page__words p {
+  margin: 0;
+}
+.tour-page__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+.tour-page__seen {
+  color: var(--brand-text);
+}
+
+/* Home's first tip, with its way into the tour. */
+.home-first-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  width: fit-content;
+  max-width: 100%;
+}
+/* What the tour points at on Home, keeping Customise where it was. */
+.tour-mark--end {
+  align-self: flex-end;
+}

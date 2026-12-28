@@ -26,6 +26,7 @@ import { slides } from './slides'
 import { split } from './split'
 import { steer } from './steer'
 import { teach } from './teach'
+import { tour } from './tour'
 import { why } from './why'
 import { writing } from './writing'
 
@@ -39,4 +40,4 @@ import { writing } from './writing'
 // highlight 反白 · tile 快捷問題 · keepsake 紀念品 · snack 小食 · Keychain 鑰匙圈 · permission 權限 · app 應用程式 (App in short labels)
 // copy 拷貝 · paste 貼上
 /** Every line of the app in Traditional Chinese, by its English. One file per area; `i18n.test.ts` checks them. */
-export const ZH: Record<string, string> = { ...best, ...care, ...connect, ...data, ...day, ...den, ...engine, ...features, ...firstrun, ...folders, ...hands, ...main, ...make, ...office, ...panel, ...pictures, ...plans, ...pouch, ...recall, ...research, ...rooms, ...sandbox, ...settings, ...sheets, ...slides, ...split, ...steer, ...teach, ...why, ...writing }
+export const ZH: Record<string, string> = { ...best, ...care, ...connect, ...data, ...day, ...den, ...engine, ...features, ...firstrun, ...folders, ...hands, ...main, ...make, ...office, ...panel, ...pictures, ...plans, ...pouch, ...recall, ...research, ...rooms, ...sandbox, ...settings, ...sheets, ...slides, ...split, ...steer, ...teach, ...tour, ...why, ...writing }

@@ -49,7 +49,7 @@ describe('the wall', () => {
     const { container } = render(<Pouch band="wide" onOpenChat={() => {}} />)
     await screen.findByRole('button', { name: 'Rainfall by month, Chart, from Trip budget' })
     expect(labels(container)).toEqual(['Budget', 'Class', 'Not on a shelf'])
-    expect(screen.getByRole('heading').textContent).toBe('Pouch · 4')
+    expect(screen.getByText('4 things')).toBeTruthy()
   })
 
   it('has no group labels when nothing is on a shelf', async () => {
@@ -124,9 +124,13 @@ describe('Put back', () => {
 })
 
 describe('empty', () => {
-  it('says what goes in the Pouch', async () => {
+  it('says what goes in the Pouch, and starts a doc, slides or a sheet', async () => {
     window.otty.pouch = vi.fn(async () => [])
     render(<Pouch band="wide" onOpenChat={() => {}} />)
-    expect(await screen.findByText('Keep a chart, a diagram or slides from any answer, and it lands here.')).toBeTruthy()
+    const createDoc = vi.fn(async () => 'd1')
+    window.otty.createDoc = createDoc
+    fireEvent.click(await screen.findByRole('button', { name: 'New slides' }))
+    expect(createDoc).toHaveBeenCalledWith('slides')
+    expect(screen.queryByLabelText('Find in your Pouch')).toBeNull()
   })
 })

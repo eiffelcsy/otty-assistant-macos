@@ -204,6 +204,8 @@ Every component lists its anatomy in px and its states. Hover, press, focus and 
 | Conversations | **Chat** (one), **Chats** (the list) | Plain | — |
 | What Otty did, what left the Mac, what it changed, what waits (today's Activity) | **Logbook** | The written account of a journey, kept as it happens, and checked when you want to know what happened. "It's in the Logbook." "Record" read as a verb and sounded like evidence | Activity |
 | What Otty remembers about you (today's "What Otty knows") | **Notebook** | Ties to the Noted line, the safety control: "Noted: …" lands in the Notebook and Forget takes it out. Sounds like something you read and edit, not a profile kept on you | About you |
+| Goals, and what Otty does for you regularly | **Plans** | What you'd call them yourself | — |
+| What you kept | **Pouch** | Otters keep things in one | — |
 | Pet home, keepsakes, play | **Den** | Otters have dens, and it's clearly the otter's space | — |
 
 Log and Note are a deliberate pair: Log is what Otty did, Note is what Otty noted. If they're confused in testing, switch Notebook to "About you". Friendly copy still never says "job" or "queue".
@@ -218,7 +220,7 @@ One window, layout from width alone (container queries, never viewport media que
 | 640–979 (rail, medium) | A 72 px icon rail, then from 712 a 240 px list column for screens that have one (Chats, Logbook, Notebook, Settings), then the main column |
 | 980 and up (wide) | A 216 px sidebar, the 248 px list column, the main column with answers capped at 680 px, and a 300 px details pane that changes with the screen (from 1248 on screens with a list). Exact bands, the header and the columns: [Spec 05](design/specs/05-frame.md) |
 
-- **Sidebar:** Otty’s face and one status line on top, then Home, Chats, Logbook, Notebook, and Den once the den ships. Pause sits at the bottom in the same place at every width (a card, a rail icon, or a header button), then Settings.
+- **Sidebar:** Otty’s face and one status line on top, then Home (⌘1), Chat (⌘2), Logbook (⌘3), Notebook (⌘4), Calendar (⌘5), Pouch (⌘6), Plans (⌘7) and Den (⌘8), and any features the user made under “Made for you”. Pause sits at the bottom in the same place at every width (a card, a rail icon, or a header button), then Settings.
 - **Details pane:** Now & next and goals on Home, "This chat" on Chat (what left the Mac, notes used, words explained), the opened entry in the Logbook. Below 980 the same content opens as a page with Back.
 - Confirm and step cards stay narrow inside the reading column; drawings, charts and slides may use its full width.
 
@@ -228,14 +230,14 @@ Screen specs, written to the polish bar, in build order: [01 Decisions and recei
 
 ### Home
 
-The otter large at the centre on a water line, a greeting, one sentence of state, and then only blocks with something in them. The first version and its pixels are [Spec 06](design/specs/06-roomy-and-home.md). Each block is a surface the autonomy stages (AUTONOMY.md) already need, so Home grows stage by stage:
+The otter large at the centre on a water line, a greeting, one sentence of state, and then only blocks with something in them. The first version and its pixels are [Spec 06](design/specs/06-roomy-and-home.md). Each block is a surface the autonomy stages (AUTONOMY.md) already need, so Home grows stage by stage. Everything but **Otty noticed** is built, though not always in the shape drawn here:
 
 | Block | Stage | What it is |
 | --- | --- | --- |
 | Otter, greeting, one-line status | Now | Says how many things need you and what's next. Later becomes the Look after me greeting with a focus list (Stage 6). Tapping the otter opens the den |
 | Needs you | Stage 2 | The inbox (AUTONOMY idea 8): cards that waited, chore results to review, late runs. Oldest first, three at most, then "and 2 more". Not shown when empty |
 | Today | Stages 2–4 | A vertical timeline of the day: done items muted, "now" bright, then scheduled runs, Otty's own calendar blocks, meeting prep and possible nudges (dashed) |
-| Goals | Later | "Goals, not tasks", with progress. Straw when behind, never red. Where honest pushback lands, warm and rare |
+| Goals | Built (D-110) | "Goals, not tasks", with progress. Straw when behind, never red. Where honest pushback lands, warm and rare |
 | Otty noticed | Stage 5 | One offer at a time from habits, with a plain yes, a no, and one line on what it would read and how to stop it. A no shrinks the attention budget |
 | Looking after, trust line | Stage 2 | Standing chores with their next time, and one sentence on what left the Mac today, linking to the Logbook |
 
@@ -252,7 +254,7 @@ Built for finding, not browsing (UX_REVIEW #4). No filter pills:
 ### Settings
 
 Sections, changes as you go, no Save button (UX_REVIEW #2):
-- **You & Otty** (floating otter, notifications, open at login, Look after me, the den, home language) · **Shortcuts** (one shortcut, extras off by default) · **Privacy** (keep chats and for how long, notes, app name, web look-ups, see what left my Mac, and a "Can't be undone" group) · **Usage & limit** · **Connection** (service, "working ✓", change service or key, think deeper) · **Help** (what's new, how to use Otty, copy diagnostics, version).
+- **You & Otty** (floating otter, notifications, open at login, the den, languages) · **Look after me** · **My tiles** · **Connections** · **Your features** · **Shortcuts** (one shortcut, extras off by default) · **Privacy** (keep chats and for how long, notes, app name, web look-ups, see what left my Mac, and a "Can't be undone" group) · **Usage & limit** · **Connection** (service, "working ✓", change service or key, think deeper) · **Help** (what's new, how to use Otty, copy diagnostics, version).
 - Each section shows a one-line summary of its current state in the list, which updates as settings change.
 - Wide or medium: sections in the list column beside their contents. Compact: a list that opens each section as its own page with Back.
 - Every change shows "Saved" beside the section title. Shortening chat retention asks first with a real count. Actions that can't be undone are press-and-hold buttons that name the count.
@@ -305,7 +307,7 @@ What makes Otty look like Otty and not a chat app with an avatar (BRAINSTORM, "A
 | **The pool** | The floating bubble as a small lens of Liquid Glass holding the cove's water at the true hour, Otty floating on its back in it; the window wells up out of the water on springs, with Otty riding the swell to his place in the cove, and drains back as he dives home; state shown by Otty and the water, not badges | A still picture while resting; paddling stepped and only while live; hover, drag, drop and opening one brief motion each; painted water, so no desktop blur; reduced motion fades between states | Concept note in BRAINSTORM, drawn in `docs/design/` (v0.8, with the painted set) |
 | **Otty, alive** | One full-body otter that breathes, blinks, looks at the pointer and shows moods and short emotes; out on the desktop it swims, sits on window edges and gets out of the way | A Rive rig over the painted frames, which stay as the fallback with reduced motion; emotes have cooldowns and never play beside a confirm card; back to the pool when paused or when something needs an OK; up to 25% of one core while on show (NFR-3) | Built (D-95, [rig-research](design/rig-research.md)) |
 | **Pebbles landing** | A kept Pebble sinks into the Pouch with `--buoy` and settles among the others | One brief motion per keep; the Pouch never animates on its own | The Pouch is built (D-77, [Spec 12](design/specs/12-pouch.md)) |
-| **Charts and slides with taste** | Pies and bars in a calm categorical palette, soft gridlines, rounded bars, a title slide washed with the brand, a kicker line, coloured bullets and big quote marks, number badges | Colours from the tokens (`--chart-1` to `--chart-6`, checked for contrast in both themes); the deck stays self-contained HTML with no scripts and `img-src data:` | D-70 |
+| **Charts and slides with taste** | Pies and bars in a calm categorical palette, soft gridlines, rounded bars, a title slide washed with the brand, a kicker line, coloured bullets and big quote marks, number badges | Colours from the tokens (`--chart-1` to `--chart-6`, meadow first, in an order checked for colour blindness and contrast in both themes); the deck stays self-contained HTML with no scripts and `img-src data:` | D-70 |
 
 The cove and the capsule are the two the owner named first; build the capsule's spec alongside the composer's (M row) and the cove's alongside Home's (L row), so each gets its pixel-level spec first.
 
@@ -325,7 +327,7 @@ Trust first, then the moments every user hits daily, then what the roomy window 
 
 ## Micro-interaction catalogue
 
-Each row: what triggers it, what the user sees, and why. **Build:** Now (cheap, high value), Next (with the Otty window), Later (polish), Den (with the den). **Cost while idle:** *on touch* (only during interaction), *brief* (finite, under 1.5 s), *while live* (stepped, stops when hidden), *new art* (needs painted frames from `tools/otty-art/`), *main* (needs main-process work). When one ships, mark it here and in the CHANGELOG.
+Each row: what triggers it, what the user sees, and why. **Build:** Now (cheap, high value), Next (with the Otty window), Later (polish), Den (with the den). **Cost while idle:** *on touch* (only during interaction), *brief* (finite, under 1.5 s), *while live* (stepped, stops when hidden), *new art* (needs painted frames from `tools/otty-art/`), *main* (needs main-process work). When one ships, mark it here and in the CHANGELOG. **The Build column is the plan from 2026-11,** and most rows haven't been marked since, so check the app before building one (ROADMAP 6.1 is the pass that settles them).
 
 ### B. The floating otter
 
@@ -495,7 +497,7 @@ The model proposes, the user clicks.
 | T4 | Keys show the press | Hovering a keycap sequence | Keycaps depress one after another. | Teaches the shortcut by showing it. | Later | on touch |
 | T5 | Step count rolls | Progress | “2 of 5” rolls to “3 of 5”. | Small progress feedback. | Later | brief |
 | T6 | I’m stuck opens inline | Clicking I’m stuck | A text line opens under the step, focused. | Help without leaving the card. | Later | on touch |
-| T7 | Show me: the paw swims there (D-94) | Pressing Show me | The painted paw, 28 × 34 points (about one and a half times the arrow cursor, so it never outweighs the control), dives from the pool (a small splash) and swims an upward arc to the control on `--swell` (720 ms, 900 ms past 600 px), tilting upright as it lands; at 82% it taps (scales to 0.86 toward its fingertips), two painted water rings tinted with the paw's ink spread from the control's edge (1.4 s, the second 280 ms later, one ring when risky), the ring settles on the control and the step surfaces in the speech box under the paw, held by its right edge near the screen's right side so the tail stays on the box. A menu path hops on an arc from the last spot. In Guide me it stays until the step is done, then hops to the next. Esc, Stop or 20 s (not in Guide me): everything ebbs (317 ms) before the window hides. Reduced motion: a 200 ms fade in place. | Otty shows, the user presses; water, not a cursor. | Built | brief |
+| T7 | Show me: the paw swims there (D-94) | Pressing Show me | The painted paw, 28 × 34 points (about one and a half times the arrow cursor, so it never outweighs the control), dives from the pool (a small splash) and swims an upward arc to the control on `--swell` (720 ms, 900 ms past 600 px), tilting upright as it lands; at 82% it taps (scales to 0.86 toward its fingertips), a small drop of painted water rings tinted with the paw's ink, 80 across whatever the control's size, spreads from the fingertips (1.4 s, the second 280 ms later, one when risky), the ring settles on the control and the step surfaces in the speech box under the paw, held by its right edge near the screen's right side so the tail stays on the box. A menu path hops on an arc from the last spot. In Guide me it stays until the step is done, then hops to the next. Esc, Stop or 20 s (not in Guide me): everything ebbs (317 ms) before the window hides. Reduced motion: a 200 ms fade in place. | Otty shows, the user presses; water, not a cursor. | Built | brief |
 
 ### N. Notebook (memory)
 

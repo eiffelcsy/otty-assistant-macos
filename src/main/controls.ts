@@ -19,7 +19,7 @@ import { signalOtty } from './mood'
 import { trayIcon } from './trayIcon'
 import { startUpdates, updateItems } from './update'
 import { setAppMenu } from './roomy'
-import { applyTextSize, expandPanel, getBubble, getPanel, getQuick, openSettings, openPanel, sayLineNow, shrinkPanel } from './windows'
+import { applyTextSize, expandPanel, getBubble, getPanel, getQuick, openSettings, openPanel, sayLineNow, shrinkPanel, syncBubble } from './windows'
 
 // D-45: what the user controls Otty with outside its windows: the menu bar, the hotkeys, and applying settings.
 
@@ -195,8 +195,8 @@ export function openRoomy(): void {
  * says it's listening (a loaded page may not be yet), and the panel keeps its screen in its sessionStorage.
  */
 const reloading = new Set<number>()
-export function refreshOtty(): void {
-  for (const w of [getPanel(), getQuick(), getBubble()]) {
+export function refreshOtty(windows = [getPanel(), getQuick(), getBubble()]): void {
+  for (const w of windows) {
     if (!w || w.isDestroyed()) continue
     if (w !== getBubble()) reloading.add(w.webContents.id)
     w.webContents.reload()
@@ -237,7 +237,7 @@ export function menuTemplate(): Item[] {
     { label: t('Settings…'), click: () => openSettings() },
     { type: 'separator' },
     ...updateItems(),
-    { label: t('Refresh Otty'), toolTip: t('Reloads Otty if something looks stuck. Your chats and settings stay.'), click: refreshOtty },
+    { label: t('Refresh Otty'), toolTip: t('Reloads Otty if something looks stuck. Your chats and settings stay.'), click: () => refreshOtty() },
     { label: t('Quit Otty'), role: 'quit' }
   ]
 }
@@ -363,11 +363,7 @@ export function applySettings(u: SettingsUpdate) {
   if (u.textSize !== undefined) applyTextSize()
   if (u.uiLanguage !== undefined) tray?.setToolTip(pausedWords())
   if (HOTKEYS.some((k) => u[k] !== undefined)) registerHotkeys()
-  if (u.showBubble !== undefined) {
-    const b = getBubble()
-    if (u.showBubble) b?.showInactive()
-    else b?.hide()
-  }
+  if (u.showBubble !== undefined) syncBubble()
   refreshTray()
   // Every window shows the same settings, whichever one (or the menu bar) changed them.
   const now = settings.getPublic()

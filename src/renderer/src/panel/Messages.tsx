@@ -370,36 +370,11 @@ function CalcCard({ calc }: { calc: NonNullable<Assistant['calc']> }) {
 
 type RewindMode = 'retry' | 'edit'
 
-/** More for one answer: keeping the whole of it in the Pouch (D-121). */
-function KeepAnswer({ answerId, index }: { answerId: string; index: number }) {
-  const [kept, setKept] = useState<boolean | null>(null)
-  if (index < 0) return null
-  return (
-    <span onClick={() => kept === null && void window.otty.keptPebbles(answerId).then((list) => setKept(list.includes(index)), () => {})}>
-      <MenuButton glyph="menu-dots" label={t('More')}>
-        {(close) => (
-          <button
-            className="menu__item"
-            role="menuitem"
-            onClick={() => {
-              close()
-              void window.otty.keepPebble(answerId, index, !kept).then((ok) => ok && setKept(!kept))
-            }}
-          >
-            <Icon name="pouch" solid={Boolean(kept)} />
-            {kept ? t('Kept in your Pouch. Take it out') : t('Keep this answer')}
-          </button>
-        )}
-      </MenuButton>
-    </span>
-  )
-}
-
 /** Try again with a twist (D-58): the same question, asked for another shape. */
-const TWISTS: [Twist, string][] = [
-  ['shorter', 'Shorter'],
-  ['simpler', 'Simpler'],
-  ['detail', 'In more detail']
+const TWISTS: [Twist, string, string][] = [
+  ['shorter', 'Shorter', 'compress'],
+  ['simpler', 'Simpler', 'feather'],
+  ['detail', 'In more detail', 'expand']
 ]
 
 /**
@@ -515,10 +490,18 @@ export function AssistantMessage({
     setTimeout(() => setCopied(false), 1500)
   }
   // ⇧⌘C copies the latest answer and ⌘R tries it again (D-85), wherever the focus is in this window.
-  const keys = useRef({ copy, retry: () => {} })
+  const keys = useRef({ copy, retry: () => {}, edit: () => {} })
   useEffect(() => {
-    keys.current = { copy, retry: () => canRewind && !m.error && void rewind('retry') }
+    keys.current = { copy, retry: () => canRewind && !m.error && void rewind('retry'), edit: () => void rewind('edit') }
   })
+  // ↑ in an empty box asks for this: Edit question lives in the More menu, so there's no button to press.
+  const canEdit = canRewind && Boolean(onEdit)
+  useEffect(() => {
+    if (!canEdit) return
+    const onEditKey = () => keys.current.edit()
+    window.addEventListener('otty:edit-question', onEditKey)
+    return () => window.removeEventListener('otty:edit-question', onEditKey)
+  }, [canEdit])
   useEffect(() => {
     if (!latest || m.streaming) return
     const onKey = (e: KeyboardEvent) => {
@@ -533,6 +516,27 @@ export function AssistantMessage({
     return () => window.removeEventListener('keydown', onKey)
   }, [latest, m.streaming])
   const tasks = taskList(m.text)
+  // Whether the whole answer is in the Pouch (D-121), asked when More is first opened.
+  const [kept, setKept] = useState<boolean | null>(null)
+  const keepAt = m.text && !m.calc && !m.error ? pebblesOf(m).findIndex((p) => p.drawing === 'note') : -1
+  const language = m.calc ? undefined : again
+  const canTwist = canRewind && !m.error
+  const moreAbove = keepAt >= 0 || canEdit || Boolean(language) || changedThings
+  const askKept = () => keepAt >= 0 && kept === null && void window.otty.keptPebbles(m.id).then((list) => setKept(list.includes(keepAt)), () => {})
+  const menuItem = (close: () => void, icon: string, label: string, onClick: () => void, solid?: boolean) => (
+    <button
+      key={label}
+      className="menu__item"
+      role="menuitem"
+      onClick={() => {
+        close()
+        onClick()
+      }}
+    >
+      <Icon name={icon} solid={solid} />
+      {label}
+    </button>
+  )
   return (
     <div className={`msg msg--otty${found ? ' msg--found' : ''}${latest ? ' msg--latest' : ''}${m.streaming ? ' msg--streaming' : ''}`} data-msg-id={m.id} data-report-job={m.report?.jobId}>
       {m.tools.length > 0 && (
@@ -608,46 +612,16 @@ export function AssistantMessage({
         </div>
       )}
       {!m.streaming && (m.text || canRewind || changedThings || m.used?.length) && (
-        // D-85, Spec 03: icon buttons, each named by its tooltip; the latest answer's keys are in it.
+        // D-85, Spec 03: at most three icon buttons and the used marker; everything else is in More, in words.
         <div className="msg__actions">
           {m.text && (
             <button className="icon-btn icon-btn--sm" title={copied ? t('Copied') : t('Copy')} aria-label={t('Copy')} data-keys={latest ? '⇧⌘C' : undefined} onClick={copy}>
               <Icon name={copied ? 'check' : 'copy-alt'} />
             </button>
           )}
-          {changedThings && (
-            <button className="icon-btn icon-btn--sm" title={t('Rewind from here')} aria-label={t('Rewind from here')} onClick={() => setRewindingFrom(true)}>
-              <Icon name="time-past" />
-            </button>
-          )}
-          {rewindingFrom && <RewindSheet kind="from" id={m.id} onClose={() => setRewindingFrom(false)} />}
           {canRewind && !m.error && (
             <button className="icon-btn icon-btn--sm" title={t('Try again')} data-keys="⌘R" onClick={() => void rewind('retry')}>
               <Icon name="refresh" />
-            </button>
-          )}
-          {canRewind && !m.error && (
-            <MenuButton glyph="settings-sliders" label={t('Try another way')}>
-              {(close) =>
-                TWISTS.map(([twist, label]) => (
-                  <button
-                    key={twist}
-                    className="menu__item"
-                    role="menuitem"
-                    onClick={() => {
-                      close()
-                      void rewind('retry', twist)
-                    }}
-                  >
-                    {t(label)}
-                  </button>
-                ))
-              }
-            </MenuButton>
-          )}
-          {canRewind && onEdit && (
-            <button className="icon-btn icon-btn--sm edit-question" title={t('Edit question')} onClick={() => void rewind('edit')}>
-              <Icon name="edit" />
             </button>
           )}
           {m.calc && (
@@ -655,13 +629,39 @@ export function AssistantMessage({
               <Icon name="list" />
             </button>
           )}
-          {again && !m.calc && (
-            <button className="icon-btn icon-btn--sm" title={again.label} onClick={again.onClick}>
-              <Icon name="language" />
-            </button>
+          {(moreAbove || canTwist) && (
+            <span onClick={askKept}>
+              <MenuButton glyph="menu-dots" label={t('More')}>
+                {(close) => (
+                  <>
+                    {keepAt >= 0 &&
+                      menuItem(
+                        close,
+                        'pouch',
+                        kept ? t('Kept in your Pouch. Take it out') : t('Keep this answer'),
+                        () => void window.otty.keepPebble(m.id, keepAt, !kept).then((ok) => ok && setKept(!kept)),
+                        Boolean(kept)
+                      )}
+                    {canEdit && menuItem(close, 'edit', t('Edit question'), () => void rewind('edit'))}
+                    {language && menuItem(close, 'language', language.label, language.onClick)}
+                    {changedThings && menuItem(close, 'time-past', t('Rewind from here'), () => setRewindingFrom(true))}
+                    {canTwist && (
+                      <>
+                        {moreAbove && <div className="menu__sep" role="separator" />}
+                        <div className="menu__label" role="presentation">
+                          {t('Try another way')}
+                        </div>
+                        {TWISTS.map(([twist, label, icon]) => menuItem(close, icon, t(label), () => void rewind('retry', twist)))}
+                      </>
+                    )}
+                  </>
+                )}
+              </MenuButton>
+            </span>
           )}
-          {m.text && !m.calc && !m.error && <KeepAnswer answerId={m.id} index={pebblesOf(m).findIndex((p) => p.drawing === 'note')} />}
           {m.used?.length ? <UsedMarker used={m.used} /> : null}
+          {/* Outside the menu, which closes when an item is pressed. */}
+          {rewindingFrom && <RewindSheet kind="from" id={m.id} onClose={() => setRewindingFrom(false)} />}
         </div>
       )}
       {rewinding && (

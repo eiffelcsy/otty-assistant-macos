@@ -16,6 +16,8 @@ export interface DiagnosticFacts {
   paused: boolean
   /** The log's last lines, already masked and cut by `log.ts`. */
   log: string[]
+  /** The newest entries of crashes.log, newest last, already masked. */
+  crashes: string[]
   /** Names that must not appear, such as a custom service's host; each becomes "your service". */
   hide: string[]
 }
@@ -23,14 +25,19 @@ export interface DiagnosticFacts {
 const yes = (b: boolean) => (b ? 'yes' : 'no')
 
 export function diagnosticsReport(f: DiagnosticFacts): string {
+  const hidden = (text: string) => f.hide.filter(Boolean).reduce((line, name) => line.split(name).join('your service'), text)
+  const n = f.crashes.length
   return [
     `Otty ${f.version} · macOS ${f.macOS} · ${f.arch}`,
     `Installed app: ${yes(f.installed)} · in Applications: ${yes(f.inApplications)}`,
     `Service: ${f.service} · model ${f.model} · web ${f.web}`,
     `Accessibility: ${yes(f.accessibility)} · Screen Recording: ${yes(f.screen)} · paused: ${yes(f.paused)}`,
     '',
+    n ? (n === 1 ? 'Last crash:' : `Last ${n} crashes:`) : 'Crashes: none',
+    ...f.crashes.map(hidden),
+    '',
     f.log.length ? `Last ${f.log.length} log ${f.log.length === 1 ? 'line' : 'lines'}:` : 'Nothing in the log yet.',
-    ...f.log.map((l) => f.hide.filter(Boolean).reduce((line, name) => line.split(name).join('your service'), l))
+    ...f.log.map(hidden)
   ].join('\n')
 }
 

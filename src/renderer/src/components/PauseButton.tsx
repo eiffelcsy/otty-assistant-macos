@@ -34,7 +34,7 @@ export function PauseButton({ paused }: { paused: boolean }) {
 
   if (paused) {
     return (
-      <button className="icon-btn icon-btn--on" title={t('Let Otty carry on')} aria-label={t('Let Otty carry on')} onClick={() => void window.otty.saveSettings({ workPaused: false })}>
+      <button className="icon-btn icon-btn--on" data-tour="pause" title={t('Let Otty carry on')} aria-label={t('Let Otty carry on')} onClick={() => void window.otty.saveSettings({ workPaused: false })}>
         <Icon name="play" />
       </button>
     )
@@ -44,7 +44,7 @@ export function PauseButton({ paused }: { paused: boolean }) {
     void window.otty.saveSettings({ workPaused: true, workPausedUntil: pauseEnd(choice) })
   }
   return (
-    <div className="pause-btn" ref={ref}>
+    <div className="pause-btn" ref={ref} data-tour="pause">
       <button className="icon-btn" title={t('Pause everything')} aria-label={t('Pause everything')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <Icon name="pause" />
       </button>

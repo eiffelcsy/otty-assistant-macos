@@ -1,6 +1,6 @@
 # Spec 06 · The roomy window and Home
 
-**Status:** draft for review, 2026-11-19. Planned as D-65 (the roomy window) and D-66 (Home) in the DEVLOG. Builds on Spec 05 (the frame), Spec 04 (the Logbook's Needs you view, which Home's inbox reuses), Spec 01 (cards), `docs/DESIGN.md` ("Home", catalogue W1, W8, W14, L1–L7) and BRAINSTORM ("Quick view and the Otty window").
+**Status:** built (D-65, the roomy window, and D-66, Home, 2026-11-19; CHANGELOG). Home's widgets came later (D-86). Builds on Spec 05 (the frame), Spec 04 (the Logbook's Needs you view, which Home's inbox reuses), Spec 01 (cards), `docs/DESIGN.md` ("Home", catalogue W1, W8, W14, L1–L7) and BRAINSTORM ("Quick view and the Otty window").
 
 **Why last.** The roomy window is the frame from Spec 05 with different window behaviour, and Home is a summary of things other screens already hold: the Needs you inbox (D-63), jobs and their schedule (D-27, D-34), and what left the Mac (D-31). Specced any earlier, Home would have had to invent its data.
 
@@ -28,6 +28,8 @@ One window (`windows.ts`'s panel), two behaviours. The frame and the screens don
 | Closing it (⌘W, or the close button) | Hides it | Hides it and returns it to the floating state for next time |
 
 **Never two windows for one thing.** While the roomy window is open, clicking the bubble, "Open chat" and ↵ "continue in chat" bring the roomy window forward (on that chat) instead of opening the floating one. The quick view still opens at the cursor: it's for a few seconds, beside your work.
+
+**One Otty in front** (2026-12-27). While the roomy window has the focus, the pool is hidden (`syncBubble` in `windows.ts`): Otty is already in the window. It's back as soon as another app is in front, or the window shrinks or closes, and a question it was asking waits for it.
 
 **Each state remembers its own place.** Main keeps `{ floating, roomy }` bounds in its own settings file (not `SETTABLE`: the renderer can't set them), saved when a move or resize ends, and restored only if the bounds fit inside a connected display's work area. Dragging the floating window wide changes its layout (Spec 05) but it keeps floating, so a window made wide once never covers your work the next time you click the bubble.
 

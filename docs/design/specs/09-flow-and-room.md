@@ -34,6 +34,8 @@ Future (BRAINSTORM): Otty swims from one spot to the other instead of riding the
 
 **The sidebar button** (`sidebar` icon, "Hide sidebar ⌃⌘S" / "Show sidebar ⌃⌘S"): shown where there's something to fold, the sidebar band, or a screen with the list as a column. If every side that can open here is open (the sidebar, and the list on this screen) it closes both (the nav to the rail, the list away); if any is closed, it opens both, so a list dragged away always comes back from it. ⌃⌘S and the app menu's Hide sidebar do the same. It's 28 px with a 16 px glyph, the traffic lights' size, on their centre line (14 pt at x 16, y 20, so their centre is 27 of the 52 px row), and the lights' position is set again every time they're shown, because macOS drops it on a show, and is last in the DOM so the header's drag region can't swallow its clicks:
 
+**The fold is a glide** (2026-12-27). The nav goes between sidebar and rail by its width (`--nav-now`) over `T.settle` on `glide`, as the list does. Its contents are laid out at the width they're going to and uncovered, its icons, Otty and the button glide from where they were, and the words clear or fade. One progress drives all of it. A window resize, reduced motion and the move between window states lay out at once.
+
 | Window | Nav | Where |
 | --- | --- | --- |
 | Floating | sidebar | the nav's top row, 12 in |

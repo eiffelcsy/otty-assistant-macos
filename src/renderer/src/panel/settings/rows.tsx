@@ -7,10 +7,10 @@ import { keyWords, prettyKey } from '../../lib/keys'
 // change. Kinds: switch, choice, link, value, keys and hold.
 
 /** A labelled box of rows. `found` makes the row with that id glow once, after Find a setting. */
-export function Group({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
+export function Group({ label, note, mark, children }: { label: string; note?: string; mark?: string; children: ReactNode }) {
   const id = useId()
   return (
-    <div className="set-group" role="group" aria-labelledby={id}>
+    <div className="set-group" role="group" aria-labelledby={id} data-tour={mark}>
       <div className="set-group__label" id={id}>
         {label}
       </div>
@@ -28,6 +28,8 @@ interface RowProps {
   /** "Couldn't save that." folds open under the row. */
   failed?: boolean
   disabled?: boolean
+  /** What Show me around points at (D-129). */
+  mark?: string
 }
 
 function useFound(found: boolean | undefined) {
@@ -59,7 +61,7 @@ export function SwitchRow({ on, onChange, ...row }: RowProps & { on: boolean; on
   const ref = useFound(row.found)
   const desc = useId()
   return (
-    <label ref={ref as React.RefObject<HTMLLabelElement>} className={`set-row set-row--tap${row.found ? ' set-row--found' : ''}${row.disabled ? ' set-row--off' : ''}`}>
+    <label ref={ref as React.RefObject<HTMLLabelElement>} data-tour={row.mark} className={`set-row set-row--tap${row.found ? ' set-row--found' : ''}${row.disabled ? ' set-row--off' : ''}`}>
       <Text {...row} id={desc} />
       <input type="checkbox" className="switch" checked={on} disabled={row.disabled} aria-describedby={row.description ? desc : undefined} onChange={(e) => onChange(e.target.checked)} />
     </label>
@@ -70,7 +72,7 @@ export function SwitchRow({ on, onChange, ...row }: RowProps & { on: boolean; on
 export function ChoiceRow<T extends string>({ value, options, onChange, ...row }: RowProps & { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   const ref = useFound(row.found)
   return (
-    <div ref={ref as React.RefObject<HTMLDivElement>} className={`set-row${row.found ? ' set-row--found' : ''}`}>
+    <div ref={ref as React.RefObject<HTMLDivElement>} data-tour={row.mark} className={`set-row${row.found ? ' set-row--found' : ''}`}>
       <Text {...row} />
       <span className="popup">
         <select aria-label={row.title} value={value} onChange={(e) => onChange(e.target.value as T)}>
@@ -90,7 +92,7 @@ export function ChoiceRow<T extends string>({ value, options, onChange, ...row }
 export function LinkRow({ onClick, out = false, ...row }: RowProps & { onClick: () => void; out?: boolean }) {
   const ref = useFound(row.found)
   return (
-    <button ref={ref as React.RefObject<HTMLButtonElement>} className={`set-row set-row--tap${row.found ? ' set-row--found' : ''}`} onClick={onClick}>
+    <button ref={ref as React.RefObject<HTMLButtonElement>} data-tour={row.mark} className={`set-row set-row--tap${row.found ? ' set-row--found' : ''}`} onClick={onClick}>
       <Text {...row} />
       <Icon name={out ? 'arrow-up-right-from-square' : 'angle-small-right'} className="set-row__chevron" />
     </button>
@@ -100,7 +102,7 @@ export function LinkRow({ onClick, out = false, ...row }: RowProps & { onClick: 
 export function ValueRow({ value, ...row }: RowProps & { value?: ReactNode }) {
   const ref = useFound(row.found)
   return (
-    <div ref={ref as React.RefObject<HTMLDivElement>} className={`set-row${row.found ? ' set-row--found' : ''}`}>
+    <div ref={ref as React.RefObject<HTMLDivElement>} data-tour={row.mark} className={`set-row${row.found ? ' set-row--found' : ''}`}>
       <Text {...row} />
       {value !== undefined && <span className="set-row__value">{value}</span>}
     </div>
@@ -111,7 +113,7 @@ export function ValueRow({ value, ...row }: RowProps & { value?: ReactNode }) {
 export function CustomRow({ children, ...row }: RowProps & { children: ReactNode }) {
   const ref = useFound(row.found)
   return (
-    <div ref={ref as React.RefObject<HTMLDivElement>} className={`set-row${row.found ? ' set-row--found' : ''}`}>
+    <div ref={ref as React.RefObject<HTMLDivElement>} data-tour={row.mark} className={`set-row${row.found ? ' set-row--found' : ''}`}>
       <Text {...row} />
       {children}
     </div>
@@ -187,7 +189,7 @@ export function KeysRow({
     if (accel !== value) onChange(accel)
   }
   return (
-    <div ref={ref as React.RefObject<HTMLDivElement>} className={`set-row${row.found ? ' set-row--found' : ''}`}>
+    <div ref={ref as React.RefObject<HTMLDivElement>} data-tour={row.mark} className={`set-row${row.found ? ' set-row--found' : ''}`}>
       <span className="set-row__text">
         <span className="set-row__title">{row.title}</span>
         {row.description && <span className="set-row__desc">{row.description}</span>}
@@ -260,7 +262,7 @@ export function HoldButton({ label = t('Hold to forget'), what, onDone, disabled
 export function HoldRow({ onDone, ...row }: RowProps & { onDone: () => void }) {
   const [done, setDone] = useState(false)
   return (
-    <div className="set-row">
+    <div className="set-row" data-tour={row.mark}>
       <Text {...row} description={done ? t('Forgotten') : row.description} />
       {!done && (
         <HoldButton

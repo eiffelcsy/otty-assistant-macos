@@ -111,7 +111,7 @@ export function Connections({ state, onChange }: { state: ConnectionsState; onCh
   return (
     <>
       {state.connected.length > 0 && (
-        <Group label={t('Connected')}>
+        <Group label={t('Connected')} mark="links">
           {state.connected.map((c) => {
             const isOpen = open === c.id
             const warn = c.status === 'needs-sign-in' || c.status === 'changed'
@@ -139,7 +139,7 @@ export function Connections({ state, onChange }: { state: ConnectionsState; onCh
         </Group>
       )}
 
-      <Group label={t('Add a connection')}>
+      <Group label={t('Add a connection')} mark={state.connected.length ? undefined : 'links'}>
         {state.offers.map((o) => {
           const key = `add-${o.kind}`
           const isOpen = open === key

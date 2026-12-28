@@ -71,7 +71,7 @@ export function MyTiles({ tiles, save }: { tiles: MyTile[]; save: (tiles: MyTile
     save(next)
   }
   return (
-    <Group label={t('My tiles')}>
+    <Group label={t('My tiles')} mark="tiles">
       {tiles.map((tile, i) =>
         editing?.id === tile.id ? (
           <TileEditor key={tile.id} tile={tile} onSave={put} onCancel={() => setEditing(null)} />

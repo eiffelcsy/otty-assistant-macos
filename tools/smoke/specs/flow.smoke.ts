@@ -166,11 +166,26 @@ test('the sidebar button and ⌃⌘S fold and bring back both sides; the edges s
   const listOpen = () => expect.poll(() => list.evaluate((e) => e.getBoundingClientRect().width)).toBe(248)
   await expect(list).not.toHaveAttribute('data-shut')
 
-  await panel.getByRole('button', { name: 'Hide sidebar' }).click()
+  // The sidebar folds by its width, with the button never jumping ahead of it, and lands on the rail.
+  const fold = await panel.evaluate(async () => {
+    const out: { nav: number; button: number }[] = []
+    document.querySelector<HTMLButtonElement>('.frame__side-toggle')!.click()
+    const end = performance.now() + 900
+    while (performance.now() < end) {
+      await new Promise((r) => setTimeout(r, 16))
+      out.push({ nav: document.querySelector('.frame__nav')!.getBoundingClientRect().width, button: document.querySelector('.frame__side-toggle')!.getBoundingClientRect().left })
+    }
+    return out
+  })
+  expect(fold.some((f) => f.nav > 72 && f.nav < 216)).toBe(true)
+  expect(Math.max(...fold.map((f) => f.button))).toBeLessThanOrEqual(24)
   await expect(panel.locator('.frame__nav--rail')).toBeVisible()
+  await expect.poll(navWidth).toBe(72)
   await expect(list).toHaveAttribute('data-shut')
   await panel.keyboard.press('Control+Meta+s')
   await expect(panel.locator('.frame__nav--sidebar')).toBeVisible()
+  await expect.poll(navWidth).toBe(216)
+  await expect(panel.locator('.frame')).not.toHaveAttribute('data-gliding')
   await expect(list).not.toHaveAttribute('data-shut')
   await listOpen()
 

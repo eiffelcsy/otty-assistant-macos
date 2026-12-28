@@ -4,7 +4,7 @@ How the leanest open-source agent harnesses spend fewer tokens without losing qu
 
 Researched 2026-11-20. Effort uses the DEVLOG's scale (S/M/L by the amount and complexity of the work, never time).
 
-> **The short version.** On today's APIs the bill is mostly *cache economics*, not token counts. The methods that work are boring: keep the prefix byte-stable, take fewer turns, hide old tool output with plain rules in rare single steps, and let code do what code can. Clever compression and model-written summaries often cost more than they save. Otty already gets the first one right; its gap is long jobs, where nothing yet stops the history from growing until it overflows.
+> **The short version.** On today's APIs the bill is mostly *cache economics*, not token counts. The methods that work are boring: keep the prefix byte-stable, take fewer turns, hide old tool output with plain rules in rare single steps, and let code do what code can. Clever compression and model-written summaries often cost more than they save. Otty gets the first one right, and since D-104 long jobs hide old pages behind stubs. Its gap now is the front of every request, which grew by more than half when the tools did (item 12).
 
 ## How to read the evidence
 
@@ -25,7 +25,7 @@ Researched 2026-11-20. Effort uses the DEVLOG's scale (S/M/L by the amount and c
 
 ## Where Otty stands today
 
-Read from the code on 2026-11-20.
+Read from the code on 2026-11-20, and again on 2026-12-24 for what has been built since.
 
 **Already right:**
 
@@ -43,9 +43,9 @@ Read from the code on 2026-11-20.
 
 **The gaps:**
 
-- **A job's history only grows.** Every `read_page` result (up to `PAGE_MAX_CHARS`, 24,000 characters, in `web.ts`) stays in the job's history for every later request. `LIMITS` allows 24 rounds and 30 lookups. A rough estimate: an English page near the cap is about 6k tokens and a Chinese one can be well over 10k, so somewhere around a dozen full pages, fewer in Chinese, fills `contextTokens` (128k). The service then refuses with "prompt is too long" (`errors.ts`), and the job fails at the point where it had learned the most. The whole history is also resent every round, so input grows with the square of the job's length, and only the cache keeps that affordable.
-- **Chats have the same shape**, more slowly. Since D-78 a chat that's too long makes room once and carries on; making room earlier is still open (item 2).
-- **Nothing reports cost in the eval.** `npm run eval` scores answers; it doesn't say what a case cost, cached and uncached, so a change that saves tokens but costs more (lesson 1) would look like a win.
+- ✅ **A job's history only grew** until it overflowed after about a dozen long pages. Fixed by D-104: past 60% of the window, old pages become a line of what each one said.
+- **Chats have the same shape**, more slowly. Since D-78 a chat that's too long makes room once and carries on. Making room earlier, as jobs now do, is still open.
+- ✅ **Nothing reported cost in the eval.** Fixed by D-102: cached, uncached and output tokens, cache rate and cost are printed beside each score.
 - **One model and one effort level for every step of a job.** Reading a page and writing the final report get the same thinking.
 - **A repeating look starts from nothing each time.** A series run (D-34) re-does the searching it did last week.
 
@@ -53,7 +53,7 @@ Read from the code on 2026-11-20.
 
 Ordered by value per effort, the way BRAINSTORM orders its tables. "Long-horizon" says how much it matters as jobs get longer and Otty starts work by itself.
 
-### 1. Measure billed cost and cache rate, per run and per eval case
+### 1. Measure billed cost and cache rate, per run and per eval case ✅ D-102
 
 **What it is.** Record, per request, uncached input, cached input, cache writes (Anthropic reports them separately) and output, and roll them up per chat turn, job and eval case. Report the cache hit rate. **Who does it:** the cost studies above, Manus (hit rate as the key metric), Codex CLI's telemetry posts.
 
@@ -61,7 +61,7 @@ Ordered by value per effort, the way BRAINSTORM orders its tables. "Long-horizon
 
 Impact H · Effort S · Long-horizon: high, it's the only way to see what a long job costs.
 
-### 2. Rule-based masking of old tool output in jobs, in rare single steps ("cliff" compaction)
+### 2. Rule-based masking of old tool output in jobs, in rare single steps ("cliff" compaction) ✅ D-104, for jobs
 
 **What it is.** When a run's history passes a threshold, replace the bodies of older tool results with a short stub written by code, keep the most recent few in full, and never touch the prefix again until the next threshold. **Who does it:** SWE-agent's observation masking, CliffCompaction, AWS Strands (truncates oldest tool results first), Anthropic's `clear_tool_uses`, Pi's reserve-based trigger.
 
@@ -74,7 +74,7 @@ Impact H · Effort S · Long-horizon: high, it's the only way to see what a long
 
 Impact H · Effort M · Long-horizon: essential. Without it a job's length is capped by the window, not by `LIMITS`.
 
-### 3. Fewer turns: ask for several things at once, and stop when nothing new arrives
+### 3. Fewer turns: ask for several things at once, and stop when nothing new arrives ✅ D-104
 
 **What it is.** Each turn resends the prefix, so batching calls into one turn and ending runs that have stopped learning save more than shrinking any one turn. **Who does it:** every cost study above; Codex CLI's cost guidance; parallel tool calls in all major harnesses.
 
@@ -120,7 +120,7 @@ Impact M–H · Effort M · Long-horizon: high, since long jobs are mostly readi
 
 Impact M · Effort S–M · Long-horizon: high for Look after me and recipes, which are mostly repeats.
 
-### 8. A scratchpad that survives masking
+### 8. A scratchpad that survives masking ✅ D-104, as one “Found: …” line for each page
 
 **What it is.** The agent keeps its plan and findings in a small note it rewrites as it goes, so they survive when old tool output is hidden, and the plan stays near the end of the context where attention is strongest. **Who does it:** Manus's `todo.md`, Anthropic's memory tool (with context editing, +39% on their eval and 84% fewer tokens in a 100-turn search eval, [Anthropic](https://www.anthropic.com/news/context-management)), the CWL paper's typed episodes (89 tasks in one session, [arXiv 2606.11213](https://arxiv.org/abs/2606.11213)).
 
@@ -144,7 +144,7 @@ Impact M · Effort S–M · Long-horizon: grows as more work runs without the us
 
 Impact M · Effort M · Long-horizon: medium.
 
-### 11. Sub-runs for breadth, priced honestly
+### 11. Sub-runs for breadth, priced honestly ✅ D-100, up to three parts
 
 **What it is.** Isolated workers read in parallel and return only condensed results, so the lead's context stays small. **Who does it:** Anthropic's research system, Claude Code subagents, OpenHands.
 
@@ -152,15 +152,15 @@ Impact M · Effort M · Long-horizon: medium.
 
 Impact M · Effort M–L (with sub-runs) · Long-horizon: high for goals.
 
-### 12. Keep the prompt and tools lean, and load tools on demand once there are many
+### 12. Keep the prompt and tools lean, and load tools on demand once there are many ⏳ next (D-128)
 
 **What it is.** Small fixed prompts, few tools, and tool definitions loaded only when searched for. **Who does it:** Pi, mini-swe-agent, Anthropic's tool search (`defer_loading`), Claude skills (names first, bodies on demand).
 
-**For Otty.** `prompts.ts` is about 16k characters and tools are offered only when set up (`offer(setup)`), so today this is fine. It matters when Connections (MCP) arrive: dozens of outside tools would cost tokens on every request. Then: a fixed small set always offered, the rest found through a search tool, added at the end so the prefix holds. On Claude that can be `defer_loading` in `claudeExtras`; everywhere else, Otty's own search tool. Keep a check on prompt size in a test, so it can't creep.
+**For Otty.** The moment this item waited for has come. Tools are still offered only when set up (`offer(setup)`), but a fresh Otty now sends 25 of them and one with everything on sends 46, up from 15 and 20 in 0.7.0. With the system prompt that's 30,800 and 40,300 characters before the question, and an app the user adds by MCP comes on top. First measure what it costs in tool choice and first word (D-128). If it does cost: a fixed small set always offered, the rest found through a search tool, added at the end so the prefix holds. On Claude that can be `defer_loading` in `claudeExtras`; everywhere else, Otty's own search tool. Keep a check on prompt size in a test, so it can't creep.
 
-Impact M (H once Connections land) · Effort S now, M with Connections · Long-horizon: medium.
+Impact H · Effort S for the check, M for tools on demand · Long-horizon: medium.
 
-### 13. Recover from an overlong context instead of failing
+### 13. Recover from an overlong context instead of failing ✅ D-78
 
 **What it is.** When a service says the prompt is too long, compact and retry once. **Who does it:** Codex CLI, Claude Code, OpenCode.
 
@@ -195,7 +195,7 @@ The direction in AUTONOMY.md (events, recipes, goals, Look after me, sub-runs) m
 3. **The cache rule extends to compaction.** Between compactions, append only. A compaction is a rare, deliberate cache write, logged with its size, never a per-turn habit. The append-only prompt builder in BRAINSTORM's Runtime table is where this rule should live in code.
 4. **Code decides, models suggest.** Thresholds, effort per step, which model runs a step, when to stop and when to run off-peak are all plain code, tested. A model can say "I've got enough"; only code can end the tools, and nothing here can widen a limit.
 
-**Order to build in**, each its own DEVLOG entry when its turn comes:
+**Order to build in**, each its own DEVLOG entry when its turn comes. Steps 1 and 2 are done, and step 3 but for item 4. **Item 12 is next,** because it's paid on every question, then item 4's boilerplate, then 5 to 7:
 
 1. Item 1, measurement, with the eval reporting cost beside score. A baseline on today's prompts.
 2. Item 2 with item 8's findings line and item 13's retry, for jobs. Add an eval case that reads enough pages to overflow today.

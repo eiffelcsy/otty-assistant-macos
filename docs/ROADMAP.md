@@ -5,9 +5,25 @@ The one place that says **what comes next and in what order**. The next release 
 **How to use this doc**
 - This file sets the order. [DEVLOG](DEVLOG.md) holds the build plan for each piece of work, [BRAINSTORM](BRAINSTORM.md) the ideas, [AUTONOMY](AUTONOMY.md) the direction, [LAUNCH_READINESS](LAUNCH_READINESS.md) the launch work that follows 1.0.
 - Before an item is built, it gets a DEVLOG entry with its own D-number. When it ships, mark it ✅ here with that number, and summarise it in [CHANGELOG](CHANGELOG.md).
-- Work through milestones in order. Inside one, take items top to bottom unless **Needs** says otherwise.
+- Work through milestones in order. Inside one, take items top to bottom unless **Needs** says otherwise. **Now: milestone 7.**
 - Sizes are effort (S, M, L, DEVLOG's scale), never time. **H**, **M** and **L** inside an idea's row in BRAINSTORM are something else (impact).
 - An item is finished when its **Done when** is true and both [tracks](#two-tracks-in-every-milestone) are met.
+
+---
+
+## Where it stands (2026-12-24)
+
+**Everything code can do in milestones 1 to 6 is on main,** except Talking with Otty (5.4). Unit tests, lint, types and the dead-code check pass. **It isn't finished, because almost none of it has been used.** What a test can't say yet:
+
+| Gap | What was found |
+| --- | --- |
+| **Nobody lives with it** | The newest published release is 0.5.0. 0.6.0 and 0.7.0 were never released, so no installed copy has ever updated itself for real. The owner's own Mac runs 0.6.2, from before milestones 1 to 6 |
+| **The model hasn't been measured on it** | The last full eval was on 2026-12-03, and the baseline is from 2026-11-17. Since then 27 tools were added, and 34 of the 47 built-in tools aren't named in any case |
+| **Every question got heavier** | The fixed words sent with each question grew from about 19,700 characters in 0.7.0 to 30,800 (15 tools to 25), and to 40,300 with everything connected (46 tools). DeepSeek's cache makes that cheap, but it may slow the first word and make the right tool harder to pick |
+| **Otty's CPU isn't settled** | Under the limit with nobody at the Mac, up to twice over it with someone there ([budgets](#polish)) |
+| **The comparison isn't done** | The head-to-head's kit is built. No answers or results are in the repository, and the losses 1.12 asks for aren't listed |
+
+**So the next milestone is [7 · Proven](#milestone-7--proven), and features are frozen until the [gate](#the-10-gate).** The one kind of new code it takes is what a finding asks for.
 
 ---
 
@@ -101,7 +117,7 @@ Model     DeepSeek · or one local model that every brain on the machine shares
 | # | Item | Size | Needs | Done when | From |
 | --- | --- | --- | --- | --- | --- |
 | 1.1 🔨 | **Otty, as smooth as he can be.** Raise the resting frame rate, which was held down for the old budget, as far as the new one allows *(built, a measurement on a quiet and an old Mac is left)* | S–M | — | Resting, perched and swimming look smooth to a person and stay under 25% of one core on the oldest supported Mac; hidden stays under 0.5%; a script fails when a change goes over (NFR-3), and the checks written for the old budget are read again | D-95 |
-| 1.2 🔨 | **Clear the decks:** the waiting ✋ checks, the open dependency updates, Rive's splash screen *(the ✋ checks and a paid Rive plan are left)* | S | — | No waiting check older than this milestone; every dependency update is merged or refused with a reason | DEVLOG, Roadmap |
+| 1.2 🔨 | **Clear the decks:** the waiting ✋ checks, the open dependency updates, Rive's splash screen (✅ 2026-12-27) *(the ✋ checks are left)* | S | — | No waiting check older than this milestone; every dependency update is merged or refused with a reason | DEVLOG, Roadmap |
 | 1.3 ✅ | **The split, proven.** The core in `src/core/`, a shell for Node, and the Mac app talking to its brain in a separate process | L | — | Smoke passes with the brain in its own process; the same brain answers a question and runs a job on Linux in CI; `electron` inside the core fails the build | D-90, stages 2, 4, 5 and 6a |
 | 1.4 ✅ | **Cost beside score:** cached, uncached and output tokens per run and per eval case | S | — | The eval prints cost and cache rate next to each score | EFFICIENCY 1 |
 | 1.5 ✅ | **One kind of run** for chats, jobs, series and goals, with an event log and one scheduler for everything due | L | 1.3's `src/core/` | A question, a timer, a wake and a finished job are each one logged event; every run records what caused it | BRAINSTORM, Runtime |
@@ -111,7 +127,7 @@ Model     DeepSeek · or one local model that every brain on the machine shares
 | 1.9 ✅ | **A Best model, if the user wants one.** Empty means DeepSeek does everything | S | — | With it empty, an ordinary request is unchanged byte for byte | D-25 |
 | 1.10 ✅ | **Encrypt `otty.db`,** with its key in the Keychain | M | 1.3 | A copied file can't be read; existing chats move over with nothing lost; a restore is tested | BRAINSTORM, Memory |
 | 1.11 🔨 | **Attack tests on a schedule,** and dependency scanning *(built, needs the owner’s key)* | S–M | An eval key with a spending cap (owner) | The injection and safety sets run weekly, and a drop below the baseline is reported | D-48, phase 3 |
-| 1.12 🔨 | **The first [head-to-head](#head-to-head-the-task-set),** so every later milestone aims at a known gap *(Otty’s half is run; the rivals and the ranking need people)* | M | — | All forty tasks scored for Otty and the three, with the losses listed here | New |
+| 1.12 🔨 | **The first [head-to-head](#head-to-head-the-task-set),** so every later milestone aims at a known gap *(the kit is built; every answer, the ranking and the losses are left, in 7.6)* | M | — | All forty tasks scored for Otty and the three, with the losses listed here | New |
 
 **Order.** 1.1, 1.2 and 1.4 first. Then 1.3's moves into `src/core/` before 1.5, so new engine code is written in the right place. The separate process comes last in 1.3.
 
@@ -200,6 +216,24 @@ Model     DeepSeek · or one local model that every brain on the machine shares
 | 6.6 🔨 | **Days on end:** sleep, wake, network changes, a full disk, battery and memory *(long runs on a real Mac are left)* | M | No leak, no lost work, and macOS doesn't list Otty as a heavy energy user | LAUNCH_READINESS 13.7, 16 |
 | 6.7 🔨 | **A security review of the whole app,** including the brain's new door *(done in code review; a second pair of eyes before launch)* | M | No serious finding is open | LAUNCH_READINESS 10 |
 
+## Milestone 7 · Proven
+
+**Goal.** What's built works in a person's real day, and the numbers say so. No new features. **Size: L,** and much of it is a person's.
+
+**Why this order.** Real use comes first, because it finds what no list predicts. Measuring comes before the head-to-head, because there's no point asking people to judge a build that's about to change.
+
+| # | Item | Size | Who | Done when | Finishes |
+| --- | --- | --- | --- | --- | --- |
+| 7.1 | **Live with it.** Back up `~/Library/Application Support/Otty`, check the move to an encrypted database on a copy of the owner's real one, then publish a signed release and use it every day | S–M | Both | The owner's everyday Otty is this build; an older signed copy updated itself to a newer one from GitHub; each thing that went wrong is fixed or a row in BRAINSTORM, with a test | The gate |
+| 7.2 | **Measure today's prompt.** Every eval set, twice, then a new baseline in a PR of its own | S | Needs the key | Each drop from the old baseline is fixed or explained in DEVLOG | 1.11 |
+| 7.3 | **Eval cases for the tools that have none:** the right tool is picked, and none when none is needed. Mail, folders, documents, recipes and goals first, since they change things or read the most | M | Agent | Every built-in tool is named in a case; each connected source has an attack case; an `everything on` run scores the same as a fresh one | 1.11 |
+| 7.4 | **A lighter prompt.** A test that fails when the fixed prompt grows without a reason. Then, only if 7.2 or 7.3 shows a cost, offer rare tools when they're needed | S (then M) | Agent | The test is in CI; first word stays inside NFR-2 with everything on | EFFICIENCY 12 |
+| 7.5 | **Explain the CPU** when someone is using the Mac, and bring it under the limit. 🔨 Explained, and Home does a third less work (2026-12-27, D-95): macOS runs it at a third of the clock, so percent reads higher. Still over 25% in use | S–M | Both | `npm run perf` passes hands off and in use, here and on the oldest supported Mac | 1.1 |
+| 7.6 | **Head to head, both halves,** with the losses listed here | M | Both | All forty tasks scored for the four; each loss has an item, or is accepted by the owner | 1.12 |
+| 7.7 | **The five moments, unstaged,** from [MOMENTS](MOMENTS.md) | S | A person | All five pass on the owner's own calendar, mail and files | The gate |
+| 7.8 | **What only a person can check:** the ✋ steps, VoiceOver, two displays, Intel and macOS 13, days on end, one real pro app | M | A person | Nothing marked ✋ is left unchecked, and what failed is fixed | 1.2, 3.1, 6.1, 6.4 to 6.6 |
+| 7.9 | **Fresh eyes:** three to five people who have never seen Otty, with nobody helping | S | A person | Each reaches a first wow; where they stopped is written in [FIRST_RUN](FIRST_RUN.md) | The gate |
+
 ---
 
 ## Two tracks in every milestone
@@ -259,7 +293,16 @@ Model     DeepSeek · or one local model that every brain on the machine shares
 
 ## After 1.0
 
-Two tracks, in whichever order the owner chooses.
+**The order, sorted by where Otty is going** (proposed 2026-12-24; the owner's to change). The goal is one otter for each person that knows them, looks after things before being asked, runs on hardware they own, and can be trusted because everything can be seen and undone.
+
+| Wave | What | Why here |
+| --- | --- | --- |
+| **1. Earns its freedom** | Standing limits, earned limits, do with undo on Otty's own calendar, the Sunday look back, life admin, patterns you can't see ([BRAINSTORM, Priorities](BRAINSTORM.md#priorities-2026-12-24)) | It needs no new machine, and it's what makes an always-on Otty worth having. An Otty that has to ask about everything gains little from never sleeping |
+| **2. Comes home** | A1, then A2 | It ends the biggest cost of staying local, work stopping when the Mac sleeps. A1 can jump the queue on the day the machine arrives |
+| **3. Goes with you** | A4 | It needs A2. One person with a phone comes before many people, because it makes the single relationship whole |
+| **4. Brings people together** | A3, A5, A6 | It needs the brain at home, and trust that has already been earned with one person |
+
+**Launch** is its own track and can start any time after the gate. Whenever it does, notarization and a domain for the bundle id come first, because both are hard to change once strangers have Otty.
 
 **Launch.** Notarization, sign-in, payments, privacy policy and terms, website, beta: [LAUNCH_READINESS](LAUNCH_READINESS.md). Its plan for hosted AI has to be squared with **Local** first.
 
@@ -291,7 +334,8 @@ Payments made by Otty, acting in the user's name, driving the Mac from a live pi
 - The two assumptions under [Decisions](#decisions-2026-12-23).
 - **1.11:** the eval key for CI (`gh secret set OTTY_EVAL_KEY`), and its monthly cap.
 - **2.6 and 2.9:** register one app each at Google, Microsoft and Slack. What to enter is in [LAUNCH_READINESS](LAUNCH_READINESS.md), "Connections to register". Google's mail permissions need its review before other people can sign in.
-- **1.2:** a paid Rive plan, to publish the rig without its splash screen.
+- **7.1:** which version number goes out for daily use. `package.json` still says 0.7.0, which was never tagged.
+- **The order [after 1.0](#after-10),** and whether launch starts before wave 1.
 
 ## Sources
 

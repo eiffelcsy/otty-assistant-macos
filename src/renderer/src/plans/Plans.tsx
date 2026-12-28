@@ -12,27 +12,29 @@ import { HoldButton } from '../panel/settings/rows'
 
 export type NewKind = 'goal' | 'watch' | 'week' | 'meetings' | 'teach' | 'replies'
 
-const newItems = (): [NewKind, string, string][] => [
-  ['goal', 'bullseye', t('A goal')],
-  ['watch', 'eye', t('Watch a page')],
-  ['week', 'arrows-repeat', t('Prepare for my week')],
-  ['meetings', 'users-alt', t('Brief me before meetings')],
-  ['teach', 'eye', t('Teach Otty a routine')],
-  ['replies', 'envelope', t('Draft replies for me')]
+const newItems = (): [NewKind, string, string, string][] => [
+  ['goal', 'bullseye', t('A goal'), t('A checklist with dates. Otty can look up its own steps.')],
+  ['watch', 'eye', t('Watch a page'), t('Otty looks once a day, and speaks up only when it changes.')],
+  ['week', 'arrows-repeat', t('Prepare for my week'), t('A note every Monday, from your calendar and what’s due.')],
+  ['meetings', 'users-alt', t('Brief me before meetings'), t('A short card on Home before you meet other people.')],
+  ['teach', 'eye', t('Teach Otty a routine'), t('Do it once, and Otty can walk you through it again.')],
+  ['replies', 'envelope', t('Draft replies for me'), t('Drafts wait on Home. Nothing is sent.')]
 ]
 
-function NewMenu({ onPick, big = false }: { onPick: (k: NewKind) => void; big?: boolean }) {
+function NewMenu({ onPick }: { onPick: (k: NewKind) => void }) {
   return (
-    <MenuButton glyph="plus" label={t('New')} className="plans-new" trigger={big ? { className: 'btn btn--primary', content: t('Start something') } : undefined}>
-      {(close) =>
-        newItems().map(([kind, icon, label]) => (
-          <button key={kind} className="menu__item" role="menuitem" onClick={() => (close(), onPick(kind))}>
-            <Icon name={icon} />
-            {label}
-          </button>
-        ))
-      }
-    </MenuButton>
+    <div data-tour="plans-new">
+      <MenuButton glyph="plus" label={t('New')} className="plans-new">
+        {(close) =>
+          newItems().map(([kind, icon, label]) => (
+            <button key={kind} className="menu__item" role="menuitem" onClick={() => (close(), onPick(kind))}>
+              <Icon name={icon} />
+              {label}
+            </button>
+          ))
+        }
+      </MenuButton>
+    </div>
   )
 }
 
@@ -426,26 +428,42 @@ export function Plans({ goalId, onGoal, onOpenChat, teaching = false, onTeaching
         <GoalPage key={goal.id} goal={goal} set={setPage} onOpenChat={onOpenChat} onDropped={() => onGoal(null)} />
       </div>
     )
-  const empty = !page.goals.length && !page.recipes.length && !page.lookups.length && !page.routines.length && !page.draft
+  const rest = page.recipes.length + page.lookups.length + page.routines.length > 0
+  const empty = !page.goals.length && !rest && !page.draft
   return (
     <div className="frame__screen plans">
       <div className="plans__column">
-        <div className="plans-bar">
-          <h2 className="plans-bar__title">{t('Plans')}</h2>
-          <NewMenu onPick={setForm} />
-        </div>
+        {!page.goals.length && !rest && (form || page.draft) && (
+          <div className="plans-head plans-head--alone">
+            <NewMenu onPick={setForm} />
+          </div>
+        )}
         {form && <Form key={form} kind={form} onClose={closeForm} onGoal={(id) => (closeForm(), load(), onGoal(id))} onMade={() => (closeForm(), load())} />}
         {page.draft && <Review key={page.draft.steps.map((s) => s.text).join() + page.draft.title} draft={page.draft} />}
         {empty && !form && (
           <div className="plans-empty">
-            <Otter state="idle" size={64} />
+            <Otter state="idle" size={96} />
+            <h2>{t('What would you like to hand over?')}</h2>
             <p>{t('Tell Otty something you want to get done, or something to keep an eye on.')}</p>
-            <NewMenu onPick={setForm} big />
+            <div className="plans-choices" data-tour="plans-new">
+              {newItems().map(([kind, icon, label, line]) => (
+                <button key={kind} type="button" className="plans-choice" onClick={() => setForm(kind)}>
+                  <Icon name={icon} />
+                  <span>
+                    <span className="plans-choice__name">{label}</span>
+                    <span className="plans-choice__line">{line}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {page.goals.length > 0 && (
           <section aria-label={t('Goals')}>
-            <h3 className="set-group__label">{t('Goals')}</h3>
+            <div className="plans-head">
+              <h3 className="set-group__label">{t('Goals')}</h3>
+              <NewMenu onPick={setForm} />
+            </div>
             <ul className="plan-goals">
               {page.goals.map((g) => (
                 <GoalCardRow key={g.id} goal={g} onOpen={() => onGoal(g.id)} />
@@ -453,9 +471,12 @@ export function Plans({ goalId, onGoal, onOpenChat, teaching = false, onTeaching
             </ul>
           </section>
         )}
-        {page.recipes.length + page.lookups.length + page.routines.length > 0 && (
+        {rest && (
           <section aria-label={t('Things Otty does for you')}>
-            <h3 className="set-group__label">{t('Things Otty does for you')}</h3>
+            <div className="plans-head">
+              <h3 className="set-group__label">{t('Things Otty does for you')}</h3>
+              {!page.goals.length && <NewMenu onPick={setForm} />}
+            </div>
             <ul className="set-group plan-recipes">
               {page.routines.map((r) => (
                 <Routine

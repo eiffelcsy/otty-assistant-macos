@@ -60,6 +60,8 @@ export interface SideLayout {
 export function sideWidths(width: number, hasList: boolean, roomy: boolean, s: Sides): SideLayout {
   const c = columns(width, hasList)
   const nav = c.nav === 'sidebar' && s.navFolded ? 'rail' : c.nav
+  // The traffic lights sit 16 in and span about 60 (wider on recent macOS), so the roomy rail is wide enough to hold them
+  // with the same 16 either side; in the 72 one they'd spill over its edge.
   const navW = nav === 'sidebar' ? clamp(s.nav, NAV_MIN, NAV_MAX) : nav === 'rail' ? (roomy ? 92 : 72) : 0
   const room = Math.max(LIST_MIN, Math.min(LIST_MAX, width - navW - MAIN_MIN))
   const listW = clamp(s.list ?? (c.nav === 'sidebar' ? LIST.wide : LIST.medium), LIST_MIN, room)

@@ -53,7 +53,7 @@ describe('copying and trying again', () => {
     await show()
     await press('Try again')
     expect(otty.rewind).toHaveBeenLastCalledWith('a1', [], 'retry', undefined)
-    await press('Try another way')
+    await press('More')
     await item('Simpler')
     expect(otty.rewind).toHaveBeenLastCalledWith('a1', [], 'retry', 'simpler')
     await key('r')
@@ -63,11 +63,23 @@ describe('copying and trying again', () => {
     expect(otty.rewind).toHaveBeenCalledTimes(3)
   })
 
+  it('↑’s event edits the latest question, only where Edit is offered', async () => {
+    const edit = () => act(async () => void window.dispatchEvent(new Event('otty:edit-question')))
+    await show()
+    await edit()
+    expect(otty.rewind).not.toHaveBeenCalled()
+    cleanup()
+    await show({}, { onEdit: vi.fn() })
+    await edit()
+    expect(otty.rewind).toHaveBeenCalledWith('a1', [], 'edit', undefined)
+  })
+
   it('first says what it will undo and what it can’t; unticked stays', async () => {
     plan = { undo: [{ id: 'u1', label: 'Remove the reminder' }, { id: 'u2', label: 'Forget a note' }], lasting: ['A mail was sent'] }
     const onEdit = vi.fn()
     await show({}, { onEdit })
-    await press('Edit question')
+    await press('More')
+    await item('Edit question')
     const card = screen.getByRole('group', { name: 'Edit your question?' })
     expect(within(card).getByText('A mail was sent')).toBeTruthy()
     fireEvent.click(within(card).getByRole('checkbox', { name: 'Forget a note' }))
@@ -100,7 +112,8 @@ describe('copying and trying again', () => {
   it('offers the other language', async () => {
     const onClick = vi.fn()
     await show({}, { again: { label: 'In 中文, please', onClick } })
-    await press('In 中文, please')
+    await press('More')
+    await item('In 中文, please')
     expect(onClick).toHaveBeenCalled()
   })
 })

@@ -16,13 +16,15 @@ Where Otty's design is heading in the long run: from something you ask, to somet
 
 Otty already has most of the *safety* design for this: the levels and Rule of Two in Otty's chores, confirm cards, "the model proposes, code decides", `webOff` enforced inside `runTool`. Most of the *runtime* underneath is built too.
 
-**As of 2026-12-23, Stage 1 is done and Stage 2 is partly here.** Turns belong to chats, the tool loop is shared (`loop.ts`), allowed tools are a real limit, jobs are saved step by step, and a confirm can wait until tomorrow. From Stage 2, Otty can look later or every week, ask before passing a monthly limit, start at login and undo much of what it changed. From Stage 3, the attention budget, the policy decision and the Accessibility helper exist. Recipes and chores aren't built. What Otty says unprompted today is short lines from the pool (D-91), an opt-in Morning note (D-93) and an opt-in deadline nudge (D-97). What's left:
+**As of 2026-12-24, something is built at every stage, and none of it has been proven by use.** Everything that happens is a logged event with its cause (D-100), several look-ups run at once and can split, recipes and goals run on one scheduler (D-110), and anything unprompted goes through one door that waits for a good moment and takes **Less of this** for an answer (D-105). **Look after me** and **Ready for you** (D-105b) are the first of Stage 6. **Why** and **Rewind** (D-116) raised the ceiling they stand under. What's left:
 
 | Today | Why it matters |
 | --- | --- |
-| The only inputs are a person and a clock (a scheduled look-up) | Otty can't react to anything else, such as a changed page. The deadline nudge reads Canvas once a day on a timer. There's no event log yet |
-| Nothing checks whether now is a good moment | The attention budget limits how often Otty speaks, not when. Focus mode, a call or a shared screen don't stop it yet |
-| There's no quick way to hear less of one kind of line | People turn everything off when one kind annoys them. **Why this?** and **Less of this** should be a click away, never extra words on the line |
+| It landed together, and no one has lived with it | Being wrong out loud costs more than being quiet, and only real days show how often Otty is wrong. ROADMAP's milestone 7 comes before any new stage |
+| The only outside events are a watched page, the calendar, Canvas, mail and reminders, each read on a clock | Nothing tells Otty at the moment something changes. The Mac's own signals (an error dialog, an app switch) aren't used, so Stage 3 is the thinnest |
+| Focus and a shared screen can't be told apart from an ordinary moment | The check has a place for both, but macOS offers no public way found so far. A call, full screen and typing do hold Otty back |
+| Limits widen one site at a time (**Always for this site**, D-99) | Steps 3 and 4 of [how limits widen](#stages) aren't built: limits set once, and limits earned from a record |
+| All of it stops when the Mac sleeps | A brain at home is the fix (ROADMAP A2) |
 
 ## The ideas, in general form
 
@@ -36,7 +38,7 @@ The thing the user talks to must never be busy. Work happens elsewhere, in isola
 
 **For Otty:** this fits better than it does for coding. The otter *is* the Router: one character, one relationship, however many jobs run behind it. But the front doesn't need to be a model. A dispatcher in plain code is enough for now, and an extra model call in front of every question would break NFR-2. A question still goes straight to a chat turn. The structural rule: **chat turns only get quick tools, and anything long has to be a job.**
 
-**Workers can be many, and power only narrows on the way down.** Big work, like a goal or a question with several parts, splits into sub-runs. The model decides how: any run can ask, through a `delegate` tool, for a sub-run with a typed brief, the tools it needs and a budget, and a sub-run can delegate again, so better models bring better plans with no change to Otty. Code decides whether each request goes ahead, the same way it decides any tool call. A sub-run never gets more than its parent: the same or fewer tools and grants, a share of its budget, its taint, and limits on how deep and wide the tree grows. Every limit is relative to the parent, so the design holds as models improve, and what lets Otty do more is the user widening the grants at the top. This also helps with the Rule of Two. One run reads private data and has no way out, another searches the web and never sees that data, and only typed results cross between them. Workers never talk to the user. They report to the otter, which stays the only voice. This needs one kind of run and one policy decision first ([BRAINSTORM, Runtime](BRAINSTORM.md#runtime-the-systems-underneath)).
+**Workers can be many, and power only narrows on the way down.** Big work, like a goal or a question with several parts, splits into sub-runs. The model decides how: any run can ask, through a `delegate` tool, for a sub-run with a typed brief, the tools it needs and a budget, and a sub-run can delegate again, so better models bring better plans with no change to Otty. Code decides whether each request goes ahead, the same way it decides any tool call. A sub-run never gets more than its parent: the same or fewer tools and grants, a share of its budget, its taint, and limits on how deep and wide the tree grows. Every limit is relative to the parent, so the design holds as models improve, and what lets Otty do more is the user widening the grants at the top. This also helps with the Rule of Two. One run reads private data and has no way out, another searches the web and never sees that data, and only typed results cross between them. Workers never talk to the user. They report to the otter, which stays the only voice. One kind of run, the policy decision and look-ups that split are built (D-99, D-100); a goal that plans its own sub-runs isn't.
 
 ### 2. Make the important property impossible to break, not merely encouraged
 
@@ -52,7 +54,7 @@ Prompts improve the typical case. Structure bounds the worst case.
 
 Make one typed stream of things that happened. A user's question is just one kind. A timer, a finished job and a machine waking are others.
 
-**For Otty:** the sources are on the Mac: time, wake, app switches (`windows.ts` already listens to one workspace notification), calendar, reminders, a page changing. Events are recorded locally.
+**For Otty:** the sources are on the Mac: time, wake, app switches, calendar, reminders, a page changing. Built (D-100): each is a row in one log in `otty.db`, with what caused it.
 
 **New risk that the paper leaves open:** until now, only the user could start Otty. With events, a stranger's email or a web page can start work. So: **event content is data, never a decision.** An event can only start a recipe the user already approved. Its text never picks tools, sites or recipients.
 
@@ -83,7 +85,7 @@ Don't re-triage what's already assigned.
 
 Keep a short summary and ids in context, and fetch the rest when needed. Give everything an id, and link it to what caused it.
 
-**For Otty:** this suits the cache rule well: recalled content arrives as a tool result, which appends, so nothing already sent changes. D-13's history budget, D-10's `forPrompt` and a `recall` tool over `chat_search` are all this idea. [EFFICIENCY.md](EFFICIENCY.md) covers how to keep a long job's context small without breaking the cache or what Otty counts as known. Links also pay off for trust, because they answer **"why did you do that?"**: note → job → trigger → recipe → the chat where you agreed.
+**For Otty:** this suits the cache rule well: recalled content arrives as a tool result, which appends, so nothing already sent changes. D-10's `forPrompt`, recall over earlier chats (D-112) and the stubs that replace a long job's old pages (D-104) are all this idea. [EFFICIENCY.md](EFFICIENCY.md) covers how to keep a long job's context small without breaking the cache or what Otty counts as known. Links also pay off for trust, because they answer **"why did you do that?"**: note → job → trigger → recipe → the chat where you agreed.
 
 Scope memory by job, too:
 
@@ -116,7 +118,7 @@ Long work returns a handle, and the result arrives later as an event. Waiting is
 | Quick view | A short answer |
 | Inbox note | A headline and a few lines |
 | Panel | As long as it needs |
-| Otty window, roomy (planned) | Everything at once, and the controls |
+| Otty window, roomy | Everything at once, and the controls |
 
 ### 9. State outlives the process
 
@@ -194,11 +196,11 @@ Each stage is useful alone, and Otty takes more initiative at each one. Move up 
 | --- | --- | --- | --- |
 | **0. Reactive** (built) | You, now | Answer this | — |
 | **1. Non-blocking** (built) | You, now, and you walk away | Keep going after closing; ask something else meanwhile | Shared tool loop, jobs, Activity, sleep and wake |
-| **2. Standing** (partly: later, repeating, limits, login) | You, ahead of time | Ask me later, Watch for me, first chores | Timer, launch at login, recipes, budgets, once-only checks for tools with side effects |
-| **3. Noticing** | The Mac, with nothing sent until you tap | Paw-raise on an error dialog | Local events and the gate. Built: the attention budget (D-97), the Accessibility helper (`otty-hands`) |
-| **4. Anticipating** | An opted-in source | Prep note before a meeting | Calendar access, speculation rules, evals proving precision |
-| **5. Initiating** | Otty suggests, you agree | Offers a chore from your habits | D-10 habits, plus everything above |
-| **6. Looking after you** | Otty, inside one permission you gave | A greeting with a focus list; "time for some water" | [Look after me](#look-after-me), plus everything above |
+| **2. Standing** (built, D-27 to D-110) | You, ahead of time | Ask me later, Watch for me, a plan every Monday | Timer, launch at login, recipes, budgets, once-only checks for tools with side effects. Left: limits set once |
+| **3. Noticing** | The Mac, with nothing sent until you tap | Paw-raise on an error dialog | Built: the attention budget (D-97), the good-moment door (D-105), the Accessibility helper (`otty-hands`). Left: the local events themselves |
+| **4. Anticipating** (first pieces built, D-105b) | An opted-in source | Prep note before a meeting, a reply drafted | Built: calendar and mail access, private-only runs, Ready for you. Left: evals proving precision |
+| **5. Initiating** (first piece built, D-110) | Otty suggests, you agree | Offers a recipe after the third time you ask | D-10 habits, plus everything above |
+| **6. Looking after you** (first version built, D-105b) | Otty, inside one permission you gave | A greeting with a focus list; "time for some water" | [Look after me](#look-after-me), plus everything above |
 
 Actions stay separate from initiative. A Stage 5 chore still can't send, pay or delete. The levels in [Otty's chores](BRAINSTORM.md#ottys-chores-safe-proactive-work) decide that.
 
@@ -215,9 +217,9 @@ Cards can turn into a habit people click through, which weakens them, so their n
 
 The first level where Otty speaks up unasked. It greets you with a short priority list for the next few hours, and offers wellbeing and productivity suggestions nobody asked for. It only suggests, so it's a step on the way, not the top. See [Beyond Look after me](#beyond-look-after-me).
 
-**When:** ROADMAP 2.12, late in its milestone on purpose. Autonomy compounds, so it builds on whatever is underneath it, flaws included. This waits for a strong foundation: the eval, tool labels, standing work and real use of what has shipped.
+**Built 2026-12-24 (D-105b)** in a small form: off until the user says yes, offered once after a week or the first goal or recipe, and one thing a day at most. Code finds every candidate (two things colliding, a meeting with no gap, a stretch, bed, a goal that keeps moving), and the model only picks and words the day's one. **What it still lacks is real use,** which was meant to come first. So it grows no further until milestone 7 shows how often it's welcome.
 
-**One permission, not a recipe per nudge.** Recipes suit jobs you can name in advance, and "remind me about something I didn't think of" can't be one. So wellbeing and productivity suggestions sit under a single **Look after me** permission, asked for during onboarding and changeable in Settings. This is step 3 of "How limits widen": one big decision, with Otty free inside it.
+**One permission, not a recipe per nudge.** Recipes suit jobs you can name in advance, and "remind me about something I didn't think of" can't be one. So wellbeing and productivity suggestions sit under a single **Look after me** permission, offered once and changeable in Settings. (Not in onboarding, as first planned: the first run asks for nothing before it has shown something, D-127.) This is step 3 of "How limits widen": one big decision, with Otty free inside it.
 
 | Inside the permission | Still needs its own yes |
 | --- | --- |
@@ -225,11 +227,11 @@ The first level where Otty speaks up unasked. It greets you with a short priorit
 | Using memories, habits and what connections already share | Anything that acts: sending, changing, deleting, paying |
 | Choosing when to look again | Spending past the daily limit |
 
-It only ever **suggests**. A suggestion can offer a button, but pressing it is still the user's click. Onboarding has to say this plainly, including what gets sent to the model and how often, because the user is agreeing before Otty has earned it.
+It only ever **suggests**. A suggestion can offer a button, but pressing it is still the user's click. The offer has to say this plainly, including what gets sent to the model and how often, because the user is agreeing before Otty has earned it.
 
 **Who decides what.** The model decides whether something is worth saying and how to say it, so wellbeing needs a prompt rather than rules. Code decides when the model is asked, what it can see, and how often it may speak, because a prompt improves the typical day and only structure bounds the worst one.
 
-**Otty picks its own next look.** Each time it thinks, it also says when to look again, which replaces a fixed check and sends far less. Around that:
+**Otty picks its own next look** (not built; [BRAINSTORM, Priorities](BRAINSTORM.md#priorities-2026-12-24)). Each time it thinks, it also says when to look again, which replaces a fixed check and sends far less. Around that:
 - Code enforces a shortest gap, a daily cap and a longest gap, so a bad guess or a hostile page can't make it wake every minute, and a failed call can't leave it silent for good.
 - Cheap local signals can wake it early, such as the user coming back, or a call ending.
 - When the time comes, local checks run first: are they at the Mac, on a call, or in Focus mode? If so, it skips the call and tries later, which costs nothing and sends nothing.
@@ -241,11 +243,11 @@ It only ever **suggests**. A suggestion can offer a button, but pressing it is s
 
 This doesn't reopen "Watching". Context comes from connections and local signals the user agreed to, never from sending the screen to a model.
 
-**How connections plug in** (built as D-54; what's next is in BRAINSTORM's [Connections](BRAINSTORM.md#connections-apis-and-mcp-behind-one-door) note). Native adapters for the few that matter most (Google Calendar, Canvas, Notion), and an MCP client for the long tail. Either way a connection's tools get rows in `toolSafety.ts`, its tokens stay in the Keychain, its requests go through the one door out (`net.ts`), and its reads appear in What left your Mac. An MCP server's tool descriptions are outside text too, and a tool that changes after it was approved is asked about again.
+**How connections plug in** (built as D-54; what's next is in BRAINSTORM's [Connections](BRAINSTORM.md#connections-apis-and-mcp-behind-one-door) note). Native adapters for the few that matter most (Google, Apple, Microsoft 365, Slack, Canvas, Notion), and an MCP client for the long tail. Either way a connection's tools get rows in `toolSafety.ts`, its tokens stay in the Keychain, its requests go through the one door out (`net.ts`), and its reads appear in What left your Mac. An MCP server's tool descriptions are outside text too, and a tool that changes after it was approved is asked about again.
 
-**What it stands on.** Built: the shared tool loop, allowed tools in `runTool`, saved jobs, one timer, the policy decision with grants (D-99) and the attention budget (D-97). Still needed: the "good moment" check, **Less of this** for each kind, and the event log.
+**What it stands on.** Built: the shared tool loop, allowed tools in `runTool`, saved jobs, one timer, the policy decision with grants (D-99), the attention budget (D-97), the good-moment check and **Less of this** (D-105), and the event log (D-100).
 
-**Lessons from what shipped:** a job gets no `learn` in its `ToolContext`, so it can't touch memories by default (D-10). Step cards kept their own simple state, since sharing job states would have cost more than it saved (D-11). Long chats make room only once a request is too long; doing it earlier is still open (EFFICIENCY 2).
+**Lessons from what shipped:** a job gets no `learn` in its `ToolContext`, so it can't touch memories by default (D-10). Step cards kept their own simple state, since sharing job states would have cost more than it saved (D-11). Long chats make room only once a request is too long; look-ups do it earlier (D-104).
 
 ## Beyond Look after me
 
@@ -269,12 +271,12 @@ Each action climbs separately, and only as its record earns it. **Prepare is the
 
 **Where Otty grows:**
 - **Prepared, not done.** You sit down and the work is waiting, one tap from finished.
-- **Goals, not tasks.** You say "get my Japan visa sorted" or "conversational Spanish by May", and Otty owns it for weeks: it keeps the plan, tracks deadlines, notices when things stall, and adjusts. Goals outlive any one job, so they need their own saved state.
-- **Understanding you, not only remembering.** It can answer "what did I decide about this last spring?" across years of chats, and spot what you can't see, like overcommitting the week before a deadline. That goes beyond D-10's facts, and needs `recall` and long-run memory.
+- **Goals, not tasks.** You say "get my Japan visa sorted" or "conversational Spanish by May", and Otty owns it for weeks: it keeps the plan, tracks deadlines, notices when things stall, and adjusts. Goals outlive any one job, so they have their own saved state (D-110, first version).
+- **Understanding you, not only remembering.** It can answer "what did I decide about this last spring?" across years of chats, and spot what you can't see, like overcommitting the week before a deadline. Recall answers the first (D-112); the patterns are next.
 - **Honest pushback.** "You said this was your priority, but it's slipped three weeks." Few assistants risk disagreeing with you, so this may be Otty's most distinctive trait. It has to come from warmth, stay rare, and be easy to turn down. It's the attention budget's hardest case, because being wrong here hurts more than being quiet.
-- **Tools it builds for you.** Otty notices a repeat and makes a small automation, so over time you have skills nobody else has, learned from how you work. Generated code is the riskiest thing it can run, so these start as sandboxed, read-only recipes you can read in plain words.
+- **Tools it builds for you.** Otty notices a repeat and makes a small automation, so over time you have skills nobody else has, learned from how you work. Generated code is the riskiest thing it can run, so it runs sealed off, with no way to chats, files or the web (D-55, D-119).
 - **A place, not only a pet.** The roomy window, Home, the Logbook, the Pouch and the calendar are built (D-64 to D-86): one window, compact beside your work or a place to sit down in. The otter stays the most important thing in it.
-- **Features you make yourself.** Your own tiles first (a saved question, D-56), then recipes: a trigger and a fixed set of tools, checked by code and agreed on a card. The model drafts a feature; code decides what it may touch, and a user's feature never runs code in main. They live on their own host, apart from core: each is a component that reaches only the services it declared, runs sandboxed, and unloads leaving Otty as it was. Otty builds them when you ask (D-55); core features offer services to the host and don't move onto it. See [Build your own feature](BRAINSTORM.md#build-your-own-feature-otty-made-to-measure).
+- **Features you make yourself.** Your own tiles (a saved question, D-56), recipes (a trigger and a fixed set of tools, agreed on a card, D-110), routines you show once (D-123) and small tools (D-55) are all built. The model drafts a feature; code decides what it may touch, and a user's feature never runs code in main. They live on their own host, apart from core: each is a component that reaches only the services it declared, runs sandboxed, and unloads leaving Otty as it was. Otty builds them when you ask (D-55); core features offer services to the host and don't move onto it. See [Build your own feature](BRAINSTORM.md#build-your-own-feature-otty-made-to-measure).
 - **Otty's own calendar, and Otties that meet.** A calendar Otty owns is the safest place for "do, with undo", because every change is its own and reversible. Shared later, then multi-person, then your Otty and a friend's find a time together, exchanging free and busy times only, through typed messages. Another Otty is a stranger's words: nothing it sends can widen what yours may do. See [Otty's own calendar](BRAINSTORM.md#ottys-own-calendar-shared-and-multi-person).
 - **A phone app, after 1.0.** Otty goes with you, so one relationship spans your devices. An always-on machine at home runs Otty's brain, one for each person in the family, and the Mac and the phone are its faces (D-90).
 
@@ -314,11 +316,11 @@ The ideas are in [BRAINSTORM](BRAINSTORM.md#look-after-me-help-nobody-asked-for)
 - **A ledger of every change:** what changed, where, why and what it looked like before, saved before the action runs.
 - **Reversible by design:** each action declares how it's undone. Anything that can't be undone can't be done without a click.
 - **Time to change your mind:** a delay on things that leave the Mac, like Gmail's undo send, so a mistake can be caught.
-- **Rewind:** undo one action, or everything from one job or one day, including what Otty learned from it.
+- **Rewind:** undo one action, or everything from one job or one day, including what Otty learned from it. *Shipped as D-116, with a ledger row for each change (D-46).*
 - **The honest limit:** a sent email stays sent. Connections have to say which of their actions are truly reversible, and the rest stay at Prepare.
 
 **2. Visibility.** The user should never have to wonder:
-- **"Why did you do that?"** on anything, following the links from action to job, trigger and the moment they agreed.
+- **"Why did you do that?"** on anything, following the links from action to job, trigger and the moment they agreed. *Shipped as D-116.*
 - **What left the Mac:** a plain record of what was sent, to where, and why. *Shipped as D-31, now a view in the Logbook: built from names and counts, and a request path without a reason won't compile.*
 - **What it knows and what it cost,** in everyday words, with honest uncertainty. *The usage meter and D-33's monthly limit are the first half: past the limit, nothing Otty starts by itself runs without a yes.*
 - It has to stay readable for someone non-technical. A log nobody can read isn't visibility.
@@ -328,7 +330,7 @@ The ideas are in [BRAINSTORM](BRAINSTORM.md#look-after-me-help-nobody-asked-for)
 - **Memory poisoning:** planting a false "fact" that shapes answers for months. D-10's guard is the start, and rewind is the recovery.
 - **Leaking data:** the Rule of Two in code, and no private data and outside text in a run with a way out.
 - **Tools that turn hostile:** connections and generated automations run with the least they need, in a sandbox.
-- **The Mac itself:** signed updates, and protecting `otty.db`, because a memory of someone's life is worth stealing.
+- **The Mac itself:** signed updates (D-88), and an encrypted `otty.db` (D-101), because a memory of someone's life is worth stealing.
 - **Attacking ourselves:** red-team sets in the eval that grow with every feature and every real attack, run before each release.
 
 **4. Autonomy that's earned.** Limits widen from a measured record, not a hunch: how often Otty was right, how often it was undone, per action. A mistake narrows them again. Above it all sits one control that stops everything at once, in reach of anyone.
@@ -366,9 +368,7 @@ Not every feature needs all of this now, but none should make the direction hard
 
 ## Open decisions
 
-- **What exactly does Look after me send, and how often?** Decided: one permission, asked for at onboarding, for suggestions only. Still open: the wording of that screen, whether it starts on or off, and how existing users get asked.
 - **Does a phone app need the cloud?** Decided 2026-12-23: no. Otty stays local, on hardware the user owns. A home machine runs one brain per person, and the Mac and the phone are its faces ([ROADMAP](ROADMAP.md#built-to-split-one-brain-many-faces-many-otties)). Still open: the private way in from outside, a VPN or a relay that sees only ciphertext.
 - **How small should the attention budget start?** It began at one unprompted thing a day, shared by everything (D-97). Whether it may grow when people engage is still open.
-- **Where do jobs run?** Most of a job is waiting on the network, so main is fine to start, but a utility process (like `fileWorker.js`) gives stronger isolation. Measure before deciding.
 - **What does "private" cover for cloud models?** Already open in Otty's chores, and it decides how far Stage 4 can go.
 - **How do Otties talk to each other?** A typed protocol with fixed fields (propose, counter, accept, free and busy times), with both people confirming. Inside one home, the home machine passes the messages. Between homes it needs a relay, still to be decided. After 1.0.

@@ -1,6 +1,6 @@
 # Spec 03 · Chat and the message box
 
-**Status:** draft for review, 2026-11-18. Planned as D-62 (DEVLOG). Builds on `docs/DESIGN.md` ("Foundations") and Spec 01 (cards and Noted lines inside answers). Covers UX_REVIEW #6, #7 (in part), #11 and A2, and catalogue items M1–M13, S1–S12 and V1–V14.
+**Status:** built (D-62, 2026-11-19; CHANGELOG). Where the app and this spec differ, DESIGN.md and the app win. Builds on `docs/DESIGN.md` ("Foundations") and Spec 01 (cards and Noted lines inside answers). Covers UX_REVIEW #6, #7 (in part), #11 and A2, and catalogue items M1–M13, S1–S12 and V1–V14.
 
 **Why third.** It's where people spend nearly all their time, and the message box is written three times today (twice in `quick/Quick.tsx`, once in `panel/Panel.tsx`), with drafts living in each window and lost when moving between them. One shared box, specified once, is A2.
 
@@ -72,7 +72,7 @@ The website will slow you down if …                 answer text
 | Width | The full reading column. No bubble, no avatar, no indent |
 | Tool line (S3) | One line of chips, 14 apart, wrapping. Each: a 12 px glyph in `--brand` and a label in `--fs-meta` `--text-2`. Running: the glyph steps between full and 35% every 600 ms. Done: stays. Denied or failed: glyph in `--text-2`, label "Skipped …" or "Couldn't …". When the answer finishes with three or more, they fold to one chip "3 steps" with a 12 px chevron (S4); click unfolds |
 | Text | `--fs-body` 15 / 23, `--text`. See "Answer typography" |
-| Action row | 4 below the text. 28 px icon buttons, 2 apart: Copy, Try again, Edit question, then the used marker (Spec 01) and the language switch when offered. Shown on the **latest** answer; on older answers it appears on hover or when the answer has keyboard focus, fading over `--t-quick` (UX_REVIEW #6). Copy's glyph becomes a check for 1.8 s |
+| Action row | 4 below the text. 28 px icon buttons, 2 apart: Copy, Try again, Explain the working (after a sum), More, then the used marker (Spec 01). More is a menu with an icon and words on each line, only what applies: Keep this answer, Edit question, the language switch, Rewind from here, then “Try another way” with Shorter, Simpler, In more detail (2026-12-27; seven bare icons in a row were unreadable). Shown on the **latest** answer; on older answers it appears on hover or when the answer has keyboard focus, fading over `--t-quick` (UX_REVIEW #6). Copy's glyph becomes a check for 1.8 s |
 | Memory lines | Spec 01 |
 | Receipts and cards | Spec 01, in the order they happened, inside the text flow |
 

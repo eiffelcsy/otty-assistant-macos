@@ -20,6 +20,9 @@ import { Folders } from './Folders'
 import { MyTiles } from './Tiles'
 import { FeaturesSettings, type FeatureLinks } from '../../features/FeaturesSettings'
 import { YourData } from './YourData'
+import { readProgress } from '../../tour/progress'
+import { parts } from '../../tour/steps'
+import { TourPage } from '../../tour/TourPage'
 import { ChoiceRow, CustomRow, Group, HoldButton, HoldRow, KeysRow, LinkRow, SwitchRow, ValueRow } from './rows'
 
 /** D-93: Off, or the times main accepts, as the Mac writes them ("7:30 AM"). */
@@ -42,7 +45,7 @@ const morningOptions = () => [
 // no draft: each control saves itself through `setSetting`, and what main sends back is what's shown. Forgetting is
 // always behind a hold, with the real count from main.
 
-export type SectionId = 'you' | 'care' | 'tiles' | 'keys' | 'privacy' | 'links' | 'usage' | 'conn' | 'help' | 'features'
+export type SectionId = 'you' | 'care' | 'tiles' | 'keys' | 'privacy' | 'links' | 'usage' | 'conn' | 'help' | 'features' | 'tour'
 
 const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
   { id: 'you', title: 'You & Otty', icon: 'paw' },
@@ -53,12 +56,14 @@ const SECTIONS: { id: SectionId; title: string; icon: string }[] = [
   { id: 'links', title: 'Connections', icon: 'plug-connection' },
   { id: 'usage', title: 'Usage & limit', icon: 'stats' },
   { id: 'conn', title: 'Connection', icon: 'brain' },
+  { id: 'tour', title: 'Show me around', icon: 'route' },
   { id: 'help', title: 'Help', icon: 'life-ring' },
   { id: 'features', title: 'Your features', icon: 'apps' }
 ]
 
 /** Every row Find a setting can reach, with a few words people might use instead. */
 const FINDABLE: { id: string; section: SectionId; title: string; words?: string }[] = [
+  { id: 'tour', section: 'tour', title: 'Show me around', words: 'tour tutorial guide walkthrough learn features how' },
   { id: 'features', section: 'features', title: 'Your features', words: 'tool timer tracker build made for you' },
   { id: 'showBubble', section: 'you', title: 'Show the floating otter', words: 'bubble button' },
   { id: 'uiLanguage', section: 'you', title: 'Otty’s language', words: 'chinese english traditional 中文 繁體 語言 interface menus' },
@@ -142,7 +147,12 @@ interface Props {
   onSection: (s: SectionId | null) => void
   onOpenLogbook: (tab: 'sent' | 'changed') => void
   onOpenNotebook: () => void
+  /** D-129: starts Show me around, at a stop or from the beginning. */
+  onTour: (stopId?: string) => void
 }
+
+/** D-129: the tour's parts for these settings. */
+export const tourParts = (s: PublicSettings) => parts({ den: s.den, chats: s.rememberChats, askKey: s.askHotkey, talkKey: s.talkHotkey })
 
 /** The one-line summaries in the list, from the saved settings. */
 function summary(id: SectionId, s: PublicSettings, usage: UsageReport | null, links: ConnectionsState | null): { text: string; warn?: boolean } {
@@ -182,6 +192,11 @@ function summary(id: SectionId, s: PublicSettings, usage: UsageReport | null, li
       const service = t(serviceById(serviceAt(s.baseUrl)).label)
       return s.needsKey && !s.hasApiKey ? { text: t('{service} · needs a key', { service }), warn: true } : { text: `${service} · ${s.model}` }
     }
+    case 'tour': {
+      const all = tourParts(s)
+      const n = readProgress(all).seen.length
+      return { text: n === all.length ? t('All seen') : n ? t('{n} of {total} parts seen', { n, total: all.length }) : t('A tour of everything Otty does') }
+    }
     case 'help':
       return { text: t('Diagnostics, shown before they’re copied') }
     case 'features':
@@ -189,7 +204,7 @@ function summary(id: SectionId, s: PublicSettings, usage: UsageReport | null, li
   }
 }
 
-export function Settings({ settings, onSaved, section, onSection, onOpenLogbook, onOpenNotebook, features }: Props) {
+export function Settings({ settings, onSaved, section, onSection, onOpenLogbook, onOpenNotebook, features, onTour }: Props) {
   const [usage, setUsage] = useState<UsageReport | null>(null)
   const [query, setQuery] = useState('')
   /** "More shortcuts" is unfolded. */
@@ -290,7 +305,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
     )
   }
 
-  const row = (id: string) => ({ found: found === id, failed: failed === id })
+  const row = (id: string) => ({ found: found === id, failed: failed === id, mark: id })
   // A shortcut that needs a change, or one that was searched for, is never folded away.
   const moreKeys = allKeys || (['snapHotkey', 'screenHotkey'] as const).some((k) => found === k || clash === k || settings.takenHotkeys.includes(settings[k]))
   // Once unfolded they stay, so a shortcut that was just put right doesn't vanish.
@@ -484,6 +499,7 @@ export function Settings({ settings, onSaved, section, onSection, onOpenLogbook,
       {section === 'links' && links && <Connections state={links} onChange={setLinks} />}
       {section === 'usage' && <Usage usage={usage} cap={shown.monthlyCap} row={row} save={save} />}
       {section === 'conn' && <Conn settings={settings} shown={shown} row={row} save={save} onSaved={onSaved} />}
+      {section === 'tour' && <TourPage parts={tourParts(settings)} onTour={onTour} />}
       {section === 'help' && <Help settings={settings} />}
     </div>
   )
@@ -514,7 +530,7 @@ function Marked({ text, terms }: { text: string; terms: string[] }) {
   return <span className="set-row__title set-row__title--find">{parts}</span>
 }
 
-type Row = (id: string) => { found: boolean; failed: boolean }
+type Row = (id: string) => { found: boolean; failed: boolean; mark: string }
 type Save = <K extends SettableKey>(key: K, value: PublicSettings[K]) => Promise<void>
 
 /** What forgetting would cost, asked inline: the switch or choice only changes after the hold. */

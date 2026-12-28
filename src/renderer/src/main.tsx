@@ -7,6 +7,7 @@ import { Quick } from './quick/Quick'
 import { Viewer } from './viewer/Viewer'
 import { Say } from './say/Say'
 import { Point } from './point/Point'
+import { Broken } from './components/Broken'
 import { installTooltips } from './lib/tooltips'
 import { MotionRoot } from './lib/motion'
 import { coveGlass, coveTime, untilNextCove } from './lib/cove'
@@ -38,11 +39,14 @@ function followHour(): void {
 if (view !== 'bubble') followHour()
 
 window.otty.onWindowVisible((visible) => document.documentElement.toggleAttribute('data-asleep', !visible))
+window.otty.onWindowBeside((beside) => document.documentElement.toggleAttribute('data-beside', beside))
 
 const draw = () => (
   <StrictMode>
     <MotionRoot key={document.documentElement.lang}>
-      {view === 'bubble' ? <Bubble /> : view === 'quick' ? <Quick /> : view === 'pickup' ? <Pickup /> : view === 'viewer' ? <Viewer /> : view === 'say' ? <Say /> : view === 'point' ? <Point /> : <Panel />}
+      <Broken>
+        {view === 'bubble' ? <Bubble /> : view === 'quick' ? <Quick /> : view === 'pickup' ? <Pickup /> : view === 'viewer' ? <Viewer /> : view === 'say' ? <Say /> : view === 'point' ? <Point /> : <Panel />}
+      </Broken>
     </MotionRoot>
   </StrictMode>
 )

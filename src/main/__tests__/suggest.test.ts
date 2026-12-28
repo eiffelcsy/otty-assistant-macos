@@ -22,7 +22,7 @@ vi.mock('../scheduler', () => ({ scheduler: { register: vi.fn(), poke: vi.fn() }
 vi.mock('../notify', () => ({ answerPool: vi.fn(), askedNow: () => null, askFromPool: vi.fn(), onAsking: vi.fn(), dropQuestion: vi.fn(), setQuiet: vi.fn(), tellLogbook: vi.fn(), tellSettings: vi.fn() }))
 vi.mock('../trayIcon', () => ({ trayIcon: vi.fn() }))
 vi.mock('../roomy', () => ({ setAppMenu: vi.fn() }))
-vi.mock('../windows', () => ({ expandPanel: vi.fn(), getBubble: () => windows.bubble, getPanel: () => windows.panel, getQuick: () => null, openSettings: vi.fn(), shrinkPanel: vi.fn() }))
+vi.mock('../windows', () => ({ expandPanel: vi.fn(), getBubble: () => windows.bubble, getPanel: () => windows.panel, getQuick: () => null, openSettings: vi.fn(), shrinkPanel: vi.fn(), syncBubble: vi.fn() }))
 
 import { chatReady, refreshOtty, suggestHotkey } from '../controls'
 

@@ -124,7 +124,7 @@ export function DrawingCard({ kind, code, host, chart, picture, pebble }: Props)
     kind === 'page' || kind === 'image' ? t('This one didn’t come out right.') : kind === 'slides' ? t('These slides didn’t come out right.') : chart ? t('This chart didn’t come out right.') : t('This drawing didn’t come out right.')
   const alt = kind === 'image' ? picture?.caption || t('A picture Otty made') : kind === 'svg' ? t('Picture drawn by Otty') : kind === 'page' ? t('A page Otty made') : t('Diagram drawn by Otty')
   return (
-    <div className={`drawing-card drawing-card--${kind}`}>
+    <div className={`drawing-card drawing-card--${kind}${chart ? ' drawing-card--chart' : ''}`}>
       <div className="drawing-card__stage">
         {!drawn ? (
           <div className="drawing-card__wait">

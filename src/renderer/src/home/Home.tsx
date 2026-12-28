@@ -353,6 +353,8 @@ export interface HomeProps {
   needsModel?: boolean
   /** Just through onboarding's practice. */
   firstTip?: boolean
+  /** D-129: Show me around, offered beside the first tip. */
+  onTour?: () => void
   onOpenChat: (chatId: string) => void
   /** Opens an entry in the Logbook, by its id. */
   onOpenEntry: (id: string) => void
@@ -378,7 +380,7 @@ export interface HomeProps {
 let lastPage: HomePage | null = null
 let lastDay: DayPage | null = null
 
-export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onOpenPlans, onMakeTile, onPractise, onOpenDen, needsModel, firstTip }: HomeProps) {
+export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, suggestions, widgets, tiles, onWidgets, onAsk, onOpenCalendar, onOpenPlans, onMakeTile, onPractise, onOpenDen, needsModel, firstTip, onTour }: HomeProps) {
   const on = (w: HomeWidget) => widgets.includes(w)
   // D-55: features with a widget of their own, and all of them for Customise.
   const [features] = useFeatures()
@@ -450,6 +452,9 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
         {firstTip && (
           <p className="home-first-tip" role="status">
             {t('Try it on something you’re reading.')}
+            <button className="btn btn--quiet btn--small" onClick={onTour}>
+              {t('Show me around')}
+            </button>
           </p>
         )}
         {page.now.length > 0 && (
@@ -525,19 +530,21 @@ export function Home({ onOpenChat, onOpenEntry, onOpenLogbook, onSuggest, sugges
               </Block>
             )}
           </AnimatePresence>
+          <div className="tour-mark--end" data-tour="customise">
           <MenuButton glyph="settings-sliders" label={t('Customise Home')} className="home-custom">
-            {() =>
-              [
-                ...HOME_WIDGETS.map((w) => ({ w: w as HomeWidget, name: WIDGET_NAMES[w] })),
-                ...mine.map((f) => ({ w: `feature:${f.id}` as const, name: f.name }))
-              ].map(({ w, name }) => (
-                <button key={w} className="menu__item home-custom__item" role="menuitemcheckbox" aria-checked={on(w)} onClick={() => onWidgets(flipWidget(widgets, w))}>
-                  <Icon name={on(w) ? 'check' : 'minus-small'} />
-                  {name}
-                </button>
-              ))
-            }
-          </MenuButton>
+              {() =>
+                [
+                  ...HOME_WIDGETS.map((w) => ({ w: w as HomeWidget, name: WIDGET_NAMES[w] })),
+                  ...mine.map((f) => ({ w: `feature:${f.id}` as const, name: f.name }))
+                ].map(({ w, name }) => (
+                  <button key={w} className="menu__item home-custom__item" role="menuitemcheckbox" aria-checked={on(w)} onClick={() => onWidgets(flipWidget(widgets, w))}>
+                    <Icon name={on(w) ? 'check' : 'minus-small'} />
+                    {name}
+                  </button>
+                ))
+              }
+            </MenuButton>
+          </div>
         </div>
       </div>
     </div>

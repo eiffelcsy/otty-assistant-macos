@@ -1,6 +1,6 @@
 # Spec 11 · Calendar: Otty's own week, with your connected calendars beside it
 
-**Status:** spec for D-73 (2026-11-26). It builds on:
+**Status:** built (D-73, 2026-11-26; CHANGELOG). It builds on:
 - Spec 05 (the frame, its bands and its header);
 - Spec 08 (screens on the cove's glass sheet);
 - Spec 10 (connected calendars);
@@ -45,7 +45,7 @@ A row 44 high, with `--s-4` side padding and the same tokens as `.set-bar`:
   - **Otty's events:** `--fill-strong` with a 3 px left bar in `--brand-fill`. The title is in `--fs-small`, weight 600. The time is under it if the block is 40 high or more.
   - **Events Otty made** (`madeBy: 'otty'`): the same, with a small `paw` glyph (12) after the title. Its tooltip is "Otty added this".
   - **Connected events:** `--fill` (no bar), the title in `--text-2`, and the calendar name in their tooltip ("Swim practice · Apple Calendar"). They're read-only.
-  - **Overlaps:** events that overlap share the column side by side, each taking an equal share, in start order.
+  - **Overlaps:** events that start within 30 minutes of each other share the column side by side, each taking an equal share, in start order. A later one lies over the earlier as a card, 14 px further in per layer (three at most), opaque, so words are never broken in the middle (2026-12-27).
 - **Clicks:**
   - An empty slot opens the event card (Part 5) to add, with that day and the clicked half hour to an hour later.
   - Clicking one of Otty's events opens its card to edit.

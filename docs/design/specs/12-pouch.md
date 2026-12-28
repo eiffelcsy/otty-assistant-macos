@@ -1,6 +1,6 @@
 # Spec 12 · The Pouch: what you kept, on shelves
 
-**Status:** spec for D-77 (2026-11-26). It builds on Spec 05 (frame), Spec 08 (screens on the glass sheet), Spec 11 (a screen's header bar and card), Pebbles step 1 (Keep on drawings and charts), and DESIGN.md's Foundations. Every value is a token in `styles.css`.
+**Status:** built (D-77, 2026-11-26; CHANGELOG). The Pouch holds more kinds since D-121. It builds on Spec 05 (frame), Spec 08 (screens on the glass sheet), Spec 11 (a screen's header bar and card), Pebbles step 1 (Keep on drawings and charts), and DESIGN.md's Foundations. Every value is a token in `styles.css`.
 
 **Why.** "Keep" is a promise. The Pouch is where it's kept: a calm wall of the things Otty made that you wanted, each one recognisable at a glance by its picture. It's not a file browser. There are no folders, no file names and no sort menus. Shelves are just names you give.
 
@@ -12,7 +12,7 @@
 ## Part 2 · The header bar
 
 A row 44 high, as in Spec 11 Part 2:
-- **Left:** the title "Pouch" with the count after it in `--text-2`, "Pouch · 12".
+- **Left:** the count in `--text-2`, "12 things". The frame's header already says Pouch (2026-12-27). An empty Pouch has no bar.
 - **Right:** a search field (the `set-find` look from Settings, with `search` glyph), 240 wide, the full width on the compact band, where it drops to a second row. Placeholder "Find in your Pouch". Esc clears it.
 - **Put back line:** after Put back, an `ok-card` line under the bar says "Put back “Rainfall by month”" with an Undo button. It goes after 6 s, or at the next Put back.
 
@@ -39,7 +39,7 @@ Centred over the wall at 440 wide, or the full width less `--s-4` on compact. It
 
 ## Part 5 · Empty and no match
 
-- **Empty Pouch:** the wall's place holds Otty's `idle` face (Otter, 64) above the line "Keep a chart, a diagram or slides from any answer, and it lands here." in `--text-2`, centred.
+- **Empty Pouch:** the wall's place holds Otty's `idle` face (Otter, 96), "Nothing in your Pouch yet" in `--fs-heading`, how to keep something, and New doc, New slides and New sheet (2026-12-27).
 - **No match:** "Nothing in your Pouch matches “kelp”." in `--text-2`, under the bar.
 
 ## Part 6 · Settings

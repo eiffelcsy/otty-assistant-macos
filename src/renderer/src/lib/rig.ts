@@ -18,10 +18,18 @@ export interface StartRigOptions {
 }
 
 /**
- * Frames a second while Otty only breathes and blinks; 60 or more means every frame the display draws. Gestures, gaze
- * and swimming always get the display's rate. Measured with `npm run perf` (NFR-3: 25% of a core while on show).
+ * Frames a second while Otty only breathes and blinks; 60 or more means every frame the display draws. Gestures and
+ * moods always get the display's rate. Measured with `npm run perf` (NFR-3: 25% of a core while on show).
  */
-const IDLE_FPS: number = 30
+const IDLE_FPS: number = 24
+/**
+ * The wait between frames of a glance or a swim, which with the wait for the display's next frame is a steady 30 a
+ * second. The pointer moves nearly all the time somebody's at the Mac, so at the display's rate Otty never rested.
+ */
+const EASY_WAIT_MS = 20
+/** The pool's Otty while the panel, with an Otty of its own, has the user's eyes (`main.tsx` sets the mark). */
+const BESIDE_WAIT_MS = 90
+const beside = (): boolean => document.documentElement.hasAttribute('data-beside')
 
 /** Nobody can see a paused or boxless rig, so it must not draw: no rAF, no Rive advance. */
 export const canDraw = (paused: boolean, hiddenByLayout: boolean): boolean => !paused && !hiddenByLayout
@@ -61,8 +69,9 @@ export interface Rig {
   stop(): void
 }
 
-/** Eased this much of the way each frame, so a glance takes about half a second to land. */
+/** Eased this much of the way each 60th of a second, so a glance takes about half a second to land at any frame rate. */
 const EASE = 0.08
+const eased = (dt: number): number => 1 - (1 - EASE) ** (Math.min(dt, 0.1) * 60)
 const ACTIVE_BOOST_MS = 3_500
 const ACTIVE_MOODS = new Set<RigMood>(['working', 'munch', 'hungry', 'caught', 'happy'])
 
@@ -82,12 +91,9 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
   const target = { x: 0, y: 0 }
   const now = { x: 0, y: 0 }
 
-  const isBusy = (): boolean =>
-    Date.now() < boostUntil ||
-    ACTIVE_MOODS.has(wantedMood) ||
-    swimSpeed > 0.5 ||
-    Math.abs(target.x - now.x) > 0.005 ||
-    Math.abs(target.y - now.y) > 0.005
+  const isBusy = (): boolean => Date.now() < boostUntil || ACTIVE_MOODS.has(wantedMood)
+  const swimming = (): boolean => swimSpeed > 0.5
+  const glancing = (): boolean => Math.abs(target.x - now.x) > 0.005 || Math.abs(target.y - now.y) > 0.005
 
   const clearThrottle = (): void => {
     if (throttleTimer) {
@@ -197,8 +203,9 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     if (stopped) return
     const dt = typeof ev?.data === 'number' ? ev.data : 0
     if (vm && (Math.abs(target.x - now.x) > 0.001 || Math.abs(target.y - now.y) > 0.001)) {
-      now.x += (target.x - now.x) * EASE
-      now.y += (target.y - now.y) * EASE
+      const share = eased(dt)
+      now.x += (target.x - now.x) * share
+      now.y += (target.y - now.y) * share
       const lx = vm.number('lookX')
       const ly = vm.number('lookY')
       if (lx) lx.value = now.x * 100
@@ -209,7 +216,7 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
     if (dt > 0) {
       const idle = effectivelyPaused() || !isBusy()
       if (!idle) return
-      setCalm(true)
+      setCalm(effectivelyPaused() || !swimming())
       if (!effectivelyPaused() && IDLE_FPS >= 60) return
       // Stop the rAF loop right after draw() finishes and schedule the next low-rate idle tick.
       queueMicrotask(() => {
@@ -219,7 +226,7 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
           throttleTimer = setTimeout(() => {
             throttleTimer = null
             if (!stopped && !effectivelyPaused()) rive.startRendering()
-          }, Math.round(1000 / IDLE_FPS))
+          }, swimming() ? EASY_WAIT_MS : beside() ? BESIDE_WAIT_MS : glancing() ? EASY_WAIT_MS : Math.round(1000 / IDLE_FPS))
         }
       })
     }
@@ -232,7 +239,6 @@ export function startRig(canvas: HTMLCanvasElement, ready: (caps: RigCapabilitie
       if (Math.abs(nx - target.x) < 0.002 && Math.abs(ny - target.y) < 0.002) return
       target.x = nx
       target.y = ny
-      wakeActive(900)
     },
     mood: (next) => {
       if (next !== wantedMood) wakeActive(800)

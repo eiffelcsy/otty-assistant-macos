@@ -100,11 +100,15 @@ test('Edit question puts the question and its highlight back; the quick view onl
   await expect(lastAnswer(quick).getByText('It means otters link paws')).toBeVisible()
   // Step 127: the quick view has Try again only.
   await expect(lastAnswer(quick).getByRole('button', { name: 'Try again' })).toBeVisible()
-  await expect(quick.getByRole('button', { name: 'Edit question' })).toHaveCount(0)
+  await lastAnswer(quick).getByRole('button', { name: 'More' }).click()
+  await expect(quick.getByRole('menuitem', { name: 'Shorter' })).toBeVisible()
+  await expect(quick.getByRole('menuitem', { name: 'Edit question' })).toHaveCount(0)
+  await quick.keyboard.press('Escape')
 
   await quick.getByRole('button', { name: /continue in chat/ }).click()
   const panel = await otty.view('panel')
-  await lastAnswer(panel).getByRole('button', { name: 'Edit question' }).click()
+  await lastAnswer(panel).getByRole('button', { name: 'More' }).click()
+  await lastAnswer(panel).getByRole('menuitem', { name: 'Edit question' }).click()
   // Nothing to undo, so no card: the turn goes and the question comes back with its highlight.
   await expect(panel.getByText('It means otters link paws')).toHaveCount(0)
   await expect(panel.getByPlaceholder(/Ask/)).toHaveValue('what does this mean?')
@@ -126,7 +130,8 @@ test('Edit question with a file asks to attach it again', { tag: ['@step-126'] }
   await expect(panel.getByRole('button', { name: /^Summarize/ })).toBeVisible()
   await otty.ask(panel, 'summarize my notes')
   await expect(lastAnswer(panel).getByText('Your notes are about otters.')).toBeVisible()
-  await lastAnswer(panel).getByRole('button', { name: 'Edit question' }).click()
+  await lastAnswer(panel).getByRole('button', { name: 'More' }).click()
+  await lastAnswer(panel).getByRole('menuitem', { name: 'Edit question' }).click()
   await expect(panel.getByText('Attach your files again')).toBeVisible()
   await expect(panel.getByPlaceholder(/Ask/)).toHaveValue('summarize my notes')
 })
@@ -142,7 +147,8 @@ test('Edit question after a remembered fact offers to forget it', { tag: ['@step
   const panel = await otty.openPanel()
   await otty.ask(panel, 'I’m learning Spanish. How do I say hello?')
   await expect(lastAnswer(panel).getByText('Noted: Is learning Spanish')).toBeVisible()
-  await lastAnswer(panel).getByRole('button', { name: 'Edit question' }).click()
+  await lastAnswer(panel).getByRole('button', { name: 'More' }).click()
+  await lastAnswer(panel).getByRole('menuitem', { name: 'Edit question' }).click()
   const card = panel.locator('.rewind-card')
   await expect(card.getByRole('checkbox', { name: 'Forget “Is learning Spanish”' })).toBeChecked()
   await card.getByRole('button', { name: 'Edit question' }).click()
@@ -170,8 +176,10 @@ test('reopened from Recent chats, only the latest answer can be tried again or e
   await again.getByRole('button', { name: /Two questions/ }).click()
   await expect(again.getByText('First answer.')).toBeVisible()
   await expect(again.getByRole('button', { name: 'Try again' })).toHaveCount(1)
-  await expect(again.getByRole('button', { name: 'Edit question' })).toHaveCount(1)
   await expect(lastAnswer(again).getByRole('button', { name: 'Try again' })).toBeVisible()
+  await lastAnswer(again).getByRole('button', { name: 'More' }).click()
+  await expect(again.getByRole('menuitem', { name: 'Edit question' })).toHaveCount(1)
+  await again.keyboard.press('Escape')
   await expect(again.locator('.msg--otty').first().getByText('First answer.')).toBeVisible()
 })
 
@@ -182,7 +190,7 @@ test('Try another way › Shorter asks the same question again with one line aft
   await expect(panel.getByText('carved by a glacier.')).toBeVisible()
   const first = world.modelRequests().filter((b) => b.stream).at(-1)!
 
-  await lastAnswer(panel).getByRole('button', { name: 'Try another way' }).click()
+  await lastAnswer(panel).getByRole('button', { name: 'More' }).click()
   await lastAnswer(panel).getByRole('menuitem', { name: 'Shorter' }).click()
   await expect(panel.getByText('A sea inlet carved by ice.')).toBeVisible()
   await expect(panel.getByText('carved by a glacier.')).toHaveCount(0)
