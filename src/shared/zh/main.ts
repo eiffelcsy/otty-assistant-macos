@@ -20,6 +20,8 @@ export const main: Record<string, string> = {
   'Refresh Otty': '重新載入 Otty',
   'Reloads Otty if something looks stuck. Your chats and settings stay.': '畫面卡住時重新載入 Otty。對話和設定都會保留。',
   'Quit Otty': '結束 Otty',
+  'Otty’s window keeps closing': 'Otty 的視窗不斷關閉',
+  'Your chats are safe. Opening Otty again usually fixes it.': '你的對話安全無恙。重新打開 Otty 通常就可以解決。',
   'About Otty': '關於 Otty',
   'Hide Otty': '隱藏 Otty',
   'Hide Others': '隱藏其他',

@@ -50,6 +50,31 @@ export function layoutLanes(spans: { s: number; e: number }[]): { lane: number; 
   return out
 }
 
+const STACK_MIN = 30
+const STACK_DEPTH = 3
+
+/**
+ * How overlapping events sit: ones that begin within 30 minutes of each other share a row, side by side; a later one
+ * lies over what's still running, indented by `depth`, so no column is split thinner than it must be.
+ */
+export function stackSpans(spans: { s: number; e: number }[]): { lane: number; lanes: number; depth: number }[] {
+  const out: { lane: number; lanes: number; depth: number }[] = Array.from({ length: spans.length })
+  const order = spans.map((_, i) => i).sort((a, b) => spans[a].s - spans[b].s || spans[b].e - spans[a].e)
+  const rows: number[][] = []
+  for (const i of order) {
+    const row = rows.at(-1)
+    if (row && spans[i].s - spans[row[0]].s < STACK_MIN && row.some((j) => spans[j].e > spans[i].s)) row.push(i)
+    else rows.push([i])
+  }
+  rows.forEach((row, r) => {
+    const start = spans[row[0]].s
+    const depth = Math.min(STACK_DEPTH, rows.slice(0, r).filter((prev) => prev.some((j) => spans[j].e > start)).length)
+    const lanes = layoutLanes(row.map((i) => spans[i]))
+    row.forEach((i, k) => (out[i] = { ...lanes[k], depth }))
+  })
+  return out
+}
+
 /** A timed event's piece in one day column, in minutes from that day's midnight. */
 export interface Placed {
   item: CalendarItem
@@ -58,6 +83,7 @@ export interface Placed {
   e: number
   lane: number
   lanes: number
+  depth: number
 }
 
 /** Where an event shows: its own times, or the times it's being moved to. */
@@ -66,7 +92,7 @@ interface Shown {
   end: number
 }
 
-/** Places every timed event in the seven columns, clipped to each day, with its overlap lane. */
+/** Places every timed event in the seven columns, clipped to each day, with its overlap lane and depth. */
 function placeTimed(items: CalendarItem[], days: number[], shown: (item: CalendarItem) => Shown): Placed[] {
   const out: Placed[] = []
   for (let day = 0; day < 7; day++) {
@@ -81,7 +107,7 @@ function placeTimed(items: CalendarItem[], days: number[], shown: (item: Calenda
       const e = end >= d1 ? DAY_MIN : minutesOf(end)
       if (e > s) segs.push({ item, s, e })
     }
-    const lanes = layoutLanes(segs)
+    const lanes = stackSpans(segs)
     segs.forEach((seg, i) => out.push({ item: seg.item, day, s: seg.s, e: seg.e, ...lanes[i] }))
   }
   return out
@@ -246,12 +272,15 @@ export function Week({ start, items, pending, today, loaded, waiting, onOpen, on
     onNew({ start: atMinute(day, m), end: atMinute(day, m + 60) })
   }
 
-  const blockStyle = (top: number, len: number, lane?: number, lanes?: number) => ({
-    top: (top / 60) * HOUR,
-    height: Math.max(MIN_BLOCK, (len / 60) * HOUR),
-    left: lanes ? `calc(${(lane! / lanes) * 100}% + 2px)` : 2,
-    width: lanes ? `calc(${100 / lanes}% - 4px)` : undefined
-  })
+  const blockStyle = (top: number, len: number, lane?: number, lanes?: number, depth = 0) => {
+    const indent = depth * 14
+    return {
+      top: (top / 60) * HOUR,
+      height: Math.max(MIN_BLOCK, (len / 60) * HOUR),
+      left: lanes ? `calc(${2 + indent}px + (100% - ${indent}px) * ${lane! / lanes})` : 2,
+      width: lanes ? `calc((100% - ${indent}px) / ${lanes} - 4px)` : undefined
+    }
+  }
 
   const ghost = live ? items.find((i) => i.id === live.id) ?? null : null
   const ghostDay = ghost ? days.slice(0, 7).findIndex((d, j) => ghost.start >= d && ghost.start < days[j + 1]) : -1
@@ -316,8 +345,9 @@ export function Week({ start, items, pending, today, loaded, waiting, onOpen, on
                   return (
                     <button
                       key={`${p.item.id}:${p.day}`}
-                      className={`cal-block${ext ? ' cal-block--ext' : ''}${p.item.madeBy === 'otty' ? ' cal-block--made' : ''}${moving ? ' cal-block--moving' : ''}`}
-                      style={blockStyle(p.s, p.e - p.s, p.lane, p.lanes)}
+                      className={`cal-block${ext ? ' cal-block--ext' : ''}${p.item.madeBy === 'otty' ? ' cal-block--made' : ''}${p.depth ? ' cal-block--over' : ''}${moving ? ' cal-block--moving' : ''}`}
+                      // The moving block's z-index is the stylesheet's, over every stacked one.
+                      style={{ ...blockStyle(p.s, p.e - p.s, p.lane, p.lanes, p.depth), zIndex: p.depth && !moving ? 1 + p.depth : undefined }}
                       aria-label={label}
                       title={p.item.madeBy === 'otty' ? t('Otty added this') : ext ? `${p.item.title} · ${p.item.calendar ?? p.item.source}` : p.item.title}
                       onPointerDown={(e) => onDown(p.item, e)}
@@ -330,7 +360,8 @@ export function Week({ start, items, pending, today, loaded, waiting, onOpen, on
                         {p.item.title}
                         {p.item.madeBy === 'otty' && <Icon name="paw" className="cal-block__paw" />}
                       </span>
-                      {p.e - p.s >= 40 && (
+                      {/* No sliver of a time beside the event lying over it. */}
+                      {p.e - p.s >= 40 && !placed.some((q) => q.day === p.day && q.depth > p.depth && q.s < p.s + 45 && q.s >= p.s) && (
                         <span className="cal-block__time">
                           {clock(atMinute(d, p.s))}–{clock(atMinute(d, p.e))}
                         </span>

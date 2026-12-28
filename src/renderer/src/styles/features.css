@@ -383,11 +383,24 @@ button.kit-list__row {
   padding: var(--s-3) var(--s-4);
 }
 .features__more {
-  position: relative;
-  padding: 0 var(--s-7) var(--s-3) var(--s-4);
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 0 var(--s-4) var(--s-3);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
   color: var(--text-2);
+}
+.features__more > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+/* Beside a list, the ✕ stays level with its first line. */
+.features__more:has(> ul) {
+  align-items: flex-start;
+}
+.features__more p {
+  margin: 0;
 }
 .features__more ul {
   margin: 0;
@@ -409,9 +422,7 @@ button.kit-list__row {
   white-space: nowrap;
 }
 .features__close {
-  position: absolute;
-  top: 0;
-  right: var(--s-3);
+  flex: none;
 }
 .features-empty {
   display: flex;

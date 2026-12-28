@@ -45,10 +45,8 @@ const show = async (props: Partial<Parameters<typeof Plans>[0]> = {}) => {
   return view
 }
 const press = (name: string | RegExp) => act(async () => void fireEvent.click(screen.getByRole('button', { name })))
-const pick = async (item: string) => {
-  fireEvent.click(screen.getAllByRole('button', { name: 'New' })[0])
-  await act(async () => void fireEvent.click(screen.getByRole('menuitem', { name: item })))
-}
+// With nothing yet, the choices are on the screen itself.
+const pick = (item: string) => press(new RegExp(`^${item}`))
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const hold = async (name: string) => {
   vi.useFakeTimers()
@@ -68,9 +66,7 @@ describe('Plans with nothing yet', () => {
 
   it('adds a goal and opens it', async () => {
     await show()
-    fireEvent.click(screen.getAllByRole('button', { name: 'New' })[0])
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'New' })).toBeNull()
     await pick('A goal')
     type('What do you want to get done?', 'Run 5k')
     type('By when (if there’s a date)', '2027-03-01')
@@ -194,6 +190,17 @@ describe('a goal', () => {
 })
 
 describe('things Otty does for you', () => {
+  it('has one New button, on the first section’s label, with the same choices', async () => {
+    page = { ...none, goals: [goal()], recipes: [recipe()] }
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: 'New' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'New' }))
+    await act(async () => void fireEvent.click(screen.getByRole('menuitem', { name: 'Watch a page' })))
+    expect(screen.getByRole('form', { name: 'Watch a page' })).toBeTruthy()
+  })
+
   it('turns one off and on, and opens it to change the time, run or remove it', async () => {
     page = { ...none, recipes: [recipe()] }
     await show()

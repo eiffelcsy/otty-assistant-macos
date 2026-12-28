@@ -19,7 +19,7 @@ async function wakeAt(otty: Otty, days: number, hour: number, minute = 0): Promi
 
 const plans = async (panel: Page) => {
   await panel.keyboard.press('Meta+7')
-  await expect(panel.getByRole('heading', { name: 'Plans' }).first()).toBeVisible()
+  await expect(panel.locator('.plans__column')).toBeVisible()
 }
 
 /** The chat asks, the model drafts, and the card is answered. */
@@ -31,8 +31,8 @@ async function agree(otty: Otty, world: World, panel: Page, question: string, na
 }
 
 async function newFromPlans(panel: Page, label: string): Promise<void> {
-  await panel.getByRole('button', { name: 'New', exact: true }).first().click()
-  await panel.getByRole('menuitem', { name: label }).click()
+  // With nothing in Plans yet, the choices are on the screen itself.
+  await panel.getByRole('button', { name: new RegExp(`^${label}`) }).click()
 }
 
 async function connectApple(otty: Otty, panel: Page): Promise<void> {

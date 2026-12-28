@@ -113,11 +113,11 @@ try {
   await panel.keyboard.press('Meta+1')
   await panel.locator('.cove-otty:visible').waitFor()
   await measure('panel open on Home', true)
+  // The pool goes the way the user puts it away: hidden behind Otty's back, it would come back as the panel closes.
+  await panel.evaluate(() => window.otty.setSetting('showBubble', false))
   await panel.getByRole('button', { name: 'Close' }).click()
-
-  await main(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((w) => w.hide()))
   await measure('hidden', false)
-  await main(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('view=bubble')).showInactive())
+  await panel.evaluate(() => window.otty.setSetting('showBubble', true))
   await wait(1_000)
   await smoke('power', 'lock-screen')
   await measure('screen locked', false)

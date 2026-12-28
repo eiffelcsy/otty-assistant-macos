@@ -1,6 +1,6 @@
 # Spec 08 · One cove: the whole app in the cove's language
 
-**Status:** foundation built (tokens, the hour on every window, contrast tests); screens in build, in five packages (Part 6). Builds on Spec 07 (the cove, its glass and its measured roles), Spec 05 (the frame) and DESIGN.md ("Foundations", "Motion").
+**Status:** built (D-75, 2026-11-21; CHANGELOG). Builds on Spec 07 (the cove, its glass and its measured roles), Spec 05 (the frame) and DESIGN.md ("Foundations", "Motion").
 
 **Why.** Spec 07 made Home and the empty chat Otty's place: a painted cove by the hour, words on glass. Every other screen is still the old paper app: flat beige with a white header, cards in four different radii, a hard cyan strip over a chat with content, and a welcome page on plain paper. Moving from Home to Settings feels like leaving one app for another. This spec carries the cove's language into every view, so the whole window is one place at one hour, and nothing is left for the build to decide.
 

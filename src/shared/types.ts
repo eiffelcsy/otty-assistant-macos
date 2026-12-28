@@ -1600,11 +1600,15 @@ export interface OttyApi {
   onBubbleLook(cb: (at: { x: number; y: number }) => void): () => void
   /** Whether this window is on screen. */
   onWindowVisible(cb: (visible: boolean) => void): () => void
+  /** The pool: the panel, with its own Otty, has the user's eyes. */
+  onWindowBeside(cb: (beside: boolean) => void): () => void
   /** Which state the Otty window is in: on load and after every Expand or Shrink. */
   onWindowState(cb: (state: WindowState) => void): () => void
   onWindowGlide(cb: (glide: WindowGlide) => void): () => void
   /** The page has drawn the latest glide step at the window's size. */
   windowGlideReady(): void
+  /** A page threw while drawing: main writes it down and opens the window again. */
+  windowBroke(message: string, stack: string): void
   /** The app menu asking the window to go somewhere or do something on its screen. */
   onFrameCommand(cb: (command: FrameCommand) => void): () => void
   /** Onboarding's practice card is on show (FIRST_RUN): the hotkey in Otty's own window is the practice. */

@@ -1,5 +1,5 @@
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { AnimatePresence, m, useAnimate, useReducedMotion } from 'motion/react'
+import { AnimatePresence, animate, m, useAnimate, useReducedMotion } from 'motion/react'
 import { Cove } from '../components/Cove'
 import { Icon } from '../components/Icon'
 import { T, ebb, glide, swell } from '../lib/motion'
@@ -188,6 +188,13 @@ function useScreenMove(place: Place, pushed: boolean, cove: FrameProps['cove']) 
   return { scope, still }
 }
 
+/** What glides to its new place when the nav folds or opens, by element; the button may move to another header, so by name. */
+const navParts = (root: HTMLElement): Map<Element | 'toggle', HTMLElement> =>
+  new Map([...root.querySelectorAll<HTMLElement>('.frame__otty > *, .nav-btn > .icon, .nav-btn__label, .frame__side-toggle')].map((el) => [el.matches('.frame__side-toggle') ? 'toggle' : el, el]))
+
+/** Words that only the sidebar has: they clear as it opens and go first as it folds. */
+const words = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: T.tap } }, transition: { duration: T.quick } }
+
 export function Frame(p: FrameProps) {
   const { scope: bodyRef, still } = useScreenMove(p.place, p.pushed, p.cove)
   const [mainScrolled, onMainScroll] = useScrolled(p.place)
@@ -233,6 +240,53 @@ export function Frame(p: FrameProps) {
   // window glides between states.
   const [frame, play] = useAnimate<HTMLDivElement>()
   const reduced = useReducedMotion()
+
+  // The nav folds and opens by its width too (--nav-now), and its icons glide from where they were. Only a fold at the
+  // same window width: a resize lays out at once.
+  const [nav, setNav] = useState({ kind: s.nav, width: p.width })
+  const navFrom = useRef<Map<Element | 'toggle', DOMRect> | null>(null)
+  if (nav.kind !== s.nav || nav.width !== p.width) {
+    const folds = nav.kind !== s.nav && nav.kind !== 'none' && s.nav !== 'none' && nav.width === p.width
+    // eslint-disable-next-line react/refs -- FLIP's first box, as in useScreenMove
+    navFrom.current = folds && frame.current ? new Map([...navParts(frame.current)].map(([key, el]) => [key, el.getBoundingClientRect()])) : null
+    setNav({ kind: s.nav, width: p.width })
+  }
+  // Before the list's effect, so the boxes are read while both columns are still where they were.
+  useLayoutEffect(() => {
+    const el = frame.current
+    const from = navFrom.current
+    navFrom.current = null
+    if (!el) return
+    if (!from || reduced || el.closest('.panel--moving')) {
+      el.style.setProperty('--nav-now', `${s.navW}px`)
+      return
+    }
+    const start = parseFloat(el.style.getPropertyValue('--nav-now')) || 0
+    const moves = [...navParts(el)].flatMap(([key, part]) => {
+      const old = from.get(key)
+      const now = part.getBoundingClientRect()
+      return old?.width && now.width ? [{ part, x: old.left + old.width / 2 - now.left - now.width / 2, y: old.top + old.height / 2 - now.top - now.height / 2, scale: old.width / now.width }] : []
+    })
+    // One progress for the width and every part, so the button riding on the main column's edge can't drift from it.
+    const draw = (at: number) => {
+      el.style.setProperty('--nav-now', `${start + (s.navW - start) * at}px`)
+      for (const { part, x, y, scale } of moves) part.style.transform = `translate(${x * (1 - at)}px, ${y * (1 - at)}px) scale(${scale + (1 - scale) * at})`
+    }
+    const land = () => {
+      el.removeAttribute('data-gliding')
+      for (const { part } of moves) part.style.transform = part.style.transition = ''
+    }
+    el.setAttribute('data-gliding', '')
+    // An icon button eases its own transform (its press), which would lag behind every step.
+    for (const { part } of moves) part.style.transition = 'none'
+    draw(0)
+    const run = animate(0, 1, { duration: el.hasAttribute('data-resizing') ? T.quick : T.settle, ease: glide, onUpdate: draw, onComplete: land })
+    return () => {
+      run.stop()
+      land()
+    }
+  }, [s.nav, s.navW, reduced, frame])
+
   const wanted = useRef(s.list)
   useLayoutEffect(() => {
     const el = frame.current
@@ -296,7 +350,7 @@ export function Frame(p: FrameProps) {
           <header className={`panel__header frame__list-head${listScrolled ? ' panel__header--scrolled' : ''}`}>
             {toggleLeads && s.list && toggleButton}
             <h2 className="panel__title">{t('Chats')}</h2>
-            <button className="icon-btn" title={t('New chat ⌘N')} aria-label={t('New chat')} onClick={p.onNewChat}>
+            <button className="icon-btn" data-tour="new-chat" title={t('New chat ⌘N')} aria-label={t('New chat')} onClick={p.onNewChat}>
               <Icon name="comment-medical" />
             </button>
           </header>
@@ -351,7 +405,7 @@ function Header(p: FrameProps & { compact: boolean; scrolled: boolean; lead?: Re
         {/* Pause has one place at each width: here when compact, at the foot of the rail or sidebar otherwise. */}
         {p.compact && <PauseButton paused={p.paused} />}
         {((p.compact && !p.titleNode) || (p.place === 'chat' && !p.list)) && (
-          <button className="icon-btn" title={t('New chat ⌘N')} aria-label={t('New chat')} onClick={p.onNewChat}>
+          <button className="icon-btn" data-tour="new-chat" title={t('New chat ⌘N')} aria-label={t('New chat')} onClick={p.onNewChat}>
             <Icon name="comment-medical" />
           </button>
         )}
@@ -412,6 +466,7 @@ function ScreenMenu(p: FrameProps) {
     <div className="screen-menu" ref={ref}>
       <button
         className="screen-menu__btn"
+        data-tour="screens"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={p.needsYou ? t('{title}, switch screen, {waiting}', { title: p.title, waiting: needYou(p.needsYou) }) : t('{title}, switch screen', { title: p.title })}
@@ -440,6 +495,7 @@ function ScreenMenu(p: FrameProps) {
               <button
                 key={n.place}
                 role="menuitem"
+                data-tour={`go-${n.place}`}
                 className="menu__item screen-menu__item"
                 aria-current={n.place === p.place || undefined}
                 onClick={() => go(n.place)}
@@ -474,7 +530,7 @@ function ScreenMenu(p: FrameProps) {
               </button>
             ))}
             <div className="menu__sep" role="separator" />
-            <button role="menuitem" className="menu__item screen-menu__item" aria-current={p.place === 'settings' || undefined} onClick={() => go('settings')}>
+            <button role="menuitem" data-tour="go-settings" className="menu__item screen-menu__item" aria-current={p.place === 'settings' || undefined} onClick={() => go('settings')}>
               <Icon name="settings" />
               <span className="screen-menu__label">{t('Settings')}</span>
               <span className="screen-menu__keys">⌘,</span>
@@ -491,57 +547,65 @@ function Nav({ kind, edge, ...p }: FrameProps & { kind: 'rail' | 'sidebar'; edge
   const wide = kind === 'sidebar'
   return (
     <nav className={`frame__nav frame__nav--${kind}`} aria-label="Otty" data-column>
-      <div className="frame__nav-top" />
-      <button className="frame__otty" title={wide ? undefined : p.status} aria-label={t('Otty: {status}', { status: p.status })} onClick={() => p.onGo('home')}>
-        <Otter state={p.busy ? 'thinking' : 'idle'} size={40} />
-        {wide && (
-          <span className="frame__otty-text">
-            <span className="frame__otty-name">Otty</span>
-            <span className="frame__otty-status">{p.status}</span>
-          </span>
-        )}
-      </button>
-      <div className="frame__nav-items">
-        {rail().filter((n) => !(p.noDen && n.place === 'den')).map((n) => (
+      <div className="frame__nav-in">
+        <div className="frame__nav-top" />
+        <button className="frame__otty" title={wide ? undefined : p.status} aria-label={t('Otty: {status}', { status: p.status })} onClick={() => p.onGo('home')}>
+          <Otter state={p.busy ? 'thinking' : 'idle'} size={40} />
+          <AnimatePresence mode="popLayout" initial={false}>
+            {wide && (
+              <m.span key="text" className="frame__otty-text" {...words}>
+                <span className="frame__otty-name">Otty</span>
+                <span className="frame__otty-status">{p.status}</span>
+              </m.span>
+            )}
+          </AnimatePresence>
+        </button>
+        <div className="frame__nav-items">
+          {rail().filter((n) => !(p.noDen && n.place === 'den')).map((n) => (
+            <NavButton
+              key={n.place}
+              item={n}
+              wide={wide}
+              selected={n.place === p.place || (n.place === 'chat' && p.place === 'chats')}
+              count={n.place === 'logbook' || (wide && n.place === 'home') ? p.needsYou : 0}
+              onGo={p.onGo}
+            />
+          ))}
+          {p.made?.length ? (
+            <>
+              {wide ? <div className="frame__nav-made">{t('Made for you')}</div> : <div className="menu__sep" role="separator" />}
+              {p.made.map(madeItem).map((n) => (
+                <NavButton key={n.place} item={n} wide={wide} selected={n.place === p.place} count={0} onGo={p.onGo} />
+              ))}
+            </>
+          ) : null}
+        </div>
+        <div className="frame__nav-foot">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {wide ? (
+              <m.div key="card" className="pause-card" data-tour="pause" {...words}>
+                <div className="pause-card__line">
+                  <span className={`pause-card__dot${p.paused ? ' pause-card__dot--paused' : p.busy ? ' pause-card__dot--busy' : ''}`} />
+                  <span>
+                    <b>{p.paused ? t('Paused') : p.busy ? t('Working') : t('All quiet')}</b>
+                  </span>
+                </div>
+                <PauseCardButton paused={p.paused} />
+              </m.div>
+            ) : (
+              <m.div key="button" {...words}>
+                <PauseButton paused={p.paused} />
+              </m.div>
+            )}
+          </AnimatePresence>
           <NavButton
-            key={n.place}
-            item={n}
+            item={{ place: 'settings', label: t('Settings'), icon: 'settings', keys: '⌘,' }}
             wide={wide}
-            selected={n.place === p.place || (n.place === 'chat' && p.place === 'chats')}
-            count={n.place === 'logbook' || (wide && n.place === 'home') ? p.needsYou : 0}
+            selected={p.place === 'settings'}
+            count={0}
             onGo={p.onGo}
           />
-        ))}
-        {p.made?.length ? (
-          <>
-            {wide ? <div className="frame__nav-made">{t('Made for you')}</div> : <div className="menu__sep" role="separator" />}
-            {p.made.map(madeItem).map((n) => (
-              <NavButton key={n.place} item={n} wide={wide} selected={n.place === p.place} count={0} onGo={p.onGo} />
-            ))}
-          </>
-        ) : null}
-      </div>
-      <div className="frame__nav-foot">
-        {wide ? (
-          <div className="pause-card">
-            <div className="pause-card__line">
-              <span className={`pause-card__dot${p.paused ? ' pause-card__dot--paused' : p.busy ? ' pause-card__dot--busy' : ''}`} />
-              <span>
-                <b>{p.paused ? t('Paused') : p.busy ? t('Working') : t('All quiet')}</b>
-              </span>
-            </div>
-            <PauseCardButton paused={p.paused} />
-          </div>
-        ) : (
-          <PauseButton paused={p.paused} />
-        )}
-        <NavButton
-          item={{ place: 'settings', label: t('Settings'), icon: 'settings', keys: '⌘,' }}
-          wide={wide}
-          selected={p.place === 'settings'}
-          count={0}
-          onGo={p.onGo}
-        />
+        </div>
       </div>
       {edge}
     </nav>
@@ -562,6 +626,9 @@ function PauseCardButton({ paused }: { paused: boolean }) {
   )
 }
 
+/** `--r-sm`: Motion only keeps a corner round while it stretches when it knows its radius. */
+const MARK_RADIUS = 10
+
 function NavButton({
   item,
   wide,
@@ -579,14 +646,21 @@ function NavButton({
     <button
       className={`nav-btn${wide ? ' nav-btn--row' : ''}`}
       aria-current={selected || undefined}
+      data-tour={`go-${item.place}`}
       title={wide ? undefined : item.label}
       aria-label={count ? t('{label}, {waiting}', { label: item.label, waiting: needYou(count) }) : item.label}
       onClick={() => onGo(item.place)}
     >
       {/* W5: one highlight that glides to the item chosen, across the rail or sidebar and its foot. */}
-      {selected && <m.span layoutId="nav-mark" className="nav-btn__mark" transition={{ duration: T.settle, ease: glide }} />}
+      {selected && <m.span layoutId="nav-mark" className="nav-btn__mark" style={{ borderRadius: MARK_RADIUS }} transition={{ duration: T.settle, ease: glide }} />}
       <Icon name={item.icon} />
-      {wide && <span className="nav-btn__label">{item.label}</span>}
+      <AnimatePresence mode="popLayout" initial={false}>
+        {wide && (
+          <m.span key="label" className="nav-btn__label" {...words}>
+            {item.label}
+          </m.span>
+        )}
+      </AnimatePresence>
       {count > 0 && (wide ? <span className="nav-btn__count">{count}</span> : <span className="nav-btn__dot" />)}
     </button>
   )

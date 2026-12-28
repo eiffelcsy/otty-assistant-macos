@@ -1,6 +1,6 @@
 # Spec 02 · Settings
 
-**Status:** draft for review, 2026-11-18. Planned as D-61 (DEVLOG). Builds on `docs/DESIGN.md` ("Foundations"). Covers UX_REVIEW #2 and A5, and catalogue items G1–G10.
+**Status:** built (D-61, 2026-11-18; CHANGELOG). Where the app and this spec differ, DESIGN.md and the app win. Builds on `docs/DESIGN.md` ("Foundations"). Covers UX_REVIEW #2 and A5, and catalogue items G1–G10.
 
 **Why second.** Settings that apply as you go are a prerequisite for the Otty window (a Save button at the bottom of a pane beside a chat makes no sense), and today's screen is the most cluttered: one scroll of seven sections that opens on the API key, with changes lost silently unless you reach Save.
 

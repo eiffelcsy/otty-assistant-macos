@@ -134,6 +134,14 @@ describe('CLAUDE.md "Idle budget (NFR-3)": every infinite animation is reviewed'
   })
 })
 
+describe('styles use only names that exist', () => {
+  it('has no var(--name) that nothing sets: the browser would drop the whole declaration without a word', () => {
+    const set = new Set([...everyRule().matchAll(/(--[\w-]+)\s*:/g), ...CODE.flatMap((f) => [...read(f).matchAll(/['"`](--[\w-]+)/g)])].map((m) => m[1]))
+    const missing = CSS.flatMap((f) => [...withoutComments(read(f)).matchAll(/var\((--[\w-]+)\s*\)/g)].filter((m) => !set.has(m[1])).map((m) => `${f}  ${m[1]}`))
+    expect(missing).toEqual([])
+  })
+})
+
 describe('DESIGN.md "Motion": Motion moves with the CSS tokens (lib/motion.tsx)', () => {
   const token = (name: string) => read(STYLES).match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1].trim()
   const lib = read('src/renderer/src/lib/motion.tsx')

@@ -1,6 +1,6 @@
 # Spec 04 · The Logbook
 
-**Status:** draft for review, 2026-11-18. Planned as D-63 (DEVLOG). Builds on `docs/DESIGN.md` ("Foundations", "Names", "Screens › Logbook") and Spec 01 (cards). Covers UX_REVIEW #4, #8 (in part), #12 and A4, and catalogue items R1–R11.
+**Status:** built (D-63, 2026-11-19; CHANGELOG). Where the app and this spec differ, DESIGN.md and the app win. Builds on `docs/DESIGN.md` ("Foundations", "Names", "Screens › Logbook") and Spec 01 (cards). Covers UX_REVIEW #4, #8 (in part), #12 and A4, and catalogue items R1–R11.
 
 **Why fourth.** It replaces three lists that each answer part of "what has Otty been doing?": Activity (`panel/Activity.tsx`, tabs "What Otty is doing", "Left your Mac", "Changed"), `SentList.tsx` and `ChangeList.tsx`, plus the Settings buttons that open them. It's the trust surface that autonomy leans on, and the first screen built as a list beside its details (A4).
 

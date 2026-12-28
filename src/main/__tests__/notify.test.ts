@@ -35,6 +35,7 @@ vi.mock('../windows', () => ({
   getPanel: () => ({ isDestroyed: () => false, isVisible: () => sent.panelVisible, webContents: { send: (c: string, v: unknown) => sent.panel.push([c, v]) } }),
   getQuick: () => ({ isDestroyed: () => false, isVisible: () => false, webContents: { send: (c: string, v: unknown) => sent.quick.push([c, v]) } }),
   openPanel: vi.fn(),
+  poolOn: () => sent.bubbleVisible,
   showSay: sent.showSay,
   sayAsk: sent.sayAsk,
   whenPanelShownOrHidden: vi.fn()

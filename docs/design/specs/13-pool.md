@@ -1,6 +1,6 @@
 # Spec 13 · The pool: the bubble as a piece of the cove
 
-**Status:** spec for D-82, step 1 (2026-11-26). It builds on BRAINSTORM's "The pool", Spec 07 (the cove's paintings and night filter), D-37 and D-38 (feeding, moods, dozing), and DESIGN.md's Foundations. Every value is a token in `styles.css` unless it's listed under New values.
+**Status:** step 1 built (D-82, 2026-11-26; CHANGELOG). It builds on BRAINSTORM's "The pool", Spec 07 (the cove's paintings and night filter), D-37 and D-38 (feeding, moods, dozing), and DESIGN.md's Foundations. Every value is a token in `styles.css` unless it's listed under New values.
 
 **Why.** The bubble is the first thing a tester sees. A green ball with a bust in it is a picture of an app. A pool of the cove's own water, with Otty floating in it at the true hour, is a piece of Otty's place on the desktop.
 

@@ -4,9 +4,12 @@ A review of Otty as a new person meets it, on 2026-11-27 (0.6.1 plus D-85 and D-
 context switches stand between opening Otty and the first moment someone says "oh, that's cool", and how to bring that
 moment forward. Sizes are effort (S/M/L), never time.
 
-**Update, 2026-12-23:** three things below are built. Onboarding is now four steps (language, service and key, Accessibility,
-practice), Screen Recording waits for the first snip, and the last step introduces the swimming otter and lets the person
-keep it in the pool. The path and the count below are from before that. **The key is still the wall** (step 4). Sign-in waits until after 1.0 (2026-12-23), so [ROADMAP](ROADMAP.md) 6.2 makes the key step as easy as a key can be; the path below that starts with signing in is for launch.
+**Update, 2026-12-24 (D-127):** most of what this review asked for is built. The first run now meets Otty on the cove, takes the
+words off a picture with no key, then connects a model in three numbered steps, switches on Accessibility with a drawing of
+the exact switch, and practises the shortcut until Otty cheers. The language question is gone, Screen Recording waits for the
+first snip, every step can be left for later, and a relaunch carries on where it stopped. The path and the count below are from
+before that. **The key is still the wall** (step 4), and stays one while there's no hosted plan. What's left is to watch it
+happen: [ROADMAP](ROADMAP.md) 7.9 puts it in front of people who have never seen Otty, and what they do goes here.
 
 ## The moment worth reaching
 
@@ -72,11 +75,11 @@ AI-free wow (Pick up text on a snip of Otty's own page), then the key, then the 
 
 | Idea | Impact | Effort | Notes |
 | --- | --- | --- | --- |
-| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer, Otty cheers | H | S–M | **Shipped** (CHANGELOG, 2026-12-03): onboarding's third step, without the cheer yet |
+| Practice card in onboarding: highlight a sentence on Otty's own page, press the hotkey, get a real answer, Otty cheers | H | S–M | **Shipped** (CHANGELOG, 2026-12-03): onboarding's last step, with the cheer since D-127 |
 | Screen Recording asked at the first snip, not in onboarding | H | S | **Shipped** (CHANGELOG, 2026-12-03): onboarding asks for Accessibility only |
 | Hosted free tier as the default first run (Model C) | H | L | Planned; design the onboarding around it now |
-| Language question removed from step 1 (defaults from the Mac, changeable in Settings and offered after a first Chinese answer) | M | S | |
-| A first-answer moment: the otter's happy face plus one line, once | M | S | Art exists (`cheer`) |
+| Language question removed from step 1 (defaults from the Mac, changeable in Settings and offered after a first Chinese answer) | M | S | **Shipped** (D-127) |
+| A first-answer moment: the otter's happy face plus one line, once | M | S | **Shipped** (D-127), in the practice step |
 | Try asking chips on a first Home send (with the box showing what was sent), instead of only filling the box | M | S | Keeps "never sends" for every later visit |
 | A local first-run funnel: counts of each onboarding step reached and the first hotkey answer, in Usage, never sent | M | S | So the next review is measured, not guessed |
 | The hotkey shown on Home's empty state as a keycap until it has been used once | M | S | |

@@ -2,7 +2,7 @@ import { BrowserWindow, Menu, Notification } from 'electron'
 import type { ActivityItem, BubbleMood, BubbleState, ChatEvent, PanelOpenPayload, PublicSettings, SayPage } from '../shared/types'
 import { onOttyMoodChange, signalOtty } from './mood'
 import { getStored } from '../core/settings'
-import { getBubble, getPanel, getQuick, openPanel, sayAsk, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
+import { getBubble, getPanel, getQuick, openPanel, poolOn, sayAsk, sayLineNow, showSay, whenPanelShownOrHidden } from './windows'
 import { sayKey, sayQueue } from '../core/say'
 import { OFF_AT } from '../core/attention'
 import { t } from '../shared/i18n'
@@ -166,7 +166,7 @@ export const busyAsking = (): boolean => quiet || pick !== null
  * Not now. With the pool hidden, macOS says `otherwise` instead, and there's nothing to answer.
  */
 export function askFromPool(question: Question, otherwise: string, answer: (index: number | null) => void, offered?: Offered): void {
-  if (getBubble()?.isVisible()) {
+  if (poolOn()) {
     pick = { question, answer, offered }
     tellBusy(true)
     sayAsk(offered ? { ...question, offered: true } : question)

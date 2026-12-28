@@ -1,7 +1,7 @@
 import { app, shell } from 'electron'
 import { activeProfile } from '../../core/providers'
 import { diagnosticsReport, feedbackText } from '../../core/diagnostics'
-import { lastDay, lastLines, logFolder } from '../../core/log'
+import { lastCrashes, lastDay, lastLines, logFolder } from '../../core/log'
 import { copyText } from '../macHands'
 import type { PermissionKind, SettingsUpdate } from '../../shared/types'
 import type { HotkeySetting } from '../../shared/hotkeys'
@@ -32,6 +32,7 @@ function diagnosticsText(): string {
     screen: permissions.screen,
     paused: s.workPaused,
     log: lastLines(30),
+    crashes: lastCrashes(3),
     // A preset's address is public; anyone else's server is theirs to keep.
     hide: service.id === 'custom' ? [URL.canParse(s.baseUrl) ? new URL(s.baseUrl).hostname : s.baseUrl] : []
   })

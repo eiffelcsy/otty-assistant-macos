@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync } from 'fs'
+import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
 import { format } from 'util'
@@ -11,18 +11,24 @@ import { maskSecrets } from '../shared/secrets'
 
 const MAX_BYTES = 1_000_000
 const LINE_CHARS = 300
+const CRASH_BYTES = 200_000
 
 let file: string | null = null
 let folder = ''
+let appVersion = ''
 /** Where a masked line goes: the file here, or from the brain (D-90) over the port to the shell's. */
 let put: (line: string) => void = () => {}
 
-/** One line: the time, the level and the message. Masked before it's cut, so half a key can't survive. */
-export function logLine(level: 'info' | 'warn' | 'error', args: unknown[], now = new Date()): string {
-  const masked = maskSecrets(format(...args))
+/** Keys, the home folder's path and web addresses taken out. */
+const mask = (text: string): string =>
+  maskSecrets(text)
     .text.split(homedir())
     .join('~')
     .replace(/\b[a-z][\w+.-]*:\/\/\S+/gi, '<address>')
+
+/** One line: the time, the level and the message. Masked before it's cut, so half a key can't survive. */
+export function logLine(level: 'info' | 'warn' | 'error', args: unknown[], now = new Date()): string {
+  const masked = mask(format(...args))
   return `${now.toISOString()} ${level} ${masked.replace(/\s+/g, ' ').trim().slice(0, LINE_CHARS)}\n`
 }
 
@@ -47,6 +53,7 @@ export function startLog(dir: string, version: string): void {
     return
   }
   folder = dir
+  appVersion = version
   file = join(dir, 'otty.log')
   startLogTo(writeLine)
   write('info', [`Otty ${version} started`])
@@ -85,4 +92,43 @@ export function lastDay(now = Date.now()): string[] {
   return lastLines(2000)
     .filter((l) => Date.parse(l.slice(0, 24)) >= since)
     .slice(-300)
+}
+
+const crashFile = () => join(folder, 'crashes.log')
+/** An entry starts on a line that isn't indented. */
+const entries = (text: string): string[] => text.split(/^(?=\S)/m).map((e) => e.trimEnd()).filter(Boolean)
+
+/** A crash, as one line in otty.log and an entry in crashes.log with the code that was running. Never throws. */
+export function logCrash(where: string, why: string, err?: unknown): void {
+  if (!file) return
+  try {
+    write('error', [`${where} · ${why}`])
+    const lines = [`${new Date().toISOString()} Otty ${appVersion} · ${where} · ${why}`]
+    const { name, message, stack } = (err ?? {}) as Partial<Error>
+    if (stack) {
+      // The message can quote what someone wrote, so it's cut; only the frames after it are taken whole.
+      const at = message ? stack.indexOf(message) : -1
+      const frames = (at < 0 ? stack : stack.slice(at + message!.length)).split('\n').filter((l) => /^\s*at /.test(l))
+      const first = `${name ?? 'Error'}: ${(message ?? '').replace(/\s+/g, ' ').slice(0, 300)}`
+      // A page's frames are file addresses: only the file's name is kept, or masking would take the line number too.
+      lines.push(...[first, ...frames].slice(0, 20).map((l) => `  ${l.trim().replace(/file:\/\/\S*\//g, '')}`))
+    }
+    appendFileSync(crashFile(), `${lines.map(mask).join('\n')}\n`)
+    if (statSync(crashFile()).size > CRASH_BYTES) {
+      const all = readFileSync(crashFile(), 'utf8')
+      const next = all.slice(all.length >> 1).search(/\n\S/)
+      writeFileSync(crashFile(), next < 0 ? '' : all.slice((all.length >> 1) + next + 1))
+    }
+  } catch {
+    /* a log must never break Otty */
+  }
+}
+
+/** The newest crashes, newest last, for Copy diagnostics. */
+export function lastCrashes(n: number): string[] {
+  try {
+    return file ? entries(readFileSync(crashFile(), 'utf8')).slice(-n) : []
+  } catch {
+    return []
+  }
 }

@@ -1,11 +1,12 @@
 import { app, BrowserWindow, globalShortcut, powerMonitor, screen, systemPreferences } from 'electron'
 import { getPublic, getStored } from '../core/settings'
 import { startLog } from '../core/log'
+import { quitCleanly, watchCrashes } from './crash'
 import { offerMove } from './install'
 import { startMetrics } from './metrics'
 import { watchScreen } from './screenOff'
 import { openChat } from './captureRoute'
-import { createTray, openRoomy, registerHotkeys, setPetActions } from './controls'
+import { createTray, openRoomy, refreshOtty, registerHotkeys, setPetActions } from './controls'
 import { brain, startBrain, stopBrain } from './brain'
 import { scheduler } from './scheduler'
 import { watchPower } from './awake'
@@ -32,6 +33,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.whenReady().then(() => {
     startLog(app.getPath('logs'), app.getVersion())
+    watchCrashes({ reload: (win) => refreshOtty([win]) })
     // The brain first (D-90): it opens the database while the windows are made, and nothing here waits for it.
     startBrain()
     // Otty lives in the bubble and the menu bar, never the Dock, in both window states (2026-11-21): only a
@@ -139,6 +141,7 @@ if (!app.requestSingleInstanceLock()) {
     // The database is closed before Otty goes, without holding a quit for long. Then it exits: another quit would ask
     // every window first, and one the brain opened meanwhile could refuse it.
     event.preventDefault()
+    quitCleanly()
     void Promise.race([stopBrain(), new Promise((r) => setTimeout(r, 2_000))]).finally(() => setImmediate(() => app.exit(0)))
     scheduler.stop()
     setBubblePetHooks(null)

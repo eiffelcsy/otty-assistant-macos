@@ -97,8 +97,7 @@ test.describe('honest nudges', () => {
     }
     const panel = await otty.openPanel()
     await panel.keyboard.press('Meta+7')
-    await panel.getByRole('button', { name: 'New', exact: true }).first().click()
-    await panel.getByRole('menuitem', { name: 'A goal' }).click()
+    await panel.getByRole('button', { name: /^A goal/ }).click()
     await panel.getByLabel('What do you want to get done?').fill('Visa')
     await panel.getByLabel('What do you want to get done?').press('Enter')
     await panel.getByLabel('Add a step').fill('Book it')
@@ -133,8 +132,14 @@ test('a morning: the brief, a drafted reply and a clash are ready, and nothing h
 
   await panel.keyboard.press('Meta+7')
   for (const [item, label, time] of [['Draft replies for me', 'Every day at', '10:00'], ['Brief me before meetings', '', '']]) {
-    await panel.getByRole('button', { name: 'New', exact: true }).first().click()
-    await panel.getByRole('menuitem', { name: item }).click()
+    // The first is picked from the empty screen's choices, the next from the New menu.
+    const choice = panel.getByRole('button', { name: new RegExp(`^${item}`) })
+    const more = panel.getByRole('button', { name: 'New', exact: true })
+    await expect(choice.or(more).first()).toBeVisible()
+    if (await more.isVisible()) {
+      await more.click()
+      await panel.getByRole('menuitem', { name: item }).click()
+    } else await choice.click()
     if (label) await panel.getByLabel(label).fill(time)
     await panel.getByRole('button', { name: 'Start it' }).click()
   }

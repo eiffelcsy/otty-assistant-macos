@@ -28,7 +28,9 @@ import { History } from './History'
 import { AppTag, AssistantMessage, CaptureList, Added, HiddenLine, sourceFor, UserText } from './Messages'
 import { FindBar } from './FindBar'
 import { Onboarding } from './Onboarding'
-import { Settings, type SectionId } from './settings/Settings'
+import { Settings, tourParts, type SectionId } from './settings/Settings'
+import { Tour } from '../tour/Tour'
+import type { Stop } from '../tour/steps'
 import { Notebook } from './Notebook'
 import { Den } from '../den/Den'
 import { Home } from '../home/Home'
@@ -188,6 +190,8 @@ export function Panel() {
   const [docActions, setDocActions] = useState<HTMLElement | null>(null)
   /** The Settings section on show; null is the list of sections. */
   const [settingsAt, setSettingsAt] = useState<SectionId | null>(null)
+  /** D-129: the stop Show me around is on; null while it isn't running. */
+  const [tourStop, setTourStop] = useState<string | null>(null)
   /** Which Logbook view to open on; the header button opens Everything. */
   const [logView, setLogView] = useState<LogView>('all')
   /** Home's phrasebook widget opens the Notebook straight into practice. */
@@ -290,6 +294,11 @@ export function Panel() {
     go('chat')
     setInput(words)
     setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 50)
+  }
+  /** D-129: the tour opens screens and Settings sections, and nothing else. */
+  const tourGo = ({ place, section }: Stop['at']) => {
+    go(place)
+    if (section) setSettingsAt(section)
   }
   const openSettings = (section: SectionId | null) => {
     push('settings')
@@ -760,6 +769,8 @@ export function Panel() {
   }
 
   const chatsAsColumn = settings.rememberChats && columns(width, true).list
+  const tour = tourParts(settings)
+  const startTour = (stopId?: string) => setTourStop(stopId ?? tour[0].stops[0].id)
   // Chats is a column beside the chat when there's room, and a page over it when there isn't.
   const shown = view === 'history' && chatsAsColumn ? 'chat' : view === 'den' && !settings.den ? 'home' : view
   const place: Place = shown === 'history' ? 'chats' : shown === 'doc' ? 'pouch' : shown
@@ -968,7 +979,7 @@ export function Panel() {
                 onStop={() => void window.otty.stop()}
                 paused={settings.workPaused}
                 // ↑ in an empty box edits the last question, through the same card as Edit question (M13).
-                onArrowUp={() => document.querySelector<HTMLButtonElement>('.msg--latest .edit-question')?.click()}
+                onArrowUp={() => dispatchEvent(new Event('otty:edit-question'))}
                 tools={{
                   onSnip: () => void snip(),
                   onAttach: () => void att.pick()
@@ -1008,6 +1019,7 @@ export function Panel() {
                 section={settingsAt}
                 features={{ open: (id) => push(`feature:${id}`), ask: askFeature }}
                 onSection={setSettingsAt}
+                onTour={startTour}
                 onOpenNotebook={() => push('notebook')}
                 onOpenLogbook={(tab) => {
                   setLogView(tab)
@@ -1051,6 +1063,7 @@ export function Panel() {
                 <Home
                   needsModel={settings.needsKey && !settings.hasApiKey}
                   firstTip={firstTip}
+                  onTour={() => startTour()}
                   onOpenChat={(id) => void (id ? window.otty.openChat(id) : Promise.resolve()).then(() => go('chat'))}
                   onOpenEntry={(id) => {
                     setLogView('all')
@@ -1097,6 +1110,9 @@ export function Panel() {
               </div>
             )}
           </Frame>
+          {tourStop && (
+            <Tour stopId={tourStop} parts={tour} place={place} section={settingsAt} chatsBeside={chatsAsColumn} onStop={setTourStop} onGo={tourGo} />
+          )}
         </div>
       </DocsContext.Provider>
       </HomeContext.Provider>

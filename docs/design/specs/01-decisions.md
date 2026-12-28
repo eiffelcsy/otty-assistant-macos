@@ -1,6 +1,6 @@
 # Spec 01 · Decisions and receipts: confirm cards and the Noted line
 
-**Status:** draft for review, 2026-11-18. Planned as D-60 (DEVLOG). Builds on `docs/DESIGN.md` ("Foundations"), so D-59's tokens and components come first. Covers catalogue items K1–K12 and N1–N7, including six of the first twelve.
+**Status:** built (D-60, 2026-11-18; CHANGELOG). Where the app and this spec differ, DESIGN.md and the app win. Builds on `docs/DESIGN.md` ("Foundations"), so D-59's tokens and components come first. Covers catalogue items K1–K12 and N1–N7, including six of the first twelve.
 
 **Why first.** These are the moments where trust is won or lost. Every card today looks the same ("Read this page?", the raw address, **Yes, go ahead** / **No thanks**), which trains the Allow reflex (UX_REVIEW #1). Approved cards vanish without a trace. The Noted line, the safety control for memory, has the same weight as every other footer line.
 

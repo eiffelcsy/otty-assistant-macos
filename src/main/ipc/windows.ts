@@ -30,6 +30,7 @@ import {
   webPreferences
 } from '../windows'
 import { glideReady } from '../roomy'
+import { broke } from '../crash'
 import { brain } from '../brain'
 import { getStored, savePictureKey } from '../../core/settings'
 import { copiedKeyFor } from '../../shared/services'
@@ -40,6 +41,7 @@ export function registerWindows(): void {
   // D-65: Expand and Shrink (the header's button, ⇧⌘E). The window asks; main decides how the move goes.
   handle('window:state', (_e, to: 'expand' | 'shrink') => (to === 'expand' ? expandPanel() : shrinkPanel()))
   on('window:glide-ready', () => glideReady())
+  on('window:broke', (e, message: string, stack: string) => broke(e.sender, message, stack))
   // Invoked from the panel's buttons: hide first so the previous app regains focus.
   handle('capture:selection', async () => {
     getPanel()?.hide()

@@ -17,7 +17,7 @@ export function Care({ shown, save }: { shown: PublicSettings; save: <K extends 
   const service = serviceById(serviceAt(shown.baseUrl)).label
   return (
     <>
-      <Group label={t('What to look out for')}>
+      <Group label={t('What to look out for')} mark="care">
         <SwitchRow title={t('My day')} description={t('Clashes, deadlines and things that are slipping')} on={x.day} onChange={(day) => set({ day })} />
         <SwitchRow title={t('Me')} description={t('A break, getting to bed. Never more than once a day')} on={x.wellbeing} onChange={(wellbeing) => set({ wellbeing })} />
         <SwitchRow title={t('Honest nudges')} description={t('When something you said mattered keeps slipping')} on={x.pushback} onChange={(pushback) => set({ pushback })} />

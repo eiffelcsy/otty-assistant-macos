@@ -12,15 +12,15 @@
   padding: var(--s-4) var(--s-4) var(--s-8);
   box-sizing: border-box;
 }
-.plans-bar {
+.plans-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-2);
+  min-height: 28px;
 }
-.plans-bar__title {
-  margin: 0;
-  font-size: var(--fs-heading);
+.plans-head--alone {
+  justify-content: flex-end;
 }
 .plans-new {
   position: relative;
@@ -39,18 +39,55 @@
   margin: 0;
   padding: 0;
 }
-.plans-empty {
+/* The look it shares with the empty Pouch is in styles.css. */
+.plans-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: stretch;
+  gap: var(--s-2);
+}
+@container plans-empty (min-width: 480px) {
+  .plans-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.plans-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.plans-choice:hover {
+  background: var(--fill-strong);
+}
+.plans-choice > .icon {
+  flex: none;
+  font-size: var(--i-lg);
+  color: var(--brand-text);
+}
+.plans-choice > span {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-8) var(--s-4);
-  text-align: center;
-  color: var(--text-2);
+  min-width: 0;
 }
-.plans-empty p {
-  max-width: 320px;
-  margin: 0;
+.plans-choice__name {
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+  font-weight: 600;
+  color: var(--heading);
+}
+.plans-choice__line {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
 }
 
 .plans-form {

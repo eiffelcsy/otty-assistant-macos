@@ -49,7 +49,7 @@ import { home } from '../../src/core/home'
 import type { Job } from '../../src/core/jobs/types'
 import type { ActionRow } from '../../src/core/ledger'
 
-// ?view=panel|quick|pickup|viewer|say  ?scene=den|den-compact|den-roomy|den-night|den-story|den-new|den-promises|joined|card-window|steps-replanned|onboarding-hello|onboarding-words|onboarding-key|onboarding-key-found|onboarding-key-error|onboarding-permission|onboarding-practice|onboarding-done (each also -wide)|chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|settings-care|home-ready|home-ready-changed|home|home-quiet|home-first|home-morning|home-running|home-paused|home-stopped|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refresh|plans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals (D-110)logbook-why|memory-why|rewind-day|rewind-done|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrow|sheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask|feature-card|feature|feature-compact|feature-broken|features-settings|home-feature (D-123: teach-card|teach-review|routine; say&scene=teach-watching; bubble&scene=pool-watching) (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why|say-care)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
+// ?view=panel|quick|pickup|viewer|say  ?scene=den|den-compact|den-roomy|den-night|den-story|den-new|den-promises|joined|card-window|steps-replanned|onboarding-hello|onboarding-words|onboarding-key|onboarding-key-found|onboarding-key-error|onboarding-permission|onboarding-practice|onboarding-done (each also -wide)|chat|empty|compose|tray|settings|provider|page|proofread|memory|memories|tone|tone-menu|notebook-writing|phrasebook|phrasebook-practice|phrasebook-done|phrasebook-compact|math|code|drawing|chart|worked|cap|tour|tour-part|tour-stop|tour-menu|tour-away|tour-end|steps|logbook|logbook-wait|logbook-next|logbook-sent|logbook-changed|logbook-noted|logbook-empty|logbook-running|logbook-paused|logbook-entry|logbook-search|logbook-none|typography|paused|frame-menu|frame-pushed|frame-rail|frame-medium|frame-wide|frame-min|settings-care|home-ready|home-ready-changed|home|home-quiet|home-first|home-morning|home-running|home-paused|home-stopped|home-due|home-due-failed|history|history-meaning|recalled|find|settings-you|settings-tiles|settings-keys|settings-privacy|settings-usage|settings-conn|settings-help|settings-folders|card-files|card-files-write|card-folder-pick|settings-best|settings-best-local|settings-feedback|settings-find|settings-retention|settings-backup|settings-restore|settings-broken|settings-recording|connections|connections-add|connections-mcp|connections-off|connection-writes|card-event|card-move|card-draft|card-draft-unusual|connect-card|calendar|calendar-list|calendar-empty|calendar-edit|calendar-note|calendar-loading|calendar-loading-list|pouch|pouch-list|pouch-empty|pouch-card|pouch-search|pouch-kinds|pouch-filter|pouch-refresh|plans|plans-empty|plans-compact|goal|goal-behind|recipe|recipe-paused|card-recipe|card-goal|home-goals (D-110)logbook-why|memory-why|rewind-day|rewind-done|confirm-read|confirm-always|confirm-open|confirm-search|confirm-reminder|confirm-event|confirm-unusual|receipts|rewind|noted|thinking|stopped|failed-key|failed-long|near|files|work-running|work-deep|report-checked|answer-mismatch|work-waiting|work-done|work-strip|work-strip-waiting|doc-card|doc|doc-changes|doc-compact|doc-ask|doc-empty|doc-versions|doc-made|deck|deck-compact|deck-changes|deck-ask|deck-narrow|sheet|sheet-compact|sheet-formula|sheet-changes|sheet-errors|sheet-ask|feature-card|feature|feature-compact|feature-broken|features-settings|home-feature (D-123: teach-card|teach-review|routine; say&scene=teach-watching; bubble&scene=pool-watching) (D-113: steps-snip, a step found on the question’s picture; steps-knowhow, where the steps came from; steps-kept, a kept checklist’s card; point&scene=steps-numbers)picture-made|picture-making|picture-setup|poster|poster-story|settings-pictures (pickup: reading|nowords|failed; viewer: picture|slides|doc|deck-present; say: say|say-unusual|say-several|say-line|say-pick|say-why|say-care)  ?home=none  &w=&h= (D-64, the window's size)  &state=roomy (D-65)  &time=dawn|day|golden|night (D-74, the cove's painting)
 //   ?view=bubble&scene=pool|pool-working|pool-waiting|pool-answer|pool-paused|pool-night (Spec 13, the pool);
 //   pool-happy: an answer lands every 4 s, so the rig plays heart-heart (D-95)
 
@@ -58,6 +58,16 @@ const scene = q.get('scene') ?? 'chat'
 const view = q.get('view') ?? 'panel'
 // D-127: the first run keeps its step in the window, so a scene starts it there (`onboarding-done` is practice, answered).
 if (scene.startsWith('onboarding')) localStorage.setItem('otty.firstRun', scene.split('-')[1] === 'done' ? 'practice' : (scene.split('-')[1] ?? 'hello'))
+// D-129: Show me around keeps its place in the window too: a tour scene starts from its own, every other from nothing.
+const TOURS: Record<string, { seen: string[]; at?: string }> = {
+  'tour-part': { seen: ['ask', 'home', 'chat'], at: 'log-views' },
+  'tour-stop': { seen: ['ask'], at: 'cal-view' },
+  'tour-menu': { seen: ['ask'], at: 'home-go' },
+  'tour-away': { seen: ['ask'], at: 'home-words' },
+  'tour-end': { seen: ['ask', 'home', 'chat', 'log', 'note', 'cal', 'pouch', 'plans', 'den'], at: 'set-pause' }
+}
+if (TOURS[scene]) localStorage.setItem('otty.tour', JSON.stringify(TOURS[scene]))
+else localStorage.removeItem('otty.tour')
 const clicked = new Set<string>()
 /** Clicks the first element matching `sel` once it has rendered (the Calendar draws after its first read). */
 const clickWhenThere = (sel: string, tries = 40, again = false): void => {
@@ -157,7 +167,9 @@ const FRAME_SIZES: Record<string, [number, number]> = {
   'feature-broken': [900, 720],
   'feature-card': [420, 720],
   'features-settings': [420, 720],
-  'home-feature': [900, 720]
+  'home-feature': [900, 720],
+  'tour-stop': [1280, 720],
+  'tour-menu': [420, 720]
 }
 const size: [number, number] | undefined = FRAME_SIZES[scene]
 if (root && (q.get('w') || size)) root.style.width = `${Number(q.get('w') ?? size?.[0])}px`
@@ -1745,10 +1757,10 @@ const api: OttyApi = {
     // Once only: StrictMode subscribes twice, and a second snip would land in the tray.
     if (scene === 'tray' && !trayed.panel) setTimeout(() => cb({ context: snip, app: terminal, add: true }), 160)
     trayed.panel = true
-    if (scene.startsWith('settings') || scene === 'provider' || scene.startsWith('connection')) setTimeout(() => cb({ context: null, notice: 'open-settings' }), 80)
+    if (scene.startsWith('settings') || scene === 'provider' || scene.startsWith('connection') || scene.startsWith('tour')) setTimeout(() => cb({ context: null, notice: 'open-settings' }), 80)
     // D-61: `&section=you|keys|privacy|usage|conn|help` opens a section; the other settings scenes set one up.
-    const titles: Record<string, string> = { you: 'You & Otty', care: 'Look after me', tiles: 'My tiles', keys: 'Shortcuts', privacy: 'Privacy', usage: 'Usage & limit', links: 'Connections', conn: 'Connection', help: 'Help' }
-    const setUp: Record<string, string> = { 'settings-feedback': 'help', 'settings-retention': 'privacy', 'settings-backup': 'privacy', 'settings-restore': 'privacy', 'settings-recording': 'keys', 'settings-broken': 'conn', 'settings-pictures': 'conn', 'settings-best': 'conn', 'settings-best-local': 'conn', provider: 'conn', connections: 'links', 'settings-folders': 'links', 'connection-writes': 'links', 'connections-add': 'links', 'connections-mcp': 'links', 'connections-off': 'links' }
+    const titles: Record<string, string> = { you: 'You & Otty', care: 'Look after me', tiles: 'My tiles', keys: 'Shortcuts', privacy: 'Privacy', usage: 'Usage & limit', links: 'Connections', conn: 'Connection', help: 'Help', tour: 'Show me around' }
+    const setUp: Record<string, string> = { 'settings-feedback': 'help', 'settings-retention': 'privacy', 'settings-backup': 'privacy', 'settings-restore': 'privacy', 'settings-recording': 'keys', 'settings-broken': 'conn', 'settings-pictures': 'conn', 'settings-best': 'conn', 'settings-best-local': 'conn', provider: 'conn', connections: 'links', 'settings-folders': 'links', 'connection-writes': 'links', 'connections-add': 'links', 'connections-mcp': 'links', 'connections-off': 'links', ...Object.fromEntries(['tour', ...Object.keys(TOURS)].map((s) => [s, 'tour'])) }
     const section = setUp[scene] ?? (titles[scene.replace('settings-', '')] ? scene.replace('settings-', '') : null)
     // React runs this twice in development, so each press happens once.
     // `exact` matches a section by its whole title: "Connection" is also the start of "Connections" (D-54).
@@ -1835,6 +1847,14 @@ const api: OttyApi = {
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, word)
           box.dispatchEvent(new Event('input', { bubbles: true }))
         }, 200)
+    }
+    // D-129: carry on from where the scene's tour was left, then do what reaches its state.
+    if (TOURS[scene] && scene !== 'tour-part') {
+      setTimeout(() => clickWhenThere('.tour-page__buttons .btn--primary'), 300)
+      const placed = () => document.querySelector('.tour__box:not(.tour__box--unplaced)')
+      if (scene === 'tour-menu') whenThere(placed, () => clickWhenThere('.screen-menu__btn'))
+      if (scene === 'tour-away') whenThere(() => placed() && document.querySelector('.cove-hero__words'), () => setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: '3', metaKey: true })), 300))
+      if (scene === 'tour-end') whenThere(() => placed() && document.querySelector('[data-tour="pause"]'), () => clickWhenThere('.tour__primary'))
     }
     if (scene === 'frame-menu') setTimeout(() => press('.screen-menu__btn'), 200)
     if (scene === 'frame-pushed') setTimeout(() => (press('.screen-menu__btn'), setTimeout(() => press('.screen-menu__item', t('Chats')), 60)), 200)
@@ -1964,9 +1984,11 @@ const api: OttyApi = {
     return () => {}
   },
   onWindowVisible: () => () => {},
+  onWindowBeside: () => () => {},
   // D-65: `&state=roomy` draws the roomy window's header and traffic-light row.
   onWindowGlide: () => () => {},
   windowGlideReady: () => {},
+  windowBroke: () => {},
   onWindowState: (cb) => {
     if (q.get('state') === 'roomy') setTimeout(() => cb('roomy'), 0)
     return () => {}

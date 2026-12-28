@@ -25,7 +25,7 @@ export function Folders() {
   }
   return (
     <>
-      <Group label={t('Folders Otty may look in')}>
+      <Group label={t('Folders Otty may look in')} mark="folders">
         {folders?.map((f) => (
           <div className="set-row" key={f.id}>
             <Icon name="folder" className="set-row__glyph" />

@@ -6,6 +6,11 @@ import { holdAnswers } from '../hold'
 
 const panelWidth = (otty: Otty) =>
   otty.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('view=panel'))!.getSize()[0])
+const poolShown = (otty: Otty) =>
+  otty.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('view=bubble'))!.isVisible())
+/** The panel loses or takes the focus, as main hears it: the real focus is the Mac's, and another app may want it. */
+const focusMoves = (otty: Otty, to: 'blur' | 'focus') =>
+  otty.app.evaluate(({ BrowserWindow }, name) => void BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('view=panel'))!.emit(name), to)
 const dock = async (otty: Otty) => (await otty.snapshot()).calls.filter((c) => c.kind === 'dock').map((c) => c.detail[0])
 
 async function expandIt(panel: Page): Promise<void> {
@@ -23,6 +28,13 @@ test('Expand mid-answer: the answer keeps coming and the words stay; ⇧⌘E bac
     await expandIt(panel)
     await expect.poll(() => panelWidth(otty)).toBeGreaterThan(700)
     await expect(panel.locator('.frame__nav')).toBeVisible()
+    // The pool steps aside while the roomy window is in front, and is there for every other app.
+    await focusMoves(otty, 'focus')
+    await expect.poll(() => poolShown(otty)).toBe(false)
+    await focusMoves(otty, 'blur')
+    await expect.poll(() => poolShown(otty)).toBe(true)
+    await focusMoves(otty, 'focus')
+    await expect.poll(() => poolShown(otty)).toBe(false)
   } finally {
     release()
   }
@@ -32,6 +44,7 @@ test('Expand mid-answer: the answer keeps coming and the words stay; ⇧⌘E bac
   await panel.keyboard.press('Meta+Shift+KeyE')
   await expect(panel.locator('.panel--roomy')).toHaveCount(0)
   await expect.poll(() => panelWidth(otty)).toBeLessThan(500)
+  await expect.poll(() => poolShown(otty)).toBe(true)
   // No Dock icon in either state: showing it moved the focus to the app behind (2026-11-21).
   expect(await dock(otty)).not.toContain('show')
   await expect(panel.getByRole('textbox')).toHaveValue('do they snore?')
@@ -49,6 +62,7 @@ test('closing the roomy window puts it away, and the bubble then opens the float
   await expandIt(panel)
   await otty.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('view=panel'))!.close())
   await expect.poll(() => otty.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('view=panel'))!.isVisible())).toBe(false)
+  await expect.poll(() => poolShown(otty)).toBe(true)
   expect(await dock(otty)).not.toContain('show')
   const again = await otty.openPanel()
   await expect(again.locator('.panel--roomy')).toHaveCount(0)

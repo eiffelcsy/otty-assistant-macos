@@ -325,6 +325,11 @@ export function installMac(appRoot: string, fork: (real: typeof ElectronModule.u
       }
     }),
     dialog: overlay(electron.dialog, {
+      // Always the last button, “Not now”.
+      showMessageBox: async (o: Electron.MessageBoxOptions) => {
+        record('dialog', ['message', o.message])
+        return { response: (o.buttons?.length ?? 1) - 1, checkboxChecked: false }
+      },
       showOpenDialog: async () => {
         const paths = dialogs.open.shift()
         record('dialog', ['open', ...(paths ?? [])])

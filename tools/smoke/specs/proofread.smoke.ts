@@ -49,7 +49,8 @@ test.describe('with a home language', () => {
     await expect.poll(pbpaste).toBe(FIXED)
 
     // In 中文: the reasons change, the fixed text doesn't.
-    await lastAnswer(quick).getByRole('button', { name: 'In 中文' }).click()
+    await lastAnswer(quick).getByRole('button', { name: 'More' }).click()
+    await lastAnswer(quick).getByRole('menuitem', { name: 'In 中文' }).click()
     const panel = await otty.view('panel')
     await expect(lastAnswer(panel).getByText('過去式只需用')).toBeVisible()
     const again = lastAnswer(panel).locator('.fixed-card')

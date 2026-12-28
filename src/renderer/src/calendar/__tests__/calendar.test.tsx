@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CalendarItem, EventFields, OttyApi } from '../../../../shared/types'
 import { Calendar } from '../Calendar'
 import { EventCard } from '../EventCard'
-import { HOUR, layoutLanes, snapMinutes } from '../Week'
+import { HOUR, layoutLanes, snapMinutes, stackSpans } from '../Week'
 import { addDays, atMinute, dayStart, longDay, mondayOf, monthOf, monthTitle } from '../time'
 
 const MON = mondayOf(Date.now())
@@ -145,5 +145,26 @@ describe('the month', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Month' }))
     fireEvent.click(screen.getByRole('button', { name: 'Later' }))
     expect(screen.getByText(monthTitle(monthOf(Date.now(), 1)))).toBeTruthy()
+  })
+})
+
+describe('stacking overlaps', () => {
+  const stack = (...spans: [number, number][]) => stackSpans(spans.map(([s, e]) => ({ s, e }))).map((p) => [p.lane, p.lanes, p.depth])
+
+  it('puts events that begin together side by side', () => {
+    expect(stack([540, 600], [540, 600])).toEqual([[0, 2, 0], [1, 2, 0]])
+  })
+
+  it('lays one that starts 30 minutes later over the longer one', () => {
+    expect(stack([540, 660], [570, 630])).toEqual([[0, 1, 0], [0, 1, 1]])
+  })
+
+  it('goes three deep, and no deeper', () => {
+    expect(stack([0, 300], [30, 300], [60, 300]).map((p) => p[2])).toEqual([0, 1, 2])
+    expect(stack([0, 300], [30, 300], [60, 300], [90, 300], [120, 300]).map((p) => p[2])).toEqual([0, 1, 2, 3, 3])
+  })
+
+  it('leaves back-to-back events flat', () => {
+    expect(stack([540, 600], [600, 660])).toEqual([[0, 1, 0], [0, 1, 0]])
   })
 })

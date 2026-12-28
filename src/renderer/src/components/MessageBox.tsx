@@ -54,10 +54,10 @@ export function MessageBox({ value, onChange, onSend, placeholder, label, canSen
       <div className="composer__row">
         {tools && (
           <>
-            <button className="composer__tool" title={t('Snip part of my screen')} aria-label={t('Snip part of my screen')} onClick={tools.onSnip}>
+            <button className="composer__tool" data-tour="snip" title={t('Snip part of my screen')} aria-label={t('Snip part of my screen')} onClick={tools.onSnip}>
               <Icon name="scissors" />
             </button>
-            <button className="composer__tool" title={t('Attach files')} aria-label={t('Attach files')} onClick={tools.onAttach}>
+            <button className="composer__tool" data-tour="attach" title={t('Attach files')} aria-label={t('Attach files')} onClick={tools.onAttach}>
               <Icon name="clip" />
             </button>
           </>

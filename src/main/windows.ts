@@ -5,7 +5,7 @@ import { join } from 'path'
 import { getViewer } from './draw'
 import { readText } from './ocr'
 import { getPublic, getStored, saveBubblePosition } from '../core/settings'
-import { closeRoomy, expand, floatingSize, FLOATING, remember, sendState, shrink, windowState, SPACES, prepareStandIn, LIGHTS } from './roomy'
+import { closeRoomy, expand, floatingSize, FLOATING, remember, sendState, shrink, whenWindowState, windowState, SPACES, prepareStandIn, LIGHTS } from './roomy'
 import { DEFAULT_PET_STATE, type PetStateSnapshot } from '../shared/ottyPet'
 import { currentOttyMood } from './mood'
 import type { PetSensor } from './pet/sensor'
@@ -135,7 +135,7 @@ export function createBubble(sensor?: PetSensor): BrowserWindow {
   bubble.on('show', () => petHooks?.onVisibility(true))
   bubble.on('hide', () => petHooks?.onVisibility(false))
   bubble.on('move', sayFollows)
-  bubble.once('ready-to-show', () => getStored().showBubble && bubble?.showInactive())
+  bubble.once('ready-to-show', () => syncBubble())
   followPointer(bubble, sensor)
   bubble.on('closed', () => {
     petHooks?.onVisibility(false)
@@ -143,6 +143,23 @@ export function createBubble(sensor?: PetSensor): BrowserWindow {
   })
   return bubble
 }
+
+/** The user has the pool on: it's showing, or only stepped aside for the roomy window, and will be back. */
+export const poolOn = (): boolean => Boolean(bubble) && getStored().showBubble
+
+/** Shows or hides the pool. It steps aside while the roomy window is in front, where Otty is already on show. */
+export function syncBubble(focused = Boolean(panel?.isFocused())): void {
+  if (!bubble || bubble.isDestroyed()) return
+  // Eyes are on the Otty in the panel, so the pool's may rest at fewer frames (NFR-3).
+  bubble.webContents.send('window:beside', focused && Boolean(panel?.isVisible()))
+  const show = poolOn() && !(focused && windowState() === 'roomy' && panel?.isVisible())
+  if (show === bubble.isVisible()) return
+  if (show) bubble.showInactive()
+  else bubble.hide()
+  // The speech box goes and comes back with the pool, with whatever it was asking.
+  panelSeen.forEach((fn) => fn())
+}
+whenWindowState(() => syncBubble())
 
 /**
  * Otty looks at the pointer anywhere on the screen (D-95), but a page only hears it inside its own window, so while
@@ -232,11 +249,17 @@ export function createPanel(): BrowserWindow {
     win.webContents.send('otty:mood', currentOttyMood())
   })
   win.on('closed', () => (panel = null))
+  win.on('focus', () => syncBubble(true))
+  win.on('blur', () => syncBubble(false))
   win.on('show', () => {
+    syncBubble()
     win.webContents.send('otty:mood', currentOttyMood())
     panelSeen.forEach((fn) => fn())
   })
-  win.on('hide', () => panelSeen.forEach((fn) => fn()))
+  win.on('hide', () => {
+    syncBubble(false)
+    panelSeen.forEach((fn) => fn())
+  })
   // The move's stand-in picture (Spec 06) is made once the panel has been seen, so the first Expand has it ready.
   win.once('show', () => void prepareStandIn().catch(() => {}))
   return win

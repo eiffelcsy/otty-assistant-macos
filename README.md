@@ -38,6 +38,7 @@ A cute otter AI companion for macOS. It floats in a little pool on your screen a
 - **Teach Otty** a routine by clicking through it once, and **ask for a small tool** (a timer, a tracker, flashcards) that runs sealed off from everything else
 - **Otty's den** (⌘8): pat it, feed it, play fetch. Real help earns snacks, and nothing there ever makes you feel bad for being away
 - **Nothing hidden:** the Logbook lists what Otty did, what it changed (with Undo) and everything that left your Mac, and a monthly limit makes Otty ask before starting anything by itself
+- **Show me around:** Otty's paw walks you through every screen and feature of Otty itself, from Settings, any time
 - **Help when something's wrong:** Settings › Help has How do I…, Send feedback and Copy diagnostics, each shown in full (never your chats or keys) before anything is copied
 - **Updates itself** from GitHub releases, quietly, and never while nothing may leave your Mac
 - Copied tables paste as real tables in Word, Pages and spreadsheets
@@ -47,7 +48,9 @@ A cute otter AI companion for macOS. It floats in a little pool on your screen a
 - Works with DeepSeek, Claude, OpenAI or any OpenAI-style or Anthropic-style server. Models on your Mac are experimental
 - Tools: search the web, read a web page, open links, copy text, work out numbers, draw charts, add Apple Reminders, plan calendar events, read the apps you connected (side effects always ask first, and **Always for this site** stops repeat questions about a site you trust)
 
-Docs: [Roadmap to 1.0](docs/ROADMAP.md) · [Functional requirements](docs/REQUIREMENTS.md) · [Dev log](docs/DEVLOG.md) · [Changelog](docs/CHANGELOG.md) · [Brainstorm](docs/BRAINSTORM.md) · [Autonomy direction](docs/AUTONOMY.md) · [Launch readiness](docs/LAUNCH_READINESS.md) · [First run](docs/FIRST_RUN.md) · [Efficiency](docs/EFFICIENCY.md) · [Design](docs/DESIGN.md) · [Rules and their checks](docs/RULES.md)
+> **Where it is (2026-12-24):** everything planned for 1.0 is built but talking back and forth, and is now being used and measured before it's called finished ([Roadmap](docs/ROADMAP.md#where-it-stands-2026-12-24)). The newest published build is 0.5.0, so what's listed here needs a build from this repo.
+
+Docs: [Roadmap to 1.0](docs/ROADMAP.md) · [Functional requirements](docs/REQUIREMENTS.md) · [Dev log](docs/DEVLOG.md) · [Changelog](docs/CHANGELOG.md) · [Brainstorm](docs/BRAINSTORM.md) · [Autonomy direction](docs/AUTONOMY.md) · [Launch readiness](docs/LAUNCH_READINESS.md) · [First run](docs/FIRST_RUN.md) · [Moments](docs/MOMENTS.md) · [Efficiency](docs/EFFICIENCY.md) · [Design](docs/DESIGN.md) · [Rules and their checks](docs/RULES.md)
 
 ## Run it (on a Mac)
 
@@ -115,10 +118,16 @@ src/
   core/store/          saved chats: ChatStore on SQLite, schema and search
   core/files/          attachments, read in a utility process
   core/jobs/           background and repeating look-ups
-  core/connections/    calendars, Canvas, Notion and MCP addresses
+  core/connections/    calendars, mail, Slack, Canvas, Notion and MCP addresses
+  core/docs/           documents, slides and sheets, with versions
+  core/recipes/, goals/  what Otty does for you, and plans
+  core/attention/, care/  the right moment, and Look after me
+  core/recall/         earlier chats, found by meaning
+  core/folders/        folders the user picked, with Undo
+  core/sandbox/, features/  sealed code, and the small tools built on it
   main/pet/            where the desktop otter goes
   core/net.ts          the one door out: every request, and "nothing leaves" with a local model
   preload/             window.otty bridge (contextIsolation, sandboxed)
-  renderer/src/        React UI: bubble/ (the pool), quick/ (ask at the cursor), frame/ (the window's layout), home/, calendar/, pouch/, panel/ (chat, Logbook, onboarding, settings), pickup/, say/, point/ (the paw), viewer/, draw/
-tools/                 ui-preview (renderer in a browser), smoke and eval (test harnesses), otty-art (painted frames), otty-rig (the moving otter), otty-ocr, otty-calendar, otty-hands, otty-pet-sensor and otty-voice (Swift helpers), release, verify
+  renderer/src/        React UI: bubble/ (the pool), quick/ (ask at the cursor), frame/ (the window's layout), home/, calendar/, pouch/, plans/, den/, docs/, features/, panel/ (chat, Logbook, onboarding, settings), pickup/, say/, point/ (the paw), viewer/, draw/
+tools/                 ui-preview (renderer in a browser), smoke and eval (test harnesses), otty-art (painted frames), otty-rig (the moving otter), head-to-head, otty-ocr, otty-calendar, otty-hands, otty-meaning, otty-pet-sensor and otty-voice (Swift helpers), release, verify
 ```

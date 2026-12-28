@@ -39,11 +39,10 @@ function useHealth(): { perms: Permissions | null; cap: CapStatus | null } {
   return { perms, cap }
 }
 
-/** One quiet 40px line at the top of the chat when something the user will try won't work yet, with the fix one tap away. A click on the words unfolds them. */
+/** One quiet 40px line at the top of the chat when something the user will try won't work yet, with the fix one tap away. */
 export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSettings; onOpenSettings: (section: 'keys' | 'usage') => void }) {
   const { perms, cap } = useHealth()
   const [dismissed, setDismissed] = useState<string | null>(null)
-  const [open, setOpen] = useState(false)
   const found = healthProblem(perms, settings, cap)
   // D-80: the free shortcut for a taken one, asked once per taken key.
   const takenKey = found?.kind === 'hotkey' ? HOTKEYS.find((k) => settings[k] === found.hotkey) : undefined
@@ -78,34 +77,37 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
               : [t('Another app uses {key}, so it won’t work for {what}.', { key: keyWords(problem.hotkey), what: t(problem.what) }), ...(problem.free ? [t('{key} is free.', { key: keyWords(problem.free) })] : [])].join(' ')
 
   return (
-    <div className={`health${open ? ' health--open' : ''}`} role="status">
-      <Icon name="triangle-warning" />
-      <button className="health__text" title={open ? undefined : text} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {text}
-      </button>
-      <span className="health__actions">
-        {problem.kind === 'hotkey' || problem.kind === 'cap' || problem.kind === 'near' ? (
-          <button
-            className="btn btn--primary btn--small"
-            onClick={() => {
-              if (problem.kind === 'near') noticed()
-              onOpenSettings(problem.kind === 'hotkey' ? 'keys' : 'usage')
-            }}
-          >
-            {problem.kind === 'hotkey' ? t('Change it') : t('Change the limit')}
-          </button>
-        ) : problem.kind !== 'database' && problem.kind !== 'saving' && problem.kind !== 'stopped' ? (
-          <button className="btn btn--primary btn--small" onClick={() => void window.otty.openPermissionSettings(problem.kind)}>
-            {t('Allow')}
-          </button>
-        ) : null}
-        {(problem.kind === 'screen' || problem.kind === 'database' || problem.kind === 'stopped') && (
-          <button className="btn btn--soft btn--small" onClick={() => void window.otty.relaunch()}>
-            {t('Reopen Otty')}
-          </button>
+    <div className="health" role="status">
+      {/* The row is inside, so it can lay itself out by the line's width. */}
+      <div className="health__row">
+        <Icon name="triangle-warning" />
+        <p className="health__text">{text}</p>
+        {problem.kind !== 'saving' && (
+          <span className="health__actions">
+            {problem.kind === 'hotkey' || problem.kind === 'cap' || problem.kind === 'near' ? (
+              <button
+                className="btn btn--primary btn--small"
+                onClick={() => {
+                  if (problem.kind === 'near') noticed()
+                  onOpenSettings(problem.kind === 'hotkey' ? 'keys' : 'usage')
+                }}
+              >
+                {problem.kind === 'hotkey' ? t('Change it') : t('Change the limit')}
+              </button>
+            ) : problem.kind !== 'database' && problem.kind !== 'stopped' ? (
+              <button className="btn btn--primary btn--small" onClick={() => void window.otty.openPermissionSettings(problem.kind)}>
+                {t('Allow')}
+              </button>
+            ) : null}
+            {(problem.kind === 'screen' || problem.kind === 'database' || problem.kind === 'stopped') && (
+              <button className="btn btn--soft btn--small" onClick={() => void window.otty.relaunch()}>
+                {t('Reopen Otty')}
+              </button>
+            )}
+          </span>
         )}
         <button
-          className="icon-btn icon-btn--sm"
+          className="icon-btn icon-btn--sm health__close"
           title={t('Not now')}
           onClick={() => {
             if (problem.kind === 'near') noticed()
@@ -114,7 +116,7 @@ export function HealthBanner({ settings, onOpenSettings }: { settings: PublicSet
         >
           <Icon name="cross-small" />
         </button>
-      </span>
+      </div>
     </div>
   )
 }

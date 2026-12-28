@@ -124,67 +124,68 @@ export function Pouch({ band, onOpenChat, onOpenDoc, onAsk }: Props) {
 
   return (
     <div className={`frame__screen pouch${compact ? ' pouch--list' : ''}`}>
-      <div className="pouch-bar">
-        <h2 className="pouch-bar__title">
-          {t('Pouch')}
-          {total > 0 && <span className="pouch-bar__count"> · {total}</span>}
-        </h2>
-        <label className="set-find pouch-find">
-          <Icon name="search" />
-          <input
-            placeholder={t('Find in your Pouch')}
-            aria-label={t('Find in your Pouch')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && query) {
-                e.stopPropagation()
-                setQuery('')
+      {total > 0 && (
+        <div className="pouch-bar">
+          <span className="pouch-bar__count">{total === 1 ? t('1 thing') : t('{n} things', { n: total })}</span>
+          <label className="set-find pouch-find" data-tour="pouch-keep">
+            <Icon name="search" />
+            <input
+              placeholder={t('Find in your Pouch')}
+              aria-label={t('Find in your Pouch')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && query) {
+                  e.stopPropagation()
+                  setQuery('')
+                }
+              }}
+            />
+          </label>
+          {(kinds.length > 1 || only) && (
+            <MenuButton
+              glyph="apps"
+              label={t('Show one kind')}
+              className="pouch-kind"
+              trigger={{
+                className: 'btn btn--quiet btn--small',
+                content: (
+                  <>
+                    {only ? kindLabel(only) : t('All kinds')}
+                    <Icon name="angle-small-down" />
+                  </>
+                )
+              }}
+            >
+              {(close) =>
+                [null, ...kinds].map((k) => (
+                  <button key={k ?? 'all'} className="menu__item" role="menuitemradio" aria-checked={only === k} onClick={() => (close(), setOnly(k))}>
+                    {k ? kindLabel(k) : t('All kinds')}
+                    {only === k && <Icon name="check" />}
+                  </button>
+                ))
               }
-            }}
-          />
-        </label>
-        {(kinds.length > 1 || only) && (
-          <MenuButton
-            glyph="apps"
-            label={t('Show one kind')}
-            className="pouch-kind"
-            trigger={{
-              className: 'btn btn--quiet btn--small',
-              content: (
-                <>
-                  {only ? kindLabel(only) : t('All kinds')}
-                  <Icon name="angle-small-down" />
-                </>
-              )
-            }}
-          >
-            {(close) =>
-              [null, ...kinds].map((k) => (
-                <button key={k ?? 'all'} className="menu__item" role="menuitemradio" aria-checked={only === k} onClick={() => (close(), setOnly(k))}>
-                  {k ? kindLabel(k) : t('All kinds')}
-                  {only === k && <Icon name="check" />}
-                </button>
-              ))
-            }
-          </MenuButton>
-        )}
-        <MenuButton glyph="plus" label={t('New')} className="pouch-new">
-          {(close) => (
-            <>
-              <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('doc'))}>
-                {t('Doc')}
-              </button>
-              <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('slides'))}>
-                {t('Slides')}
-              </button>
-              <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('sheet'))}>
-                {t('Sheet')}
-              </button>
-            </>
+            </MenuButton>
           )}
-        </MenuButton>
-      </div>
+          <div data-tour="pouch-new">
+            <MenuButton glyph="plus" label={t('New')} className="pouch-new">
+              {(close) => (
+                <>
+                  <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('doc'))}>
+                    {t('Doc')}
+                  </button>
+                  <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('slides'))}>
+                    {t('Slides')}
+                  </button>
+                  <button className="menu__item" role="menuitem" onClick={() => (close(), void newDoc('sheet'))}>
+                    {t('Sheet')}
+                  </button>
+                </>
+              )}
+            </MenuButton>
+          </div>
+        </div>
+      )}
       {ok && (
         <div className="ok-card pouch-ok">
           <span className="pouch-ok__text">{t('Put back “{title}”', { title: ok.title })}</span>
@@ -194,14 +195,26 @@ export function Pouch({ band, onOpenChat, onOpenDoc, onAsk }: Props) {
         </div>
       )}
       {all && total === 0 && (
-        <div className="pouch-empty">
-          <Otter state="idle" size={64} />
-          <p className="pouch-empty__line">{t('Keep a chart, a diagram or slides from any answer, and it lands here.')}</p>
+        <div className="pouch-empty" data-tour="pouch-keep">
+          <Otter state="idle" size={96} />
+          <h2>{t('Nothing in your Pouch yet')}</h2>
+          <p>{t('Press Keep under a chart, a picture or slides, and it lands here. Or start something of your own.')}</p>
+          <div className="pouch-empty__new" data-tour="pouch-new">
+            <button type="button" className="btn btn--primary" onClick={() => void newDoc('doc')}>
+              {t('New doc')}
+            </button>
+            <button type="button" className="btn btn--soft" onClick={() => void newDoc('slides')}>
+              {t('New slides')}
+            </button>
+            <button type="button" className="btn btn--soft" onClick={() => void newDoc('sheet')}>
+              {t('New sheet')}
+            </button>
+          </div>
         </div>
       )}
       {total > 0 && terms.length > 0 && shown.length + found.length === 0 && <div className="pouch-note">{t('Nothing in your Pouch matches “{query}”.', { query: query.trim() })}</div>}
-      {only && !terms.length && shown.length + found.length === 0 && <div className="pouch-note">{t('Nothing of this kind is in your Pouch.')}</div>}
-      <div className="pouch-body">
+      {total > 0 && only && !terms.length && shown.length + found.length === 0 && <div className="pouch-note">{t('Nothing of this kind is in your Pouch.')}</div>}
+      {total > 0 && <div className="pouch-body">
         {groups.map((g, n) => (
           <section key={`${n}:${g.label ?? ''}`} className="pouch-group">
             {g.label && <div className="set-group__label">{g.label}</div>}
@@ -220,7 +233,7 @@ export function Pouch({ band, onOpenChat, onOpenDoc, onAsk }: Props) {
             </div>
           </section>
         ))}
-      </div>
+      </div>}
       {current && (
         <StoneCard
           key={keyOf(current)}

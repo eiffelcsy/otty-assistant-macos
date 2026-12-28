@@ -35,8 +35,13 @@ let move = 0
 
 export const windowState = (): WindowState => state
 
+let onState = (): void => {}
+/** Called when the window's state changes. */
+export const whenWindowState = (fn: () => void): void => void (onState = fn)
+
 /** The window's state, to the window. */
 function tell(win: BrowserWindow): void {
+  onState()
   win.webContents.send('window:state', state)
 }
 

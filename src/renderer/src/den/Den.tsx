@@ -182,7 +182,7 @@ function Keepsakes({ page }: { page: DenPage }) {
   const shown = picked ?? page.keepsakes.at(-1)?.id ?? KEEPSAKES[0]
   const words = keepsakeWords(shown)
   return (
-    <section className="den__card den__glass den__keepsakes" aria-label={t('Keepsakes')}>
+    <section className="den__card den__glass den__keepsakes" data-tour="keepsakes" aria-label={t('Keepsakes')}>
       <h2 className="den__head">{t('Keepsakes')}</h2>
       <ul className="den__shelf">
         {KEEPSAKES.map((id) => {

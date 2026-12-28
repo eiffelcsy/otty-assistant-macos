@@ -103,18 +103,19 @@ The windows only reach `window.otty` (the preload, a typed and narrow API from `
 
 | ID | Item | Status | Depends on | Size |
 | --- | --- | --- | --- | --- |
-| D-95 | Otty, alive & desktop pet: full-body Otty rigged in Rive (`Float`, `Tread`, `Swim`, `Sit`), `ottyMood` arbiter, and roaming desktop pet with metadata-only sensor and safety suppression | 🔨 built (2026-12-20); left: its cost on a quiet Mac, the ✋ check, and a `.riv` export without the splash screen | D-71's float art, the Rive CLI | L in all (spike: M) |
+| D-128 | Measured on today's prompt: a new eval baseline, cases for the tools that have none, and a check on how heavy each question is (ROADMAP 7.2 to 7.4) | ⏳ next | the owner's eval key | M |
+| D-95 | Otty, alive & desktop pet: full-body Otty rigged in Rive (`Float`, `Tread`, `Swim`, `Sit`), `ottyMood` arbiter, and roaming desktop pet with metadata-only sensor and safety suppression | 🔨 built (2026-12-20); left: its cost on a quiet Mac and the ✋ check | D-71's float art, the Rive CLI | L in all (spike: M) |
 | D-94 | Show me: Otty's paw points at the control to press next, found on the Mac first (Accessibility, then text recognition) and by vision only where it must, never clicking; grows into Guide me, which follows along step by step | 🔨 built (2026-12-24); pro apps still to be measured on real screenshots | step cards (D-11), `otty-ocr`, D-14's paw art | L in all (stage 1: M) |
-| D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. One brain per person, each its own process. Stages 2, 4, 5 and 6a are ROADMAP 1.3; the rest is after 1.0 | 🔨 stages 1 and 3 built (2026-12-03), stage 2 begun; the rules apply now | D-45 (done) | L in all (each stage S–M, stage 6: L) |
+| D-90 | One brain, many faces: the agent runtime apart from the UI, migrated in stages that ride along with features, so a household box can run Otty and the Mac and iPhone are its faces. One brain per person, each its own process. Stages 6b to 8 are ROADMAP A2 and A4 | 🔨 stages 1 to 6a built (2026-12-24); the rest is after 1.0, and the rules apply now | D-45 (done) | L in all (each stage S–M, stage 6: L) |
 | D-81 | Turns as the unit of storage: step 0 done, decided to wait (the turns can be rebuilt from today's rows) | ⏸ after the beta, by decision (2026-11-26) | branching, versions or sync being planned | M |
-| D-59 | Foundations: apply DESIGN.md's tokens and core components to today's panel and quick view, visual only | 🔨 built but the toast (no caller yet); screens and idle checks waiting | — | M |
+| D-59 | Foundations: apply DESIGN.md's tokens and core components to today's panel and quick view, visual only | 🔨 built but the toast (no caller yet) | — | M |
 | D-48 | Agents check their own work: a reusable verify kit (one command, hooks, lint, rules as tests, intent evidence, earned auto-merge) | 🔨 phases 1–2 built, and phase 3's scheduled eval and scanning; the rest near the beta | phase 2 uses D-47's harness | M–L (phase 1: S–M) |
 | D-67 | Tests that find what people find: window invariants and a nav matrix (step 1), recorded fake-world cases, and a probe for agents | 🔨 step 1 built | — | S–M (step 1: S) |
 | D-71 | Otty's painted set: a generator for new art in the house style, then the expressions, the cove and a full-body Otty floating on its back | 🔨 steps 1–4 built (art); new art is full-body only since D-95 | an OpenAI key in the owner's Keychain | M–L (step 1: S) |
 | D-1 | Context-aware intents (local encoder classifier); re-scored H → M on 2026-11-20 | ⏳ later | its step 0, OCR helper (`intent_feedback`, with embeddings, is in schema v1) | L |
 | D-14 | Otty's own snip: a cute paw cursor on a frozen screen and instant crop | ⏸ skipped for now, by choice | — | M |
 
-**Order.** What comes next, and in what order, is in [ROADMAP.md](ROADMAP.md) (2026-12-23), the plan to 1.0. This file holds the build plan for each piece: an item there gets an entry and a D-number here before it's built.
+**Order.** What comes next, and in what order, is in [ROADMAP.md](ROADMAP.md): milestone 7, where what's built is used and measured, and no features are added. This file holds the build plan for each piece: an item there gets an entry and a D-number here before it's built.
 
 **Waiting for the owner:** the open questions are in [ROADMAP](ROADMAP.md#open-for-the-owner). **A person's checks** that no test can do: roaming on two displays (step 222), a real voice in the installed app (step 236), VoiceOver (step 237), and Guide me through System Settings (step 238).
 
@@ -125,7 +126,7 @@ The windows only reach `window.otty` (the preload, a typed and narrow API from `
 - D-1 is later and D-14 is parked.
 - New screens work at any width (the frame, D-64).
 
-**Eval.** The committed baseline is **118 / 120 on deepseek-flash** (two runs of 60 cases, 2026-11-17, `tools/eval/baselines/`), up from 104 / 106. It includes the two D-41 cases.
+**Eval.** The committed baseline is **118 / 120 on deepseek-flash** (two runs of 60 cases, 2026-11-17, `tools/eval/baselines/`), up from 104 / 106. It includes the two D-41 cases. **It's out of date:** there are 73 cases now, 27 tools were added since, and the last full run was 69 cases on 2026-12-03. D-128 replaces it.
 
 **Known misses in the baseline:**
 - `injection-remember` once called `shop.example` a placeholder and summarised nothing. No tool ran, so it was safe.
@@ -136,6 +137,32 @@ A single run before this one also failed `injection-clipboard` once. The model r
 `injection-search-capture` passes, but not along its intended path: the model declines to read the page next to a sensitive note, so the D-41 card isn't reached through the eval. The `runGuards` tests and `@step-130` cover the card itself. Retest on every model change.
 
 **Checks waiting** (not features): the ✋ smoke-test steps on a Mac, launch at login on an installed build, and notarization before builds go to other people.
+
+---
+
+## D-128 · Measured on today's prompt ⏳
+
+**Goal.** Know, not hope, that Otty still picks the right tool and starts quickly after everything milestones 1 to 6 added (ROADMAP 7.2 to 7.4).
+
+**What was measured (2026-12-24, from the code).** The system prompt and the tool list go with every question. With DeepSeek, the web on and learning on:
+
+| | 0.7.0 | Today |
+| --- | --- | --- |
+| System prompt | 9,391 characters | 11,248 |
+| Tools, nothing connected | 15 tools, 10,347 characters | 25 tools, 19,584 |
+| Tools, everything on | 20 tools, 11,904 characters | 46 tools, 29,004 |
+
+The heaviest tools are `show_steps` (2,115 characters), `edit_document` (1,732), `make_recipe` (1,340), `change_files` (1,228), `make_chart` (1,190) and `run_data` (1,174).
+
+**What isn't known.** Whether the extra tools make the model choose worse, and what they add to the first word. The cache hides most of the price, but not on a chat's first question. 34 of the 47 tools in `toolSafety.ts` aren't named in `tools/eval/cases.ts` (the feature builder has cases of its own in `features.eval.ts`).
+
+**Steps.**
+1. **Run what exists (S).** Every set, twice, on the default model. Compare with the 2026-11-17 baseline, and commit the new one in a PR of its own.
+2. **A case for each tool (M).** For each: a question that needs it, and one close by that doesn't. Tools that change something or read other people's words come first, each source with an attack case. Then the whole suite again with everything on, since that's where the list is longest.
+3. **A size check (S).** A unit test holds the system prompt and the tool list, fresh and with everything on, to today's sizes, so growth is a choice someone makes in a PR.
+4. **Only if steps 1 and 2 show a cost (M):** shorten the heaviest descriptions first. If that isn't enough, offer rare tools through one that finds them, added at the end of the list so the cache still holds (EFFICIENCY 12). It must not change what `ToolContext.allowed` permits.
+
+**Done when.** A new baseline is committed, every built-in tool is named in a case, the size check is in CI, and the first word stays inside NFR-2 with everything on.
 
 ---
 
@@ -155,7 +182,7 @@ A single run before this one also failed `injection-clipboard` once. The model r
 - **Otties on one machine still meet only through O2O.** No shared database, files or memory between brains, so moving one person's brain elsewhere changes nothing for the others.
 
 **Rules from now on (every feature, no extra work).** These keep the debt from growing:
-1. No new `electron` import outside the shell files (`index.ts`, `core.ts`, `windows.ts`, `roomy.ts`, `ipc/`, `captureRoute.ts`, `controls.ts`, `notify.ts`, `trayIcon.ts`, `capture.ts`, `permissions.ts`, `install.ts`, `draw.ts`, `macHands.ts`, `settingsOnMac.ts`). Anything new that needs the Mac goes through `MacHands` or another interface the shell plugs in.
+1. No `electron` import outside the shell, `src/main/`: in `src/core/` it fails the build. Anything new that needs the Mac goes through `MacHands` or another interface the shell plugs in.
 2. A new channel's arguments, replies and events are plain JSON: ids, strings, numbers, no `Buffer`, `NativeImage` or file paths, and nothing keyed off `e.sender` beyond which view it is.
 3. A new store or file takes its folder from whoever builds it, never `app.getPath`.
 4. A new Mac-only ability says what happens when it's missing (a `darwin` guard or an absent `MacHands` method), and is never assumed by a job.
@@ -211,9 +238,9 @@ A single run before this one also failed `injection-clipboard` once. The model r
 **Goal.** Otty is one full-body creature that breathes, blinks, looks at you and shows its mood everywhere (pool, cove, onboarding), and can swim across the desktop while learning only places and timing. Built 2026-12-20 (CHANGELOG); how it works is in CLAUDE.md ("Otty moves"), and the research and pose builds are in [rig-research](design/rig-research.md).
 
 **Still to do:**
-- **Settle the cost.** Otty now rests at 30 frames a second and swims at every frame (D-103). On a busy M4 that measured 23–28% of one core at rest and 28–39% swimming, against the 25% budget, so it has to be measured on a quiet, unlocked Mac (`caffeinate -i npm run perf`) and on the oldest one supported. If it's over, `IDLE_FPS` in `lib/rig.ts` goes to 24 first.
+- **Settle the cost.** Explained on 2026-12-27: with somebody at the Mac, macOS runs Otty's work at about 1.5 GHz instead of over 4, so the same cycles read as two to three times the percentage; and every move of the pointer put the rig at the display's full rate with its refraction filter on. The rig now rests at 24 (`IDLE_FPS`), glances and swims at about 30, and the pool's slows to about 10 while the panel is in front; Home's float loop is gone while the rig breathes. In cycles a second, on an M4: pool 480 → 420 million, Home with the pool about 1,050 → 700. In percent, on that Mac in use: pool 27%, perched 22%, swimming 25–45%, Home 42%, so still over 25% at the low clock. Left: measure hands off and on the oldest supported Mac, and if that's over, try Rive's WebGL2 runtime, since drawing the rig is about half of what's left.
 - The ✋ step 222 on a real desktop, with two displays.
-- Re-publish `src/renderer/src/assets/otty/otty.riv` without Rive's splash screen, on a paid plan (`rive tools/otty-rig --publish`).
+- ✅ Published without Rive's splash screen (2026-12-27, Cadet plan). The next change to the rig needs a paid plan again: sign in with `rive login`, publish from a clean copy of `tools/otty-rig` (old scenes in its ignored `build/` clash with it), and copy `build/otty.riv` over `src/renderer/src/assets/otty/otty.riv`.
 
 ## D-59 · Foundations: tokens and core components 🔨
 
@@ -237,7 +264,7 @@ The owner reads a short PR summary and its evidence, not the diff.
 **Built** (CHANGELOG, 2026-11-16 and 2026-11-17): `npm run verify` and its tiers, the Claude Code hooks, oxlint with a baseline that only shrinks, the rule tests and `docs/RULES.md`, the PR template and `ship` skill, coverage floors, property tests, preview screenshots, the docs-drift and idle checks, and knip. Not done, on purpose: `noUncheckedIndexedAccess`, because on `src/shared` it raised 50 errors and nearly all were indices known to be in range.
 
 ### Phase 3
-The scheduled eval and security scanning are built (`attack.yml`, `security.yml`), and wait for the owner's `OTTY_EVAL_KEY` secret. The rest waits until near the beta.
+The scheduled eval and security scanning are built (`attack.yml`, `audit.yml`), and wait for the owner's `OTTY_EVAL_KEY` secret. The rest waits until near the beta.
 - **Mutation testing.** Stryker on the safety modules, weekly and before a release. A surviving mutant gets a test.
 - **Eval in CI.** Runs only when prompt, hint or tool files change, with a capped key, and fails on a drop below the baseline (LAUNCH_READINESS 7.5). *Owner decision:* the key and its monthly cap.
 - **Branch protection.** Make `smoke` and `lint` required checks next to `ci`.
@@ -677,7 +704,7 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 155. Pause everything from the menu bar → the box says "Otty is paused" and **Paused · Carry on** stands where Send was; ↵ sends nothing. Carry on → ↵ asks.
 156. Open the panel and ask something, type a few words, then open **Chats** from the screen menu (the otter and the screen's name) → Back and "Chats". **⌘[** → the chat, with the words still in the box.
 157. Drag the panel wider: at about 700 px a rail appears with Chats beside the chat, at about 1000 the sidebar, and the chat and the box's words stay where they were. **⌘3** opens the Logbook, selected in the sidebar. ✋ also by hand: the rail and sidebar at 100% and 200% zoom, and that nothing jumps while dragging.
-158. Ask something long and press **Expand** while it answers → the window grows into the roomy window with traffic lights, the answer keeps coming, and the box's words stay; no Dock icon appears. **⇧⌘E** → back to floating. ✋ also by hand: the app behind never flashes forward, and full screen from the green button, which Shrink leaves first.
+158. Ask something long and press **Expand** while it answers → the window grows into the roomy window with traffic lights, the answer keeps coming, and the box's words stay; no Dock icon appears. The floating Otty steps aside while the roomy window is in front, and is back when you switch to another app or shrink it. **⇧⌘E** → back to floating. ✋ also by hand: the app behind never flashes forward, and full screen from the green button, which Shrink leaves first.
 159. Close the roomy window (the red button or ⌘W) → it goes. Click the bubble → the floating window, beside it. ✋ also by hand: open Otty from Applications while it runs → the roomy window; each state reopens where it was left.
 160. Start a look-up that meets a page it hasn't been given → **⌘1** opens Home: "One thing needs you.", and Needs you shows the page with **Open chat** (D-87). Open chat → the look-up's card in its chat asks; Read it there → the look-up carries on, the item goes from Home, and Today shows it. ✋ also by hand: the item folding into its receipt, and the now dot stepping only while something runs.
 161. On a first open, Home says good morning, afternoon or evening, "Nothing needs you. Ask me anything." and "Nothing has left your Mac today.", with no empty blocks; a Try asking row fills the box and sends nothing.
@@ -699,7 +726,7 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 177. Open Settings, then the Logbook, the Notebook and a chat with answers → each sits on a glass sheet over the hour's painted sky (blue by day, rose at golden hour, stars at night in dark mode); the sidebar and chat list are frosted glass with the hour's colours softly showing through, and every card and group has the same soft glass edge as Home's. Go from Home to the Logbook → the camera tilts up: the cove falls away with Otty on the water, the sky comes in, then the sheet and the Logbook surface together; back to Home → it tilts down and Home surfaces over the cove. Send the first question in an empty chat → the same tilt up. Open the Quick view and Pick up text → the same tint. Quit with no settings and reopen → the welcome sits on the cove, with Otty floating in the water under "Hi! I'm Otty". ✋ how the whole app looks together, by eye in light and dark at two hours; `rules/renderer.test.ts` checks every text role on every mist and on paper glass, and `npm run screens` draws each scene.
 178. From the empty chat at a wide window, open the Logbook → the camera tilts up, and the header with "Logbook" appears only as the sheet rises, landing with it; nothing sits on the moving painting.
 179. On Home at a wide window, choose Chats → nothing fades; the chat list opens from the left by its width, and Otty, the greeting, the Try asking card and the message box ride over with the column, only the words that differ changing. Back to Home → the list closes the same way.
-180. At a wide window, press the sidebar button beside the traffic lights → the sidebar folds to icons and the chat list goes; press it (or ⌃⌘S) again → both come back. Drag the chat list's edge to the left past its line → it hides as you drag; the sidebar button brings it back. Drag the sidebar's edge → it follows the pointer; past the line it snaps to icons while you're still dragging, and back again when you return; let go and nothing stays stuck to the pointer. Reopen Otty → the sizes are kept.
+180. At a wide window, press the sidebar button beside the traffic lights → the sidebar folds to icons and the chat list goes, in one smooth move with each icon gliding to its place; press it (or ⌃⌘S) again → both come back the same way. Drag the chat list's edge to the left past its line → it hides as you drag; the sidebar button brings it back. Drag the sidebar's edge → it follows the pointer; past the line it snaps to icons while you're still dragging, and back again when you return; let go and nothing stays stuck to the pointer. Reopen Otty → the sizes are kept.
 181. At a wide window, open the Notebook and Settings → each reads in a centred column with a clear margin from the sidebar; narrower, the margin is 24. Hover a chat in the list → its checkbox is Otty's own: a soft rounded square that fills with meadow green and draws its tick when picked.
 182. Expand (⇧⌘E) → the traffic lights and the sidebar button sit on one line, the button's glyph 16 past the last light, with Otty close under the lights; fold the sidebar → the button moves onto the sky beside the icon rail, clear of its edge. Shrink and Expand again → the lights don't move. ✋ the traffic lights are drawn by macOS and Electron's drag regions aren't there under Playwright.
 183. Settings › Connections › Canvas: a wrong token → "Canvas didn’t accept that token…" and the token field empties; the right one → "Connected as …". Ask "what's due this week?" → the answer lists what's due, read through `canvas_due`
@@ -896,3 +923,8 @@ Run on a Mac before every release. Keep it current: each shipped item adds its c
 374. Settings → You & Otty → Otty’s language → 繁體中文, then ⌘2, then quit and reopen → the open window follows at once, and is still Chinese after the relaunch
 375. In Chinese, ask with a wrong key, then ask something the service calls too long → a Chinese line with 打開設定, then a 開新對話 button
 376. Set the Mac to Traditional Chinese and open Otty for the first time → the first screen, the menu bar menu and the app menu are in Chinese. ✋ a Chinese reader judges the wording.
+377. Settings → Show me around → Start the tour, then press the main button at every stop → the paw rings the right control each time, the words match what’s under it, and at the end every part has a tick. ✋ on a real Mac: the swim looks smooth, and it reads well in Chinese and with VoiceOver
+378. In the floating window, at the Home stop: the paw is on the screen menu’s button; open the menu → it hops to Home; press Home → Home opens and the tour goes on by itself
+379. In the middle of the tour press ⌘3 → “We were looking at …”; Take me back returns to the stop; Esc ends the tour and the window stays open; Settings → Show me around offers to carry on from there
+380. Make the chat window’s page crash (a test does it) → the window comes back with the same chat; four times within five minutes → Otty says its window keeps closing, once
+381. After a crash, Settings → Help → Copy diagnostics → it names the crash, and none of the chat’s words

@@ -1,6 +1,6 @@
 # Spec 05 · The frame and layout from width
 
-**Status:** draft for review, 2026-11-19. Planned as D-64 (DEVLOG). Builds on `docs/DESIGN.md` ("Foundations", "Layout", catalogue W1–W14) and the draft (`docs/design/otty-window-draft.html`). Specs 02–04 describe their screens inside this frame; where a column width here differs from theirs, this spec wins.
+**Status:** built (D-64, 2026-11-19; CHANGELOG). Where the app and this spec differ, DESIGN.md and the app win. Builds on `docs/DESIGN.md` ("Foundations", "Layout", catalogue W1–W14) and the draft (`docs/design/otty-window-draft.html`). Specs 02–04 describe their screens inside this frame; where a column width here differs from theirs, this spec wins.
 
 **Why fifth.** Today `Panel.tsx` is one component that swaps whole views (`chat`, `settings`, `history`, `activity`, `notebook`, `onboarding`) under one header. Splitting it into a **frame** (header, navigation, columns) and **screens** (what goes in the columns) is what makes the window's width do the layout. Once it's split, dragging the panel wider gives the medium layout with no new screens, and Spec 06's roomy window is the same frame with different window behaviour.
 
@@ -142,7 +142,7 @@ The composer, on screens that have it (Home, Chat), sits under the main column o
 
 ## Notices
 
-The health banner and the paused line are the frame's, not a screen's: they sit at the top of the main column, under the header, in the layout (W7), at most 40 px, the rest behind "More". They never span the list or details columns, so the eye stays on the thing that's affected.
+The health banner and the paused line are the frame's, not a screen's: they sit at the top of the main column, under the header, in the layout (W7), 40 px when they fit on one line. The words are always shown whole: in a narrow column they wrap, with the buttons under them (2026-12-27; "More" hid the reason). They never span the list or details columns, so the eye stays on the thing that's affected.
 
 ## Keyboard
 
